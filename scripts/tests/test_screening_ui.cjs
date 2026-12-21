@@ -155,8 +155,8 @@ test('transaction export has separate records, plain-text cells and data gaps', 
   element('scTxCsv').listeners.click();
   const [header, record] = downloads[0].data.split('\n');
   assert.match(header, /"data_gaps"/);
-  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url","sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"$/);
-  assert.match(record, /"","","Sync metadata unavailable"$/);
+  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url","sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning","transfer_rule_outcome"$/);
+  assert.match(record, /"","","Sync metadata unavailable","Assessment unavailable"$/);
   assert.ok(record.includes('"\' =free-text"'));
   assert.ok(record.includes('"Stale dataset"'));
   assert.ok(record.includes('""quoted""'));
@@ -302,9 +302,9 @@ test('both CSV exports preserve per-address sync warnings and omit internal erro
     const [header, failed, fresh] = downloads[0].data.split('\n');
     const headerSuffix = tx ? '' : ',"history_coverage","history_source","history_retrieved_at","history_transfer_count"';
     const rowSuffix = tx ? '' : ',"Coverage unverified","","",""';
-    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix));
-    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix));
-    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix));
+    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix + ',"transfer_rule_outcome"'));
+    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix + ',"Assessment unavailable"'));
+    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix + ',"Assessment unavailable"'));
     assert.doesNotMatch(downloads[0].data, /internal detail/);
   }
 });
@@ -359,7 +359,7 @@ test('address history shows bounded coverage, original page time and safe source
 });
 
 test('transfer rule outcomes remain separate from the primary sanctions decision', async () => {
-  const {element, replies} = dashboard();
+  const {element, replies, downloads} = dashboard();
   const exact = {...row, status: 'Official Sanctions Match', status_rank: 1, rule_status: 'MATCHED',
     sanctions: {...row.sanctions, classification: 'Confirmed sanctions address match'}};
   replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [
@@ -373,8 +373,12 @@ test('transfer rule outcomes remain separate from the primary sanctions decision
     'No active rules', 'Assessment unavailable']) {
     assert.ok(html.includes('Organisation transfer rules:</b> ' + label));
   }
+  element('scCsv').listeners.click();
+  assert.match(downloads[0].data.split('\n')[1], /"Official Sanctions Match".*"Confirmed sanctions address match".*"Rule matches found"$/);
   replies.push({network: 'bitcoin', tx_hash: 'fixture', counts: {}, invalid_addresses: [],
     transaction: {source: 'fixture'}, results: [{...exact, rule_status: 'NOT_REQUESTED'}]});
   await element('scTxForm').listeners.submit(submit);
+  element('scTxCsv').listeners.click();
+  assert.match(downloads[1].data, /"Confirmed sanctions address match".*"Not requested"$/);
   assert.match(element('scTxResult').innerHTML, /Organisation transfer rules:<\/b> Not requested/);
 });

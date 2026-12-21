@@ -199,9 +199,12 @@
     ['NO_HITS_ON_PAGE', 'No rule hits on the retrieved page'],
   ]);
 
+  function ruleOutcome(result) {
+    return result.rule_hits?.length ? 'Rule matches found' : ruleLabels.get(result.rule_status) || 'Assessment unavailable';
+  }
+
   function ruleSummary(result) {
-    const label = result.rule_hits?.length ? 'Rule matches found' : ruleLabels.get(result.rule_status);
-    return `<p class="hint"><b>Organisation transfer rules:</b> ${label || 'Assessment unavailable'}</p>`;
+    return `<p class="hint"><b>Organisation transfer rules:</b> ${ruleOutcome(result)}</p>`;
   }
 
   const historyLabels = new Map([
@@ -252,21 +255,21 @@
 
   function csv() {
     const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at',
-      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count']]
+      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count', 'transfer_rule_outcome']]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence)]));
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence), ruleOutcome(r)]));
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
   function transactionCsv() {
     if (!lastTx) return;
     const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'data_gaps', 'screened_at',
-      ...snapshotColumns, 'transaction_source', 'transaction_source_url', ...syncColumns]]
+      ...snapshotColumns, 'transaction_source', 'transaction_source_url', ...syncColumns, 'transfer_rule_outcome']]
       .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
         r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
         (r.data_gaps || []).join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions),
-        lastTx.transaction?.source, lastTx.transaction?.source_url, ...syncCells(r.sanctions)]));
+        lastTx.transaction?.source, lastTx.transaction?.source_url, ...syncCells(r.sanctions), ruleOutcome(r)]));
     download('amlpro-transaction-screening-' + lastTx.network + '.csv',
       rows.map(row => row.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
