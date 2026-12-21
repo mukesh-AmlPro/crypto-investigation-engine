@@ -357,3 +357,24 @@ test('address history shows bounded coverage, original page time and safe source
   assert.match(unavailable, /"Unavailable","","",""/);
   assert.match(legacy, /"Coverage unverified","","",""/);
 });
+
+test('transfer rule outcomes remain separate from the primary sanctions decision', async () => {
+  const {element, replies} = dashboard();
+  const exact = {...row, status: 'Official Sanctions Match', status_rank: 1, rule_status: 'MATCHED',
+    sanctions: {...row.sanctions, classification: 'Confirmed sanctions address match'}};
+  replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [
+    exact, {...row, rule_status: 'NO_HITS_ON_PAGE'}, {...row, rule_status: 'UNAVAILABLE'},
+    {...row, rule_status: 'EMPTY_PAGE'}, {...row, rule_status: 'NO_ACTIVE_RULES'}, row,
+  ]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html.split('</details>')[0], /Official Sanctions Match.*Organisation transfer rules:<\/b> Rule matches found/s);
+  for (const label of ['No rule hits on the retrieved page', 'History unavailable', 'No transfers on the retrieved page',
+    'No active rules', 'Assessment unavailable']) {
+    assert.ok(html.includes('Organisation transfer rules:</b> ' + label));
+  }
+  replies.push({network: 'bitcoin', tx_hash: 'fixture', counts: {}, invalid_addresses: [],
+    transaction: {source: 'fixture'}, results: [{...exact, rule_status: 'NOT_REQUESTED'}]});
+  await element('scTxForm').listeners.submit(submit);
+  assert.match(element('scTxResult').innerHTML, /Organisation transfer rules:<\/b> Not requested/);
+});

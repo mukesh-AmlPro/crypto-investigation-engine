@@ -192,6 +192,18 @@
     }
   }
 
+  const ruleLabels = new Map([
+    ['NOT_REQUESTED', 'Not requested'], ['NO_ACTIVE_RULES', 'No active rules'],
+    ['UNAVAILABLE', 'History unavailable'], ['MATCHED', 'Rule matches found'],
+    ['EMPTY_PAGE', 'No transfers on the retrieved page'],
+    ['NO_HITS_ON_PAGE', 'No rule hits on the retrieved page'],
+  ]);
+
+  function ruleSummary(result) {
+    const label = result.rule_hits?.length ? 'Rule matches found' : ruleLabels.get(result.rule_status);
+    return `<p class="hint"><b>Organisation transfer rules:</b> ${label || 'Assessment unavailable'}</p>`;
+  }
+
   const historyLabels = new Map([
     ['NOT_REQUESTED', 'Not requested'], ['UNAVAILABLE', 'Unavailable'],
     ['PARTIAL', 'Partial history'], ['CONFLICTING_METADATA', 'Conflicting coverage metadata'],
@@ -226,7 +238,7 @@
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
-        historyEvidence(r.history_evidence) +
+        ruleSummary(r) + historyEvidence(r.history_evidence) +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +
@@ -304,7 +316,7 @@
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
-          addrLink(network, r.address, r.address), screeningBadge(r.status),
+          addrLink(network, r.address, r.address), screeningBadge(r.status) + ruleSummary(r),
           e(r.reasons.concat(r.data_gaps || []).join(' ')), freshnessIndicator(r.sanctions) + sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +

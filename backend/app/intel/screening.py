@@ -191,6 +191,19 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                        + ". The whitelist is your own decision and does not change sanctions or label results.")
     elif org_entry and status in STATUSES[:3]:
         reasons.append("Also on your organisation's blacklist" + (f": {org_entry['reason']}" if org_entry["reason"] else "") + ".")
+    # Keep the organisation's transfer checks visible even when sanctions take priority.
+    if not check_exposure:
+        rule_status = "NOT_REQUESTED"
+    elif not rules:
+        rule_status = "NO_ACTIVE_RULES"
+    elif not history_ok:
+        rule_status = "UNAVAILABLE"
+    elif rule_hits:
+        rule_status = "MATCHED"
+    elif not history_evidence["transfer_count"]:
+        rule_status = "EMPTY_PAGE"
+    else:
+        rule_status = "NO_HITS_ON_PAGE"
     services = [_label_view(l) for l in own_labels if l.get("category") in SERVICE]
     return {
         "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
@@ -204,6 +217,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
         "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "rule_hits": rule_hits,
+        "rule_status": rule_status,
         "history_evidence": history_evidence,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
         "data_gaps": gaps, "note": NOTE,

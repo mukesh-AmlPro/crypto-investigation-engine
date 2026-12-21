@@ -404,3 +404,29 @@ def test_history_evidence_preserves_page_time_and_excludes_raw_cursor(monkeypatc
     assert result["history_evidence"] == {"status": status, "source": "fixture",
                                           "retrieved_at": "2026-01-01T00:00:00Z", "transfer_count": 0}
     assert "fixture-cursor" not in str(result) and "private-url" not in str(result)
+
+
+def test_transfer_rule_outcome_is_independent_of_sanctions_and_page_availability(monkeypatch):
+    load_dataset()
+    assert screen([CLEAN])["results"][0]["rule_status"] == "NO_ACTIVE_RULES"
+    rule = dict(id="synthetic", name="Flagged counterparty", categories=["sanctioned", "scam"],
+                direction="both", severity="high")
+    monkeypatch.setattr(screening.risk_rules, "active_rules", lambda db, tenant_id: [rule])
+    rows = {r["address"]: r for r in screen([PEER, SANCTIONED, CLEAN, BROKEN])["results"]}
+    assert rows[PEER]["rule_status"] == "MATCHED"
+    assert rows[PEER]["sanctions"]["classification"] == "No match found"
+    assert rows[CLEAN]["rule_status"] == "NO_HITS_ON_PAGE"
+    assert rows[BROKEN]["rule_status"] == "UNAVAILABLE"
+    assert rows[SANCTIONED]["rule_status"] == "EMPTY_PAGE"
+    assert rows[SANCTIONED]["status"] == "Official Sanctions Match"
+    assert screen([CLEAN], check_exposure=False)["results"][0]["rule_status"] == "NOT_REQUESTED"
+
+    async def with_hit(self, address, limit):
+        item = transfer("bitcoin", "fixture", from_address=SCAMMER, to_address=address, amount="1",
+                        asset="BTC", source="TEST FIXTURE", address=address)
+        return self.history_result(address, [item], complete=True)
+
+    monkeypatch.setattr(Fake, "history", with_hit)
+    both = screen([SANCTIONED])["results"][0]
+    assert both["status"] == "Official Sanctions Match"
+    assert both["rule_status"] == "MATCHED" and both["rule_hits"][0]["rule_id"] == "synthetic"
