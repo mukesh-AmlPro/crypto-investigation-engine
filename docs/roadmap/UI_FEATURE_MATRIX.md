@@ -12,7 +12,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 19 | 36 | 0.0% | 0 |
-| AMLPro Risk | 70 | 43 | 27 | 0.0% | 0 |
+| AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
 | AMLPro Cases | 63 | 23 | 40 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 16 | 18 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
@@ -289,7 +289,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.21.12 | Screening | Bulk screening from CSV and authorised documents | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/intel/screen/document | 0% |
 | S7.21.13 | Screening | Risk-ranked screening queue | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall | list filter, match type filter; factor expand, model version selector | /api/v1/intel/screen/queue | 0% |
 | S7.8 | Screening | Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall | list filter, match type filter; factor expand, model version selector | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.8.01 | Screening | Independent sanctions and behavioural risk reconciliation | NOT STARTED | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall | list filter, match type filter; factor expand, model version selector | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.8.01 | Screening | Independent sanctions and behavioural risk reconciliation | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall | list filter, match type filter; factor expand, model version selector | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.12 | Typologies | Typology library: documented rules for scam, ransomware, layering and structuring-like patterns | IN PROGRESS | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S7.15 | Typologies | Financial Crime DNA behavioural profile | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S7.15.01 | Typologies | Risk factor evidence | NOT STARTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |
