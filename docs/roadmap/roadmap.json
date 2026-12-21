@@ -644,9 +644,9 @@
             {
               "id": "S2.8.01",
               "title": "Evidence freshness indicator",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-21 #144, PR #648, codex-resume-amlpro-20261221 on 6b7997de. dbc17c75 adds sanctions freshness to collapsed address results, transaction participants and both CSVs. Separates warnings from stale snapshots and marks missing or inconsistent sync evidence unverified. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 66 local tests. No live or hosted acceptance claimed.",
+              "next": "Review freshness for non-sanctions evidence and verify deployed UI with owner authorization."
             }
           ]
         },
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.24,
+    "subtask_weighted_completion_pct": 17.32,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 231,
-      "TESTING": 2,
-      "IN PROGRESS": 24
+      "NOT STARTED": 230,
+      "IN PROGRESS": 25,
+      "TESTING": 2
     }
   }
 }
