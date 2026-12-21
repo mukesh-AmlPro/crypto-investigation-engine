@@ -300,6 +300,16 @@ function renderTraceExposure(network, trace) {
       '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
     '</section>';
 }
+function walletRiskNotice(sanctions) {
+  if (sanctions?.classification === 'Insufficient data' || sanctions?.dataset_available === false) {
+    return '<p class="notice">Sanctions coverage is incomplete. A risk score can still reflect other evidence. Review the list status before making a decision.</p>';
+  }
+  if (sanctions?.dataset_stale === true) {
+    return '<p class="notice">The sanctions result uses an outdated snapshot. Verify the match against the latest list.</p>';
+  }
+  return '';
+}
+
 function renderWallet(p) {
   $('walletResult').classList.remove('hidden');
   $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
@@ -314,7 +324,7 @@ function renderWallet(p) {
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
   const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
-  $('wRisk').innerHTML = table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
+  $('wRisk').innerHTML = walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
     r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
   // Sanctions & exposure
@@ -328,7 +338,7 @@ function renderWallet(p) {
   const listWarn = L.warning ? `<div class="notice">${esc(L.warning)}</div>` : '';
   $('wSanctions').innerHTML = listWarn + matches + (s.note ? `<p class="hint">${esc(s.note)}</p>` : '') + listLine +
     `<p><b>Exposure:</b> ` + (ex.direct_high_risk.length && !ex.direct_sanctioned.length
-      ? `<span class="badge b-warn">${ex.direct_high_risk.length} high-risk counterparties · no sanctioned ones</span>`
+      ? `<span class="badge b-warn">${ex.direct_high_risk.length} high-risk counterparties · ${esc(ex.classification)}</span>`
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +

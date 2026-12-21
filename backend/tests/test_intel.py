@@ -776,3 +776,33 @@ def test_wallet_defi_exposure_ignores_non_defi_labels_and_merges_contracts():
     ])["protocols"]
     assert len(rows) == 1 and rows[0]["interactions"] == 3 and rows[0]["assets"] == ["ETH", "USDC"]
     assert [c["address"] for c in rows[0]["contracts"]] == ["a", "b"]
+
+
+def test_wallet_stale_snapshot_preserves_hits_without_scoring_missing_evidence_as_zero(fake_chain):
+    sanctions.ingest(sdn_xml(V1))
+    fresh = asyncio.run(profile.build_profile("bitcoin", SEED))
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET retrieved_at='2000-01-01T00:00:00+00:00'")
+    stale = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert stale["sanctions"]["dataset_stale"] is True
+    assert stale["sanctions"]["classification"] == "Insufficient data"
+    assert stale["exposure"]["classification"] == "Insufficient data"
+    assert stale["counterparties"][0]["sanctions"] == "Insufficient data"
+    factors = {f["factor"]: f for f in stale["risk"]["factors"]}
+    assert factors["sanctions"]["score"] is None
+    assert stale["risk"]["score"] is None
+    assert factors["behaviour"] == next(f for f in fresh["risk"]["factors"] if f["factor"] == "behaviour")
+    exact = asyncio.run(profile.build_profile("bitcoin", BAD))
+    assert exact["sanctions"]["classification"] == "Confirmed sanctions address match"
+    assert exact["risk"]["score"] >= 90
+    assert "seven days" in exact["sanctions"]["note"]
+
+
+def test_wallet_uk_only_snapshot_does_not_establish_ofac_coverage(fake_chain):
+    sanctions.ingest(sdn_xml(V1))
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET source=?", (sanctions.UK_SOURCE,))
+    wallet = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert wallet["sanctions"]["dataset_available"] is False
+    assert wallet["sanctions"]["classification"] == "Insufficient data"
+    assert wallet["risk"]["score"] is None
