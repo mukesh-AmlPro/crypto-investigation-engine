@@ -155,8 +155,8 @@ test('transaction export has separate records, plain-text cells and data gaps', 
   element('scTxCsv').listeners.click();
   const [header, record] = downloads[0].data.split('\n');
   assert.match(header, /"data_gaps"/);
-  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url"$/);
-  assert.ok(record);
+  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url","sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"$/);
+  assert.match(record, /"","","Sync metadata unavailable"$/);
   assert.ok(record.includes('"\' =free-text"'));
   assert.ok(record.includes('"Stale dataset"'));
   assert.ok(record.includes('""quoted""'));
@@ -285,4 +285,23 @@ test('screening states unavailable freshness when sync metadata is absent', asyn
   const html = element('scResult').innerHTML;
   assert.match(html, /Sync metadata is unavailable in this API response/);
   assert.doesNotMatch(html, /No freshness warning was reported by the API/);
+});
+
+test('both CSV exports preserve per-address sync warnings and omit internal errors', async () => {
+  for (const tx of [false, true]) {
+    const { element, replies, downloads } = dashboard();
+    const sync = {...syncFixture, warning: '=fixture', error: 'internal detail'};
+    replies.push({network: 'bitcoin', counts: {}, invalid: [], invalid_addresses: [],
+      transaction: {source: 'fixture'}, tx_hash: 'fixture', results: [
+        {...row, sanctions: {...row.sanctions, sync_status: sync}},
+        {...row, address: 'another', sanctions: {...row.sanctions, sync_status: {last_successful_sync: '2026-12-13T00:00:00Z'}}},
+      ]});
+    await element(tx ? 'scTxForm' : 'scForm').listeners.submit(submit);
+    element(tx ? 'scTxCsv' : 'scCsv').listeners.click();
+    const [header, failed, fresh] = downloads[0].data.split('\n');
+    assert.match(header, /"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"$/);
+    assert.match(failed, /"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"$/);
+    assert.match(fresh, /"2026-12-13T00:00:00Z","",""$/);
+    assert.doesNotMatch(downloads[0].data, /internal detail/);
+  }
 });
