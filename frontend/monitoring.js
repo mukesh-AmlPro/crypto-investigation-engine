@@ -55,13 +55,14 @@
 
   function alertRow(a) {
     return [
-      `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> ${e(fmtTime(a.created_at))}</label>`, `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
+      e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
       `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
       e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
       assigneeSelect(a),
       `<div class="formrow">` +
+        `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> Select</label>` +
         (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
