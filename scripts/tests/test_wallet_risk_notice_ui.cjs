@@ -12,6 +12,6 @@ vm.runInNewContext(source.slice(source.indexOf('function walletRiskNotice('), so
 test('wallet risk panel warns when other factors can still produce a score', () => {
   assert.match(ctx.walletRiskNotice({classification: 'Insufficient data', dataset_available: true}), /other evidence/);
   assert.match(ctx.walletRiskNotice({dataset_available: false}), /coverage is incomplete/);
-  assert.match(ctx.walletRiskNotice({classification: 'Confirmed sanctions address match', dataset_stale: true}), /outdated snapshot/);
+  assert.match(ctx.walletRiskNotice({classification: 'Confirmed sanctions address match', dataset_stale: true}), /OFAC SDN snapshot is outdated/);
   assert.equal(ctx.walletRiskNotice({classification: 'No match found', dataset_available: true, dataset_stale: false}), '');
 });

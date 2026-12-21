@@ -64,3 +64,19 @@ def test_bad_or_empty_file_keeps_previous_version():
     assert resp.status_code == 200, resp.text
     status = resp.json()
     assert [a["address"] for a in status["addresses"]] == [TRON] and status["last_failure"]["error"]
+
+
+def test_uk_match_keeps_its_version_without_ofac_coverage():
+    version = uk_sanctions.ingest(_file(_row("RUS1", "TEST ENTITY", other=f"wallet address {TRON}")), "file:test")
+    response = TestClient(app).post("/api/v1/intel/screen", json={
+        "network": "tron", "addresses": [TRON], "check_exposure": False,
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()["results"][0]
+    assert result["status"] == "Official Sanctions Match"
+    evidence = result["sanctions"]
+    assert evidence["dataset_available"] is False
+    assert evidence["confirmed"][0]["source"] == sanctions.UK_SOURCE
+    assert evidence["confirmed"][0]["last_version"] == version["version_id"]
+    assert "OFAC screening could not run" in evidence["sync_status"]["warning"]
+    assert any("OFAC" in gap for gap in result["data_gaps"])

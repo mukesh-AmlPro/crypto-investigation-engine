@@ -49,8 +49,8 @@ def list_line(info: dict | None) -> str:
     """One sentence naming the sanctions list version every screening result in the report rests on."""
     if not info or not info.get("last_successful_sync"):
         if info and info.get("last_failed_sync"):
-            return f"Sanctions list: none synced at report time. Latest sync attempt failed at {info['last_failed_sync']}. Official sanctions screening could not run."
-        return "Sanctions list: none synced at report time; official sanctions screening could not run."
+            return f"OFAC SDN list: none synced at report time. Latest sync attempt failed at {info['last_failed_sync']}. OFAC screening could not run."
+        return "OFAC SDN list: none synced at report time. OFAC screening could not run."
     line = (f"Screened against {info['source']}, last successful sync {info['last_successful_sync']}"
             + (f", list published {info['publication_date']}" if info.get("publication_date") else "")
             + (f", {info['addresses']} blockchain addresses" if info.get("addresses") is not None else "") + ".")

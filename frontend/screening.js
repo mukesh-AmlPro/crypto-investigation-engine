@@ -68,7 +68,7 @@
   function freshnessIndicator(sanctions) {
     const status = freshnessStatus(sanctions);
     const failed = sanctions?.sync_status?.last_failed_sync ? ' · Latest sync failed' : '';
-    return `<span class="${status === 'current' ? 'hint' : 'notice'}">Sanctions list at screening: ${status}${failed}</span>`;
+    return `<span class="${status === 'current' ? 'hint' : 'notice'}">OFAC SDN list at screening: ${status}${failed}</span>`;
   }
 
   function snapshotCells(sanctions) {
@@ -124,6 +124,7 @@
       return '<article class="sanctions-match">' +
         '<h4>' + e(label) + '</h4>' +
         '<p><b>Basis:</b> ' + e(matchBasis(address, match, kind)) + '</p>' +
+        (match.last_version ? '<p><b>Last listed in snapshot:</b> ' + e(match.last_version) + '</p>' : '') +
         (match.address ? '<p><b>Listed address:</b> ' + e(match.address) + '</p>' : '') +
         (match.entity_name ? '<p><b>Listed name (source text):</b> ' + e(match.entity_name) + '</p>' : '') +
         (networks ? '<p><b>Networks listed:</b> ' + e(networks) + '</p>' : '') +
@@ -140,10 +141,10 @@
       '<h3>Sanctions evidence (separate from risk score)</h3>' +
       '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
       '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
-      (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
+      (snapshot ? '<p><b>OFAC snapshot:</b> ' + snapshot + '</p>' : '<p><b>OFAC snapshot:</b> unavailable</p>') +
       details +
       (incomplete ? '<p class="message error">Some sanctions match records are missing or malformed. Review the source before relying on this result.</p>' : '') +
-      (!hasSnapshot ? '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>'
+      (!hasSnapshot ? '<p>OFAC screening could not be assessed because no verified snapshot is available.</p>'
         : details || incomplete ? ''
         : canReportEmpty ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
         : '<p>A current no-match determination is unavailable. Check list freshness and match details.</p>') +
@@ -161,7 +162,7 @@
       ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
       : '<p class="hint">No freshness warning was reported by the API.</p>';
     return '<section class="sanctions-sync" aria-label="Sanctions list synchronization status">' +
-      '<h4>Sanctions list source and freshness</h4>' +
+      '<h4>OFAC SDN source and freshness</h4>' +
       (hasStatus
         ? '<p><b>Source:</b> ' + e(s.source || 'unavailable') +
           ' · <b>Version:</b> ' + e(s.version_id || 'unavailable') + '</p>' +

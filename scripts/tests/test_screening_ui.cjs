@@ -140,7 +140,7 @@ test('missing sanctions snapshot is reported as unavailable rather than a clean 
   });
   await element('scForm').listeners.submit(submit);
   const html = element('scResult').innerHTML;
-  assert.ok(html.includes('List snapshot:</b> unavailable'));
+  assert.ok(html.includes('OFAC snapshot:</b> unavailable'));
   assert.match(html, /could not be assessed because no verified snapshot is available/);
   assert.doesNotMatch(html, /No exact, potential or historical address match was returned in this list snapshot/);
 });
@@ -243,7 +243,7 @@ test('address screening displays sanctions sync provenance and warning separatel
   });
   await element('scForm').listeners.submit(submit);
   const html = element('scResult').innerHTML;
-  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /OFAC SDN source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /fixture-v1/);
   assert.match(html, /Publication date:<\/b> 2026-12-10/);
@@ -267,10 +267,10 @@ test('transaction screening displays participant sync provenance and warning', a
   });
   await element('scTxForm').listeners.submit(submit);
   const html = element('scTxResult').innerHTML;
-  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /OFAC SDN source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /2026-12-10/);
-  assert.match(html, /Sanctions list at screening: stale · Latest sync failed/);
+  assert.match(html, /OFAC SDN list at screening: stale · Latest sync failed/);
   assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
   assert.match(html, /Freshness warning:/);
 });
@@ -329,7 +329,7 @@ test('address summaries and CSV distinguish sync warnings from stale and unverif
     replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [{...row, sanctions: {...base, ...patch}}]});
     await element('scForm').listeners.submit(submit);
     const html = element('scResult').innerHTML;
-    assert.ok(html.split('</summary>')[0].includes('Sanctions list at screening: ' + expected + '</span>'));
+    assert.ok(html.split('</summary>')[0].includes('OFAC SDN list at screening: ' + expected + '</span>'));
     assert.doesNotMatch(html, /Age at screening:<\/b> 0 hours/);
     element('scCsv').listeners.click();
     assert.ok(downloads[0].data.includes('"' + sync.last_successful_sync + '","' + expected + '"'));
@@ -381,4 +381,19 @@ test('transfer rule outcomes remain separate from the primary sanctions decision
   element('scTxCsv').listeners.click();
   assert.match(downloads[1].data, /"Confirmed sanctions address match".*"Not requested"$/);
   assert.match(element('scTxResult').innerHTML, /Organisation transfer rules:<\/b> Not requested/);
+});
+
+test('UK evidence retains its own snapshot when OFAC coverage is missing', async () => {
+  const {element, replies} = dashboard();
+  replies.push({network: 'tron', counts: {}, invalid: [], results: [{...row, sanctions: {
+    classification: 'Confirmed sanctions address match', dataset_available: false, confirmed: [
+      {address: 'wallet', source: 'UK Sanctions List', last_version: 'uk-<fixture>'}],
+    potential: [], historical: [],
+  }}]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /UK Sanctions List/);
+  assert.match(html, /Last listed in snapshot:<\/b> uk-&lt;fixture&gt;/);
+  assert.match(html, /OFAC screening could not be assessed/);
+  assert.doesNotMatch(html, /A sanctions-list match could not be assessed/);
 });

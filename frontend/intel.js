@@ -305,7 +305,7 @@ function walletRiskNotice(sanctions) {
     return '<p class="notice">Sanctions coverage is incomplete. A risk score can still reflect other evidence. Review the list status before making a decision.</p>';
   }
   if (sanctions?.dataset_stale === true) {
-    return '<p class="notice">The sanctions result uses an outdated snapshot. Verify the match against the latest list.</p>';
+    return '<p class="notice">The OFAC SDN snapshot is outdated. Verify OFAC matches against the latest list.</p>';
   }
   return '';
 }

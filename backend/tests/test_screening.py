@@ -91,7 +91,7 @@ def test_each_status_in_priority_order():
 def test_missing_sanctions_dataset_gives_insufficient_data():
     load_dataset(with_data=False)
     r = screen([CLEAN])["results"][0]
-    assert r["status"] == "Insufficient Data" and any("No sanctions dataset" in g for g in r["data_gaps"])
+    assert r["status"] == "Insufficient Data" and any("No OFAC SDN snapshot" in g for g in r["data_gaps"])
     assert r["sanctions"]["dataset_stale"] is None
 
 
@@ -131,7 +131,7 @@ def test_screening_without_dataset_reports_sync_warning():
     load_dataset(with_data=False)
     result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
     assert result["last_successful_sync"] is None
-    assert result["warning"] == "No sanctions list has been synced yet; official sanctions screening could not run."
+    assert result["warning"] == "No OFAC SDN snapshot is available. OFAC screening could not run."
 
 
 def test_last_success_stays_visible_after_many_failed_refreshes():
