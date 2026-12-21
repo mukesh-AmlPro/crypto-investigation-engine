@@ -6088,8 +6088,8 @@
       "route": "#wallet",
       "sub_tab": "Assistant",
       "feature": "Behavioural alert explanation",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "IN PROGRESS",
       "visualisation": "Alert funnel and severity heatmap; per-wallet activity sparkline",
       "controls": "severity filter, status tabs, bulk actions",
       "data_source": "/api/v1/monitoring/alerts",
@@ -6097,7 +6097,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/09-assistant.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
