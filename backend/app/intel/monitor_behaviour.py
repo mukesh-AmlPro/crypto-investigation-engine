@@ -38,8 +38,9 @@ def dormant_days() -> int:
 
 def _stamp(value):
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+        return stamp.astimezone(timezone.utc) if stamp and stamp.tzinfo else None
+    except (ValueError, OverflowError):
         return None
 
 
@@ -64,19 +65,21 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
     ensure_schema(db)
     raised = 0
     now = now or datetime.now(timezone.utc)
-    ordered = sorted(events, key=lambda e: _stamp(e[0].get("timestamp")) or now)
-    if ordered and previous_activity and _stamp(previous_activity):
-        first, info = ordered[0]
-        first_at = _stamp(first.get("timestamp")) or now
-        idle = first_at - _stamp(previous_activity)
+    # Only dated evidence can support elapsed time or UTC daily counts.
+    dated = sorted(((stamp, t, info) for t, info in events if (stamp := _stamp(t.get("timestamp")))),
+                   key=lambda event: event[0])
+    previous = _stamp(previous_activity)
+    if dated and previous:
+        first_at, first, info = dated[0]
+        idle = first_at - previous
         if idle >= timedelta(days=dormant_days()):
             raised += _raise_alert(db, watch, "dormant_reactivated",
-                                   f"Wallet active again after {idle.days} days without transfers",
-                                   {**info, "idle_days": idle.days, "previous_activity": previous_activity, "note": NOTE},
+                                   f"Wallet active again after {idle.days} days between observed transfers",
+                                   {**info, "idle_days": idle.days, "minimum_idle_days": dormant_days(), "previous_activity": previous_activity, "note": NOTE},
                                    first["tx_hash"])
     per_day: dict[str, int] = {}
-    for t, _ in ordered:
-        day = (_stamp(t.get("timestamp")) or now).date().isoformat()
+    for stamp, _, _ in dated:
+        day = stamp.date().isoformat()
         per_day[day] = per_day.get(day, 0) + 1
     for day, count in per_day.items():
         db.execute("INSERT INTO monitor_daily_activity (watch_id, day, transfers) VALUES (?,?,?) "
@@ -93,8 +96,9 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
             if total >= limit:
                 raised += _raise_alert(db, watch, "velocity_spike", f"Unusual activity: {total} transfers on {day}",
                                        {"day": day, "transfers": total, "average_active_day": round(average, 1),
-                                        "limit": round(limit, 1), "note": NOTE}, f"velocity:{day}")
+                                        "limit": round(limit, 1), "baseline_days": len(history), "note": NOTE}, f"velocity:{day}")
     if threshold is not None:
+        ordered = sorted(events, key=lambda event: _stamp(event[0].get("timestamp")) or now)
         low = Decimal(threshold) * Decimal("0.8")
         for direction in ("in", "out"):
             near = []
@@ -103,13 +107,13 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
                     amount = Decimal(str(t.get("amount")))
                 except Exception:  # noqa: BLE001
                     continue
-                if t.get("direction") == direction and low <= amount < Decimal(threshold):
+                if amount.is_finite() and t.get("direction") == direction and low <= amount < Decimal(threshold):
                     near.append(t)
             if len(near) >= 3:
                 raised += _raise_alert(db, watch, "possible_structuring",
                                        f"{len(near)} {'incoming' if direction == 'in' else 'outgoing'} transfers just under "
                                        f"the {threshold} threshold",
-                                       {"direction": direction, "transfers": [t["tx_hash"] for t in near][:20],
+                                       {"direction": direction, "transfer_count": len(near), "transfers": [t["tx_hash"] for t in near][:20],
                                         "threshold": str(threshold), "band": "80-100% of threshold", "note": NOTE},
                                        f"struct:{near[0]['tx_hash']}")
     hour_ago = (now - timedelta(hours=1)).isoformat()

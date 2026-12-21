@@ -33,6 +33,7 @@ def test_dormant_wallet_waking_up_is_flagged_once():
     FakeChain.stamps["wake1"] = NOW.isoformat()
     client.post("/api/v1/monitoring/run")
     dormant = [a for a in alerts(client) if a["alert_type"] == "dormant_reactivated"]
+    assert dormant[0]["details"]["minimum_idle_days"] == behaviour.dormant_days()
     assert len(dormant) == 1 and dormant[0]["details"]["idle_days"] >= 199 and "not evidence" in dormant[0]["details"]["note"]
 
 
@@ -51,6 +52,7 @@ def test_transfers_just_under_the_threshold_suggest_structuring():
     FakeChain.rows += [(f"s{i}", f"tb1-p{i}", W, a) for i, a in enumerate(("9.5", "9.9", "8.1"))] + [("big", "tb1-px", W, "12")]
     client.post("/api/v1/monitoring/run")
     s = [a for a in alerts(client) if a["alert_type"] == "possible_structuring"]
+    assert s[0]["details"]["transfer_count"] == 3
     assert len(s) == 1 and sorted(s[0]["details"]["transfers"]) == ["s0", "s1", "s2"] and s[0]["details"]["direction"] == "in"
 
 
@@ -75,6 +77,7 @@ def test_velocity_spike_needs_a_baseline_and_a_large_jump():
         FakeChain.stamps[f"v{i}"] = NOW.isoformat()
     client.post("/api/v1/monitoring/run")
     v = [a for a in alerts(client) if a["alert_type"] == "velocity_spike"]
+    assert v[0]["details"]["baseline_days"] == 8
     assert len(v) == 1 and v[0]["details"]["transfers"] == 21 and v[0]["details"]["limit"] == 20
 
 
@@ -91,3 +94,26 @@ def test_three_serious_alert_types_within_an_hour_are_correlated():
     types = _types(client)
     assert {"high_risk_counterparty", "large_transaction", "possible_structuring"} <= set(types)
     assert types.count("correlated_alerts") == 1
+
+
+def test_undated_events_cannot_fabricate_a_dormancy_gap_or_daily_spike():
+    _, wid = _watch()
+    with connect() as db:
+        from app.intel import monitoring
+        monitoring.ensure_schema(db)
+        events = [({"tx_hash": str(i), "timestamp": stamp}, {})
+                  for i, stamp in enumerate([None, "invalid", "2026-03-02T00:00:00"])]
+        assert behaviour.analyse(db, {"id": wid}, events, (NOW - timedelta(days=200)).isoformat(), None) == 0
+        assert db.execute("SELECT COUNT(*) FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchone()[0] == 0
+
+
+def test_velocity_groups_offset_timestamps_by_utc_day():
+    _, wid = _watch()
+    with connect() as db:
+        from app.intel import monitoring
+        monitoring.ensure_schema(db)
+        events = [({"timestamp": stamp}, {}) for stamp in
+                  ("2026-03-02T01:00:00+05:30", "2026-03-01T21:00:00Z")]
+        behaviour.analyse(db, {"id": wid}, events, None, None)
+        rows = db.execute("SELECT day, transfers FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchall()
+        assert [tuple(row) for row in rows] == [("2026-03-01", 2)]
