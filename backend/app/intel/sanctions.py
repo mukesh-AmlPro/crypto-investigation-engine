@@ -246,12 +246,15 @@ def list_info(db, now: datetime | None = None) -> dict:
     ensure_schema(db)
     ok = db.execute("SELECT * FROM sanctions_versions WHERE status='success' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
                     (UK_SOURCE,)).fetchone()
-    failed = db.execute("SELECT retrieved_at, error FROM sanctions_versions WHERE status='failed' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+    failed = db.execute("SELECT retrieved_at FROM sanctions_versions WHERE status='failed' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
                         (UK_SOURCE,)).fetchone()
     info = {"source": SOURCE, "source_url": SOURCE_PAGE, "version_id": None, "last_successful_sync": None,
             "publication_date": None, "addresses": None, "age_hours": None, "last_failed_sync": None, "warning": None}
     if ok is None:
         info["warning"] = "No sanctions list has been synced yet; official sanctions screening could not run."
+        if failed is not None:
+            info["last_failed_sync"] = failed["retrieved_at"]
+            info["warning"] += " The latest sync attempt failed."
         return info
     age = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(ok["retrieved_at"])
     info.update(version_id=ok["id"], last_successful_sync=ok["retrieved_at"], publication_date=ok["publish_date"],
@@ -261,8 +264,9 @@ def list_info(db, now: datetime | None = None) -> dict:
     if age > timedelta(hours=WARN_HOURS):
         info["warning"] = (f"The sanctions list was last synced {int(age.total_seconds() // 3600)} hours ago "
                            f"(more than {WARN_HOURS} h). Results reflect that version.")
-    elif info["last_failed_sync"]:
-        info["warning"] = "The latest sync attempt failed; results use the previous successful version."
+    if info["last_failed_sync"]:
+        failure = "The latest sync attempt failed; results use the previous successful version."
+        info["warning"] = f"{info['warning']} {failure}" if info["warning"] else failure
     return info
 
 
