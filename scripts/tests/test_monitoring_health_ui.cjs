@@ -85,3 +85,12 @@ test('impact distinguishes gaps from elapsed time and missing measurements', () 
   assert.match(legacy, /last successful check: Unknown/);
   assert.doesNotMatch(legacy, /<bad>/);
 });
+
+test('outage summary identifies affected watches, bounds and escaped addresses', () => {
+  const html = ui.outageSummary({assessed: 100, truncated: true, counts: {disabled: 2, unknown: 3},
+    attention: [{network: 'BTC', address: '<fixture>', status: 'gap_reported'}]});
+  assert.match(html, /100 assessed · 1 needs attention · 3 unknown · 2 disabled/);
+  assert.match(html, /100 newest watches/);
+  assert.match(html, /BTC · &lt;fixture&gt; · Coverage gap/);
+  assert.equal(ui.outageSummary(null), '');
+});

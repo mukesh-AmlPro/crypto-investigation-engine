@@ -736,3 +736,33 @@ def test_overdue_health_counts_elapsed_seconds_without_inventing_downtime(monkey
     assert body["missed_runs"] == 2
     assert body["outage_impact"]["status"] == "overdue"
     assert body["outage_impact"]["seconds_since_success"] >= 1860
+
+
+def test_impact_summary_is_bounded_private_and_matches_watch_health(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        rules = monitoring._rules(db, wid)
+        rules.update(last_error="provider fixture-private", last_attempt_at=now_iso())
+        monitoring._save_rules(db, rules)
+        db.executemany("""INSERT INTO watchlist (id,tenant_id,owner_user_id,network,address,kind,created_at)
+                          VALUES (?, ?, ?, 'bitcoin', ?, 'watch', '2020-01-01')""",
+                       [(f"watch-{i}", "default", INV["id"], f"address-{i}") for i in range(100)])
+    url = "/api/v1/monitoring/status"
+    summary = client.get(url).json()["outage_summary"]
+    assert summary["truncated"] and summary["assessed"] == 100
+    assert summary["counts"] == {"check_failed": 1, "unknown": 99}
+    assert summary["attention"][0]["watch_id"] == wid
+    assert summary["attention"][0]["status"] == client.get(f"/api/v1/monitoring/health/{wid}").json()["outage_impact"]["status"]
+    assert "fixture-private" not in str(summary)
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET enabled=0 WHERE watch_id=?", (wid,))
+    paused = client.get(url).json()["outage_summary"]
+    assert paused["counts"]["disabled"] == 1 and not paused["attention"]
+    for other in (INV2, {**INV, "tenant_id": "another"}):
+        as_user(other)
+        assert client.get(url).json()["outage_summary"] == {
+            "assessed": 0, "counts": {}, "attention": [], "truncated": False}

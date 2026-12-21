@@ -33,6 +33,7 @@
 
   function impactHtml(impact) {
     const labels = new Map([
+      ['disabled', 'Checks disabled for this watch.'],
       ['gap_reported', 'Coverage gap reported. Review unresolved alerts and reconcile missed history.'],
       ['check_failed', 'Last check failed. Transfers may be missing.'],
       ['overdue', 'Scheduled checks were missed. Alerts may be delayed.'],
@@ -45,6 +46,18 @@
       count(impact?.unresolved_gap_alerts) + ' · Time since last successful check: ' +
       (count(elapsed) === 'Unknown' ? 'Unknown' : count(elapsed) + ' seconds') +
       '</p><p class="hint">Elapsed time does not measure downtime. Missed checks cannot establish how many transfers were missed.</p></section>';
+  }
+
+  function outageSummary(summary) {
+    if (!summary || !Array.isArray(summary.attention)) return '';
+    const labels = new Map([['gap_reported', 'Coverage gap'], ['check_failed', 'Check failed'], ['overdue', 'Overdue']]);
+    const counts = summary.counts || {};
+    const rows = summary.attention.map(item => '<li>' + esc(item.network) + ' · ' + esc(item.address) +
+      ' · ' + (labels.get(item.status) || 'Unknown') + '</li>').join('');
+    return '<p><b>Your watches</b> · ' + esc(summary.assessed) + ' assessed · ' + summary.attention.length +
+      (summary.attention.length === 1 ? ' needs attention · ' : ' need attention · ') + esc(counts.unknown ?? 0) + ' unknown · ' + esc(counts.disabled ?? 0) + ' disabled</p>' +
+      (summary.truncated ? '<p>Only the 100 newest watches are included.</p>' : '') +
+      (rows ? '<details><summary>Review affected watches</summary><ul>' + rows + '</ul></details>' : '');
   }
 
   function renderHealth(data) {
@@ -148,7 +161,7 @@
     addPanels();
   }
 
-  globalThis.monitoringHealthUi = {healthUrl, renderHealth, renderHealthState, install};
+  globalThis.monitoringHealthUi = {healthUrl, outageSummary, renderHealth, renderHealthState, install};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

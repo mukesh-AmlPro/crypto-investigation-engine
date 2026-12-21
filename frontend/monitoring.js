@@ -26,7 +26,9 @@
       $('monStatus').textContent = (s.background_job ? `Automatic checks every ${s.interval_minutes} min` : 'Automatic checks are off') +
         (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '');
       $('monCoverage').textContent = s.coverage;
-    } catch (err) { $('monStatus').textContent = err.message; }
+      const impact = globalThis.monitoringHealthUi?.outageSummary?.(s.outage_summary);
+      if (impact) $('monCoverage').insertAdjacentHTML('beforeend', impact);
+    } catch (err) { $('monCoverage').textContent = ''; $('monStatus').textContent = err.message; }
   }
 
   function confirmationSummary(details) {
