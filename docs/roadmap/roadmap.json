@@ -6783,9 +6783,9 @@
             {
               "id": "S9.6.01",
               "title": "KYT factor explanation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-21 #144 PR #648 codex-resume-amlpro-20261221 on 6b7997de, 505df96d. kyt-report-4 explains results, data gaps and review policy using saved evidence only. JSON pointers and one-based CSV fields identify supporting records. Local backend python -m pytest -q tests/test_kyt*.py tests/test_result_coverage.py tests/test_screening_case_evidence.py tests/test_transfer_screenings.py tests/test_transaction_screenings.py passed 73 with one Starlette deprecation warning. node --check frontend/screening-report.js passed. node --test scripts/tests/test_screening_report_ui.cjs passed 4. Separate earlier local combined check of 3b75ab4d plus code and tests from #649 aa3be295 and #650 f8180a3b passed 360 backend and 112 UI tests. That check excludes this report change and generated roadmap files.",
+              "next": "Verify version 4 compatibility with report consumers and review explanations with investigators. Hosted CI and production validation pending."
             },
             {
               "id": "S9.6.02",
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.41,
+    "subtask_weighted_completion_pct": 17.5,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10422,8 +10422,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 229,
-      "IN PROGRESS": 26,
+      "NOT STARTED": 228,
+      "IN PROGRESS": 27,
       "TESTING": 2
     }
   }
