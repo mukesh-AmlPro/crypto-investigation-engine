@@ -192,6 +192,29 @@
     }
   }
 
+  const historyLabels = new Map([
+    ['NOT_REQUESTED', 'Not requested'], ['UNAVAILABLE', 'Unavailable'],
+    ['PARTIAL', 'Partial history'], ['CONFLICTING_METADATA', 'Conflicting coverage metadata'],
+    ['PROVIDER_REPORTED_COMPLETE', 'Provider reports complete history'],
+    ['UNVERIFIED', 'Coverage unverified'],
+  ]);
+
+  function historyCells(history) {
+    const label = historyLabels.get(history?.status) || 'Coverage unverified';
+    if (!history || ['NOT_REQUESTED', 'UNAVAILABLE'].includes(history.status)) return [label, '', '', ''];
+    const time = history.retrieved_at;
+    return [label, history.source, typeof time === 'string' && Number.isFinite(Date.parse(time)) ? time : '',
+      Number.isSafeInteger(history.transfer_count) && history.transfer_count >= 0 ? history.transfer_count : ''];
+  }
+
+  function historyEvidence(history) {
+    const [label, source, time, count] = historyCells(history);
+    const details = source || time || count !== ''
+      ? ` · Source: ${e(source || 'unknown')} · Retrieved: ${time ? e(fmtTime(time)) : 'unknown'} · Transfers on page: ${e(count === '' ? 'unknown' : count)}`
+      : '';
+    return `<p class="hint"><b>Exposure history:</b> ${label}${details}</p>`;
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
@@ -203,6 +226,7 @@
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
+        historyEvidence(r.history_evidence) +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +
@@ -215,10 +239,11 @@
   }
 
   function csv() {
-    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at', ...snapshotColumns, ...syncColumns]]
+    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at',
+      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count']]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions)]));
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence)]));
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 

@@ -300,9 +300,11 @@ test('both CSV exports preserve per-address sync warnings and omit internal erro
     await element(tx ? 'scTxForm' : 'scForm').listeners.submit(submit);
     element(tx ? 'scTxCsv' : 'scCsv').listeners.click();
     const [header, failed, fresh] = downloads[0].data.split('\n');
-    assert.match(header, /"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"$/);
-    assert.match(failed, /"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"$/);
-    assert.match(fresh, /"2026-12-13T00:00:00Z","",""$/);
+    const headerSuffix = tx ? '' : ',"history_coverage","history_source","history_retrieved_at","history_transfer_count"';
+    const rowSuffix = tx ? '' : ',"Coverage unverified","","",""';
+    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix));
+    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix));
+    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix));
     assert.doesNotMatch(downloads[0].data, /internal detail/);
   }
 });
@@ -332,4 +334,26 @@ test('address summaries and CSV distinguish sync warnings from stale and unverif
     element('scCsv').listeners.click();
     assert.ok(downloads[0].data.includes('"' + sync.last_successful_sync + '","' + expected + '"'));
   }
+});
+
+test('address history shows bounded coverage, original page time and safe source text in UI and CSV', async () => {
+  const {element, replies, downloads} = dashboard();
+  const history = {status: 'PARTIAL', source: '=fixture<em>', retrieved_at: '2026-01-02T00:00:00Z', transfer_count: 0};
+  replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [
+    {...row, history_evidence: history}, {...row, history_evidence: {status: 'NOT_REQUESTED'}},
+    {...row, history_evidence: {status: 'UNAVAILABLE'}}, row,
+  ]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Partial history · Source: =fixture&lt;em&gt; · Retrieved: 2026-01-02T00:00:00Z · Transfers on page: 0/);
+  for (const label of ['Not requested', 'Unavailable', 'Coverage unverified']) {
+    assert.ok(html.includes('Exposure history:</b> ' + label));
+  }
+  element('scCsv').listeners.click();
+  const [header, partial, skipped, unavailable, legacy] = downloads[0].data.split('\n');
+  assert.match(header, /"history_coverage","history_source","history_retrieved_at","history_transfer_count"/);
+  assert.match(partial, /"Partial history","'=fixture<em>","2026-01-02T00:00:00Z","0"/);
+  assert.match(skipped, /"Not requested","","",""/);
+  assert.match(unavailable, /"Unavailable","","",""/);
+  assert.match(legacy, /"Coverage unverified","","",""/);
 });

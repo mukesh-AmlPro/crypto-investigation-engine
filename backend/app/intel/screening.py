@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user
-from app.chains.base import ChainError, NotSupported, now_iso
+from app.chains.base import ChainError, NotSupported, history_coverage_confidence, now_iso
 from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
@@ -92,10 +92,18 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         rules = risk_rules.active_rules(db, tenant_id) if is_enabled(db, tenant_id, "risk_rules") else []
     blacklisted_cps, rule_hits = [], []
     retrieved_at, history_ok = None, None
+    history_evidence = {"status": "NOT_REQUESTED"}
     if check_exposure:
         try:
             page = await adapter.history(address, 50)
             retrieved_at, history_ok = now_iso(), True
+            coverage = history_coverage_confidence(page.get("complete_history"), page.get("next_cursor"))
+            history_evidence = {
+                "status": coverage["status"],
+                "source": page.get("source") if isinstance(page.get("source"), str) else None,
+                "retrieved_at": page.get("retrieved_at") if isinstance(page.get("retrieved_at"), str) else None,
+                "transfer_count": len(page.get("items", [])),
+            }
             cps = sorted({(t.get("to_address") if t.get("direction") == "out" else t.get("from_address"))
                           for t in page.get("items", []) if t.get("direction") in ("in", "out")} - {None, "coinbase"})
             with connect() as db:
@@ -128,6 +136,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                 gaps.append("Exposure checked against the most recent ~50 transfers only.")
         except ChainError as exc:
             history_ok = False
+            history_evidence = {"status": "UNAVAILABLE"}
             gaps.append(f"Transactions could not be retrieved: {exc}")
         if include_indirect and history_ok and not direct:
             from app.intel.trace import trace
@@ -195,6 +204,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
         "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "rule_hits": rule_hits,
+        "history_evidence": history_evidence,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
         "data_gaps": gaps, "note": NOTE,
     }

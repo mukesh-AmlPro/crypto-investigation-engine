@@ -375,3 +375,32 @@ def test_sanctions_sync_freshness_does_not_change_screening_decision():
     assert stale["sanctions"]["sync_status"]["warning"] is not None
 
     assert failed_decision == stale_decision == expected_decision
+
+
+def test_history_evidence_distinguishes_skipped_failed_and_empty():
+    load_dataset()
+    skipped = screen([CLEAN], check_exposure=False)["results"][0]
+    assert skipped["history_evidence"] == {"status": "NOT_REQUESTED"}
+    rows = {r["address"]: r["history_evidence"] for r in screen([BROKEN, SANCTIONED])["results"]}
+    assert rows[BROKEN] == {"status": "UNAVAILABLE"}
+    assert rows[SANCTIONED]["status"] == "PROVIDER_REPORTED_COMPLETE"
+    assert rows[SANCTIONED]["transfer_count"] == 0
+
+
+@pytest.mark.parametrize("complete,cursor,status", [
+    (False, "fixture-cursor", "PARTIAL"),
+    (True, "fixture-cursor", "CONFLICTING_METADATA"),
+    (None, None, "UNVERIFIED"),
+])
+def test_history_evidence_preserves_page_time_and_excludes_raw_cursor(monkeypatch, complete, cursor, status):
+    load_dataset()
+
+    async def history(self, address, limit):
+        return {"items": [], "source": "fixture", "retrieved_at": "2026-01-01T00:00:00Z",
+                "next_cursor": cursor, "complete_history": complete, "source_url": "private-url"}
+
+    monkeypatch.setattr(Fake, "history", history)
+    result = screen([CLEAN])["results"][0]
+    assert result["history_evidence"] == {"status": status, "source": "fixture",
+                                          "retrieved_at": "2026-01-01T00:00:00Z", "transfer_count": 0}
+    assert "fixture-cursor" not in str(result) and "private-url" not in str(result)
