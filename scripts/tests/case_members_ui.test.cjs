@@ -90,3 +90,13 @@ test('case export history lists who exported what and escapes values', () => {
   assert.match(html, /latest 500 exports only/);
   assert.doesNotMatch(html, /<i>/);
 });
+
+test('redaction preview leads with sharing restrictions and keeps review guidance', () => {
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const render = ctx.caseMembersUi.redactionText;
+  const preview = {note: 'Review before sharing.', redactions: [{count: 2, kind: 'emails'}], redacted_text: '[masked]'};
+  assert.match(render({...preview, truncated: true}), /^Incomplete preview\. Do not share/);
+  assert.match(render({...preview, shareable: false}), /^Do not share this preview/);
+  assert.equal(render({...preview, shareable: true}), 'Review before sharing.\nRedacted: 2 emails\n\n[masked]');
+});

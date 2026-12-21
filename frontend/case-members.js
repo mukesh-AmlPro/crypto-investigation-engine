@@ -262,6 +262,12 @@
 
   // S8.17.05: redaction preview of text evidence before sharing (original unchanged).
   const TEXT_EXT = /\.(txt|csv|json|log|md|html?|xml|tsv|eml)$/i;
+  function redactionText(d) {
+    const warning = d.truncated ? 'Incomplete preview. Do not share this partial redaction.\n'
+      : d.shareable === false ? 'Do not share this preview.\n' : '';
+    return `${warning}${d.note}\nRedacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ') || 'nothing found'}\n\n${d.redacted_text}`;
+  }
+
   async function loadRedaction(id, panel) {
     let box = panel.querySelector('[data-role="redact"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'redact'; box.style.marginTop = '12px'; panel.append(box); }
@@ -275,7 +281,7 @@
         const out = box.querySelector('[data-role="redact-out"]');
         try {
           const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files/' + encodeURIComponent(b.dataset.redact) + '/redaction-preview');
-          out.textContent = `${d.note}\nRedacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ') || 'nothing found'}${d.truncated ? ' (first part only)' : ''}\n\n${d.redacted_text}`;
+          out.textContent = redactionText(d);
         } catch (e) { out.textContent = e.message; }
       }));
     } catch (e) { box.innerHTML = ''; }
@@ -479,7 +485,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml, exportsHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
