@@ -117,3 +117,63 @@ def test_velocity_groups_offset_timestamps_by_utc_day():
         behaviour.analyse(db, {"id": wid}, events, None, None)
         rows = db.execute("SELECT day, transfers FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchall()
         assert [tuple(row) for row in rows] == [("2026-03-01", 2)]
+
+
+def test_structuring_keeps_units_and_contracts_separate(monkeypatch):
+    from decimal import Decimal
+    from app.intel import monitoring
+
+    _, wid = _watch()
+    captured = {}
+
+    def record(db, watch, alert_type, title, details, key):
+        captured[key] = details
+        return True
+
+    monkeypatch.setattr(monitoring, "_raise_alert", record)
+
+    def event(contract, amount="8", kind="token", direction="in", asset="TEST", tx="same-tx"):
+        return ({"direction": direction, "kind": kind, "asset": asset, "contract": contract,
+                 "tx_hash": tx, "amount": amount}, {})
+
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        mixed = [event("A"), event("a"), event(None, kind="native"), event("A", "10"),
+                 event("A", "7.99"), event("A", direction="out"), event("A", "NaN"),
+                 event("A", asset="OTHER")] + [event(None), event("A", kind="nft")] * 3
+        assert behaviour.analyse(db, {"id": wid}, mixed, None, Decimal("10")) == 0
+        groups = [event("A", tx=str(i)) for i in range(3)] + [event("a", "9.99", tx=str(i)) for i in range(21)]
+        assert behaviour.analyse(db, {"id": wid}, groups, None, Decimal("10")) == 2
+    assert len(captured) == 2
+    assert {(d["contract"], d["transfer_count"], len(d["transfers"])) for d in captured.values()} == {
+        ("A", 3, 3), ("a", 21, 20)}
+
+
+def test_nonfinite_thresholds_are_rejected():
+    client, wid = _watch()
+    for value in ("NaN", "Infinity", "-Infinity"):
+        assert client.put(f"/api/v1/monitoring/rules/{wid}", json={"large_threshold": value}).status_code == 422
+
+
+def test_monitor_preserves_same_symbol_transfers_from_different_contracts(monkeypatch):
+    from app.intel import monitoring
+    from app.chains.base import transfer, now_iso
+
+    client, _ = _watch({"large_threshold": "10"})
+    client.post("/api/v1/monitoring/run")
+    items = [transfer("bitcoin", f"fixture-{i}", from_address="peer", to_address=W, address=W,
+                      asset="TEST", kind="token", contract=contract, amount="9", timestamp=now_iso())
+             for i in range(3) for contract in ("Token-A", "Token-B")]
+
+    async def history(self, address, limit=50, cursor=None):
+        return {"items": items}
+
+    monkeypatch.setattr(FakeChain, "history", history)
+    for _ in range(2):
+        assert client.post("/api/v1/monitoring/run").status_code == 200
+    matches = [a["details"] for a in alerts(client) if a["alert_type"] == "possible_structuring"]
+    assert sorted((m["contract"], m["transfer_count"]) for m in matches) == [("Token-A", 3), ("Token-B", 3)]
+    native = {**items[0], "kind": "native", "contract": None}
+    assert not monitoring._already_seen(items[0], {monitoring._tx_key(native)})
+    legacy = {"fixture-0|peer|tb1-watched|TEST"}
+    assert monitoring._already_seen(items[0], legacy) and monitoring._already_seen(items[1], legacy)

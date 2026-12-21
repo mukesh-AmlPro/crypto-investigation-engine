@@ -65,7 +65,9 @@
         basis = `${n(d.transfers)} transfers on ${d.day || 'an unknown date'} against a threshold of ${n(d.limit)}. The rule uses the higher of 20 or five times the average (${n(d.average_active_day)}) over ${n(d.baseline_days)} active days in the previous 30 days.`;
         break;
       case 'possible_structuring':
-        basis = `The rule checks for at least three transfers in one direction in one check, from 80% up to but excluding ${d.threshold || 'the threshold'}. Recorded count: ${n(d.transfer_count)}. Review asset units and transaction IDs in Details.`;
+        basis = `At least three transfers in one direction during one check reached 80% or more of the threshold while remaining below it. Threshold: ${d.threshold || 'unknown'}. Recorded count: ${n(d.transfer_count)}. ` +
+          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
+          (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
         break;
       case 'correlated_alerts':
         basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +

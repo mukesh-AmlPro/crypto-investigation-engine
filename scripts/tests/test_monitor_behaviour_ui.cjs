@@ -27,3 +27,11 @@ test('old records do not inherit current settings or made-up counts', () => {
   assert.equal(ctx.behaviourExplanation({alert_type: 'activity'}), '');
   assert.equal(ctx.alertTransaction({alert_type: 'activity', tx_hash: 'real'}), 'link:real');
 });
+
+test('near-threshold alerts identify units and disclose bounded evidence', () => {
+  const explain = details => ctx.behaviourExplanation({alert_type: 'possible_structuring', id: 'id', details});
+  const html = explain({asset: 'USDT', contract: '<token>', threshold: '10', transfer_count: 21});
+  assert.match(html, /Asset: USDT · Contract: &lt;token>/);
+  assert.match(html, /first 20 transfer references/);
+  assert.match(explain({threshold: '10'}), /Asset grouping was not recorded/);
+});
