@@ -5134,9 +5134,9 @@
             {
               "id": "S7.8.01",
               "title": "Independent sanctions and behavioural risk reconciliation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. e731ec3a exposes organisation transfer rule outcomes alongside sanctions decisions in screening API and UI. Matches, no hits on the retrieved page, empty pages, missing history, no active rules and skipped checks are distinct. Existing decision precedence is unchanged. Local fixtures include simultaneous matches. From backend, python -m pytest -q tests/test_screening.py tests/test_risk_rules.py passed 25 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs passed 60. No hosted or live verification claimed.",
+              "next": "Verify behavioural score reconciliation beyond organisation rules, preserve both outcomes in exports and review incomplete evidence with investigators."
             }
           ],
           "verified_checkpoints": [
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.32,
+    "subtask_weighted_completion_pct": 17.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10422,8 +10422,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 230,
-      "IN PROGRESS": 25,
+      "NOT STARTED": 229,
+      "IN PROGRESS": 26,
       "TESTING": 2
     }
   }
