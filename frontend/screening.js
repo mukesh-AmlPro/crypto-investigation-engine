@@ -50,10 +50,30 @@
     return [sync.last_successful_sync || 'unavailable', sync.last_failed_sync, sync.warning];
   }
 
+  function freshnessStatus(sanctions) {
+    const version = sanctions?.dataset_version;
+    const sync = sanctions?.sync_status;
+    if (sanctions?.dataset_available === false || !version?.id) return 'unavailable';
+    if (sanctions.dataset_stale === true) return 'stale';
+    if (sanctions.dataset_available !== true || sanctions.dataset_stale !== false ||
+        sync?.version_id !== version.id || typeof sync.last_successful_sync !== 'string' ||
+        !Number.isFinite(Date.parse(sync.last_successful_sync)) ||
+        sync.last_successful_sync !== version.retrieved_at ||
+        !Number.isFinite(sync.age_hours) || sync.age_hours < 0) return 'freshness unverified';
+    if (sync.warning || sync.last_failed_sync) return 'freshness warning';
+    // Only an explicit absence of API warnings can support a current label.
+    return sync.warning === null && sync.last_failed_sync === null ? 'current' : 'freshness unverified';
+  }
+
+  function freshnessIndicator(sanctions) {
+    const status = freshnessStatus(sanctions);
+    const failed = sanctions?.sync_status?.last_failed_sync ? ' · Latest sync failed' : '';
+    return `<span class="${status === 'current' ? 'hint' : 'notice'}">Sanctions list at screening: ${status}${failed}</span>`;
+  }
+
   function snapshotCells(sanctions) {
     const version = sanctions.dataset_version || {};
-    const status = !version.id ? 'unavailable' : sanctions.dataset_stale === true ? 'stale' :
-      sanctions.dataset_stale === false ? 'current' : 'freshness unverified';
+    const status = freshnessStatus(sanctions);
     return [version.id, version.source, version.sha256, version.retrieved_at, status];
   }
 
@@ -132,10 +152,10 @@
 
   function sanctionsSyncStatus(status) {
     const s = status || {};
-    const hasStatus = Boolean(status && typeof status === 'object');
-    const ageValue = Number(s.age_hours);
-    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(ageValue)
-      ? Math.max(0, ageValue) + (Math.max(0, ageValue) === 1 ? ' hour' : ' hours')
+    const hasStatus = Boolean(s.last_successful_sync || s.last_failed_sync || s.warning);
+    const ageValue = s.age_hours;
+    const age = Number.isFinite(ageValue) && ageValue >= 0
+      ? ageValue + (ageValue === 1 ? ' hour' : ' hours')
       : 'unavailable';
     const warning = s.warning
       ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
@@ -177,7 +197,7 @@
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
     $('scResult').innerHTML = `<p>${counts || 'No valid addresses.'}</p>` +
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
-      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)}</summary>` +
+      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)} ${freshnessIndicator(r.sanctions)}</summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
         sanctionsEvidence(r.address, r.sanctions) +
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
@@ -260,7 +280,7 @@
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
           addrLink(network, r.address, r.address), screeningBadge(r.status),
-          e(r.reasons.concat(r.data_gaps || []).join(' ')), sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
+          e(r.reasons.concat(r.data_gaps || []).join(' ')), freshnessIndicator(r.sanctions) + sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +

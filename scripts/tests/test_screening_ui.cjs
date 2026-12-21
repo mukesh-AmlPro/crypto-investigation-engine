@@ -270,6 +270,7 @@ test('transaction screening displays participant sync provenance and warning', a
   assert.match(html, /Sanctions list source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /2026-12-10/);
+  assert.match(html, /Sanctions list at screening: stale · Latest sync failed/);
   assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
   assert.match(html, /Freshness warning:/);
 });
@@ -303,5 +304,32 @@ test('both CSV exports preserve per-address sync warnings and omit internal erro
     assert.match(failed, /"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"$/);
     assert.match(fresh, /"2026-12-13T00:00:00Z","",""$/);
     assert.doesNotMatch(downloads[0].data, /internal detail/);
+  }
+});
+
+test('address summaries and CSV distinguish sync warnings from stale and unverifiable snapshots', async () => {
+  const sync = {...syncFixture, warning: null, last_failed_sync: null};
+  const base = {...row.sanctions, dataset_available: true, dataset_stale: false,
+    dataset_version: {id: sync.version_id, retrieved_at: sync.last_successful_sync}, sync_status: sync};
+  for (const [patch, expected] of [
+    [{}, 'current'],
+    [{sync_status: {...sync, warning: 'Older than 48 hours', age_hours: 49}}, 'freshness warning'],
+    [{dataset_stale: true}, 'stale'],
+    [{dataset_available: false}, 'unavailable'],
+    [{sync_status: {}}, 'freshness unverified'],
+    [{sync_status: {...sync, warning: undefined}}, 'freshness unverified'],
+    [{sync_status: {...sync, age_hours: ''}}, 'freshness unverified'],
+    [{sync_status: {...sync, age_hours: -1}}, 'freshness unverified'],
+    [{sync_status: {...sync, version_id: 'another'}}, 'freshness unverified'],
+    [{sync_status: {...sync, last_successful_sync: '2026-12-11T00:00:00Z'}}, 'freshness unverified'],
+  ]) {
+    const {element, replies, downloads} = dashboard();
+    replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [{...row, sanctions: {...base, ...patch}}]});
+    await element('scForm').listeners.submit(submit);
+    const html = element('scResult').innerHTML;
+    assert.ok(html.split('</summary>')[0].includes('Sanctions list at screening: ' + expected + '</span>'));
+    assert.doesNotMatch(html, /Age at screening:<\/b> 0 hours/);
+    element('scCsv').listeners.click();
+    assert.ok(downloads[0].data.includes('"' + sync.last_successful_sync + '","' + expected + '"'));
   }
 });
