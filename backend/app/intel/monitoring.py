@@ -1070,7 +1070,7 @@ async def run_now(user=Depends(get_current_user)):
 def _alert_scope(user):
     if user["role"] == SUPER_ADMIN:
         return "tenant_id=?", [user.get("tenant_id", "default")]
-    return "(owner_user_id=? OR assigned_user_id=?)", [user["id"], user["id"]]
+    return "tenant_id=? AND (owner_user_id=? OR assigned_user_id=?)", [user.get("tenant_id", "default"), user["id"], user["id"]]
 
 
 def _encode_alert_cursor(created_at: str, alert_id: str) -> str:
@@ -1179,6 +1179,59 @@ def get_alert(alert_id: str, user=Depends(get_current_user)):
     return {**dict(row), "details": json.loads(row["details_json"]), **extra}
 
 
+def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=None):
+    row = _get_alert(db, alert_id, user)
+    if expected is not None and row["updated_at"] != expected:
+        raise HTTPException(status_code=409, detail="Alerts changed. Refresh and review your selection.")
+    sets, values = ["updated_at=?"], [now_iso()]
+    if "status" in changes:
+        sets.append("status=?"); values.append(changes["status"])
+        sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
+    if "assigned_to" in changes:
+        email = changes["assigned_to"].strip().lower()
+        if not email:
+            assignee = None
+        else:
+            target = db.execute("SELECT id, email FROM users WHERE lower(email)=? AND tenant_id=? AND is_active=1",
+                                (email, row["tenant_id"])).fetchone()
+            if target is None:
+                raise HTTPException(status_code=400, detail="Assignee must be an active user")
+            if user["role"] != SUPER_ADMIN and target["id"] != user["id"]:
+                raise HTTPException(status_code=403, detail="Investigators can assign alerts only to themselves")
+            assignee = target["id"]
+        sets.append("assigned_user_id=?"); values.append(assignee)
+    db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
+    audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details={**changes, **(batch or {})})
+
+
+class AlertSelection(BaseModel):
+    model_config = {"extra": "forbid"}
+    id: str = Field(min_length=1, max_length=128)
+    updated_at: str = Field(min_length=1, max_length=64)
+
+
+class BulkAlertUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    alerts: list[AlertSelection] = Field(min_length=1, max_length=50)
+    changes: AlertUpdate
+
+
+@router.post("/alerts/bulk")
+def bulk_update_alerts(payload: BulkAlertUpdate, user=Depends(get_current_user)):
+    changes = payload.changes.model_dump(exclude_none=True)
+    if not changes or ("assigned_to" in changes and not changes["assigned_to"].strip()):
+        raise HTTPException(status_code=422, detail="Choose a status or active assignee")
+    if len({item.id for item in payload.alerts}) != len(payload.alerts):
+        raise HTTPException(status_code=422, detail="Duplicate alerts")
+    batch = {"batch_id": str(uuid.uuid4()), "batch_size": len(payload.alerts)}
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        for item in payload.alerts:
+            _apply_alert_update(db, item.id, changes, user, expected=item.updated_at, batch=batch)
+    return batch
+
+
 @router.patch("/alerts/{alert_id}")
 def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_user)):
     changes = payload.model_dump(exclude_none=True)
@@ -1186,26 +1239,8 @@ def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_u
         raise HTTPException(status_code=400, detail="Nothing to update")
     with connect() as db:
         ensure_schema(db)
-        row = _get_alert(db, alert_id, user)
-        sets, values = ["updated_at=?"], [now_iso()]
-        if "status" in changes:
-            sets.append("status=?"); values.append(changes["status"])
-            sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
-        if "assigned_to" in changes:
-            email = changes["assigned_to"].strip().lower()
-            if not email:
-                assignee = None
-            else:
-                target = db.execute("SELECT id, email FROM users WHERE lower(email)=? AND tenant_id=? AND is_active=1",
-                                    (email, row["tenant_id"])).fetchone()
-                if target is None:
-                    raise HTTPException(status_code=400, detail="Assignee must be an active user")
-                if user["role"] != SUPER_ADMIN and target["id"] != user["id"]:
-                    raise HTTPException(status_code=403, detail="Investigators can assign alerts only to themselves")
-                assignee = target["id"]
-            sets.append("assigned_user_id=?"); values.append(assignee)
-        db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
-        audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details=changes)
+        db.execute("BEGIN IMMEDIATE")
+        _apply_alert_update(db, alert_id, changes, user)
         r = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (alert_id,)).fetchone()
         return {**dict(r), "details": json.loads(r["details_json"])}
 

@@ -55,7 +55,7 @@
 
   function alertRow(a) {
     return [
-      e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
+      `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> ${e(fmtTime(a.created_at))}</label>`, `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
       `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
@@ -177,6 +177,37 @@
     }
   }
 
+  function bulkControls() {
+    return `<div class="formrow">
+      <select class="field" id="alBulkAction" aria-label="Action for selected alerts">
+        <option value="">Choose an action</option>
+        <option value="acknowledged">Acknowledge</option>
+        <option value="resolved">Resolve</option>
+        <option value="open">Reopen</option>
+        ${(assignees || []).map(x => `<option value="assign:${e(x.email)}">Assign to ${e(x.email)}</option>`).join('')}
+      </select>
+      <button type="button" class="btn secondary" data-apply-bulk>Apply to selected alerts</button>
+      <span class="hint">Selection covers this page only and clears on refresh.</span>
+    </div>`;
+  }
+
+  async function applyBulk(button) {
+    const ids = new Set(Array.from($('alTable').querySelectorAll('[data-bulk-id]:checked'), x => x.dataset.bulkId));
+    const alerts = currentAlertItems.filter(a => ids.has(a.id)).map(({id, updated_at}) => ({id, updated_at}));
+    const action = $('alBulkAction').value;
+    if (!alerts.length || !action) return notify('Select alerts and an action first.', 'error');
+    const changes = action.startsWith('assign:') ? {assigned_to: action.slice(7)} : {status: action};
+    const summary = changes.assigned_to ? 'Assign to ' + changes.assigned_to : 'Set status to ' + action;
+    if (!window.confirm(`${summary} for ${alerts.length} selected alert(s)?`)) return;
+    button.disabled = true;
+    try {
+      const result = await api('/api/v1/monitoring/alerts/bulk', {method: 'POST', body: JSON.stringify({alerts, changes})});
+      notify(`Updated ${result.batch_size} alert(s).`, 'success');
+      await loadAlerts(true);
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+
   function renderAlertRows(items) {
     currentAlertItems = Array.isArray(items) ? items : [];
     const groups = groupAlerts ? alertGroups(currentAlertItems) : currentAlertItems.map((item, index) => ({
@@ -192,7 +223,7 @@
     });
     const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Grouping covers only this loaded page and is a display aid; no additional priority score is calculated. Server triage groups use persisted alerts and explain their inputs.</span><button class="btn secondary" type="button" data-server-priority-groups aria-pressed="${serverGroupsOpen ? 'true' : 'false'}">${serverGroupsOpen ? 'Hide server priority groups' : 'Load server priority groups'}</button></div>`;
     const serverPanel = serverGroupsOpen ? renderServerPriorityGroups() : '';
-    $('alTable').innerHTML = toggle + serverPanel + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
+    $('alTable').innerHTML = toggle + serverPanel + (rows.length ? bulkControls() : '') + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
   }
   // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
   // comment, create or open its case). "Show all alerts" returns to the normal list.
@@ -453,6 +484,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('alTable').addEventListener('click', ev => {
+      const bulk = ev.target.closest('[data-apply-bulk]');
+      if (bulk) return applyBulk(bulk);
       const groupToggle = ev.target.closest('[data-group-alerts]');
       if (groupToggle) { groupAlerts = !groupAlerts; renderAlertRows(currentAlertItems); return; }
       const serverToggle = ev.target.closest('[data-server-priority-groups]');
