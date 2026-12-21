@@ -874,6 +874,7 @@ def test_health_marks_unsupported_history_as_partial(monkeypatch):
 
     adapter = AsyncMock()
     adapter.status.return_value = {"latest_block": 100}
+    adapter.balance.return_value = {"balance": "0"}
     adapter.history.side_effect = NotSupported("history unavailable")
     monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
     result = run(health.check("polygon"))
