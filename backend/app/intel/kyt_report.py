@@ -35,7 +35,7 @@ from app.intel import result_coverage, screening_queue, transaction_screenings, 
 
 router = APIRouter(tags=["Address screening"])
 
-REPORT_VERSION = "kyt-report-3"
+REPORT_VERSION = "kyt-report-4"
 TITLE = "AMLPro KYT screening report"
 GENERAL_LIMITS = [
     "A screening result is a lead to review, not proof. It does not establish ownership, control or intent.",
@@ -124,11 +124,42 @@ def digest(report: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
 
+def factor_explanations(section: dict) -> list[dict]:
+    """Explain the saved classification without re-screening or inferring missing evidence."""
+    result = section["result"]
+    explanations = {
+        "Official Sanctions Match": "The screening recorded an exact network-specific sanctions match. Verify the listing and the party involved.",
+        "Verified Illicit Attribution": "A verified or officially confirmed illicit-category label triggered this result. Check the attribution source.",
+        "High-Risk Exposure": "A counterparty or traced path triggered an exposure finding. Exposure alone does not establish ownership or intent.",
+        "Suspicious / Under Review": "The screening flagged evidence for analyst review. Consult the saved reasons before drawing a conclusion.",
+    }
+    refs = ["/screening/result", "/screening/coverage/statement"]
+    refs.extend(f"/screening/reasons/{i}" for i in range(len(section["reasons"])))
+    field = "participants" if section["kind"] == "transaction" else "screened_addresses"
+    matches = [i for i, item in enumerate(section.get(field, [])) if item.get("status") == result]
+    refs.extend(f"/screening/{field}/{i}" for i in matches)
+    message = explanations.get(result, section["coverage"]["statement"])
+    if section["kind"] != "address" and result in explanations and not matches:
+        message = "The saved summary reports a finding. No retained address row confirms which address triggered it."
+    factors = [{"factor": "screening_result", "explanation": message, "evidence": refs}]
+    if section.get("data_gaps"):
+        factors.append({"factor": "data_gaps", "explanation": "Review the recorded gaps before relying on this screening.",
+                        "evidence": [f"/screening/data_gaps/{i}" for i in range(len(section["data_gaps"]))]})
+    if "review_required" in section:
+        factors.append({"factor": "review_policy",
+                        "explanation": "The saved policy outcome requires human review." if section["review_required"]
+                        else "The saved policy did not require review. This does not authorize a transfer.",
+                        "evidence": ["/screening/review_required", "/screening/policy_version",
+                                     *[f"/screening/reasons/{i}" for i in range(len(section["reasons"]))]]})
+    return factors
+
+
 def build(kind: str, row, reviews: list[dict], user: dict, generated_at: str, decisions: list[dict] | None = None) -> dict:
     """The report for one saved screening. Pure apart from its inputs: used by the endpoint and the tests."""
     section, limits, _ = screening_section(kind, row)
     report = {"title": TITLE, "report_version": REPORT_VERSION, "generated_at": generated_at,
               "generated_by": str(user.get("email") or ""), "screening": section, "analyst_reviews": reviews,
+              "factor_explanations": factor_explanations(section),
               "risk_decisions": decisions or [],
               "limitations": GENERAL_LIMITS + limits,
               "verification": "content_sha256 is the SHA-256 of this report as canonical JSON (keys sorted, no spaces) "
@@ -142,6 +173,14 @@ def _cell(value) -> str:
     """A CSV cell that a spreadsheet will not run as a formula."""
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def _csv_evidence(pointer: str) -> str:
+    """Map a screening JSON pointer to the CSV's one-based field names."""
+    field, *parts = pointer.removeprefix("/screening/").split("/")
+    for part in parts:
+        field += f"[{int(part) + 1}]" if part.isdigit() else f".{part}"
+    return field
 
 
 def to_csv(report: dict) -> str:
@@ -159,6 +198,11 @@ def to_csv(report: dict) -> str:
                 w.writerow(["screening", f"{key}.{sub}", _cell("" if item is None else item)])
         else:
             w.writerow(["screening", key, _cell("" if value is None else value)])
+    for i, factor in enumerate(report.get("factor_explanations", []), 1):
+        for key, value in factor.items():
+            if key == "evidence":
+                value = [_csv_evidence(pointer) for pointer in value]
+            w.writerow(["factor_explanation", f"{i}.{key}", _cell(value)])
     for i, review in enumerate(report["analyst_reviews"], 1):
         for key, value in review.items():
             w.writerow(["analyst_review", f"{i}.{key}", _cell("" if value is None else value)])
