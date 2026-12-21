@@ -292,7 +292,7 @@
     return '<p><b>Your earlier screenings of this transaction</b></p><ul>' + earlier.map(item =>
       '<li>' + e(fmtTime(item.screened_at)) + ' · ' + screeningBadge(item.status) +
       (item.participants_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') +
-      ' · sanctions snapshot ' + e(item.sanctions_snapshot_id || 'unavailable') + '</li>').join('') + '</ul>' +
+      ' · OFAC snapshot ' + e(item.sanctions_snapshot_id || 'unavailable') + '</li>').join('') + '</ul>' +
       (history.truncated ? '<p class="hint">Only the most recent screenings are listed.</p>' : '') +
       '<p class="hint">' + e(history.note || '') + '</p>';
   }

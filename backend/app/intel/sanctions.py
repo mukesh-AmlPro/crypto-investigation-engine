@@ -319,6 +319,13 @@ def screen_address(db, network: str, address: str, *, snapshot: dict | None = No
             "potential": potential, "historical": historical, "note": note}
 
 
+def match_sources(screen: dict) -> list[str]:
+    """Distinct list versions supporting matches, without duplicating entity data."""
+    return sorted({f"{kind}: {m['source']} (last listed in {m.get('last_version') or 'unknown version'})"
+                   for kind in ("confirmed", "potential", "historical")
+                   for m in screen.get(kind) or [] if m.get("source")})
+
+
 def dataset_available(db) -> bool:
     ensure_schema(db)
     return db.execute("SELECT 1 FROM sanctions_versions WHERE status='success' LIMIT 1").fetchone() is not None

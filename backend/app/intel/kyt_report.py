@@ -63,7 +63,8 @@ def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]
     base = {"kind": kind, "id": row["id"], "network": row["network"], "screened_at": row["created_at"],
             "result": row["status"], "reasons": json.loads(row["reasons_json"]),
             "methodology_version": row["methodology_version"],
-            "sanctions_snapshot_id": row["sanctions_snapshot_id"] or "none synced at screening time"}
+            "sanctions_snapshot_id": row["sanctions_snapshot_id"] or (
+                "no shared OFAC snapshot recorded" if kind == "transaction" else "none synced at screening time")}
     limits = []
     if kind == "address":
         complete = bool(row["complete"])

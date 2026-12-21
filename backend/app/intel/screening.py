@@ -191,6 +191,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                        + ". The whitelist is your own decision and does not change sanctions or label results.")
     elif org_entry and status in STATUSES[:3]:
         reasons.append("Also on your organisation's blacklist" + (f": {org_entry['reason']}" if org_entry["reason"] else "") + ".")
+    for source in sanctions.match_sources(sanc):
+        reasons.append(f"Sanctions evidence: {source}.")
     # Keep the organisation's transfer checks visible even when sanctions take priority.
     if not check_exposure:
         rule_status = "NOT_REQUESTED"
