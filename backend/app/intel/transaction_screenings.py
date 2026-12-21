@@ -81,21 +81,27 @@ def overall(results: list[dict], participants_truncated: bool) -> dict:
     return {"status": status, "reasons": reasons}
 
 
-def record(response: dict, user: dict, methodology_version: str) -> str:
-    """Save one transaction screening for the investigator who ran it. Returns the record id."""
-    results = response["results"]
+def participant_evidence(results: list[dict], limit: int) -> tuple[list[dict], str | None, bool]:
+    """Retain per-address sources and report a shared OFAC ID only if every result agrees."""
     participants = []
     snapshots = set()
     for result in results:
         evidence = result.get("sanctions") or {}
         version = (evidence.get("dataset_version") or {}).get("id")
         snapshots.add(version)
-        if len(participants) < MAX_PARTICIPANTS_STORED:
+        if len(participants) < limit:
             participants.append({"address": result["address"], "status": result["status"],
                                  "ofac_snapshot_id": version, "match_sources": match_sources(evidence)})
     snapshot = next(iter(snapshots)) if len(snapshots) == 1 else None
+    return participants, snapshot, len(snapshots) > 1
+
+
+def record(response: dict, user: dict, methodology_version: str) -> str:
+    """Save one transaction screening for the investigator who ran it. Returns the record id."""
+    results = response["results"]
+    participants, snapshot, mixed = participant_evidence(results, MAX_PARTICIPANTS_STORED)
     reasons = list(response["overall"]["reasons"])
-    if len(snapshots) > 1:
+    if mixed:
         reasons.append("OFAC snapshot coverage varied across participants. Review each saved participant.")
     record_id = str(uuid.uuid4())
     with connect() as db:

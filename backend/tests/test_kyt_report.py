@@ -141,3 +141,29 @@ def test_free_plan_cannot_download_a_report(monkeypatch):
     r = report("address", mine, status=402)
     assert "Pro plan" in r.json()["detail"]
     assert rid != mine
+
+
+def test_transfer_reports_keep_each_saved_source_when_ofac_coverage_differs(monkeypatch):
+    original = screening.screen_one
+
+    async def varied(network, address, *args, **kwargs):
+        result = await original(network, address, *args, **kwargs)
+        if address == CLEAN:
+            result["sanctions"]["dataset_version"] = {}
+        return result
+
+    monkeypatch.setattr(screening, "screen_one", varied)
+    TransferChain.rows = [(SANCTIONED, DEPOSIT, "1", "BTC"), (CLEAN, DEPOSIT, "2", "BTC")]
+    dep = deposit()["saved"]["id"]
+    wd = withdrawal(SANCTIONED)["saved"]["id"]
+    with connect() as db:
+        db.execute("UPDATE sanctions_addresses SET last_version='later-version'")
+    saved = report("deposit", dep).json()["screening"]
+    assert saved["sanctions_snapshot_id"] == "no shared OFAC snapshot recorded"
+    assert any("varied across senders" in reason for reason in saved["reasons"])
+    by_address = {s["address"]: s for s in saved["screened_addresses"]}
+    assert by_address[CLEAN]["ofac_snapshot_id"] is None
+    assert by_address[SANCTIONED]["ofac_snapshot_id"] == "v1"
+    assert by_address[SANCTIONED]["match_sources"] == ["confirmed: OFAC (last listed in v1)"]
+    destination = report("withdrawal", wd).json()["screening"]
+    assert destination["screened_addresses"] == [by_address[SANCTIONED]]
