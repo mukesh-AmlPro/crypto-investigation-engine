@@ -31,6 +31,22 @@
     return '/api/v1/monitoring/health/' + encodeURIComponent(String(watchId));
   }
 
+  function impactHtml(impact) {
+    const labels = new Map([
+      ['gap_reported', 'Coverage gap reported. Review unresolved alerts and reconcile missed history.'],
+      ['check_failed', 'Last check failed. Transfers may be missing.'],
+      ['overdue', 'Scheduled checks were missed. Alerts may be delayed.'],
+      ['no_disruption_reported', 'No disruption reported by this watch.'],
+    ]);
+    const count = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : 'Unknown';
+    const elapsed = impact?.seconds_since_success;
+    return '<section aria-label="Outage impact"><p><b>Outage impact</b> ' +
+      (labels.get(impact?.status) || 'Coverage unknown.') + '</p><p>Unresolved coverage alerts: ' +
+      count(impact?.unresolved_gap_alerts) + ' · Time since last successful check: ' +
+      (count(elapsed) === 'Unknown' ? 'Unknown' : count(elapsed) + ' seconds') +
+      '</p><p class="hint">Elapsed time does not measure downtime. Missed checks cannot establish how many transfers were missed.</p></section>';
+  }
+
   function renderHealth(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return '<div class="message error" role="alert">Monitoring health is unavailable because the API returned no health record.</div>';
@@ -64,7 +80,7 @@
     const basis = data.last_alert_delay_basis
       ? '<p class="hint">Delay basis: ' + esc(data.last_alert_delay_basis) + '</p>'
       : '<p class="hint">Alert-delay measurement basis was not returned.</p>';
-    return table + failure + basis +
+    return impactHtml(data.outage_impact) + table + failure + basis +
       '<p class="notice">The next check is a polling-cycle estimate; watches are processed sequentially and may run later. Alert delay is source-reported transfer time to AMLPro alert insertion; provider indexing delay and source timestamp quality affect it. This panel does not claim a pure detection-latency measurement or real-time streaming.</p>';
   }
 

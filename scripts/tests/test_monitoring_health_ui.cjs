@@ -73,3 +73,15 @@ test('loading, success, and failure updates use accessible status semantics', ()
   assert.match(invalid, /API returned no health record/);
   assert.match(ui.renderHealthState('unknown'), /role="alert"/);
 });
+
+test('impact distinguishes gaps from elapsed time and missing measurements', () => {
+  const html = ui.renderHealth({outage_impact: {status: 'gap_reported', unresolved_gap_alerts: 2, seconds_since_success: 0}});
+  assert.match(html, /Coverage gap reported/);
+  assert.match(html, /Unresolved coverage alerts: 2/);
+  assert.match(html, /last successful check: 0 seconds/);
+  assert.match(html, /does not measure downtime/);
+  const legacy = ui.renderHealth({outage_impact: {status: '<bad>', seconds_since_success: -1}});
+  assert.match(legacy, /Coverage unknown/);
+  assert.match(legacy, /last successful check: Unknown/);
+  assert.doesNotMatch(legacy, /<bad>/);
+});

@@ -620,6 +620,8 @@ def test_per_watch_health_sanitizes_failure_details(monkeypatch):
 
     body = client.get(f"/api/v1/monitoring/health/{wid}").json()
     assert body["retry_state"] == "retry_on_next_poll"
+    assert body["outage_impact"]["status"] == "check_failed"
+    assert body["outage_impact"]["seconds_since_success"] is None
     assert body["failure"]["code"] == "provider_timeout"
     assert "fixture-secret" not in str(body)
     assert "example.invalid" not in str(body)
@@ -706,3 +708,31 @@ def test_network_scoped_monitoring_run_does_not_change_global_cycle_state(monkey
     assert monitoring.STATE["next_run_at"] == "2026-12-13T00:15:00+00:00"
     assert monitoring.STATE["run_in_progress"] is False
     assert monitoring.STATE["run_started_at"] is None
+
+
+def test_health_impact_rejects_cross_tenant_and_handles_missing_baseline(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    url = f"/api/v1/monitoring/health/{wid}"
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "0")
+    assert client.get(url).json()["outage_impact"] == {
+        "status": "unknown", "seconds_since_success": None, "unresolved_gap_alerts": 0}
+    as_user({**INV, "tenant_id": "other"})
+    assert client.get(url).status_code == 404
+
+
+def test_overdue_health_counts_elapsed_seconds_without_inventing_downtime(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.post("/api/v1/monitoring/run")
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    past = (datetime.now(timezone.utc) - timedelta(minutes=31)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET last_attempt_at=?, last_success_at=? WHERE watch_id=?", (past, past, wid))
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["missed_runs"] == 2
+    assert body["outage_impact"]["status"] == "overdue"
+    assert body["outage_impact"]["seconds_since_success"] >= 1860

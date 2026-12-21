@@ -876,7 +876,7 @@ class RulesIn(BaseModel):
 
 def _own_watch(db, watch_id: str, user: dict):
     w = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
-    if w is None or w["owner_user_id"] != user["id"]:
+    if w is None or w["owner_user_id"] != user["id"] or w["tenant_id"] != user.get("tenant_id", "default"):
         raise HTTPException(status_code=404, detail="Watched address not found")
     return w
 
@@ -958,6 +958,11 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         watch = _own_watch(db, watch_id, user)
         rules = _rules(db, watch_id)
+        open_gaps = db.execute(
+            """SELECT COUNT(*) FROM monitor_alerts WHERE watch_id=? AND tenant_id=? AND owner_user_id=?
+               AND alert_type='coverage_gap' AND status IN ('open', 'acknowledged')""",
+            (watch_id, watch["tenant_id"], watch["owner_user_id"]),
+        ).fetchone()[0]
 
     now = datetime.now(timezone.utc)
     minutes = interval_minutes()
@@ -1023,6 +1028,20 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
             code, summary = "provider_error", "The last monitoring check failed. Sensitive provider details are hidden."
         failure = {"code": code, "summary": summary, "recorded_at": rules.get("last_attempt_at")}
 
+    # A successful page read can coexist with unresolved gaps on later pages.
+    last_success = _parse_time(rules.get("last_success_at"))
+    elapsed = int((now - last_success).total_seconds()) if last_success and last_success <= now else None
+    if open_gaps:
+        impact = "gap_reported"
+    elif has_error:
+        impact = "check_failed"
+    elif missed_runs:
+        impact = "overdue"
+    elif elapsed is None or missed_runs is None:
+        impact = "unknown"
+    else:
+        impact = "no_disruption_reported"
+
     return {
         "watch_id": watch_id,
         "last_check_at": rules.get("last_checked_at"),
@@ -1034,6 +1053,8 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
                         "pending_current_cycle" if pending_current_cycle else
                         "overdue" if missed_runs and missed_runs > 0 else "scheduled"),
         "missed_runs": missed_runs,
+        "outage_impact": {"status": impact, "unresolved_gap_alerts": open_gaps,
+                          "seconds_since_success": elapsed},
         "retry_state": retry_state,
         "retry_after": next_check.isoformat() if has_error and next_check else None,
         "last_alert_delay_seconds": rules.get("last_alert_delay_seconds"),
