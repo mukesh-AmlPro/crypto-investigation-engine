@@ -20,15 +20,35 @@
   }
   const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
 
-  async function loadStatus() {
+  let statusRequest = 0;
+  async function loadStatus(pages = []) {
+    const request = ++statusRequest;
     try {
-      const s = await api('/api/v1/monitoring/status');
+      const query = pages.length ? '?after_watch=' + encodeURIComponent(pages[pages.length - 1]) : '';
+      const s = await api('/api/v1/monitoring/status' + query);
+      if (request !== statusRequest) return;
       $('monStatus').textContent = (s.background_job ? `Automatic checks every ${s.interval_minutes} min` : 'Automatic checks are off') +
         (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '');
       $('monCoverage').textContent = s.coverage;
-      const impact = globalThis.monitoringHealthUi?.outageSummary?.(s.outage_summary);
-      if (impact) $('monCoverage').insertAdjacentHTML('beforeend', impact);
-    } catch (err) { $('monCoverage').textContent = ''; $('monStatus').textContent = err.message; }
+      const impact = globalThis.monitoringHealthUi?.outageSummary?.(s.outage_summary, pages.length + 1);
+      if (impact) {
+        const panel = $('monCoverage');
+        panel.insertAdjacentHTML('beforeend', impact);
+        panel.querySelector('[data-impact-next]')?.addEventListener('click', () => loadStatus([...pages, s.outage_summary.next_watch]));
+        panel.querySelector('[data-impact-back]')?.addEventListener('click', () => loadStatus(pages.slice(0, -1)));
+      }
+    } catch (err) {
+      if (request !== statusRequest) return;
+      $('monCoverage').textContent = '';
+      $('monStatus').textContent = err.message;
+      if (pages.length) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Reload newest watches';
+        retry.addEventListener('click', () => loadStatus());
+        $('monCoverage').append(retry);
+      }
+    }
   }
 
   function confirmationSummary(details) {

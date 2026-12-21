@@ -87,10 +87,50 @@ test('impact distinguishes gaps from elapsed time and missing measurements', () 
 });
 
 test('outage summary identifies affected watches, bounds and escaped addresses', () => {
-  const html = ui.outageSummary({assessed: 100, truncated: true, counts: {disabled: 2, unknown: 3},
+  const html = ui.outageSummary({assessed: 100, truncated: true, next_watch: 'cursor', counts: {disabled: 2, unknown: 3},
     attention: [{network: 'BTC', address: '<fixture>', status: 'gap_reported'}]});
   assert.match(html, /100 assessed · 1 needs attention · 3 unknown · 2 disabled/);
-  assert.match(html, /100 newest watches/);
+  assert.match(html, /Counts cover this page only/);
+  assert.match(html, /Next watches/);
+  assert.doesNotMatch(html, /Previous watches/);
+  const last = ui.outageSummary({assessed: 1, truncated: false, attention: []}, 2);
+  assert.match(last, /Page 2/);
+  assert.match(last, /Previous watches/);
+  assert.doesNotMatch(last, /Next watches/);
   assert.match(html, /BTC · &lt;fixture&gt; · Coverage gap/);
   assert.equal(ui.outageSummary(null), '');
+});
+
+test('monitor status navigates older watches, returns and recovers from an expired cursor', async () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/monitoring.js'), 'utf8');
+  const handlers = {};
+  const urls = [];
+  let expired = false;
+  const panel = {
+    insertAdjacentHTML(_, html) { this.html = html; },
+    querySelector(key) { return {addEventListener: (_, fn) => { handlers[key] = fn; }}; },
+    append(button) { this.retry = button; },
+  };
+  const context = {
+    monitoringHealthUi: ui,
+    document: {createElement: () => ({addEventListener(_, fn) { this.click = fn; }})},
+    $: id => id === 'monCoverage' ? panel : {},
+    api: async url => {
+      urls.push(url);
+      if (expired && url.includes('?')) throw new Error('expired');
+      return {outage_summary: {attention: [], assessed: 1, truncated: !url.includes('?'), next_watch: 'watch/one'}};
+    },
+  };
+  require('node:vm').runInNewContext(source.slice(source.indexOf('let statusRequest'), source.indexOf('function confirmationSummary')), context);
+  await context.loadStatus();
+  await handlers['[data-impact-next]']();
+  assert.match(panel.html, /Page 2/);
+  assert.equal(urls.at(-1), '/api/v1/monitoring/status?after_watch=watch%2Fone');
+  await handlers['[data-impact-back]']();
+  assert.match(panel.html, /Page 1/);
+  expired = true;
+  await handlers['[data-impact-next]']();
+  assert.equal(panel.retry.textContent, 'Reload newest watches');
+  await panel.retry.click();
+  assert.equal(urls.at(-1), '/api/v1/monitoring/status');
 });

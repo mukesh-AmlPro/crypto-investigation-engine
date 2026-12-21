@@ -766,3 +766,31 @@ def test_impact_summary_is_bounded_private_and_matches_watch_health(monkeypatch)
         as_user(other)
         assert client.get(url).json()["outage_summary"] == {
             "assessed": 0, "counts": {}, "attention": [], "truncated": False}
+
+
+def test_outage_pages_keep_tied_timestamps_stable_and_scope_cursors():
+    as_user(INV)
+    client = TestClient(app)
+    url = "/api/v1/monitoring/status"
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        db.executemany("""INSERT INTO watchlist (id,tenant_id,owner_user_id,network,address,kind,created_at)
+                          VALUES (?, ?, ?, 'bitcoin', ?, 'watch', '2020-01-01')""",
+                       [(f"watch-{i:03}", "default", INV["id"], f"address-{i}") for i in range(101)])
+        rules = monitoring._rules(db, "watch-100")
+        rules.update(last_error="timeout", last_attempt_at=now_iso())
+        monitoring._save_rules(db, rules)
+    first = client.get(url).json()["outage_summary"]
+    assert first["next_watch"] == "watch-099" and not first["attention"]
+    watch(client)  # A newer watch must not shift the next page.
+    params = {"after_watch": first["next_watch"]}
+    last = client.get(url, params=params).json()["outage_summary"]
+    assert last["assessed"] == 1 and not last["truncated"] and "next_watch" not in last
+    assert last["attention"][0]["watch_id"] == "watch-100"
+    assert client.get(url, params={"after_watch": ""}).status_code == 422
+    missing = client.get(url, params={"after_watch": "missing"})
+    assert missing.status_code == 404
+    for other in (INV2, {**INV, "tenant_id": "other"}):
+        as_user(other)
+        denied = client.get(url, params=params)
+        assert denied.status_code == 404 and denied.json() == missing.json()

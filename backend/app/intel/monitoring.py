@@ -927,8 +927,8 @@ async def reconcile(watch_id: str, user=Depends(get_current_user)):
 
 
 @router.get("/status")
-def status(user=Depends(get_current_user)):
-    return {"outage_summary": _outage_summary(user),
+def status(user=Depends(get_current_user), after_watch: str | None = Query(None, min_length=1, max_length=80)):
+    return {"outage_summary": _outage_summary(user, after_watch),
             "interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
             "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
             "coverage": coverage_statement(), "real_time": False,
@@ -968,11 +968,21 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
     return _health_record(watch, rules, open_gaps, datetime.now(timezone.utc), interval_minutes())
 
 
-def _outage_summary(user: dict) -> dict:
+def _outage_summary(user: dict, after_watch: str | None = None) -> dict:
     """Bound the dashboard query and never expose raw errors or other owners' watches."""
     limit = 100
     with connect() as db:
         ensure_schema(db)
+        owner = (user.get("tenant_id", "default"), user["id"])
+        after_time = None
+        if after_watch is not None:
+            anchor = db.execute(
+                "SELECT created_at FROM watchlist WHERE kind='watch' AND tenant_id=? AND owner_user_id=? AND id=?",
+                (*owner, after_watch),
+            ).fetchone()
+            if anchor is None:
+                raise HTTPException(status_code=404, detail="Watch page unavailable. Reload the newest watches.")
+            after_time = anchor["created_at"]
         rows = db.execute(
             """SELECT w.id, w.network, w.address, w.created_at, r.last_attempt_at, r.last_success_at,
                       r.last_error, COALESCE(r.enabled, 1) AS enabled,
@@ -981,8 +991,9 @@ def _outage_summary(user: dict) -> dict:
                        AND a.status IN ('open','acknowledged')) AS open_gaps
                FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
                WHERE w.kind='watch' AND w.tenant_id=? AND w.owner_user_id=?
+                 AND (? IS NULL OR w.created_at < ? OR (w.created_at = ? AND w.id > ?))
                ORDER BY w.created_at DESC, w.id LIMIT ?""",
-            (user.get("tenant_id", "default"), user["id"], limit + 1),
+            (*owner, after_time, after_time, after_time, after_watch, limit + 1),
         ).fetchall()
     now, minutes = datetime.now(timezone.utc), interval_minutes()
     counts, attention = {}, []
@@ -994,8 +1005,11 @@ def _outage_summary(user: dict) -> dict:
             attention.append({"watch_id": row["id"], "network": row["network"], "address": row["address"],
                               "status": state, "missed_runs": health["missed_runs"],
                               "unresolved_gap_alerts": row["open_gaps"]})
-    return {"assessed": min(len(rows), limit), "truncated": len(rows) > limit,
-            "counts": counts, "attention": attention}
+    summary = {"assessed": min(len(rows), limit), "truncated": len(rows) > limit,
+               "counts": counts, "attention": attention}
+    if len(rows) > limit:
+        summary["next_watch"] = rows[limit - 1]["id"]
+    return summary
 
 
 def _health_record(watch, rules: dict, open_gaps: int, now: datetime, minutes: int) -> dict:
