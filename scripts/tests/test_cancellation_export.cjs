@@ -40,7 +40,7 @@ test('plan refresh shows export instructions only for Pro investigators', async 
   const panel = {}, data = {plan: 'pro', usage: {wallet_searches: {}, transaction_searches: {}},
     capabilities: {downloads_and_reports: true}};
   const {refreshEntitlements} = load('app.js', 'async function refreshEntitlements', 'async function refreshMfaStatus', {
-    api: async () => data, $: () => panel, escapeHtml: String, markDownloadButtons() {}
+    signedInUser: {id: 'u1'}, monthlyValueStatement: () => '', api: async () => data, $: () => panel, escapeHtml: String, markDownloadButtons() {}
   });
   await refreshEntitlements();
   assert.match(panel.innerHTML, /cancel Pro.*administrator.*Export.*PDF or JSON.*immediately/);
