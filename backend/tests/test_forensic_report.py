@@ -5,7 +5,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import entitlements
+from app import entitlements, report_signing
 from app.auth import get_current_user
 from app.chains.base import SourceUnavailable
 from app.db import connect
@@ -202,3 +202,27 @@ def test_endpoint_refuses_free_plan_bad_bounds_and_empty_reads(client, monkeypat
     monkeypatch.delenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS", raising=False)
     user["role"] = "investigator"
     assert c.post("/api/v1/intel/forensic-report", json=body).status_code == 402 and outcomes == [False]
+
+
+def test_labelled_wallets_do_not_block_the_first_signature(client, monkeypatch):
+    """Production failure on 2026-12-23: recording label use held the write lock while the signing key was created."""
+    from app.intel.labels import add_label, labels_for
+    c, outcomes, _ = client
+    with connect() as db:
+        report_signing._ensure_key_table(db)
+        db.execute("DELETE FROM report_signing_keys")
+        add_label(db, network="ethereum", address="BAD", label="Fixture", category="scam", classification="PUBLICLY REPORTED",
+                  source="TEST FIXTURE", source_url="https://example.test", created_by="test", tenant_id="default")
+        labels = labels_for(db, "ethereum", ["BAD"], "default")["BAD"]
+    assert labels
+
+    async def fake(*_a, **_k):
+        t = traced([edge("t1", "BAD", SEED, "4", block=1)], ("BAD",))
+        t["nodes"].append({"address": "BAD", "expanded": True, "labels": labels})
+        return t
+    monkeypatch.setattr(routes, "run_trace", fake)
+    r = c.post("/api/v1/intel/forensic-report", json={"network": "ethereum", "seed": SEED})
+    assert r.status_code == 200, r.text
+    assert outcomes == [True]
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM label_consumer_usage WHERE surface='trace' AND user_id='fr-1'").fetchone()[0] == 1
