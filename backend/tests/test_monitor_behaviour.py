@@ -224,6 +224,19 @@ def test_slow_partial_oversized_or_other_asset_outflow_is_not_pass_through():
     assert _flow(client, "rapid_pass_through") == []
 
 
+def test_pass_through_counts_all_outflows_at_the_same_timestamp():
+    client, _ = _started()
+    _feed(client, [("in1", "tb1-src", W, "10", 0),
+                   ("a1", W, "tb1-a", "9", 60), ("b1", W, "tb1-b", "3", 60),
+                   ("in2", "tb1-src", W, "10", 120),
+                   ("a2", W, "tb1-a", "9", 180), ("b2", W, "tb1-b", "2", 180)])
+    found = _flow(client, "rapid_pass_through")
+    assert [a["tx_hash"] for a in found] == ["in2"]
+    details = found[0]["details"]
+    assert details["share_pct"] == 110 and details["minutes"] == 60
+    assert details["transfers"] == ["a2", "b2"]
+
+
 def test_busy_wallets_do_not_raise_pass_through():
     client, _ = _started()
     _feed(client, [("in1", "tb1-src", W, "10", 0)] + [(f"o{i}", W, f"tb1-{i}", "9.5", 1 + i) for i in range(25)])
@@ -237,6 +250,29 @@ def test_funds_returning_from_the_same_address_are_circular_but_not_from_another
     _feed(client, [("back", "tb1-peer", W, "19", 180)])
     found = _flow(client, "circular_flow")
     assert len(found) == 1 and found[0]["tx_hash"] == "back" and found[0]["details"]["first_tx"] == "go"
+
+
+def test_split_circular_return_across_checks_only_counts_same_peer_and_asset():
+    client, _ = _started()
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("part", "tb1-peer", W, "8", 10),
+                   ("other", "tb1-else", W, "10", 20), ("token", "tb1-peer", W, "10", 30, "OTHER")])
+    assert not _flow(client, "circular_flow")
+    _feed(client, [("rest", "tb1-peer", W, "10", 90)])
+    _feed(client, [("extra", "tb1-peer", W, "20", 100)])
+    alert, = _flow(client, "circular_flow")
+    assert alert["tx_hash"] == "rest"
+    d = alert["details"]
+    assert (d["first_tx"], d["transfers"], d["share_pct"], d["minutes"]) == ("go", ["part", "rest"], 90, 90)
+
+
+def test_oversized_split_does_not_hide_a_later_direct_return():
+    client, _ = _started()
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("a", "tb1-peer", W, "12", 10),
+                   ("b", "tb1-peer", W, "11", 20)])
+    assert not _flow(client, "circular_flow")
+    _feed(client, [("direct", "tb1-peer", W, "22", 30)])
+    alert, = _flow(client, "circular_flow")
+    assert alert["details"]["transfers"] == ["direct"]
 
 
 def test_exchange_round_trip_is_ordinary(monkeypatch):

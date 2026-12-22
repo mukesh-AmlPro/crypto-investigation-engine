@@ -19,6 +19,7 @@ def fresh_slots(monkeypatch):
     ("POST", "/api/v1/intel/flow/ethereum/0xabc", True), ("POST", "/api/v1/intel/history/export", True),
     ("POST", "/api/v1/intel/reports/wallet", True), ("POST", "/api/v1/tokens/trace", True),
     ("GET", "/api/v1/cases/abc/report", True),
+    ("POST", "/api/v1/cases/abc/report/release", True),
     ("GET", "/api/v1/intel/trace", False), ("GET", "/api/v1/cases/abc", False), ("POST", "/api/v1/auth/login", False),
     ("GET", "/api/v1/chains", False), ("GET", "/api/v1/intel/history/downloads", False),
 ])

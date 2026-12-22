@@ -326,7 +326,10 @@
       if (st) params.set('status', st);
       if ($('alSeverity').value) params.set('severity', $('alSeverity').value);
       if ($('alAssigned').value) params.set('assigned', $('alAssigned').value);
-      if (!assignees) { try { assignees = (await api('/api/v1/monitoring/assignees')).items || []; } catch { assignees = []; } }
+      if (!assignees) {
+        try { assignees = (await api('/api/v1/monitoring/assignees')).items || []; }
+        catch { assignees = null; } // Keep disposition available and retry assignment on refresh.
+      }
       if (alertCursor) params.set('cursor', alertCursor);
       const d = await api('/api/v1/monitoring/alerts?' + params.toString());
       alertHasMore = !!d.has_more;

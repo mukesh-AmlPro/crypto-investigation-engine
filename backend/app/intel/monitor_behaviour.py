@@ -23,6 +23,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from itertools import groupby
 
 NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
 
@@ -99,9 +100,11 @@ def _flow_alerts(db, watch, dated, now) -> int:
         matches = [r for r in later if r["asset_key"] == first["asset_key"] and r["direction"] != first["direction"]]
         if first["direction"] == "in":
             matched, total = [], Decimal(0)
-            for r in matches:
-                matched.append(r)
-                total += r["amount"]
+            # Hash order cannot establish which simultaneous outflow happened first.
+            for _, simultaneous in groupby(matches, key=lambda r: r["at"]):
+                for r in simultaneous:
+                    matched.append(r)
+                    total += r["amount"]
                 if total >= SHARE_LOW * first["amount"]:
                     break
             if matched and SHARE_LOW * first["amount"] <= total <= SHARE_HIGH * first["amount"]:
@@ -110,14 +113,27 @@ def _flow_alerts(db, watch, dated, now) -> int:
                                        f"{info['share_pct']}% of an incoming {info['asset']} transfer left within {info['minutes']} minutes",
                                        {**info, "window_minutes": 60}, first["tx_hash"])
             continue
-        back = next((r for r in matches if first["counterparty"] and r["counterparty"] == first["counterparty"]
-                     and SHARE_LOW * first["amount"] <= r["amount"] <= SHARE_HIGH * first["amount"]), None)
-        if back is None:
+        if not first["counterparty"]:
+            continue
+        low, high = SHARE_LOW * first["amount"], SHARE_HIGH * first["amount"]
+        returned, total = [], Decimal(0)
+        for back in matches:
+            if back["counterparty"] != first["counterparty"]:
+                continue
+            # Prefer a standalone return over combining it with earlier small receipts.
+            if low <= back["amount"] <= high:
+                returned, total = [back], back["amount"]
+                break
+            returned.append(back)
+            total += back["amount"]
+            if low <= total <= high:
+                break
+        else:
             continue
         labels = labels_for(db, watch["network"], [back["counterparty"]], watch["tenant_id"]).get(back["counterparty"], [])
         if any(label.get("category") in SERVICE_CATEGORIES for label in labels):
             continue  # paying into and out of an exchange, bridge or DeFi contract is ordinary use
-        info = details(first, [back], back["amount"], counterparty=back["counterparty"])
+        info = details(first, returned, total, counterparty=back["counterparty"])
         raised += _raise_alert(db, watch, "circular_flow",
                                f"{info['share_pct']}% of an outgoing {info['asset']} transfer came back from the same address",
                                {**info, "window_minutes": 1440}, back["tx_hash"])
