@@ -104,3 +104,70 @@
     });
   }
 })();
+
+// Decorative chains only. Redraw on input or resize, with no idle animation.
+(function blockchainBackground() {
+  const hero = document.querySelector('#home.h3sec');
+  if (!hero) return;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  canvas.id = 'constellation';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.transition = 'none';
+  hero.prepend(canvas);
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let pointer = null, frame = null;
+
+  function draw() {
+    frame = null;
+    const { width, height, left, top } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const scale = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(width, height));
+    const w = Math.round(width * scale), h = Math.round(height * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = '#f2b544';
+    for (let row = 0; row * 120 < height; row++) {
+      let previous;
+      for (let i = 0; i * 108 < width + 108; i++) {
+        const x = i * 108 - (row % 2) * 54;
+        const y = row * 120 + 60 + 32 * Math.sin(i * 1.7 + row * 2);
+        const glow = pointer ? Math.max(0, 1 - Math.hypot(pointer.x - left - x, pointer.y - top - y) / 180) : 0;
+        ctx.globalAlpha = 0.09 + glow * 0.32;
+        if (previous) {
+          ctx.beginPath();
+          ctx.moveTo(x - 103, previous);
+          ctx.lineTo(x - 5, y);
+          ctx.stroke();
+        }
+        ctx.strokeRect(x - 5, y - 5, 10, 10);
+        previous = y;
+      }
+    }
+    canvas.classList.add('ready');
+  }
+
+  function schedule() {
+    if (frame === null) frame = requestAnimationFrame(draw);
+  }
+  function reset() {
+    pointer = null;
+    schedule();
+  }
+  hero.addEventListener('pointermove', event => {
+    if (motion.matches || event.pointerType === 'touch') return;
+    pointer = { x: event.clientX, y: event.clientY };
+    schedule();
+  }, { passive: true });
+  hero.addEventListener('pointerleave', reset);
+  hero.addEventListener('pointercancel', reset);
+  motion.addEventListener('change', reset);
+  if (window.ResizeObserver) new ResizeObserver(reset).observe(hero);
+  else window.addEventListener('resize', reset);
+  draw();
+})();
