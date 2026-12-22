@@ -582,10 +582,17 @@ class EVMChain(ChainAdapter):
         errors = []
         for kind, url in candidates:
             try:
-                if kind == "blockscout":
-                    result = await self._blockscout_history(a, limit, state.get("c"), url)
+                fetch = self._blockscout_history if kind == "blockscout" else self._etherscan_history
+                request = fetch(a, limit, state.get("c"), url)
+                if self.id == "ethereum" and not continuing:
+                    # Keep time for RPC fallback inside the 60s live check, even after retries.
+                    import asyncio
+                    try:
+                        result = await asyncio.wait_for(request, timeout=18)
+                    except asyncio.TimeoutError as exc:
+                        raise SourceUnavailable("Ethereum explorer history deadline exceeded") from exc
                 else:
-                    result = await self._etherscan_history(a, limit, state.get("c"), url)
+                    result = await request
                 if result.get("next_cursor"):
                     result["next_cursor"] = _cursor_encode({
                         "provider": _history_provider_id(self.chain_id, kind, url),
