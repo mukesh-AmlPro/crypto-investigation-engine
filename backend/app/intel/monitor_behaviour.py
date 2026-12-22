@@ -25,6 +25,8 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from itertools import groupby
 
+from app.chains.base import one_form_text
+
 NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
 
 
@@ -77,9 +79,10 @@ def _flow_alerts(db, watch, dated, now) -> int:
                (watch["id"], (now - FLOW_RETENTION).isoformat()))
     rows = dict(fresh)
     for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=?", (watch["id"],)):
-        rows.setdefault(r["flow_key"], {"direction": r["direction"], "asset_key": r["asset_key"], "amount": Decimal(r["amount"]),
-                                        "counterparty": r["counterparty"], "tx_hash": r["tx_hash"],
-                                        "at": _stamp(r["happened_at"]), "key": r["flow_key"]})
+        key = one_form_text(r["flow_key"])
+        rows.setdefault(key, {"direction": r["direction"], "asset_key": one_form_text(r["asset_key"]), "amount": Decimal(r["amount"]),
+                              "counterparty": one_form_text(r["counterparty"]), "tx_hash": r["tx_hash"],
+                              "at": _stamp(r["happened_at"]), "key": key})
     db.executemany("INSERT OR IGNORE INTO monitor_recent_flow VALUES (?,?,?,?,?,?,?,?)", [
         (watch["id"], r["key"], r["direction"], r["asset_key"], str(r["amount"]), r["counterparty"], r["tx_hash"], r["at"].isoformat())
         for r in fresh.values() if r["at"] >= now - FLOW_RETENTION])

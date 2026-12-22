@@ -218,11 +218,28 @@ def token_transfer_quality(item: dict, raw: Any, decimals: int | None) -> dict:
     return item
 
 
+_EVM_ADDRESS = re.compile(r"(?<![0-9a-zA-Z])0[xX][0-9a-fA-F]{40}(?![0-9a-zA-Z])")
+
+
+def one_form(address):
+    """EVM addresses in lower case, the form AMLPro stores. Explorers answer in checksum case and nodes in lower case, so
+    without this one wallet or token counts as two. Other address formats are case-sensitive and stay as they are."""
+    if isinstance(address, str) and len(address) == 42 and address[:2] in ("0x", "0X"):
+        return address.lower()
+    return address
+
+
+def one_form_text(text: str) -> str:
+    """The same for every EVM address inside a stored key, so records saved before one_form still match."""
+    return _EVM_ADDRESS.sub(lambda m: m.group().lower(), text)
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
              amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,
              kind: str = "native", source: str = "", address: str | None = None) -> dict:
     """One normalised value movement. ``direction`` is relative to ``address``."""
+    from_address, to_address, contract = one_form(from_address), one_form(to_address), one_form(contract)
     direction = None
     if address:
         a = address.lower()
