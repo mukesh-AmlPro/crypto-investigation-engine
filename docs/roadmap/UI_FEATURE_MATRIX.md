@@ -8,11 +8,11 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 21 | 26 | 6.4% | 0 |
+| AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 20 | 35 | 0.0% | 0 |
-| AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 21 | 34 | 0.0% | 0 |
+| AMLPro Risk | 70 | 45 | 25 | 0.0% | 0 |
 | AMLPro Cases | 63 | 25 | 38 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
@@ -63,7 +63,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.20 | Pursuit | Stolen-fund response workflow | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/cases/{id}/pursuit | 0% |
 | S3.20.01 | Pursuit | Case-linked Live Pursuit | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/pursuit | 0% |
 | S3.10 | Trace workspace | Victim-to-cluster analysis (common destination of several victims) | TESTING | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
-| S3.14 | Trace workspace | Bounded one-click forensic investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S3.14 | Trace workspace | Bounded one-click forensic investigation | IN PROGRESS | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/forensic-report | 0% |
 | S3.16 | Trace workspace | Bitcoin clustering and dynamic entity profiles | NOT STARTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S3.22 | Trace workspace | Investigator source/use-of-funds productivity | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/trace-templates | 0% |
 | S3.22.01 | Trace workspace | First funder | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Screening result cards with match-type badges; list freshness gauge; Source provenance chips with confidence meter | date range brush, granularity switch; list filter, match type filter; source filter, confidence filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/intel/central | 0% |
@@ -220,7 +220,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.16.02 | Rules | AND/OR rule combinations | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.1 | Watchlist | Watchlists, rules and scheduled polling | ACCEPTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13 | Watchlist | Expanded watch targets | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.13.01 | Watchlist | Supported pre-confirmation monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S6.13.01 | Watchlist | Supported pre-confirmation monitoring | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13.04 | Watchlist | Shared team watchlists | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.14.02 | Watchlist | Dormant wallet reactivation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.14.08 | Watchlist | Coordinated wallet activity | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
@@ -258,7 +258,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.18 | Risk models | Explainable anomaly models and calibration | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.01 | Risk models | Concept drift monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S7.18.02 | Risk models | Risk-score sensitivity analysis | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.18.03 | Risk models | Behaviour deviation score | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.18.03 | Risk models | Behaviour deviation score | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.04 | Risk models | Risk policy impact simulator | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.23 | Risk models | AWRM and ATRM: versioned wallet and transaction risk models | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/risk-models, /api/v1/risk-models/awrm/replay, /api/v1/risk-models/decisions | 0% |
 | S7.3 | Risk models | Explainable risk score | ACCEPTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
