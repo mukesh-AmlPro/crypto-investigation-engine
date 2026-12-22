@@ -2404,7 +2404,7 @@
           "priority": "P1",
           "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions",
           "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits.",
-          "evidence": "2026-12-22: signed forensic evidence report from one bounded two-way trace (POST /api/v1/intel/forensic-report, Trace page), next to the existing one-click case action. Tests: backend/tests/test_forensic_report.py, scripts/tests/test_forensic_evidence_ui.cjs. Fixtures only; no production verification."
+          "evidence": "2026-12-22: signed forensic evidence report from one bounded two-way trace (POST /api/v1/intel/forensic-report, Trace page), next to the existing one-click case action. Tests: backend/tests/test_forensic_report.py, scripts/tests/test_forensic_evidence_ui.cjs. Fixtures only; no production verification. 2026-12-23: production check on a publicly sanctioned Ethereum wallet returned a signed report with the official match, 8 flagged destinations, a cited narrative and 5 block hashes. It exposed two defects, fixed in #688 (server error on labelled wallets) and #690 (checksum and lower-case addresses treated as different wallets). Provider coverage was partial."
         },
         {
           "id": "S3.15",
@@ -4847,7 +4847,7 @@
               "id": "S6.14.12",
               "title": "Circular fund-flow detection",
               "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: circular_flow alert when 90% to 110% of an outgoing transfer returns from the same address in the same asset within 24 hours, except labelled services. Direct returns only; multi-address loops are not detected. Tests: backend/tests/test_monitor_behaviour.py. Fixtures only.",
+              "evidence": "— 2026-12-22: circular_flow alert when 90% to 110% of an outgoing transfer returns from the same address in the same asset within 24 hours, except labelled services. Direct returns only; multi-address loops are not detected. Tests: backend/tests/test_monitor_behaviour.py. Fixtures only. 2026-12-23: the forensic evidence report also lists loops back to the wallet through other addresses, same asset and possible time order, with labelled services marked. Tests: backend/tests/test_forensic_report.py. Monitoring still covers direct returns only.",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],

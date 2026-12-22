@@ -5,6 +5,8 @@ Built only from the records one bounded trace returned:
   inverse exposure   every retrieved path from a flagged address to the wallet (source of funds) and from the wallet to
                      a flagged address (use of funds), with the transactions of each leg. The amount is an upper bound:
                      the smallest leg, in one asset, counting only transfers whose times allow that order.
+  circular flows     money that leaves the wallet and comes back through one or more other addresses, same asset, in a possible
+                     time order (S6.14.12). Loops through labelled services are marked, because they are often ordinary.
   narrative          dated sentences, each naming the transaction it rests on. No sentence without a transaction.
   behaviour          how similar other expanded wallets behave, with every component shown. Not proof of common control.
   block anchors      height, hash and time of the blocks holding the cited transactions, read from the provider.
@@ -22,6 +24,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
+from app.intel.risk import SERVICE_CATEGORIES
 from app.report_signing import recompute_content_hash
 
 METHODOLOGY = "forensic-report-1 (2026-12-22)"
@@ -29,6 +32,7 @@ MAX_PATHS = 40
 MAX_SEARCH_STEPS = 5000
 MAX_TX_PER_LEG = 10
 MAX_NARRATIVE = 25
+MAX_LOOPS = 20
 MAX_ANCHORS = 5
 ANCHOR_TIMEOUT_SECONDS = 10
 MIN_BEHAVIOUR_TRANSFERS = 5
@@ -175,6 +179,34 @@ def exposure_paths(trace: dict, edges: list[dict]) -> dict:
                     "separated, so a bound is not the amount proven to come from or reach a flagged address."}
 
 
+def circular_flows(trace: dict, edges: list[dict]) -> dict:
+    """Loops seed -> ... -> seed. Only loops where one asset can have travelled the whole way in time order are listed."""
+    seed, hops = trace["seed"], int(trace.get("max_hops") or 1)
+    senders = {e["from"] for e in edges if e["to"] == seed}
+    paths, cut = simple_paths(edges, seed, senders, hops)
+    services = {n["address"] for n in trace.get("nodes") or []
+                if any(label.get("category") in SERVICE_CATEGORIES for label in n.get("labels") or [])}
+    sent = defaultdict(Decimal)
+    for e in edges:
+        if e["from"] == seed and _amount(e.get("amount")):
+            sent[_asset(e)] += _amount(e["amount"])
+    loops, rejected = [], 0
+    for path in paths:
+        item = path_evidence(edges, path + [seed])
+        if item["status"] != "AMOUNT_BOUND":
+            rejected += 1
+            continue
+        for a in item["amounts"]:
+            total = sent[(a["asset"], a["contract"] or "")]
+            a["at_most_pct"] = _text(round(100 * Decimal(a["at_most"]) / total, 2)) if total else None
+        loops.append({**item, "through_service": sorted(set(path[1:]) & services)})
+    # Unlabelled loops first: a trip through an exchange is usually ordinary use.
+    loops.sort(key=lambda x: (bool(x["through_service"]), x["hops"], x["path"]))
+    return {"loops": loops[:MAX_LOOPS], "found": len(loops), "rejected": rejected, "search_truncated": cut,
+            "note": "A loop is a lead, not proof of layering. Refunds, loans and trading can return funds too. Amounts are upper "
+                    "bounds, and different loops can share the same coins."}
+
+
 def _cosine(a: Counter, b: Counter) -> float:
     norm = math.sqrt(sum(v * v for v in a.values()) * sum(v * v for v in b.values()))
     return sum(a[k] * b[k] for k in a) / norm if norm else 0.0
@@ -268,10 +300,14 @@ def narrative(trace: dict, edges: list[dict], exposure: dict) -> list[dict]:
                 for leg in path["legs"]:
                     for t in leg["transfers"][:2]:
                         add({**t, "from": leg["from"], "to": leg["to"]}, "exposure path")
+    # Anyone can send a token to a wallet. Tokens it only ever received are mostly spam, so they are not the story.
+    sent = {_asset(e) for e in edges if e["from"] == seed}
     for own, reason in (("to", "largest received"), ("from", "largest sent")):
         largest = {}
         for e in edges:
             amount = _amount(e.get("amount"))
+            if own == "to" and e.get("contract") and _asset(e) not in sent:
+                continue
             if e[own] == seed and amount and (_asset(e) not in largest or amount > _amount(largest[_asset(e)]["amount"])):
                 largest[_asset(e)] = e
         for asset in sorted(largest)[:5]:
@@ -342,11 +378,12 @@ async def build(trace: dict) -> dict:
         "coverage": {"status": coverage.get("status"), "truncated": summary.get("truncated"), "addresses": summary.get("addresses"),
                      "transfers_retrieved": summary.get("transfers"), "transfers_used": len(edges),
                      "failed_histories": coverage.get("failed_histories"), "sources": coverage.get("unique_sources") or []},
-        "inverse_exposure": exposure, "narrative": steps, "behaviour_similarity": behaviour_similarity(trace, edges),
+        "inverse_exposure": exposure, "circular_flows": circular_flows(trace, edges), "narrative": steps, "behaviour_similarity": behaviour_similarity(trace, edges),
         "behaviour_deviation": behaviour_deviation(trace["seed"], edges),
         "block_anchors": await block_anchors(trace["network"], steps),
         "limitations": ["Findings cover the records retrieved within the trace limits, not the full chain.",
                         "Transfers show movement between addresses. They do not establish ownership, control or intent.",
+                        "The narrative leaves out tokens this wallet only received, because most are unsolicited.",
                         "On UTXO networks the view is by address, not by exact coin."],
     }
     # The shared hash, so the public /verify-report checker accepts this report.

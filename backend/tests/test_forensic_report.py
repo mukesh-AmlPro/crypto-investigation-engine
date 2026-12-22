@@ -293,3 +293,41 @@ def test_a_flagged_seed_leads_the_conclusion(monkeypatch):
 def test_no_transfer_of_the_wallet_is_stated(monkeypatch):
     monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
     assert "movements were not assessed" in asyncio.run(fr.build(traced([])))["conclusion"]
+
+
+def loops(edges, hops=2, labels=()):
+    t = traced(edges, hops=hops)
+    t["nodes"] += [{"address": a, "labels": [{"category": "exchange"}]} for a in labels]
+    return fr.circular_flows(t, fr.usable_edges(t))
+
+
+def test_money_returning_through_other_wallets_is_a_loop():
+    r = loops([edge("1", SEED, "A", "10", 1), edge("2", "A", "B", "8", 2), edge("3", "B", SEED, "7", 3), edge("4", SEED, "Z", "10", 1)])
+    assert r["found"] == 1 and r["loops"][0]["path"] == [SEED, "A", "B", SEED]
+    assert r["loops"][0]["amounts"] == [{"asset": "ETH", "contract": None, "at_most": "7", "at_most_pct": "35"}]
+    assert [leg["transfers"][0]["tx_hash"] for leg in r["loops"][0]["legs"]] == ["1", "2", "3"]
+
+
+def test_loops_need_time_order_and_one_asset():
+    assert loops([edge("1", SEED, "A", "10", 5), edge("2", "A", SEED, "10", 1)]) | {"note": ""} == {
+        "loops": [], "found": 0, "rejected": 1, "search_truncated": False, "note": ""}
+    assert loops([edge("1", SEED, "A", "10", 1, "ETH"), edge("2", "A", SEED, "10", 2, "USDC", "0xc")])["found"] == 0
+
+
+def test_loops_through_services_are_marked_and_listed_last():
+    r = loops([edge("1", SEED, "EX", "5", 1), edge("2", "EX", SEED, "5", 2), edge("3", SEED, "A", "5", 1), edge("4", "A", "B", "5", 2),
+               edge("5", "B", SEED, "5", 3)], labels=("EX",))
+    assert [x["through_service"] for x in r["loops"]] == [[], ["EX"]]
+
+
+def test_loop_list_is_bounded():
+    many = [e for i in range(30) for e in (edge(f"o{i}", SEED, f"W{i}", "1", 1), edge(f"b{i}", f"W{i}", SEED, "1", 2))]
+    r = loops(many)
+    assert len(r["loops"]) == fr.MAX_LOOPS and r["found"] == 30
+
+
+def test_narrative_leaves_out_tokens_the_wallet_only_received():
+    rows = [edge("spam", "X", SEED, "1000000", 1, "CASH", "0xspam"), edge("coin", "X", SEED, "2", 1),
+            edge("usd-in", "X", SEED, "50", 2, "USDC", "0xusdc"), edge("usd-out", SEED, "Y", "20", 3, "USDC", "0xusdc")]
+    t = traced(rows)
+    assert {s["tx_hash"] for s in fr.narrative(t, rows, fr.exposure_paths(t, rows))} == {"coin", "usd-in", "usd-out"}
