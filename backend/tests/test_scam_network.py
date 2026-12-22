@@ -66,6 +66,26 @@ def test_common_destinations_with_evidence_and_profit_sharing():
     assert "not prove" in d["disclaimer"]
 
 
+def test_infrastructure_graph_preserves_shared_paths_once():
+    graph = run(max_hops=2).json()["infrastructure_graph"]
+    nodes = {n["address"]: n for n in graph["nodes"]}
+    assert set(nodes) == {V1, V2, V3, C, OP, CO, EXCH}
+    assert nodes[V1]["role"] == "victim"
+    assert nodes[C] == {"address": C, "role": "common_destination", "confidence": "Medium"}
+    edges = graph["edges"]
+    assert len(edges) == 7
+    assert {(e["from"], e["to"], e["tx_hash"]) for e in edges if e["to"] == C} == {
+        (V1, C, "a1"), (V2, C, "a2"), (V3, C, "a3")}
+    downstream = [e for e in edges if e["to"] == OP]
+    assert len(downstream) == 1
+    assert downstream[0]["from"] == C and downstream[0]["victims"] == [V1, V2, V3]
+
+
+def test_no_shared_paths_yields_empty_graph():
+    result = run(victims=[V1, X], max_hops=1).json()
+    assert result["infrastructure_graph"] == {"nodes": [], "edges": []}
+
+
 def test_labelled_services_get_low_confidence():
     from app.db import connect
     from app.intel.labels import add_label
@@ -100,6 +120,8 @@ def test_failed_victim_traces_release_all_wallet_reservations(monkeypatch):
     monkeypatch.setattr(scam_network, "run_trace", fail_trace)
     response = run(max_hops=2)
     assert response.status_code == 200
+    assert response.json()["infrastructure_graph"] == {"nodes": [], "edges": []}
+    assert len(response.json()["data_gaps"]) == 3
     with connect() as db:
         rows = [tuple(x) for x in db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
