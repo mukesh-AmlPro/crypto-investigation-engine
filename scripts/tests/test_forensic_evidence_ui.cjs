@@ -53,7 +53,7 @@ test('empty evidence is stated without a claim of safety', () => {
   const html = mount().html(report({conclusion: 'c', narrative: [], signature: {note: 'Hash only'},
     inverse_exposure: {source_of_funds: [], use_of_funds: [], note: ''}, behaviour_similarity: {status: 'INSUFFICIENT_DATA', minimum_transfers: 5},
     block_anchors: {anchors: [], failed: [], blocks_not_read: 0}}));
-  for (const part of ['No flagged address found in the retrieved records', 'No settled transfer', 'At least 5', 'No block hash', 'Hash only']) assert.ok(html.includes(part), part);
+  for (const part of ['No flagged address found in the retrieved records', 'No settled transfer', 'At least 5', 'No transaction with a block number', 'Hash only']) assert.ok(html.includes(part), part);
   assert.doesNotMatch(html, /\bis safe\b/i);
 });
 
@@ -75,4 +75,12 @@ test('a refused request shows the reason and hides the download', async () => {
   assert.equal(ui.el.evidenceStatus.textContent, 'Pro plan needed');
   assert.equal(ui.el.evidenceSave.hidden, true);
   assert.equal(ui.el.evidenceRun.disabled, false);
+});
+
+test('a flagged seed wallet is stated first, with its evidence', () => {
+  const html = mount().html(report({conclusion: 'This wallet itself is flagged', seed_screening: {flagged: true, sanctions: X,
+    labels: [{label: X, classification: X, source: X}]}}));
+  assert.match(html, /message error"><b>This wallet itself is flagged/);
+  assert.ok(html.indexOf('This wallet: ') < html.indexOf('Where flagged funds'));
+  assert.doesNotMatch(html, /<img/);
 });

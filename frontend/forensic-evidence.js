@@ -35,14 +35,16 @@
 
   function evidenceHtml(r) {
     const x = r.inverse_exposure, b = r.behaviour_similarity, k = r.block_anchors, c = r.coverage;
-    return `<h2>Forensic evidence report</h2><p><b>${esc(r.conclusion)}</b></p>` +
+    const s = r.seed_screening;
+    return `<h2>Forensic evidence report</h2><p class="${s?.flagged ? 'message error' : ''}"><b>${esc(r.conclusion)}</b></p>` +
+      (s ? `<p>This wallet: ${esc(s.sanctions)}${s.labels.length ? ' · ' + s.labels.map(l => `${esc(l.label)} (${esc(l.classification)}, ${esc(l.source)})`).join('; ') : ' · no label on record'}</p>` : '') +
       `<p class="hint">Coverage ${esc(c.status || 'unknown')}${c.truncated ? ', trace limit reached' : ''} · ${esc(c.transfers_used)} of ${esc(c.transfers_retrieved)} transfers used · ${esc(c.failed_histories)} failed histories</p>` +
       sideHtml('Where flagged funds may have come from', x.source_of_funds) + sideHtml('Flagged addresses reached', x.use_of_funds) +
       (x.paths_truncated ? '<p class="hint">Path limit reached. More paths may exist.</p>' : '') + `<p class="hint">${esc(x.note)}</p>` +
       deviationHtml(r.behaviour_deviation) +
       '<h3>Movement narrative</h3>' + (r.narrative.length ? '<ol>' + r.narrative.map(s => `<li>${esc(s.text)}<br><span class="hint mono">${esc(s.tx_hash)}</span></li>`).join('') + '</ol>' : '<p class="hint">No settled transfer with a transaction hash was retrieved.</p>') +
       '<h3>Similar behaviour</h3>' + (b.status === 'COMPARED' ? '<ul>' + b.wallets.map(w => `<li><span class="mono">${esc(w.address)}</span> · ${esc(w.score)} of 100 · shared counterparties ${esc(w.components.shared_counterparties)}, active hours ${esc(w.components.active_hours)}, first funder ${esc(w.components.common_first_funder)}, assets ${esc(w.components.asset_mix)}</li>`).join('') + '</ul>' : `<p class="hint">Not enough transfers to compare. At least ${esc(b.minimum_transfers)} per wallet are needed.</p>`) + `<p class="hint">${esc(b.note)}</p>` +
-      '<h3>Block anchors</h3>' + (k.anchors.length ? '<ul>' + k.anchors.map(a => `<li>Block ${esc(a.height)} · ${esc(a.timestamp)} · <span class="mono">${esc(a.block_hash)}</span>${a.time_matches_transfer === false ? ' · <b>block time differs from the transfer record</b>' : ''}</li>`).join('') + '</ul>' : '<p class="hint">No block hash could be read for this network.</p>') +
+      '<h3>Block anchors</h3>' + (k.anchors.length ? '<ul>' + k.anchors.map(a => `<li>Block ${esc(a.height)} · ${esc(a.timestamp)} · <span class="mono">${esc(a.block_hash)}</span>${a.time_matches_transfer === false ? ' · <b>block time differs from the transfer record</b>' : ''}</li>`).join('') + '</ul>' : `<p class="hint">${k.blocks_cited ? 'No block hash could be read.' : 'No transaction with a block number was cited.'}</p>`) +
       (k.failed.length || k.blocks_not_read ? `<p class="hint">${esc(k.failed.length)} block(s) failed, ${esc(k.blocks_not_read)} not read.</p>` : '') + `<p class="hint">${esc(k.note)}</p>` +
       `<h3>Integrity</h3><p class="mono">SHA-256 ${esc(r.content_sha256)}</p><p class="hint">${r.signature?.status === 'signed' ? 'Signed with key ' + esc(r.signature.key_id) + '. Check it at <a href="/verify-report">Verify a report</a>.' : esc(r.signature?.note || 'Unsigned')}</p>` +
       r.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');

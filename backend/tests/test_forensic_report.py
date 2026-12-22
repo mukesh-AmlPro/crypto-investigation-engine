@@ -226,3 +226,70 @@ def test_labelled_wallets_do_not_block_the_first_signature(client, monkeypatch):
     assert outcomes == [True]
     with connect() as db:
         assert db.execute("SELECT COUNT(*) FROM label_consumer_usage WHERE surface='trace' AND user_id='fr-1'").fetchone()[0] == 1
+
+
+def _hex(n):
+    return "0x" + f"{n:040x}".replace("0", "a")
+
+
+def _checksum(address):
+    from app.chains.abi import keccak256
+    digest = keccak256(address[2:].encode("ascii")).hex()
+    return "0x" + "".join(ch.upper() if ch.isalpha() and int(digest[i], 16) >= 8 else ch for i, ch in enumerate(address[2:]))
+
+
+@pytest.fixture()
+def mixed_case(monkeypatch):
+    """A provider that answers in checksum case, as Blockscout does. The seed is entered in checksum case too."""
+    from app.chains.base import transfer
+    from app.chains.evm import EVMChain
+    from app.intel import trace as tr
+    wallet, middle, bad = _hex(0x111), _hex(0x222), _hex(0x333)
+    moves = [("0x1", bad, middle, "9", 1), ("0x2", middle, wallet, "4", 2)]
+
+    class Mixed(EVMChain):
+        async def history(self, address, limit=50, cursor=None):
+            rows = [transfer("ethereum", h, from_address=_checksum(a), to_address=_checksum(b), amount=v, asset="ETH", block=n,
+                             timestamp=f"2026-01-01T0{n}:00:00+00:00", status="success", source="FIXTURE", address=address)
+                    for h, a, b, v, n in moves if address.lower() in (a, b)]
+            return self.history_result(address, rows, complete=True)
+    monkeypatch.setattr(tr, "get_adapter", lambda _n: Mixed("ethereum"))
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    return tr.trace, wallet, middle, bad
+
+
+def test_checksum_and_lower_case_are_one_wallet_in_trace_paths_and_reports(mixed_case):
+    """Production finding on 2026-12-23: 583 transfers were read but none were linked to the wallet."""
+    from app.intel.labels import add_label
+    run, wallet, middle, bad = mixed_case
+    with connect() as db:
+        add_label(db, network="ethereum", address=bad, label="Fixture", category="scam", classification="PUBLICLY REPORTED",
+                  source="TEST FIXTURE", source_url="https://example.test", created_by="test", tenant_id="default")
+    result = asyncio.run(run("ethereum", _checksum(wallet), direction="both", max_hops=2, target=_checksum(bad)))
+    assert sorted(n["address"] for n in result["nodes"]) == sorted([wallet, middle, bad])
+    assert result["path_to_target"] == [wallet, middle, bad]
+    assert len(result["edges"]) == 2
+    report = asyncio.run(fr.build(result))
+    source = report["inverse_exposure"]["source_of_funds"]
+    assert [(r["address"], r["amounts"][0]["at_most"]) for r in source] == [(bad, "4")]
+    assert [s["tx_hash"] for s in report["narrative"]] == ["0x1", "0x2"]
+
+
+def test_excluded_address_works_in_any_case(mixed_case):
+    run, wallet, middle, _bad = mixed_case
+    result = asyncio.run(run("ethereum", wallet, direction="backward", max_hops=2, exclude=[_checksum(middle)]))
+    assert [n["address"] for n in result["nodes"]] == [wallet]
+
+
+def test_a_flagged_seed_leads_the_conclusion(monkeypatch):
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    t = traced([edge("a", "X", SEED)])
+    t["nodes"][0] |= {"flagged": True, "sanctions": "Confirmed sanctions address match", "labels": []}
+    report = asyncio.run(fr.build(t))
+    assert report["conclusion"].startswith("This wallet itself is flagged: Confirmed sanctions address match.")
+    assert report["seed_screening"]["flagged"] is True
+
+
+def test_no_transfer_of_the_wallet_is_stated(monkeypatch):
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    assert "movements were not assessed" in asyncio.run(fr.build(traced([])))["conclusion"]
