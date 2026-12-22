@@ -184,9 +184,9 @@
             {
               "id": "S1.12.04",
               "title": "Evidence sharing expiry and revocation tests",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-22 draft PR #656 at d28c80cc adds exact-expiry and repeat-revocation tests. Nine local sharing tests passed. Hosted backend run 51039727425 passed. Security audit pending resolution.",
+              "next": "Resolve the dependency audit, recheck the exact head and obtain owner review."
             },
             {
               "id": "S1.12.05",
@@ -10339,8 +10339,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Connect the shared lookup chip to all eight tools; Chrome review on production; owner acceptance",
-          "evidence": "2026-12-19 (owner order 11:15): app/central_intel.py layered lookup over existing tables only (no copied database): official sanctions, attributed labels with confidence, unverified MBAL intelligence (never a sanctions match), research observations, workspace tiers/groups; EVM case-folded network-aware dedup; per-dataset policy (investigator exact-address search only, export allowed or not, commercial-use status, licence); consolidated unique counts by recount over UNION of labels, MBAL and observations, stored as snapshots; shared endpoints /api/v1/intel/central/{network}/{address} and /summaries/{network}; Super Admin workspace #central with tabs Database overview, Master address search, Entity intelligence, Risk categories, Official sanctions, Network coverage, Data sources, Imports, Quarantine, Data quality, Backup and recovery (app/central_intel_routes.py, frontend/central.js, central.css). Network health and provider monitoring stay in Network centre. Tests: backend/tests/test_central_intel.py"
+          "next": "Resolve the audit and review #659. Production browser review and owner acceptance remain pending.",
+          "evidence": "2026-12-19 (owner order 11:15): app/central_intel.py layered lookup over existing tables only (no copied database): official sanctions, attributed labels with confidence, unverified MBAL intelligence (never a sanctions match), research observations, workspace tiers/groups; EVM case-folded network-aware dedup; per-dataset policy (investigator exact-address search only, export allowed or not, commercial-use status, licence); consolidated unique counts by recount over UNION of labels, MBAL and observations, stored as snapshots; shared endpoints /api/v1/intel/central/{network}/{address} and /summaries/{network}; Super Admin workspace #central with tabs Database overview, Master address search, Entity intelligence, Risk categories, Official sanctions, Network coverage, Data sources, Imports, Quarantine, Data quality, Backup and recovery (app/central_intel_routes.py, frontend/central.js, central.css). Network health and provider monitoring stay in Network centre. Tests: backend/tests/test_central_intel.py 2026-12-22 draft PR #659 at 1c7a921f adds shared lookup across eight tools. Five UI and two backend tests passed locally. Hosted backend run 51057570414 passed. Security audit and owner acceptance remain open."
         }
       ]
     }
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.24,
+    "subtask_weighted_completion_pct": 17.32,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 231,
-      "TESTING": 2,
-      "IN PROGRESS": 24
+      "IN PROGRESS": 25,
+      "NOT STARTED": 230,
+      "TESTING": 2
     }
   }
 }
