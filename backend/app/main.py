@@ -95,6 +95,7 @@ from app.narrative_draft import router as narrative_draft_router
 from app.multi_review import router as multi_review_router
 from app.incident_response import router as incident_router
 from app.entity_links import router as entity_links_router
+from app.licence_register import router as licence_register_router
 from app.knowledge_base import router as knowledge_router
 from app.intel.fusion import router as fusion_router
 from app.intel.risk_tiers import router as risk_tiers_router
@@ -301,6 +302,7 @@ app.include_router(narrative_draft_router)
 app.include_router(multi_review_router)
 app.include_router(incident_router)
 app.include_router(entity_links_router)
+app.include_router(licence_register_router)
 app.include_router(knowledge_router)
 app.include_router(fusion_router)
 app.include_router(risk_tiers_router)
