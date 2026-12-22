@@ -24,12 +24,22 @@
       '</details>').join('');
   }
 
+  function deviationHtml(d) {
+    if (!d) return '';
+    const heading = '<h3>Behaviour deviation</h3>';
+    if (d.status !== 'COMPARED') return heading +
+      `<p>Two separate periods with at least ${esc(d.minimum_per_window)} dated transfers with known assets each are needed.</p>`;
+    return heading + `<p><b>${esc(d.score)} of 100</b> · counterparties ${esc(d.components.counterparties)}, assets ${esc(d.components.asset_mix)}, direction ${esc(d.components.direction)}</p>` +
+      `<p class="hint">${esc(d.earlier)} earlier transfers compared with ${esc(d.later)} from ${esc(d.later_starts_at)}. ${esc(d.note)}</p>`;
+  }
+
   function evidenceHtml(r) {
     const x = r.inverse_exposure, b = r.behaviour_similarity, k = r.block_anchors, c = r.coverage;
     return `<h2>Forensic evidence report</h2><p><b>${esc(r.conclusion)}</b></p>` +
       `<p class="hint">Coverage ${esc(c.status || 'unknown')}${c.truncated ? ', trace limit reached' : ''} · ${esc(c.transfers_used)} of ${esc(c.transfers_retrieved)} transfers used · ${esc(c.failed_histories)} failed histories</p>` +
       sideHtml('Where flagged funds may have come from', x.source_of_funds) + sideHtml('Flagged addresses reached', x.use_of_funds) +
       (x.paths_truncated ? '<p class="hint">Path limit reached. More paths may exist.</p>' : '') + `<p class="hint">${esc(x.note)}</p>` +
+      deviationHtml(r.behaviour_deviation) +
       '<h3>Movement narrative</h3>' + (r.narrative.length ? '<ol>' + r.narrative.map(s => `<li>${esc(s.text)}<br><span class="hint mono">${esc(s.tx_hash)}</span></li>`).join('') + '</ol>' : '<p class="hint">No settled transfer with a transaction hash was retrieved.</p>') +
       '<h3>Similar behaviour</h3>' + (b.status === 'COMPARED' ? '<ul>' + b.wallets.map(w => `<li><span class="mono">${esc(w.address)}</span> · ${esc(w.score)} of 100 · shared counterparties ${esc(w.components.shared_counterparties)}, active hours ${esc(w.components.active_hours)}, first funder ${esc(w.components.common_first_funder)}, assets ${esc(w.components.asset_mix)}</li>`).join('') + '</ul>' : `<p class="hint">Not enough transfers to compare. At least ${esc(b.minimum_transfers)} per wallet are needed.</p>`) + `<p class="hint">${esc(b.note)}</p>` +
       '<h3>Block anchors</h3>' + (k.anchors.length ? '<ul>' + k.anchors.map(a => `<li>Block ${esc(a.height)} · ${esc(a.timestamp)} · <span class="mono">${esc(a.block_hash)}</span>${a.time_matches_transfer === false ? ' · <b>block time differs from the transfer record</b>' : ''}</li>`).join('') + '</ul>' : '<p class="hint">No block hash could be read for this network.</p>') +

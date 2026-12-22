@@ -234,6 +234,37 @@ function fcCompareEvidence(selectedIds, transfers, addressId) {
 }
 
 // ------------------------------------------------------------------ render
+// Index occupied rectangles once per render, including labels placed earlier.
+function fcCaptionLayout(nodes) {
+  const cells = new Map();
+  function buckets(x, y, w, h) {
+    const keys = [];
+    if (!Number.isSafeInteger(Math.floor(x)) || !Number.isSafeInteger(Math.floor(y))) return keys;
+    for (let i = Math.floor((x - w / 2) / FC_W); i <= Math.floor((x + w / 2) / FC_W); i++)
+      for (let j = Math.floor((y - h / 2) / FC_H); j <= Math.floor((y + h / 2) / FC_H); j++)
+        keys.push(i + ',' + j);
+    return keys;
+  }
+  function reserve(x, y, w, h) {
+    for (const key of buckets(x, y, w, h)) {
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push({x, y, w, h});
+    }
+  }
+  for (const n of nodes) if (n) reserve(n.x, n.y, FC_W, FC_H);
+  return function caption(x, y, full, compact) {
+    for (const text of [full, compact]) {
+      const w = text.length * 6.1 + 14;
+      if (w > 330) continue;
+      if (buckets(x, y, w + 8, 28).some(key => cells.get(key)?.some(r =>
+        Math.abs(x - r.x) < (w + 8 + r.w) / 2 && Math.abs(y - r.y) < (28 + r.h) / 2))) continue;
+      reserve(x, y, w, 20);
+      return `<rect class="lb" x="${x - w / 2}" y="${y - 10}" width="${w}" height="19"></rect><text x="${x}" y="${y + 3.5}" text-anchor="middle">${escapeHtml(text)}</text>`;
+    }
+    return '';
+  };
+}
+
 function fcRender() {
   fcComputeHidden();
   fcRefreshAssets();
@@ -252,6 +283,7 @@ function fcRender() {
   const maxCount = Math.max(1, ...edges.map(e => e.txs.length)), keys = new Set(edges.map(e => e.key)), deg = new Map();
   edges.forEach(e => { deg.set(e.from, (deg.get(e.from) || 0) + 1); deg.set(e.to, (deg.get(e.to) || 0) + 1); });
   const order = fcEdgeOrder(edges);
+  const caption = fcCaptionLayout(Array.from(visibleNodes, id => FC.nodes.get(id)));
   let es = '';
   for (const e of edges) {
     const a = FC.nodes.get(e.from), b = FC.nodes.get(e.to); if (!a || !b) continue;
@@ -264,26 +296,23 @@ function fcRender() {
     const parts = Object.entries(e.assets).sort((x, y) => y[1].count - x[1].count);
     const first = fcFirstTime(e);
     const label = `#${order.get(e.key) || '?'} · ` + parts.slice(0, 2).map(([s, v]) => `${fcAmt(v.sum)} ${s}`).join(' + ') + (parts.length > 2 ? ` +${parts.length - 2}` : '') + ` · ${e.txs.length} tx` + (first ? ` · ${first.slice(0, 10)}` : '');
-    // Fit the label between adjacent nodes. Keep all details in the tooltip and drawer.
-    const space = c.same ? 160 : Math.abs(c.ex - c.sx) * 2 * Math.min(t, 1 - t) - 6;
     const compact = `#${order.get(e.key) || '?'} · ${e.txs.length} tx`;
-    const caption = label.length * 6.1 + 14 <= Math.min(330, space) ? label : compact;
-    const lw = caption.length * 6.1 + 14;
     let hl = FC.hl ? (FC.hl.edges.has(e.key) ? 'hl' : 'fc-dim') : '';
     if (!FC.hl && FC.hlMode === 'risk') hl = [a, b].some(n => ['bad', 'risk'].includes(fcNodeClass(n))) ? 'hot' : 'fc-dim';
     if (!FC.hl && hot.size) hl = hot.has(e.key) ? 'hot' : 'fc-dim';
     const gaps = e.txs.some(tx => fcEvidenceGaps(tx).length > 0);
     const name = `${gaps ? 'Includes unverified records' : 'Observed'} · Transfers from ${fcTitle(a)} to ${fcTitle(b)}: ${label}`;
     es += `<g class="fce ${hl} ${FC.selEdge === e.key ? 'sel' : ''}" data-edge="${escapeHtml(e.key)}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><title>${escapeHtml(name)}</title><path class="ln" ${gaps ? 'stroke-dasharray="4 4"' : ''} d="${c.d}" stroke-width="${w.toFixed(1)}" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
-      `<rect class="lb" x="${mx - lw / 2}" y="${my - 10}" width="${lw}" height="19"></rect><text x="${mx}" y="${my + 3.5}" text-anchor="middle">${escapeHtml(caption)}</text></g>`;
+      (caption(mx, my, label, compact) || (c.same ? '' : caption(bez(0.5, c.sx, c.c1, c.c2, c.ex),
+        bez(0.5, c.sy, c.sy + off, c.ey + off, c.ey), label, compact))) + '</g>';
   }
   FC.links.forEach((l, i) => {
     const a = FC.nodes.get(l.from), b = FC.nodes.get(l.to); if (!a || !b) return;
     const c = fcCurve(a, b, 0), mx = bez(0.5, c.sx, c.c1, c.c2, c.ex), my = bez(0.5, c.sy, c.sy, c.ey, c.ey);
-    const label = `Bridge → ${netName(b.net)} · ${l.confidence}`, lw = label.length * 6.1 + 14;
+    const label = `Bridge → ${netName(b.net)} · ${l.confidence}`;
     const name = `${fcBridgeState(l)} bridge correlation from ${fcTitle(a)} to ${fcTitle(b)}: ${l.confidence}`;
-    es += `<g class="fce fcl ${FC.selEdge === 'link:' + i ? 'sel' : ''}" data-edge="link:${i}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><path class="ln" d="${c.d}" stroke-width="2.4" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
-      `<rect class="lb" x="${mx - lw / 2}" y="${my - 10}" width="${lw}" height="19"></rect><text x="${mx}" y="${my + 3.5}" text-anchor="middle">${escapeHtml(label)}</text></g>`;
+    es += `<g class="fce fcl ${FC.selEdge === 'link:' + i ? 'sel' : ''}" data-edge="link:${i}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><title>${escapeHtml(name)}</title><path class="ln" d="${c.d}" stroke-width="2.4" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
+      caption(mx, my, label, 'Bridge') + '</g>';
   });
   let ns = '';
   FC.nodes.forEach((n, a) => {
@@ -949,7 +978,9 @@ $('fcPng').addEventListener('click', () => {
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);
-  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id);
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top: 0, behavior: reduced ? 'instant' : 'smooth'}); } });
 function fcInitCompare() {
   if ($('fcCompareBtn')) return;
   const toolbar = $('fcForm');
