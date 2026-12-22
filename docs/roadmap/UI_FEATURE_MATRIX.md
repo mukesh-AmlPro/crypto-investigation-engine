@@ -14,7 +14,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Monitor | 55 | 20 | 35 | 0.0% | 0 |
 | AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
 | AMLPro Cases | 63 | 23 | 40 | 0.0% | 0 |
-| AMLPro Assistant | 34 | 17 | 17 | 0.0% | 0 |
+| AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
 
 Shared acceptance criteria:
@@ -389,7 +389,7 @@ Design reference: `docs/design/references/09-assistant.jpg`
 | S9.3 | Assistant | Evidence-grounded case summary with citations (cannot change scores) | ACCEPTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph; Structured findings panel with evidence links | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence; regenerate, accept/reject finding | /api/v1/case-ai/{case}/summary | 0% |
 | S9.6 | Assistant | Explain a wallet, transaction or selected graph path with evidence IDs | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
 | S9.6.01 | Assistant | KYT factor explanation | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S9.6.02 | Assistant | Behavioural alert explanation | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S9.6.02 | Assistant | Behavioural alert explanation | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S9.8 | Assistant | Report narrative drafting with citations into the STR draft | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Structured findings panel with evidence links | drag between columns, filter by assignee, drill into evidence; regenerate, accept/reject finding | /api/v1/cases/{id}/narrative-draft | 0% |
 | S9.9 | Assistant | Analyst handover summary (done, open questions, next steps) | CODE COMPLETE | Structured findings panel with evidence links | regenerate, accept/reject finding | /api/v1/cases/{id}/copilot-plan | 0% |
 | S9.9.01 | Assistant | Investigation handover checklist | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |

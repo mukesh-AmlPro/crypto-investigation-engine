@@ -118,8 +118,18 @@ def catchup_pages() -> int:
         return 5
 
 
-def _tx_key(t: dict) -> str:
+def _legacy_tx_key(t: dict) -> str:
     return f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
+
+
+def _tx_key(t: dict) -> str:
+    return json.dumps([t["tx_hash"], t.get("from_address"), t.get("to_address"), t.get("asset"),
+                       t.get("kind"), t.get("contract") or None], separators=(",", ":"))
+
+
+def _already_seen(t: dict, seen: set) -> bool:
+    # Older records had no contract identity. Keep those boundaries to avoid replaying alerts.
+    return _legacy_tx_key(t) in seen or _tx_key(t) in seen
 
 
 def _parse_time(value):
@@ -155,7 +165,7 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
         cursor = page.get("next_cursor")
         if baseline:
             break
-        if any(_tx_key(t) in seen for t in batch if t.get("tx_hash")):
+        if any(_already_seen(t, seen) for t in batch if t.get("tx_hash")):
             break
         timestamps = (_parse_time(t.get("timestamp")) for t in batch)
         oldest = min((stamp for stamp in timestamps if stamp is not None), default=None)
@@ -335,7 +345,8 @@ def _save_rules(db, r: dict):
 
 def _d(v):
     try:
-        return Decimal(str(v)) if v not in (None, "") else None
+        value = Decimal(str(v)) if v not in (None, "") else None
+        return value if value is not None and value.is_finite() else None
     except InvalidOperation:
         return None
 
@@ -525,7 +536,7 @@ async def check_watch(watch_id: str) -> dict:
         watch_started = _parse_time(watch["created_at"])
         for t, cp in zip(items, cps):
             key = _tx_key(t)
-            if key in seen:
+            if _already_seen(t, seen):
                 continue
             if not page["gap"]:
                 claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))

@@ -75,12 +75,43 @@
       '<br><span>Observed depth does not establish protocol finality.</span></div>';
   }
 
+  function behaviourExplanation(a) {
+    const d = a.details || {};
+    const n = value => Number.isFinite(value) && value >= 0 ? value : 'unknown';
+    let basis;
+    switch (a.alert_type) {
+      case 'dormant_reactivated':
+        basis = `Observed activity gap: ${n(d.idle_days)} days. Rule minimum: ${n(d.minimum_idle_days)} days. Previous activity: ${d.previous_activity || 'unknown'}. Check for gaps in provider history.`;
+        break;
+      case 'velocity_spike':
+        basis = `${n(d.transfers)} transfers on ${d.day || 'an unknown date'} against a threshold of ${n(d.limit)}. The rule uses the higher of 20 or five times the average (${n(d.average_active_day)}) over ${n(d.baseline_days)} active days in the previous 30 days.`;
+        break;
+      case 'possible_structuring':
+        basis = `At least three transfers in one direction during one check reached 80% or more of the threshold while remaining below it. Threshold: ${d.threshold || 'unknown'}. Recorded count: ${n(d.transfer_count)}. ` +
+          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
+          (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
+        break;
+      case 'correlated_alerts':
+        basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
+          (Array.isArray(d.alert_types) && d.alert_types.length ? d.alert_types.join(', ') : 'unknown') + '. Check whether the same event explains several alerts.';
+        break;
+      default: return '';
+    }
+    return '<details><summary>Why this alert fired</summary><p>' + e(basis) +
+      '</p><p class="hint">Alert ' + e(a.id) + ' · Review the evidence before drawing conclusions. This pattern does not establish intent.</p></details>';
+  }
+
+  function alertTransaction(a) {
+    if (['velocity_spike', 'possible_structuring', 'correlated_alerts'].includes(a.alert_type)) return '—';
+    return a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—';
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
-      addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
+      addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
       assigneeSelect(a),
       `<div class="formrow">` +
