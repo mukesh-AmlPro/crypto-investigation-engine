@@ -313,6 +313,46 @@ def test_rules_validation_status_and_preferences():
     assert "not configured" in prefs["note"]
 
 
+def test_bulk_alert_updates_are_atomic_scoped_and_audited():
+    as_user(INV)
+    client = TestClient(app)
+    url = "/api/v1/monitoring/alerts/bulk"
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        for key, tenant, owner in [("a", "default", INV), ("b", "default", INV),
+                                   ("foreign", "other", INV), ("private", "default", INV2)]:
+            db.execute("""INSERT INTO monitor_alerts
+                (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,title,
+                 details_json,tx_hash,status,created_at,updated_at)
+                VALUES (?,?,?,'watch','bitcoin',?,'activity','low','fixture','{}',?,'open','t','t')""",
+                       (key, tenant, owner["id"], W, key))
+    selection = [{"id": key, "updated_at": "t"} for key in ("a", "b")]
+    changes = {"status": "resolved", "assigned_to": INV["email"]}
+
+    def submit(items, patch=changes):
+        return client.post(url, json={"alerts": items, "changes": patch})
+
+    for invalid in ([], selection * 2, selection * 26):
+        assert submit(invalid).status_code == 422
+    assert submit(selection, {}).status_code == 422
+    assert submit(selection, {"assigned_to": INV2["email"]}).status_code == 403
+    for key in ("foreign", "private", "missing"):
+        assert submit([selection[0], {"id": key, "updated_at": "t"}]).status_code == 404
+    assert submit([selection[0], {"id": "b", "updated_at": "old"}]).status_code == 409
+    assert {a["id"]: a["status"] for a in alerts(client)} == {"a": "open", "b": "open"}
+    result = submit(selection)
+    assert result.status_code == 200 and result.json()["batch_size"] == 2
+    assert submit(selection).status_code == 409
+    with connect() as db:
+        logs = db.execute("SELECT details_json FROM audit_log WHERE action='monitoring.alert_updated'").fetchall()
+        assert len(logs) == 2
+        assert {json.loads(r[0])["batch_id"] for r in logs} == {result.json()["batch_id"]}
+    resolved = alerts(client, status="resolved")
+    assert len(resolved) == 2
+    for row in resolved:
+        assert row["resolved_at"] and row["assigned_user_id"] == INV["id"]
+
+
 def test_alerts_keyset_pagination_is_stable_and_validates_cursor():
     as_user(INV)
     client = TestClient(app)
