@@ -499,8 +499,9 @@ async def forensic_evidence_report(payload: ForensicReportIn, user=Depends(downl
             raise HTTPException(status_code=502, detail="No history could be read from the provider, so no report was made")
         report = await _guard(forensic_report.build(traced))
         with connect() as db:
-            record_label_usage(db, label_ids_from_nodes(traced.get("nodes")), user=user, surface="trace")
+            # Sign first: creating the signing key uses its own connection and would wait for a write opened here.
             report_signing.sign_report(db, report, "")
+            record_label_usage(db, label_ids_from_nodes(traced.get("nodes")), user=user, surface="trace")
             audit.record(db, "forensic_report.created", actor=user, target_type="address",
                          target_id=f"{payload.network}:{report['seed']}",
                          details={"report_id": report["report_id"], "content_sha256": report["content_sha256"]})
