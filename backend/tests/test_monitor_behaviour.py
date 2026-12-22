@@ -224,6 +224,19 @@ def test_slow_partial_oversized_or_other_asset_outflow_is_not_pass_through():
     assert _flow(client, "rapid_pass_through") == []
 
 
+def test_pass_through_counts_all_outflows_at_the_same_timestamp():
+    client, _ = _started()
+    _feed(client, [("in1", "tb1-src", W, "10", 0),
+                   ("a1", W, "tb1-a", "9", 60), ("b1", W, "tb1-b", "3", 60),
+                   ("in2", "tb1-src", W, "10", 120),
+                   ("a2", W, "tb1-a", "9", 180), ("b2", W, "tb1-b", "2", 180)])
+    found = _flow(client, "rapid_pass_through")
+    assert [a["tx_hash"] for a in found] == ["in2"]
+    details = found[0]["details"]
+    assert details["share_pct"] == 110 and details["minutes"] == 60
+    assert details["transfers"] == ["a2", "b2"]
+
+
 def test_busy_wallets_do_not_raise_pass_through():
     client, _ = _started()
     _feed(client, [("in1", "tb1-src", W, "10", 0)] + [(f"o{i}", W, f"tb1-{i}", "9.5", 1 + i) for i in range(25)])
