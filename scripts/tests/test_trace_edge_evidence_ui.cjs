@@ -94,3 +94,23 @@ test('a checked bridge is inferred, missing evidence or an import stays unverifi
     assert.equal(ctx.fcBridgeState({...bridge, ...patch}), 'Unverified');
   }
 });
+
+const layout = runInNewContext(flow.slice(flow.indexOf('function fcCaptionLayout('),
+  flow.indexOf('function fcRender()')) + '; fcCaptionLayout', {
+  FC_W: 200, FC_H: 58, escapeHtml: ctx.escapeHtml
+});
+
+test('Trace captions fit between cards and yield to other visible nodes', () => {
+  const place = layout([{x: 0, y: 0}, {x: 350, y: 0}, {x: -200, y: -58}]);
+  assert.equal(place(110, 0, 'Long transfer description', '#1'), '');
+  assert.match(place(175, 0, 'Long transfer description', '#1'), />#1<\/text>/);
+  assert.equal(place(-100, -58, 'Bridge details', 'Bridge'), '');
+});
+
+test('Trace bridge and transfer captions share space only across separate renders', () => {
+  const place = layout([]);
+  assert.match(place(199, 57, 'A<B', '#1'), /A&lt;B/);
+  assert.equal(place(201, 59, 'Bridge details', 'Bridge'), '');
+  assert.match(layout([])(201, 59, 'Bridge details', 'Bridge'), /Bridge details/);
+  assert.match(flow, /data-edge="link:.*<title>.*escapeHtml\(name\)/);
+});
