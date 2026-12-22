@@ -252,6 +252,29 @@ def test_funds_returning_from_the_same_address_are_circular_but_not_from_another
     assert len(found) == 1 and found[0]["tx_hash"] == "back" and found[0]["details"]["first_tx"] == "go"
 
 
+def test_split_circular_return_across_checks_only_counts_same_peer_and_asset():
+    client, _ = _started()
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("part", "tb1-peer", W, "8", 10),
+                   ("other", "tb1-else", W, "10", 20), ("token", "tb1-peer", W, "10", 30, "OTHER")])
+    assert not _flow(client, "circular_flow")
+    _feed(client, [("rest", "tb1-peer", W, "10", 90)])
+    _feed(client, [("extra", "tb1-peer", W, "20", 100)])
+    alert, = _flow(client, "circular_flow")
+    assert alert["tx_hash"] == "rest"
+    d = alert["details"]
+    assert (d["first_tx"], d["transfers"], d["share_pct"], d["minutes"]) == ("go", ["part", "rest"], 90, 90)
+
+
+def test_oversized_split_does_not_hide_a_later_direct_return():
+    client, _ = _started()
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("a", "tb1-peer", W, "12", 10),
+                   ("b", "tb1-peer", W, "11", 20)])
+    assert not _flow(client, "circular_flow")
+    _feed(client, [("direct", "tb1-peer", W, "22", 30)])
+    alert, = _flow(client, "circular_flow")
+    assert alert["details"]["transfers"] == ["direct"]
+
+
 def test_exchange_round_trip_is_ordinary(monkeypatch):
     client, _ = _started()
     monkeypatch.setattr("app.intel.labels.labels_for", lambda _db, _n, addrs, *_a, **_k: {a: [{"category": "exchange"}] for a in addrs})
