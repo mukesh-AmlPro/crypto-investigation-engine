@@ -8,6 +8,24 @@ const root = path.resolve(__dirname, '../..');
 const home = fs.readFileSync(path.join(root, 'frontend/home.html'), 'utf8');
 const dashboard = fs.readFileSync(path.join(root, 'frontend/index.html'), 'utf8');
 
+test('landing explains coverage and connects search to sign-in guidance and network feedback', () => {
+  const hero = home.match(/<section id="home"[\s\S]*?<\/section>/)[0];
+  assert.match(hero, /<a href="#networks">Check coverage by network<\/a>/);
+  assert.match(home, /id="networks"/);
+  assert.match(hero, /<input [^>]*id="q"[^>]*aria-describedby="searchHint omniPills"/);
+  assert.match(hero, /id="searchHint">[^<]*Sign in/);
+  assert.match(hero, /id="omniPills"[^>]*aria-live="polite"/);
+});
+
+test('landing search has a focus ring and a separate submit row on phones', () => {
+  const css = fs.readFileSync(path.join(root, 'frontend/hero3d.css'), 'utf8');
+  assert.match(home, /href="\/dashboard\/hero3d.css"/);
+  assert.match(css, /\.h3copy \.omni:focus-within\{outline:2px solid/);
+  const phone = css.match(/@media\(max-width:540px\)\{([\s\S]*?)\n\}/)[1];
+  assert.match(phone, /\.omni\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/);
+  assert.match(phone, /\.omni \.btn\{grid-column:1\/-1;min-height:44px/);
+});
+
 test('public header keeps the four primary information sections in order', () => {
   const nav = home.match(/<nav class="main" id="mainNav" aria-label="Main">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'main navigation exists');

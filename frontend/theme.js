@@ -9,7 +9,11 @@
   function apply(light) {
     document.body.classList.toggle('light', light);
     const b = document.getElementById('themeToggle');
-    if (b) { b.textContent = light ? '☾' : '☀'; b.title = light ? 'Switch to dark theme' : 'Switch to light theme'; }
+    if (b) {
+      b.setAttribute('aria-pressed', String(light));
+      b.textContent = light ? '☾' : '☀';
+      b.title = light ? 'Switch to dark theme' : 'Switch to light theme';
+    }
   }
   document.addEventListener('DOMContentLoaded', () => {
     const top = document.querySelector('header.top .topright');

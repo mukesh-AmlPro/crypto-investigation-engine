@@ -221,6 +221,7 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
+ document.querySelector('[data-role="home-summary"]')?.remove();
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
  $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
  if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
@@ -236,6 +237,7 @@ function renderEnrollQr(uri){
 async function bootAuthenticatedWorkspace(){
  try{
   const data=await api('/api/v1/auth/me');signedInUser=data.user;
+  $('planUsage').textContent='Loading your monthly usage…';
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
@@ -246,6 +248,7 @@ async function bootAuthenticatedWorkspace(){
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
+  globalThis.workspaceSearchUi?.refreshHome();
   await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
@@ -288,16 +291,32 @@ function markDownloadButtons(allowed){
   let tag=b.querySelector('.pro-tag');if(!allowed&&!tag){tag=document.createElement('span');tag.className='pro-tag';tag.textContent=' · Pro';b.append(tag);}
   if(allowed&&tag)tag.remove();});
 }
+function monthlyValueStatement({period,usage}){
+ const wallets=usage.wallet_searches.used, transactions=usage.transaction_searches.used;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) ||
+    ![wallets,transactions,wallets+transactions].every(n=>Number.isSafeInteger(n)&&n>=0)){
+  return '<p class="hint">Monthly customer value statement unavailable.</p>';
+ }
+ const total=wallets+transactions;
+ return '<h3>Monthly customer value statement</h3>'+
+  '<p>'+escapeHtml(period)+' UTC, month to date · Your recorded searches: <strong>'+total+'</strong>'+
+  ' ('+wallets+' wallet, '+transactions+' transaction).</p>'+
+  '<p class="hint">Repeated searches count separately. Pending searches are excluded. These counts do not measure funds recovered or losses prevented.</p>';
+}
 async function refreshEntitlements(){
+ const account=signedInUser;
  try{
   const d=await api('/api/v1/entitlements/me');
+  if(!account || account!==signedInUser)return;
   const metrics=[['Wallet searches',d.usage.wallet_searches],['Transaction searches',d.usage.transaction_searches]];
   $('planUsage').innerHTML='<div class="sectionhead"><div><h2>Plan and monthly usage</h2><small>'+escapeHtml(d.plan.toUpperCase())+' · UTC period '+escapeHtml(d.period)+'</small></div><button class="btn secondary" id="planUsageRefresh" type="button">Refresh usage</button><span class="tag live">'+(d.plan==='free'?'Free access':'Administrator-assigned plan')+'</span></div>'+
    metrics.map(([name,v])=>{const percent=v.unlimited?0:v.limit?Math.min(100,((v.used+v.reserved)/v.limit)*100):0;return '<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+(v.unlimited?'no limit':v.remaining+' remaining / '+v.limit)+'</span></div><div style="height:7px;background:#33281a;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>';}).join('')+
+   monthlyValueStatement(d)+
    '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>'+
+   (d.plan==='pro'&&!d.unlimited?'<p class="notice">To cancel Pro, ask your administrator to switch you to Free. Export any needed case reports as PDF or JSON first. Your cases stay in place, but downloads and reports stop immediately when the plan changes.</p>':'')+
    (d.capabilities&&!d.capabilities.downloads_and_reports?'<p class="notice">Downloads and reports (PDF, CSV, Excel, JSON) are part of the Pro plan. You can search and view every result on screen.</p>':'');
   markDownloadButtons(!d.capabilities||d.capabilities.downloads_and_reports);
- }catch(e){$('planUsage').innerHTML='<div class="message error">'+escapeHtml(e.message)+'</div><button class="btn secondary" id="planUsageRefresh" type="button">Retry usage</button>';}
+ }catch(e){if(account && account===signedInUser)$('planUsage').innerHTML='<div class="message error">'+escapeHtml(e.message)+'</div><button class="btn secondary" id="planUsageRefresh" type="button">Retry usage</button>';}
 }
 async function refreshMfaStatus(){
  try{const s=await api('/api/v1/auth/mfa/status');

@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import finality, flagged_inflow, sanctions
@@ -450,7 +450,10 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
                     db, watch, "sanctions_match", "Watched address was added to an official sanctions list",
                     {"matches": [hit], "sanctions_version": version_id, "found_by": "rescreening after sanctions update"},
                     "self")
-            for (cp,) in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch["id"],)):
+            stored = sorted((r[0] for r in db.execute(
+                "SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch["id"],))), reverse=True)
+            # One row per wallet. The checksum form sorts first and wins, so earlier alert keys stay the same.
+            for cp in {one_form_text(a): a for a in stored}.values():
                 hit = designated.get((watch["network"], sanctions.key_for(cp)))
                 if hit:
                     raised["counterparty_designated"] += _raise_alert(
@@ -481,7 +484,7 @@ async def check_watch(watch_id: str) -> dict:
     if not rules["enabled"]:
         return {"watch_id": watch_id, "status": "disabled"}
     with connect() as db:
-        seen_before = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
+        seen_before = {one_form_text(r[0]) for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
     try:
         page = await read_since_last_check(get_adapter(watch["network"]), watch["address"], seen_before,
                                            _parse_time(rules.get("last_success_at")), not rules["baseline_done"])
@@ -507,8 +510,8 @@ async def check_watch(watch_id: str) -> dict:
         items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
         assets = {a.strip().lower() for a in (rules["assets"] or "").split(",") if a.strip()}
         threshold = _d(rules["large_threshold"])
-        known = {r[0] for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
-        seen = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
+        known = {one_form_text(r[0]) for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
+        seen = {one_form_text(r[0]) for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
         baseline = not rules["baseline_done"]
         confirmation_by_tx = {}
         if not baseline and items:

@@ -24,7 +24,7 @@ from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
 from app.intel import risk_tiers
-from app.intel.labels import CATEGORIES, add_label, ensure_schema as labels_schema
+from app.intel.labels import CURRENT_LABEL, CATEGORIES, add_label, ensure_schema as labels_schema
 from app.roles import SUPER_ADMIN
 
 # STIX 2.1 TLP 1.0 marking definitions (fixed identifiers defined in the STIX 2.1 specification).
@@ -58,7 +58,7 @@ def build_bundle(db, tenant: str, workspace_name: str, tlp: str, group: dict) ->
     objects = [{"type": "identity", "spec_version": "2.1", "id": ident, "created": ts, "modified": ts,
                 "name": workspace_name, "identity_class": "organization"}]
     common = {"spec_version": "2.1", "created_by_ref": ident, "object_marking_refs": [TLP[tlp]], "pattern_type": "stix"}
-    rows = db.execute("""SELECT * FROM address_labels WHERE active=1 AND origin='manual' AND review_status='approved' AND tenant_id=?
+    rows = db.execute(f"""SELECT * FROM address_labels WHERE {CURRENT_LABEL} AND origin='manual' AND review_status='approved' AND tenant_id=?
                          AND classification<>'USER-ADDED NOTE' ORDER BY retrieved_at LIMIT 5000""", (tenant,)).fetchall()
     for r in rows:
         objects.append({"type": "indicator", "id": f"indicator--{uuid.uuid5(uuid.NAMESPACE_URL, 'amlpro-label:' + r['id'])}",
@@ -66,6 +66,8 @@ def build_bundle(db, tenant: str, workspace_name: str, tlp: str, group: dict) ->
                         if r["category"] not in ("exchange", "bridge", "defi", "custodian", "merchant", "other") else ["attribution"],
                         "pattern": pattern(r["network"], r["address"]), "confidence": {"high": 85, "medium": 60}.get(r["confidence"], 30),
                         "x_amlpro_category": r["category"], "x_amlpro_classification": r["classification"], **common})
+        if r["expires_at"]:
+            objects[-1]["valid_until"] = r["expires_at"].replace("+00:00", "Z")
     for t in db.execute("SELECT * FROM risk_tier_entries WHERE active=1 AND tenant_id=? LIMIT 5000", (tenant,)).fetchall():
         objects.append({"type": "indicator", "id": f"indicator--{uuid.uuid5(uuid.NAMESPACE_URL, 'amlpro-tier:' + t['id'])}",
                         "created": ts, "modified": ts, "valid_from": ts, "name": f"Workspace risk tier: {t['tier']}",
@@ -157,11 +159,25 @@ async def import_bundle(file: UploadFile = File(...), user=Depends(get_current_u
             except InvalidAddress:
                 skipped.append({"id": str(o.get("id"))[:80], "reason": "invalid address"})
                 continue
+            expiry = None
+            if "valid_until" in o:
+                try:
+                    expiry = datetime.fromisoformat(o["valid_until"])
+                    if expiry.utcoffset() is None:
+                        raise ValueError
+                    expiry = expiry.astimezone(timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    skipped.append({"id": str(o.get("id"))[:80], "reason": "invalid valid_until"})
+                    continue
+                if expiry <= datetime.now(timezone.utc):
+                    skipped.append({"id": str(o.get("id"))[:80], "reason": "expired indicator"})
+                    continue
             cat = o.get("x_amlpro_category") if o.get("x_amlpro_category") in CATEGORIES else "other"
             source = "STIX import: " + (names.get(o.get("created_by_ref")) or "unnamed producer")
             add_label(db, network=m.group(2), address=m.group(1), label=str(o.get("name") or "Shared indicator")[:200], category=cat,
                       classification="UNVERIFIED", source=source, evidence_reference=str(o.get("id"))[:200], confidence="low",
-                      created_by=user["email"], tenant_id=user.get("tenant_id", "default"), origin="stix-import", review_status="pending")
+                      created_by=user["email"], tenant_id=user.get("tenant_id", "default"), origin="stix-import", review_status="pending",
+                      expires_at=expiry)
             created += 1
         audit.record(db, "sharing.imported", actor=user, details={"pending": created, "skipped": len(skipped), "file": file.filename})
     return {"pending_review": created, "skipped": skipped[:50],

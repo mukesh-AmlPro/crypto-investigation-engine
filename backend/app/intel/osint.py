@@ -24,8 +24,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
+from app.intel.company_dossier import router as company_dossier_router
 
 router = APIRouter(prefix="/osint", tags=["OSINT"])
+router.include_router(company_dossier_router)
 TIMEOUT = 12.0
 HOURLY_LIMIT = 30
 LABEL = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
@@ -313,7 +315,7 @@ def _check_rate(user) -> None:
 def osint_sources(user=Depends(get_current_user)):
     off = disabled_sources()
     return {"items": [s | {"enabled": s["id"] not in off} for s in SOURCES], "note": NOTE,
-            "scope": "Domains and URLs only. Person identifiers (names, emails, phones) are not supported."}
+            "scope": "Domain and URL lookups, plus analyst-supplied public corporate dossiers. Person identifiers (names, emails, phones) are not supported."}
 
 
 @router.get("/domain")
@@ -392,11 +394,16 @@ IOC_NOTE = ("Threat-intelligence evidence, kept separate from blockchain attribu
 
 
 def parse_wallet_ioc(d: dict, address: str) -> list[dict]:
-    if (d or {}).get("query_status") != "ok":
+    if not isinstance(d, dict):
+        raise ValueError("Invalid ThreatFox response")
+    if d.get("query_status") in ("no_result", "no_results"):
         return []
+    if d.get("query_status") != "ok" or not isinstance(d.get("data"), list):
+        raise ValueError("ThreatFox search unavailable")
     out = []
-    for r in d.get("data") or []:
-        if isinstance(r, dict) and str(r.get("ioc", "")).strip() == address:   # exact match only, never partial
+    for r in d["data"]:
+        # A reference or comment mentioning the wallet cannot establish a match.
+        if isinstance(r, dict) and isinstance(r.get("ioc"), str) and r["ioc"].strip() == address:
             out.append({"ioc_type": str(r.get("ioc_type") or "")[:40], "threat_type": str(r.get("threat_type") or "")[:40],
                         "malware": str(r.get("malware_printable") or "")[:80], "confidence": r.get("confidence_level"),
                         "first_seen": r.get("first_seen"), "last_seen": r.get("last_seen"),
