@@ -7,6 +7,36 @@ const { test } = require('node:test');
 
 // Pull the two small helpers out of flow.js without loading the whole canvas.
 const src = readFileSync(join(__dirname, '../../frontend/flow.js'), 'utf8');
+test('transfer focus respects live motion changes while centering and selecting the node', () => {
+  const handler = src.slice(src.indexOf("$('fcTransfers').addEventListener('click'"), src.indexOf('function fcInitCompare'));
+  let click, reduced = false;
+  const scrolls = [], selected = [];
+  const canvas = {nodes: new Map([['a', {id: 'a', x: 10, y: 20}]]), view: {k: 2}};
+  const elements = {
+    fcTransfers: {addEventListener(type, fn) { assert.equal(type, 'click'); click = fn; }},
+    fcWrap: {clientWidth: 400, clientHeight: 300}
+  };
+  const browser = {
+    matchMedia(query) {
+      assert.equal(query, '(prefers-reduced-motion: reduce)');
+      return {matches: reduced};
+    },
+    scrollTo(options) { scrolls.push(options); }
+  };
+  new Function('$', 'FC', 'window', 'fcApplyView', 'fcSelectNode', handler)(
+    id => elements[id], canvas, browser, () => {}, id => selected.push(id));
+  const focus = id => click({target: {closest: () => ({dataset: {fcfocus: id}})}});
+  focus('a');
+  reduced = true;
+  focus('missing');
+  focus('a');
+  reduced = false;
+  focus('a');
+  assert.deepEqual(canvas.view, {x: 180, y: 110, k: 2});
+  assert.deepEqual(selected, ['a', 'a', 'a']);
+  assert.deepEqual(scrolls, ['smooth', 'instant', 'smooth'].map(behavior => ({top: 0, behavior})));
+});
+
 const start = src.indexOf('const FC_EVM_RE');
 const end = src.indexOf('async function fcLoad');
 const helpers = new Function(src.slice(start, end) + '; return { fcAddr, fcNormalise };')();
