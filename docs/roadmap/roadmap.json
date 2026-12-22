@@ -6540,11 +6540,11 @@
         {
           "id": "S8.19",
           "title": "Professional client case intake, referral packets and report authenticity",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "—",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged (see subtask). Remaining subtasks (intake, receipts, loss schedule, exhibits, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing.",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6640,9 +6640,9 @@
             {
               "id": "S8.19.14",
               "title": "Public report authenticity checker",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-22: POST /api/v1/public/report-verify-document (public, stateless, 5 MB cap, nothing stored) takes a whole case report or evidence manifest JSON export, recomputes its content SHA-256 with the same rule report generation uses (report_signing.content_hash_input, now shared by case_report and evidence_manifest), then checks the Ed25519 signature. Verdicts: authentic, altered (content edited after export, or signature block for other content), signature_invalid, unsigned_consistent (internal consistency only, stated as not proof of issue). Closes the gap where the old signature-block-only check called an edited report valid. /verify-report uses it. Tests: backend/tests/test_report_authenticity.py (genuine, four edit types, re-hashed forgery, unsigned, foreign key, evidence manifest, bad/oversized input, shared hash rule). A valid result proves origin and integrity, not that findings are correct. Production check with a real export remains open.",
+              "next": "Owner/production: verify one real signed export at /verify-report; then remaining S8.19 subtasks."
             },
             {
               "id": "S8.19.15",
@@ -10408,22 +10408,22 @@
     "updated": "2026-12-20",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 57.89,
+    "parent_weighted_completion_pct": 58.03,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.75,
+    "v2_parent_weighted_completion_pct": 41.95,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 18.12,
+    "subtask_weighted_completion_pct": 18.29,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 45,
+      "IN PROGRESS": 46,
       "TESTING": 4,
-      "NOT STARTED": 27
+      "NOT STARTED": 26
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 83,
+      "CODE COMPLETE": 84,
       "IN PROGRESS": 34,
-      "NOT STARTED": 221,
+      "NOT STARTED": 220,
       "TESTING": 2
     }
   }

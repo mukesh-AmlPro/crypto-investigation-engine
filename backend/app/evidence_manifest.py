@@ -31,7 +31,7 @@ class ManifestIn(BaseModel):
 def build_manifest(case_id: str, payload: ManifestIn, user=Depends(download_user)):
     from app.case_management import ensure_case, record_event
     from app.evidence_vault import _file_row, _read_and_verify, ensure_vault_schema
-    from app.report_signing import sign_report
+    from app.report_signing import content_hash_input, sign_report
     with connect() as db:
         ensure_vault_schema(db)
         ensure_case(db, case_id, user)
@@ -48,7 +48,7 @@ def build_manifest(case_id: str, payload: ManifestIn, user=Depends(download_user
                     "generated_at": datetime.now(timezone.utc).isoformat(), "generated_by": user["email"],
                     "purpose": payload.purpose.strip(), "files": items,
                     "how_to_verify": "Check the signature at /verify-report, then compare each received file's SHA-256 with this list."}
-        manifest["content_sha256"] = canonical_hash({k: v for k, v in manifest.items() if k not in ("report_id", "generated_at")})
+        manifest["content_sha256"] = canonical_hash(content_hash_input(manifest))
         sign_report(db, manifest, case_id)
         record_event(db, case_id, "evidence_manifest_created", user["email"],
                      {"manifest_id": manifest["report_id"], "files": len(items), "withhold_names": payload.withhold_names,

@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.db import connect
@@ -107,6 +107,27 @@ def published_keys() -> list[dict]:
 
 def message(report_id: str, content_sha256: str, generated_at: str) -> bytes:
     return f"AMLPro report v1|{report_id}|{content_sha256}|{generated_at}".encode()
+
+
+# Fields that describe a report rather than form its content: they are never part of the content SHA-256.
+NOT_HASHED = ("report_id", "generated_at", "content_sha256", "signature", "sensitive_information_check")
+
+
+def content_hash_input(document: dict) -> dict:
+    """The exact object whose canonical SHA-256 is a report's (or evidence manifest's) content_sha256.
+
+    Shared by report generation and the public authenticity checker (S8.19.14) so the two cannot drift. For case
+    reports the "report_generated" timeline events are left out, so an unchanged case hashes the same on every export.
+    """
+    body = {k: v for k, v in document.items() if k not in NOT_HASHED}
+    if document.get("type") != "evidence_manifest" and isinstance(body.get("timeline"), list):
+        body["timeline"] = [e for e in body["timeline"] if not (isinstance(e, dict) and e.get("event_type") == "report_generated")]
+    return body
+
+
+def recompute_content_hash(document: dict) -> str:
+    from app.intel.reports import canonical_hash
+    return canonical_hash(content_hash_input(document))
 
 
 def ensure_schema(db):
@@ -207,6 +228,74 @@ def report_keys():
 @public_router.post("/report-verify")
 def report_verify(payload: VerifyIn):
     return verify(payload)
+
+
+MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+_HEX64 = frozenset("0123456789abcdef")
+
+
+def verify_document(document) -> dict:
+    """S8.19.14: check a whole exported report, not just its signature block.
+
+    The content SHA-256 is recomputed from the report body, so a report whose findings, wallets or timeline were edited
+    after export is caught even if its original hash and signature block were kept. Verdicts:
+    authentic (content matches and AMLPro's signature is valid), altered (content no longer matches its hash, or the
+    signature block belongs to other content), signature_invalid, unsigned_consistent (no signature; the hash only
+    shows internal consistency, which anyone can recompute, so it does not prove AMLPro issued it).
+    """
+    if not isinstance(document, dict):
+        raise HTTPException(status_code=422, detail="Expected the report's JSON export (an object)")
+    stated = document.get("content_sha256")
+    if not isinstance(document.get("report_id"), str) or not isinstance(stated, str) or len(stated) != 64 or not set(stated) <= _HEX64:
+        raise HTTPException(status_code=422, detail="This is not an AMLPro report export: report_id or content_sha256 is missing")
+    recomputed = recompute_content_hash(document)
+    result = {"report_id": document["report_id"][:100], "document_type": "evidence_manifest" if document.get("type") == "evidence_manifest" else "case_report",
+              "stated_content_sha256": stated, "recomputed_content_sha256": recomputed, "content_matches": recomputed == stated,
+              "signature": None}
+    sig = document.get("signature")
+    signed = isinstance(sig, dict) and sig.get("status") == "signed"
+    if not result["content_matches"]:
+        result.update(verdict="altered", note="The report content does not match its content SHA-256: it was changed after "
+                                              "AMLPro produced it. Ask the sender for the original export.")
+        return result
+    if not signed:
+        result.update(verdict="unsigned_consistent", note="This report is not signed. Its content matches its own SHA-256, "
+                      "which only shows internal consistency: anyone can recompute it. Compare the hash with the one the sender "
+                      "gave you through a separate channel.")
+        return result
+    if sig.get("report_id") != document["report_id"] or sig.get("content_sha256") != recomputed:
+        result.update(verdict="altered", note="The signature block belongs to different report content.")
+        return result
+    try:
+        payload = VerifyIn(**{k: sig.get(k) for k in ("report_id", "content_sha256", "generated_at", "key_id", "signature")})
+    except Exception:
+        result.update(verdict="signature_invalid", note="The signature block is malformed.")
+        return result
+    check = verify(payload)
+    result["signature"] = check
+    result.update(verdict="authentic" if check["valid"] else "signature_invalid",
+                  note=check.get("note") if check["valid"] else check.get("reason"))
+    return result
+
+
+@public_router.post("/report-verify-document")
+async def report_verify_document(request: Request):
+    """Public, stateless: post the whole JSON export (at most 5 MB). Nothing in it is stored."""
+    import json
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > MAX_DOCUMENT_BYTES:
+        raise HTTPException(status_code=413, detail="Report file is larger than 5 MB")
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > MAX_DOCUMENT_BYTES:
+            raise HTTPException(status_code=413, detail="Report file is larger than 5 MB")
+    try:
+        document = json.loads(bytes(body))
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=422, detail="This file is not valid JSON")
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(verify_document, document)
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "generate":

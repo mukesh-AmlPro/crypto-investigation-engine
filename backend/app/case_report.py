@@ -469,9 +469,9 @@ def build_report(db, case_id: str, user: dict) -> dict:
     }
     # Generating a report records a "report_generated" event; leaving those events out of the hash keeps the hash of
     # an unchanged case identical across exports, so two downloads can be compared.
-    hashed = {k: v for k, v in report.items() if k not in ("report_id", "generated_at")}
-    hashed["timeline"] = [e for e in events if e["event_type"] != "report_generated"]
-    report["content_sha256"] = canonical_hash(hashed)
+    # The same rule is used by the public authenticity checker (report_signing.content_hash_input, S8.19.14).
+    from app.report_signing import content_hash_input
+    report["content_sha256"] = canonical_hash(content_hash_input(report))
     # S1.14.01: warn before export about secrets or personal identifiers in analyst-written text (not hashed:
     # it describes the content, it is not part of it).
     from app.sensitive_scan import scan_report
