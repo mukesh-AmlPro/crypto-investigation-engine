@@ -24,8 +24,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
+from app.intel.company_dossier import router as company_dossier_router
 
 router = APIRouter(prefix="/osint", tags=["OSINT"])
+router.include_router(company_dossier_router)
 TIMEOUT = 12.0
 HOURLY_LIMIT = 30
 LABEL = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
@@ -313,7 +315,7 @@ def _check_rate(user) -> None:
 def osint_sources(user=Depends(get_current_user)):
     off = disabled_sources()
     return {"items": [s | {"enabled": s["id"] not in off} for s in SOURCES], "note": NOTE,
-            "scope": "Domains and URLs only. Person identifiers (names, emails, phones) are not supported."}
+            "scope": "Domain and URL lookups, plus analyst-supplied public corporate dossiers. Person identifiers (names, emails, phones) are not supported."}
 
 
 @router.get("/domain")
