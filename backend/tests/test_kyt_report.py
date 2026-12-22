@@ -90,6 +90,29 @@ def test_transaction_report_lists_participants_and_scope(monkeypatch):
     assert any("own transactions were not read" in x for x in d["limitations"])
 
 
+@pytest.mark.parametrize("limited, invalid, fields", [
+    (False, 0, []),
+    (True, 0, ["participant_limit_reached"]),
+    (False, 2, ["invalid_participants"]),
+    (True, 2, ["participant_limit_reached", "invalid_participants"]),
+])
+def test_transaction_gap_citations_in_both_exports(limited, invalid, fields):
+    row = dict(id="fixture", network="bitcoin", created_at="2026-12-21", status="Insufficient Data",
+               reasons_json="[]", methodology_version="fixture", sanctions_snapshot_id=None,
+               tx_hash="fixture", participants_json="[]", counts_json="{}", transaction_source="fixture",
+               participants_truncated=limited, invalid_count=invalid)
+    data = kyt_report.build("transaction", row, [], {}, "2026-12-22")
+    gaps = [f for f in data["factor_explanations"] if f["factor"] == "data_gaps"]
+    rows = list(csv.reader(io.StringIO(kyt_report.to_csv(data))))
+    refs = [json.loads(v) for s, k, v in rows if s == "factor_explanation" and k == "2.evidence"]
+    assert refs == ([fields] if fields else [])
+    assert len(gaps) == int(bool(fields))
+    if fields:
+        assert gaps[0]["evidence"] == [f"/screening/{key}" for key in fields]
+        for key in fields:
+            assert ["screening", key, json.dumps(data["screening"][key])] in rows
+
+
 def test_deposit_and_withdrawal_reports_and_no_review_required_is_not_clearance():
     TransferChain.rows = [(SCAMMER, DEPOSIT, "0.5", "BTC")]
     dep = deposit()["saved"]["id"]
