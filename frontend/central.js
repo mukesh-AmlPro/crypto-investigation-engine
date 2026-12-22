@@ -115,6 +115,73 @@
     catch (err) { el('ciBody').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  // Keep the exact-address lookup outside tool pages that replace their own markup.
+  function installLookup() {
+    const header = document.querySelector('header.top');
+    if (!header) return;
+    const chip = document.createElement('details');
+    chip.className = 'ci-lookup';
+    chip.innerHTML = `<summary class="btn secondary">Central intelligence</summary>
+      <form class="formrow mt">
+        <select class="field" aria-label="Lookup network" required></select>
+        <input class="field address" aria-label="Exact wallet address" placeholder="Exact wallet address"
+          minlength="2" maxlength="130" autocomplete="off" required>
+        <button class="btn" type="submit">Look up</button>
+      </form><p class="hint" role="status"></p>`;
+    header.after(chip);
+    const form = chip.querySelector('form');
+    const network = chip.querySelector('select');
+    const address = chip.querySelector('input');
+    const status = chip.querySelector('p');
+    let revision = 0;
+    function clearResult() {
+      revision++;
+      status.textContent = '';
+    }
+    function reset() {
+      clearResult();
+      chip.open = false;
+      form.reset();
+    }
+    function populate() {
+      reset();
+      network.replaceChildren(new Option('Choose network', ''));
+      for (const net of NETS) network.add(new Option(net.name || net.id, net.id));
+    }
+    window.addEventListener('amlpro:networks-ready', populate);
+    window.addEventListener('hashchange', reset);
+    new MutationObserver(reset).observe(el('appShell'), {attributes: true, attributeFilter: ['class']});
+    populate();
+    form.addEventListener('input', clearResult);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      clearResult();
+      const user = signedInUser;
+      const key = address.value.trim();
+      if (!user || !network.value || key.length < 2 || /[\s/\\]/.test(key) || key === '..') {
+        status.textContent = 'Choose a network and enter one exact address.';
+        return;
+      }
+      const request = revision;
+      status.textContent = 'Checking central intelligence…';
+      try {
+        const {summary: s} = await api('/api/v1/intel/central/' + encodeURIComponent(network.value) + '/' + encodeURIComponent(key));
+        if (request !== revision || user !== signedInUser) return;
+        if (typeof s?.official_sanctions_match !== 'boolean') throw new Error('Missing sanctions result');
+        status.textContent = [
+          s.official_sanctions_match ? 'Official sanctions match' : 'No official sanctions match in available data',
+          'Attributed labels ' + s.attributed_labels,
+          'Unverified leads ' + s.unverified_labels,
+          'Research observations ' + s.research_observations,
+          'Leads are not proof. No match does not mean safe.'
+        ].join(' · ');
+      } catch {
+        if (request === revision && user === signedInUser) status.textContent = 'Lookup unavailable. Check the network and address or retry.';
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', installLookup);
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('ciTabs')) return;
     el('ciTabs').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-ci]'); if (b) show(b.dataset.ci); });

@@ -1,6 +1,7 @@
 """Shared investigations (section 29). Investigation content here is TEST FIXTURE data."""
 import sqlite3
 import os
+from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
@@ -112,6 +113,54 @@ def test_only_owner_can_share_and_super_admin_can_revoke():
     as_user(SUPER)
     assert len(client.get("/api/v1/shares").json()["items"]) == 1
     assert client.delete(f"/api/v1/shares/{share['id']}").json()["revoked_by"] == "admin@example.test"
+
+
+def test_public_access_ends_at_exact_expiry(monkeypatch):
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.sharing._now", lambda: now)
+    as_user(OWNER)
+    client = TestClient(app)
+    iid = saved_investigation(client)
+    share = client.post("/api/v1/shares", json={"investigation_id": iid, "expires_in_hours": 1}).json()
+    expiry = now + timedelta(hours=1)
+    assert share["expires_at"] == expiry.isoformat()
+    now = expiry - timedelta(microseconds=1)
+    assert client.get("/api/v1/shares").json()["items"][0]["active"] is True
+    anonymous()
+    assert view(client, share["token"]).status_code == 200
+    now = expiry
+    denied = view(client, share["token"])
+    assert denied.status_code == 404
+    assert denied.json() == view(client, "x" * 43).json()
+    as_user(OWNER)
+    item = client.get("/api/v1/shares").json()["items"][0]
+    assert item["active"] is False and item["revoked_at"] is None
+    assert item["view_count"] == 1
+
+
+def test_revoke_stops_repeat_views_and_preserves_first_revocation(monkeypatch):
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.sharing._now", lambda: now)
+    as_user(OWNER)
+    client = TestClient(app)
+    iid = saved_investigation(client)
+    share = client.post("/api/v1/shares", json={"investigation_id": iid}).json()
+    path = f"/api/v1/shares/{share['id']}"
+    anonymous()
+    assert view(client, share["token"]).status_code == 200
+    as_user(OWNER)
+    first = client.delete(path).json()
+    assert first["revoked_at"] == now.isoformat()
+    assert first["revoked_by"] == OWNER["email"]
+    anonymous()
+    assert view(client, share["token"]).status_code == 404
+    now += timedelta(minutes=1)
+    as_user(SUPER)
+    assert client.delete(path).json() == first
+    with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
+        count = db.execute("SELECT COUNT(*) FROM audit_log WHERE action='share.revoked' AND target_id=?",
+                           (share["id"],)).fetchone()[0]
+    assert count == 1
 
 
 def test_expiry_limits_and_sharing_switch():

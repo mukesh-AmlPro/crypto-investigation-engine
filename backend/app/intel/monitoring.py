@@ -118,8 +118,18 @@ def catchup_pages() -> int:
         return 5
 
 
-def _tx_key(t: dict) -> str:
+def _legacy_tx_key(t: dict) -> str:
     return f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
+
+
+def _tx_key(t: dict) -> str:
+    return json.dumps([t["tx_hash"], t.get("from_address"), t.get("to_address"), t.get("asset"),
+                       t.get("kind"), t.get("contract") or None], separators=(",", ":"))
+
+
+def _already_seen(t: dict, seen: set) -> bool:
+    # Older records had no contract identity. Keep those boundaries to avoid replaying alerts.
+    return _legacy_tx_key(t) in seen or _tx_key(t) in seen
 
 
 def _parse_time(value):
@@ -155,7 +165,7 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
         cursor = page.get("next_cursor")
         if baseline:
             break
-        if any(_tx_key(t) in seen for t in batch if t.get("tx_hash")):
+        if any(_already_seen(t, seen) for t in batch if t.get("tx_hash")):
             break
         timestamps = (_parse_time(t.get("timestamp")) for t in batch)
         oldest = min((stamp for stamp in timestamps if stamp is not None), default=None)
@@ -335,7 +345,8 @@ def _save_rules(db, r: dict):
 
 def _d(v):
     try:
-        return Decimal(str(v)) if v not in (None, "") else None
+        value = Decimal(str(v)) if v not in (None, "") else None
+        return value if value is not None and value.is_finite() else None
     except InvalidOperation:
         return None
 
@@ -525,7 +536,7 @@ async def check_watch(watch_id: str) -> dict:
         watch_started = _parse_time(watch["created_at"])
         for t, cp in zip(items, cps):
             key = _tx_key(t)
-            if key in seen:
+            if _already_seen(t, seen):
                 continue
             if not page["gap"]:
                 claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
@@ -876,7 +887,7 @@ class RulesIn(BaseModel):
 
 def _own_watch(db, watch_id: str, user: dict):
     w = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
-    if w is None or w["owner_user_id"] != user["id"]:
+    if w is None or w["owner_user_id"] != user["id"] or w["tenant_id"] != user.get("tenant_id", "default"):
         raise HTTPException(status_code=404, detail="Watched address not found")
     return w
 
@@ -927,8 +938,9 @@ async def reconcile(watch_id: str, user=Depends(get_current_user)):
 
 
 @router.get("/status")
-def status(user=Depends(get_current_user)):
-    return {"interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
+def status(user=Depends(get_current_user), after_watch: str | None = Query(None, min_length=1, max_length=80)):
+    return {"outage_summary": _outage_summary(user, after_watch),
+            "interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
             "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
             "coverage": coverage_statement(), "real_time": False,
             "mode": "websocket_accelerated_polling" if subscription_enabled() else "polling",
@@ -958,9 +970,63 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         watch = _own_watch(db, watch_id, user)
         rules = _rules(db, watch_id)
+        open_gaps = db.execute(
+            """SELECT COUNT(*) FROM monitor_alerts WHERE watch_id=? AND tenant_id=? AND owner_user_id=?
+               AND alert_type='coverage_gap' AND status IN ('open', 'acknowledged')""",
+            (watch_id, watch["tenant_id"], watch["owner_user_id"]),
+        ).fetchone()[0]
 
-    now = datetime.now(timezone.utc)
-    minutes = interval_minutes()
+    return _health_record(watch, rules, open_gaps, datetime.now(timezone.utc), interval_minutes())
+
+
+def _outage_summary(user: dict, after_watch: str | None = None) -> dict:
+    """Bound the dashboard query and never expose raw errors or other owners' watches."""
+    limit = 100
+    with connect() as db:
+        ensure_schema(db)
+        owner = (user.get("tenant_id", "default"), user["id"])
+        after_time = None
+        if after_watch is not None:
+            anchor = db.execute(
+                "SELECT created_at FROM watchlist WHERE kind='watch' AND tenant_id=? AND owner_user_id=? AND id=?",
+                (*owner, after_watch),
+            ).fetchone()
+            if anchor is None:
+                raise HTTPException(status_code=404, detail="Watch page unavailable. Reload the newest watches.")
+            after_time = anchor["created_at"]
+        rows = db.execute(
+            """SELECT w.id, w.network, w.address, w.created_at, r.last_attempt_at, r.last_success_at,
+                      r.last_error, COALESCE(r.enabled, 1) AS enabled,
+                      (SELECT COUNT(*) FROM monitor_alerts a WHERE a.watch_id=w.id AND a.tenant_id=w.tenant_id
+                       AND a.owner_user_id=w.owner_user_id AND a.alert_type='coverage_gap'
+                       AND a.status IN ('open','acknowledged')) AS open_gaps
+               FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
+               WHERE w.kind='watch' AND w.tenant_id=? AND w.owner_user_id=?
+                 AND (? IS NULL OR w.created_at < ? OR (w.created_at = ? AND w.id > ?))
+               ORDER BY w.created_at DESC, w.id LIMIT ?""",
+            (*owner, after_time, after_time, after_time, after_watch, limit + 1),
+        ).fetchall()
+    now, minutes = datetime.now(timezone.utc), interval_minutes()
+    counts, attention = {}, []
+    for row in rows[:limit]:
+        health = _health_record(row, dict(row), row["open_gaps"], now, minutes)
+        state = health["outage_impact"]["status"]
+        counts[state] = counts.get(state, 0) + 1
+        if state in ("gap_reported", "check_failed", "overdue"):
+            attention.append({"watch_id": row["id"], "network": row["network"], "address": row["address"],
+                              "status": state, "missed_runs": health["missed_runs"],
+                              "unresolved_gap_alerts": row["open_gaps"]})
+    summary = {"assessed": min(len(rows), limit), "truncated": len(rows) > limit,
+               "counts": counts, "attention": attention}
+    if len(rows) > limit:
+        summary["next_watch"] = rows[limit - 1]["id"]
+    return summary
+
+
+def _health_record(watch, rules: dict, open_gaps: int, now: datetime, minutes: int) -> dict:
+    watch_id = watch["id"]
+    if not rules["enabled"]:
+        minutes = 0
     last_attempt = _parse_time(rules.get("last_attempt_at"))
     run_started = _parse_time(STATE.get("run_started_at"))
     pending_current_cycle = bool(
@@ -1023,6 +1089,22 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
             code, summary = "provider_error", "The last monitoring check failed. Sensitive provider details are hidden."
         failure = {"code": code, "summary": summary, "recorded_at": rules.get("last_attempt_at")}
 
+    # A successful page read can coexist with unresolved gaps on later pages.
+    last_success = _parse_time(rules.get("last_success_at"))
+    elapsed = int((now - last_success).total_seconds()) if last_success and last_success <= now else None
+    if open_gaps:
+        impact = "gap_reported"
+    elif not rules["enabled"]:
+        impact = "disabled"
+    elif has_error:
+        impact = "check_failed"
+    elif missed_runs:
+        impact = "overdue"
+    elif elapsed is None or missed_runs is None:
+        impact = "unknown"
+    else:
+        impact = "no_disruption_reported"
+
     return {
         "watch_id": watch_id,
         "last_check_at": rules.get("last_checked_at"),
@@ -1034,6 +1116,8 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
                         "pending_current_cycle" if pending_current_cycle else
                         "overdue" if missed_runs and missed_runs > 0 else "scheduled"),
         "missed_runs": missed_runs,
+        "outage_impact": {"status": impact, "unresolved_gap_alerts": open_gaps,
+                          "seconds_since_success": elapsed},
         "retry_state": retry_state,
         "retry_after": next_check.isoformat() if has_error and next_check else None,
         "last_alert_delay_seconds": rules.get("last_alert_delay_seconds"),
@@ -1070,7 +1154,7 @@ async def run_now(user=Depends(get_current_user)):
 def _alert_scope(user):
     if user["role"] == SUPER_ADMIN:
         return "tenant_id=?", [user.get("tenant_id", "default")]
-    return "(owner_user_id=? OR assigned_user_id=?)", [user["id"], user["id"]]
+    return "tenant_id=? AND (owner_user_id=? OR assigned_user_id=?)", [user.get("tenant_id", "default"), user["id"], user["id"]]
 
 
 def _encode_alert_cursor(created_at: str, alert_id: str) -> str:
@@ -1179,6 +1263,59 @@ def get_alert(alert_id: str, user=Depends(get_current_user)):
     return {**dict(row), "details": json.loads(row["details_json"]), **extra}
 
 
+def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=None):
+    row = _get_alert(db, alert_id, user)
+    if expected is not None and row["updated_at"] != expected:
+        raise HTTPException(status_code=409, detail="Alerts changed. Refresh and review your selection.")
+    sets, values = ["updated_at=?"], [now_iso()]
+    if "status" in changes:
+        sets.append("status=?"); values.append(changes["status"])
+        sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
+    if "assigned_to" in changes:
+        email = changes["assigned_to"].strip().lower()
+        if not email:
+            assignee = None
+        else:
+            target = db.execute("SELECT id, email FROM users WHERE lower(email)=? AND tenant_id=? AND is_active=1",
+                                (email, row["tenant_id"])).fetchone()
+            if target is None:
+                raise HTTPException(status_code=400, detail="Assignee must be an active user")
+            if user["role"] != SUPER_ADMIN and target["id"] != user["id"]:
+                raise HTTPException(status_code=403, detail="Investigators can assign alerts only to themselves")
+            assignee = target["id"]
+        sets.append("assigned_user_id=?"); values.append(assignee)
+    db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
+    audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details={**changes, **(batch or {})})
+
+
+class AlertSelection(BaseModel):
+    model_config = {"extra": "forbid"}
+    id: str = Field(min_length=1, max_length=128)
+    updated_at: str = Field(min_length=1, max_length=64)
+
+
+class BulkAlertUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    alerts: list[AlertSelection] = Field(min_length=1, max_length=50)
+    changes: AlertUpdate
+
+
+@router.post("/alerts/bulk")
+def bulk_update_alerts(payload: BulkAlertUpdate, user=Depends(get_current_user)):
+    changes = payload.changes.model_dump(exclude_none=True)
+    if not changes or ("assigned_to" in changes and not changes["assigned_to"].strip()):
+        raise HTTPException(status_code=422, detail="Choose a status or active assignee")
+    if len({item.id for item in payload.alerts}) != len(payload.alerts):
+        raise HTTPException(status_code=422, detail="Duplicate alerts")
+    batch = {"batch_id": str(uuid.uuid4()), "batch_size": len(payload.alerts)}
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        for item in payload.alerts:
+            _apply_alert_update(db, item.id, changes, user, expected=item.updated_at, batch=batch)
+    return batch
+
+
 @router.patch("/alerts/{alert_id}")
 def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_user)):
     changes = payload.model_dump(exclude_none=True)
@@ -1186,26 +1323,8 @@ def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_u
         raise HTTPException(status_code=400, detail="Nothing to update")
     with connect() as db:
         ensure_schema(db)
-        row = _get_alert(db, alert_id, user)
-        sets, values = ["updated_at=?"], [now_iso()]
-        if "status" in changes:
-            sets.append("status=?"); values.append(changes["status"])
-            sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
-        if "assigned_to" in changes:
-            email = changes["assigned_to"].strip().lower()
-            if not email:
-                assignee = None
-            else:
-                target = db.execute("SELECT id, email FROM users WHERE lower(email)=? AND tenant_id=? AND is_active=1",
-                                    (email, row["tenant_id"])).fetchone()
-                if target is None:
-                    raise HTTPException(status_code=400, detail="Assignee must be an active user")
-                if user["role"] != SUPER_ADMIN and target["id"] != user["id"]:
-                    raise HTTPException(status_code=403, detail="Investigators can assign alerts only to themselves")
-                assignee = target["id"]
-            sets.append("assigned_user_id=?"); values.append(assignee)
-        db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
-        audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details=changes)
+        db.execute("BEGIN IMMEDIATE")
+        _apply_alert_update(db, alert_id, changes, user)
         r = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (alert_id,)).fetchone()
         return {**dict(r), "details": json.loads(r["details_json"])}
 

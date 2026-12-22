@@ -246,12 +246,15 @@ def list_info(db, now: datetime | None = None) -> dict:
     ensure_schema(db)
     ok = db.execute("SELECT * FROM sanctions_versions WHERE status='success' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
                     (UK_SOURCE,)).fetchone()
-    failed = db.execute("SELECT retrieved_at, error FROM sanctions_versions WHERE status='failed' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+    failed = db.execute("SELECT retrieved_at FROM sanctions_versions WHERE status='failed' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
                         (UK_SOURCE,)).fetchone()
     info = {"source": SOURCE, "source_url": SOURCE_PAGE, "version_id": None, "last_successful_sync": None,
             "publication_date": None, "addresses": None, "age_hours": None, "last_failed_sync": None, "warning": None}
     if ok is None:
-        info["warning"] = "No sanctions list has been synced yet; official sanctions screening could not run."
+        info["warning"] = "No OFAC SDN snapshot is available. OFAC screening could not run."
+        if failed is not None:
+            info["last_failed_sync"] = failed["retrieved_at"]
+            info["warning"] += " The latest sync attempt failed."
         return info
     age = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(ok["retrieved_at"])
     info.update(version_id=ok["id"], last_successful_sync=ok["retrieved_at"], publication_date=ok["publish_date"],
@@ -261,8 +264,9 @@ def list_info(db, now: datetime | None = None) -> dict:
     if age > timedelta(hours=WARN_HOURS):
         info["warning"] = (f"The sanctions list was last synced {int(age.total_seconds() // 3600)} hours ago "
                            f"(more than {WARN_HOURS} h). Results reflect that version.")
-    elif info["last_failed_sync"]:
-        info["warning"] = "The latest sync attempt failed; results use the previous successful version."
+    if info["last_failed_sync"]:
+        failure = "The latest sync attempt failed; results use the previous successful version."
+        info["warning"] = f"{info['warning']} {failure}" if info["warning"] else failure
     return info
 
 
@@ -287,7 +291,7 @@ def screen_address(db, network: str, address: str, *, snapshot: dict | None = No
     confirmed, potential, historical = [], [], []
     for r in rows:
         nets = json.loads(r["networks"] or "[]")
-        item = {"source": r["source"], "address": r["address"], "currency_code": r["currency_code"], "entity_name": r["entity_name"],
+        item = {"source": r["source"], "last_version": r["last_version"], "address": r["address"], "currency_code": r["currency_code"], "entity_name": r["entity_name"],
                 "entity_uid": r["entity_uid"], "programs": json.loads(r["programs"] or "[]"), "listed_networks": nets,
                 "source_url": SOURCE_PAGES.get(r["source"], SOURCE_PAGE)}
         if not r["active"]:
@@ -307,12 +311,19 @@ def screen_address(db, network: str, address: str, *, snapshot: dict | None = No
         cls = "No match found"
     note = NO_MATCH_NOTE if cls == "No match found" else None
     if snapshot is not None and snapshot["stale"]:
-        note = ("The last successful sanctions dataset update is over seven days old. Matches reflect that snapshot."
-                if snapshot["last_successful_update"] else "No sanctions dataset has been ingested; official sanctions screening could not run.")
+        note = ("The OFAC SDN snapshot is over seven days old. Verify OFAC matches against the latest list."
+                if snapshot["last_successful_update"] else "No OFAC SDN snapshot is available. OFAC screening could not run.")
         if cls == "No match found":
             cls = "Insufficient data"
     return {"network": network, "address": address, "classification": cls, "confirmed": confirmed,
             "potential": potential, "historical": historical, "note": note}
+
+
+def match_sources(screen: dict) -> list[str]:
+    """Distinct list versions supporting matches, without duplicating entity data."""
+    return sorted({f"{kind}: {m['source']} (last listed in {m.get('last_version') or 'unknown version'})"
+                   for kind in ("confirmed", "potential", "historical")
+                   for m in screen.get(kind) or [] if m.get("source")})
 
 
 def dataset_available(db) -> bool:

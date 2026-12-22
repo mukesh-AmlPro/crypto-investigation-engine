@@ -1,7 +1,7 @@
 {
   "S3.2": {
     "pct": 80,
-    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: summary strip, Graph/Sankey/Timeline/Counterparties/Evidence tabs, enterprise canvas palette (#637, #639, #640). Open: trace-parameters rail and node drawer restyle."
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: summary strip, Graph/Sankey/Timeline/Counterparties/Evidence tabs, enterprise canvas palette (#637, #639, #640). 2026-12-20: #645 deployed at 6b7997de. Production asset bytes match. Local comparison to 03-trace.jpg confirmed the rail and stacked mobile drawer. Both themes, filtered CSV and 3D passed locally. Pending signed-in production screenshot with populated data."
   },
   "S3.4": {
     "pct": 50,
@@ -9,7 +9,7 @@
   },
   "S3.11": {
     "pct": 50,
-    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: Evidence tab lists data sources, retrieval window, digest and labelled addresses. Open: per-edge evidence drawer restyle."
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: Evidence tab lists data sources, retrieval window, digest and labelled addresses. Open: per-edge evidence drawer restyle. Local follow-up a0a2907d tested compact per-transfer evidence, gaps and keyboard interaction. Signed-in production review pending."
   },
   "S3.12": {
     "pct": 40,

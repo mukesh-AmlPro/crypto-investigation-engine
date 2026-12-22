@@ -58,7 +58,7 @@ def test_address_screening_becomes_case_evidence_with_source_time_and_limits():
     assert item["label"] == "Address screening: Official Sanctions Match"
     assert item["reference"] == f"bitcoin:{SANCTIONED} · screening {rid}"
     assert "Result: Official Sanctions Match." in item["description"]
-    assert item["source"].startswith("AMLPro screening (methodology screening-0.1; sanctions list snapshot ")
+    assert item["source"].startswith("AMLPro screening (methodology screening-0.1; OFAC list snapshot ")
     assert "not proof" in item["limitations"] and item["verification_status"] == "unverified"
     with connect() as db:
         screened_at = db.execute("SELECT created_at FROM screening_results WHERE id=?", (rid,)).fetchone()[0]
@@ -145,3 +145,31 @@ def test_queue_entries_name_the_saved_result_they_show():
     with connect() as db:
         ids = [r[0] for r in db.execute("SELECT id FROM screening_results WHERE address=? ORDER BY created_at", (SANCTIONED,))]
     assert entry["result_id"] in ids
+
+
+def test_saved_match_versions_survive_a_later_list_change():
+    with connect() as db:
+        db.execute("UPDATE sanctions_addresses SET source='UK Sanctions List', last_version='uk-fixture'")
+    screen(SANCTIONED)
+    address_id = result_id(SANCTIONED)
+    tx_id = screen_tx()["saved"]["id"]
+    with connect() as db:
+        db.execute("UPDATE sanctions_addresses SET last_version='newer-version'")
+    case = new_case()
+    for kind, rid in (("address", address_id), ("transaction", tx_id)):
+        saved = attach(kind, rid, case).json()
+        assert "OFAC list snapshot v1" in saved["source"]
+        assert "confirmed: UK Sanctions List (last listed in uk-fixture)" in saved["description"]
+        assert "newer-version" not in saved["description"]
+
+
+def test_long_participant_evidence_discloses_description_limit():
+    import json
+    row = {"id": "fixture", "network": "bitcoin", "tx_hash": TX, "status": "Official Sanctions Match",
+           "methodology_version": "screening-0.1", "sanctions_snapshot_id": None, "reasons_json": "[]",
+           "counts_json": "{}", "participants_truncated": False, "invalid_count": 0, "transaction_source": None,
+           "participants_json": json.dumps([{"address": SANCTIONED, "status": "Official Sanctions Match",
+                                             "match_sources": ["source-" + "x" * 250]}] * 20)}
+    fields = screening_case_evidence.evidence_fields("transaction", row)
+    assert len(fields["description"]) == 5000
+    assert "case description is truncated" in fields["limitations"]

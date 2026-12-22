@@ -78,3 +78,13 @@ test('the Screening page has the card and loads the script after the queue', () 
   for (const id of ['stForm', 'stDir', 'stNet', 'stTx', 'stAddr', 'stGo', 'stResult', 'stHistory']) assert.match(html, new RegExp(`id="${id}"`));
   assert.ok(html.indexOf('screening-transfer.js') > html.indexOf('screening-queue.js'));
 });
+
+test('transfer history distinguishes unavailable and legacy evidence and escapes sources', () => {
+  const html = load().historyHtml({items: [{direction: 'deposit', status: 'Insufficient Data',
+    screened: [{address: 'a', ofac_snapshot_id: 'v<1>', match_sources: ['UK <fixture>']},
+      {address: 'b', ofac_snapshot_id: null}, {address: 'legacy'}]}]});
+  assert.match(html, /a · OFAC snapshot: v&lt;1&gt; · UK &lt;fixture&gt;/);
+  assert.match(html, /b · OFAC snapshot: unavailable/);
+  assert.match(html, /legacy · OFAC snapshot: not recorded per address/);
+  assert.doesNotMatch(html, /<fixture>/);
+});

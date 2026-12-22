@@ -207,8 +207,8 @@
         addrLink(r.network, r.address, r.address) + (r.tx_hash ? `<br>${txLink(r.network, r.tx_hash)}` : ''),
         `<b>${e(r.scam_type)}</b>${r.amount_lost ? ' · lost ' + e(r.amount_lost) : ''}<br>${e(r.description)}` + (r.evidence_urls ? `<br><span class="hint">Evidence: ${e(r.evidence_urls)}</span>` : ''),
         e(r.contact || '—'),
-        r.status === 'unverified' ? `<div class="grid" style="gap:6px"><label class="hint"><input type="checkbox" data-srrec="${e(r.id)}"> Create intelligence record as</label>` +
-          `<select class="field" data-srclass="${e(r.id)}">${opts}</select><input class="field" data-srnote="${e(r.id)}" placeholder="Review note">` +
+        r.status === 'unverified' ? `<div class="grid" style="gap:6px"><label class="hint" ${r.scam_type === 'attribution reference' ? 'hidden' : ''}><input type="checkbox" data-srrec="${e(r.id)}"> Create intelligence record as</label>` +
+          `<select class="field" data-srclass="${e(r.id)}" ${r.scam_type === 'attribution reference' ? 'hidden' : ''}>${opts}</select><input class="field" data-srnote="${e(r.id)}" placeholder="${r.scam_type === 'attribution reference' ? 'How did you verify the source?' : 'Review note'}">` +
           `<div class="formrow"><button class="btn" type="button" data-sr="${e(r.id)}" data-decision="accept">Accept</button><button class="btn secondary" type="button" data-sr="${e(r.id)}" data-decision="reject">Reject</button></div></div>`
           : `${e(r.status)} by ${e(r.reviewed_by)}<br><span class="hint">${e(fmtTime(r.reviewed_at))} ${e(r.review_note || '')}${r.label_id ? ' · record created' : ''}</span>`]));
     } catch (err) { $('srTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }

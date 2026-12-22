@@ -40,10 +40,40 @@
   const snapshotColumns = ['sanctions_snapshot_id', 'sanctions_snapshot_source', 'sanctions_snapshot_sha256',
     'sanctions_snapshot_retrieved_at', 'sanctions_snapshot_status'];
 
+  const syncColumns = ['sanctions_last_successful_sync', 'sanctions_last_failed_sync', 'sanctions_freshness_warning'];
+
+  function syncCells(sanctions) {
+    const sync = sanctions.sync_status;
+    if (!sync?.last_successful_sync && !sync?.last_failed_sync && !sync?.warning) {
+      return ['', '', 'Sync metadata unavailable'];
+    }
+    return [sync.last_successful_sync || 'unavailable', sync.last_failed_sync, sync.warning];
+  }
+
+  function freshnessStatus(sanctions) {
+    const version = sanctions?.dataset_version;
+    const sync = sanctions?.sync_status;
+    if (sanctions?.dataset_available === false || !version?.id) return 'unavailable';
+    if (sanctions.dataset_stale === true) return 'stale';
+    if (sanctions.dataset_available !== true || sanctions.dataset_stale !== false ||
+        sync?.version_id !== version.id || typeof sync.last_successful_sync !== 'string' ||
+        !Number.isFinite(Date.parse(sync.last_successful_sync)) ||
+        sync.last_successful_sync !== version.retrieved_at ||
+        !Number.isFinite(sync.age_hours) || sync.age_hours < 0) return 'freshness unverified';
+    if (sync.warning || sync.last_failed_sync) return 'freshness warning';
+    // Only an explicit absence of API warnings can support a current label.
+    return sync.warning === null && sync.last_failed_sync === null ? 'current' : 'freshness unverified';
+  }
+
+  function freshnessIndicator(sanctions) {
+    const status = freshnessStatus(sanctions);
+    const failed = sanctions?.sync_status?.last_failed_sync ? ' · Latest sync failed' : '';
+    return `<span class="${status === 'current' ? 'hint' : 'notice'}">OFAC SDN list at screening: ${status}${failed}</span>`;
+  }
+
   function snapshotCells(sanctions) {
     const version = sanctions.dataset_version || {};
-    const status = !version.id ? 'unavailable' : sanctions.dataset_stale === true ? 'stale' :
-      sanctions.dataset_stale === false ? 'current' : 'freshness unverified';
+    const status = freshnessStatus(sanctions);
     return [version.id, version.source, version.sha256, version.retrieved_at, status];
   }
 
@@ -94,6 +124,7 @@
       return '<article class="sanctions-match">' +
         '<h4>' + e(label) + '</h4>' +
         '<p><b>Basis:</b> ' + e(matchBasis(address, match, kind)) + '</p>' +
+        (match.last_version ? '<p><b>Last listed in snapshot:</b> ' + e(match.last_version) + '</p>' : '') +
         (match.address ? '<p><b>Listed address:</b> ' + e(match.address) + '</p>' : '') +
         (match.entity_name ? '<p><b>Listed name (source text):</b> ' + e(match.entity_name) + '</p>' : '') +
         (networks ? '<p><b>Networks listed:</b> ' + e(networks) + '</p>' : '') +
@@ -110,10 +141,10 @@
       '<h3>Sanctions evidence (separate from risk score)</h3>' +
       '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
       '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
-      (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
+      (snapshot ? '<p><b>OFAC snapshot:</b> ' + snapshot + '</p>' : '<p><b>OFAC snapshot:</b> unavailable</p>') +
       details +
       (incomplete ? '<p class="message error">Some sanctions match records are missing or malformed. Review the source before relying on this result.</p>' : '') +
-      (!hasSnapshot ? '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>'
+      (!hasSnapshot ? '<p>OFAC screening could not be assessed because no verified snapshot is available.</p>'
         : details || incomplete ? ''
         : canReportEmpty ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
         : '<p>A current no-match determination is unavailable. Check list freshness and match details.</p>') +
@@ -122,16 +153,16 @@
 
   function sanctionsSyncStatus(status) {
     const s = status || {};
-    const hasStatus = Boolean(status && typeof status === 'object');
-    const ageValue = Number(s.age_hours);
-    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(ageValue)
-      ? Math.max(0, ageValue) + (Math.max(0, ageValue) === 1 ? ' hour' : ' hours')
+    const hasStatus = Boolean(s.last_successful_sync || s.last_failed_sync || s.warning);
+    const ageValue = s.age_hours;
+    const age = Number.isFinite(ageValue) && ageValue >= 0
+      ? ageValue + (ageValue === 1 ? ' hour' : ' hours')
       : 'unavailable';
     const warning = s.warning
       ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
       : '<p class="hint">No freshness warning was reported by the API.</p>';
     return '<section class="sanctions-sync" aria-label="Sanctions list synchronization status">' +
-      '<h4>Sanctions list source and freshness</h4>' +
+      '<h4>OFAC SDN source and freshness</h4>' +
       (hasStatus
         ? '<p><b>Source:</b> ' + e(s.source || 'unavailable') +
           ' · <b>Version:</b> ' + e(s.version_id || 'unavailable') + '</p>' +
@@ -162,17 +193,56 @@
     }
   }
 
+  const ruleLabels = new Map([
+    ['NOT_REQUESTED', 'Not requested'], ['NO_ACTIVE_RULES', 'No active rules'],
+    ['UNAVAILABLE', 'History unavailable'], ['MATCHED', 'Rule matches found'],
+    ['EMPTY_PAGE', 'No transfers on the retrieved page'],
+    ['NO_HITS_ON_PAGE', 'No rule hits on the retrieved page'],
+  ]);
+
+  function ruleOutcome(result) {
+    return result.rule_hits?.length ? 'Rule matches found' : ruleLabels.get(result.rule_status) || 'Assessment unavailable';
+  }
+
+  function ruleSummary(result) {
+    return `<p class="hint"><b>Organisation transfer rules:</b> ${ruleOutcome(result)}</p>`;
+  }
+
+  const historyLabels = new Map([
+    ['NOT_REQUESTED', 'Not requested'], ['UNAVAILABLE', 'Unavailable'],
+    ['PARTIAL', 'Partial history'], ['CONFLICTING_METADATA', 'Conflicting coverage metadata'],
+    ['PROVIDER_REPORTED_COMPLETE', 'Provider reports complete history'],
+    ['UNVERIFIED', 'Coverage unverified'],
+  ]);
+
+  function historyCells(history) {
+    const label = historyLabels.get(history?.status) || 'Coverage unverified';
+    if (!history || ['NOT_REQUESTED', 'UNAVAILABLE'].includes(history.status)) return [label, '', '', ''];
+    const time = history.retrieved_at;
+    return [label, history.source, typeof time === 'string' && Number.isFinite(Date.parse(time)) ? time : '',
+      Number.isSafeInteger(history.transfer_count) && history.transfer_count >= 0 ? history.transfer_count : ''];
+  }
+
+  function historyEvidence(history) {
+    const [label, source, time, count] = historyCells(history);
+    const details = source || time || count !== ''
+      ? ` · Source: ${e(source || 'unknown')} · Retrieved: ${time ? e(fmtTime(time)) : 'unknown'} · Transfers on page: ${e(count === '' ? 'unknown' : count)}`
+      : '';
+    return `<p class="hint"><b>Exposure history:</b> ${label}${details}</p>`;
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
     $('scResult').innerHTML = `<p>${counts || 'No valid addresses.'}</p>` +
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
-      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)}</summary>` +
+      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)} ${freshnessIndicator(r.sanctions)}</summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
         sanctionsEvidence(r.address, r.sanctions) +
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
+        ruleSummary(r) + historyEvidence(r.history_evidence) +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +
@@ -185,21 +255,22 @@
   }
 
   function csv() {
-    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at', ...snapshotColumns]]
+    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at',
+      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count', 'transfer_rule_outcome']]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions)]));
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence), ruleOutcome(r)]));
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
   function transactionCsv() {
     if (!lastTx) return;
     const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'data_gaps', 'screened_at',
-      ...snapshotColumns, 'transaction_source', 'transaction_source_url']]
+      ...snapshotColumns, 'transaction_source', 'transaction_source_url', ...syncColumns, 'transfer_rule_outcome']]
       .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
         r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
         (r.data_gaps || []).join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions),
-        lastTx.transaction?.source, lastTx.transaction?.source_url]));
+        lastTx.transaction?.source, lastTx.transaction?.source_url, ...syncCells(r.sanctions), ruleOutcome(r)]));
     download('amlpro-transaction-screening-' + lastTx.network + '.csv',
       rows.map(row => row.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
@@ -221,7 +292,7 @@
     return '<p><b>Your earlier screenings of this transaction</b></p><ul>' + earlier.map(item =>
       '<li>' + e(fmtTime(item.screened_at)) + ' · ' + screeningBadge(item.status) +
       (item.participants_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') +
-      ' · sanctions snapshot ' + e(item.sanctions_snapshot_id || 'unavailable') + '</li>').join('') + '</ul>' +
+      ' · OFAC snapshot ' + e(item.sanctions_snapshot_id || 'unavailable') + '</li>').join('') + '</ul>' +
       (history.truncated ? '<p class="hint">Only the most recent screenings are listed.</p>' : '') +
       '<p class="hint">' + e(history.note || '') + '</p>';
   }
@@ -249,8 +320,8 @@
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
-          addrLink(network, r.address, r.address), screeningBadge(r.status),
-          e(r.reasons.concat(r.data_gaps || []).join(' ')), sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
+          addrLink(network, r.address, r.address), screeningBadge(r.status) + ruleSummary(r),
+          e(r.reasons.concat(r.data_gaps || []).join(' ')), freshnessIndicator(r.sanctions) + sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +

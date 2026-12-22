@@ -167,7 +167,11 @@ def _policy(user: dict) -> dict:
 
 def _save(direction: str, response: dict, user: dict, methodology_version: str) -> str:
     results = response["results"]
-    snapshot = next(((r.get("sanctions") or {}).get("dataset_version") or {} for r in results), {}).get("id")
+    from app.intel.transaction_screenings import participant_evidence
+    screened, snapshot, mixed = participant_evidence(results, MAX_SOURCES)
+    reasons = response["overall"]["reasons"] + response["overall"]["review_reasons"]
+    if mixed:
+        reasons.append("OFAC snapshot coverage varied across senders. Review each saved sender.")
     record_id = str(uuid.uuid4())
     with connect() as db:
         ensure_schema(db)
@@ -175,8 +179,8 @@ def _save(direction: str, response: dict, user: dict, methodology_version: str) 
             record_id, str(user.get("tenant_id") or "default"), str(user["id"]), direction, response["network"],
             response["address"], norm(response["network"], response["address"]), response.get("tx_hash"), response["overall"]["status"],
             int(response["overall"]["review_required"]),
-            json.dumps(response["overall"]["reasons"] + response["overall"]["review_reasons"]),
-            json.dumps([{"address": r["address"], "status": r["status"]} for r in results]),
+            json.dumps(reasons),
+            json.dumps(screened),
             json.dumps(response.get("received") or []), int(bool(response.get("senders_truncated"))),
             response["overall"]["policy_version"], methodology_version, snapshot, _now()))
     return record_id

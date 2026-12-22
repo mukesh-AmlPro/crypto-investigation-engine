@@ -31,7 +31,7 @@ function fcMinimap() {
   const mx = x => pad + (x - minx) * k, my = y => pad + (y - miny) * k;
   const wrap = $('fcWrap'), vx = -FC.view.x / FC.view.k, vy = -FC.view.y / FC.view.k, vw = wrap.clientWidth / FC.view.k, vh = wrap.clientHeight / FC.view.k;
   const dot = n => { const c = fcNodeClass(n); return c === 'bad' ? '#ff6b81' : c === 'risk' ? '#f5a45d' : n.id === FC.seed ? '#4fe0b3' : c === 'entity' ? '#7aa7ff' : '#a37f5f'; };
-  box.innerHTML = `<svg width="${W}" height="${H}" data-k="${k}" data-minx="${minx}" data-miny="${miny}" data-pad="${pad}">` +
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-k="${k}" data-minx="${minx}" data-miny="${miny}" data-pad="${pad}">` +
     ns.map(n => `<rect x="${mx(n.x) - 3}" y="${my(n.y) - 2}" width="6" height="4" rx="1" fill="${dot(n)}"></rect>`).join('') +
     `<rect x="${mx(vx)}" y="${my(vy)}" width="${vw * k}" height="${vh * k}" fill="#ffd16612" stroke="#ffd166" stroke-width="1"></rect></svg>`;
 }
@@ -91,8 +91,9 @@ function fcRankPaths(targetId) {
 document.addEventListener('DOMContentLoaded', () => {
   $('fcMini').addEventListener('click', e => {
     const svg = $('fcMini').querySelector('svg'); if (!svg) return;
-    const r = svg.getBoundingClientRect(), k = Number(svg.dataset.k), pad = Number(svg.dataset.pad);
-    const wx = (e.clientX - r.left - pad) / k + Number(svg.dataset.minx), wy = (e.clientY - r.top - pad) / k + Number(svg.dataset.miny);
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const k = Number(svg.dataset.k), pad = Number(svg.dataset.pad);
+    const wx = (pt.x - pad) / k + Number(svg.dataset.minx), wy = (pt.y - pad) / k + Number(svg.dataset.miny);
     FC.view.x = $('fcWrap').clientWidth / 2 - wx * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - wy * FC.view.k; fcApplyView();
   });
   $('fcSelBar').addEventListener('click', e => {

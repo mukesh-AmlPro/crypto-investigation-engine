@@ -23,8 +23,8 @@ from app.chains.evm import EVMChain, TRANSFER_TOPIC
 
 FRESH_SECONDS = int(os.getenv("CHAINGATE_PROBE_FRESH_SECONDS", "900"))
 # The keyless tier is rate-limited per IP: pace calls and pause between networks unless a key is configured.
-KEYLESS_CALL_INTERVAL = float(os.getenv("CHAINGATE_PROBE_KEYLESS_CALL_INTERVAL", "3"))
-KEYLESS_NETWORK_PAUSE = float(os.getenv("CHAINGATE_PROBE_KEYLESS_NETWORK_PAUSE", "45"))
+KEYLESS_CALL_INTERVAL = float(os.getenv("CHAINGATE_PROBE_KEYLESS_CALL_INTERVAL", "6"))
+KEYLESS_NETWORK_PAUSE = float(os.getenv("CHAINGATE_PROBE_KEYLESS_NETWORK_PAUSE", "75"))
 
 
 async def probe(network: str, key: str) -> dict:

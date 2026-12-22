@@ -8,7 +8,7 @@ fixed, and where an outside reviewer should spend their time. It is not a substi
 | Check | Tool | Result |
 |---|---|---|
 | Static analysis of `backend/app` (23,101 lines) | Bandit 1.9 (`-ll`) | 0 high; 47 medium, all reviewed below; 1 fixed |
-| Known-vulnerable Python dependencies | pip-audit on `backend/requirements.txt` | No known vulnerabilities |
+| Known-vulnerable Python dependencies | pip-audit on `backend/requirements.txt` | One time-limited exception (to 2027-01-31): CVE-2026-137940 in Pillow, no fixed PyPI release on 2026-12-22, `ImageMath` not used |
 | Secrets in git history | full-history scan (earlier today, before the repository went public) | Only test fixtures |
 | Production response headers (`/`, `/dashboard/`, `/api/v1/auth/me`) | browser fetch, owner signed in | CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, COOP and Cache-Control are all present |
 | Production cookies | browser | The session cookie is `HttpOnly` and `Secure`. Only the CSRF token can be read by scripts, which double-submit CSRF protection requires. |

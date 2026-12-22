@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.auth import get_current_user
 from app.chains.registry import ALL_NETWORKS
 from app.db import connect
+from app.intel.sanctions import match_sources
 from app.intel.screening_queue import NO_FINDING, PRIORITY
 
 router = APIRouter(tags=["Address screening"])
@@ -80,18 +81,36 @@ def overall(results: list[dict], participants_truncated: bool) -> dict:
     return {"status": status, "reasons": reasons}
 
 
+def participant_evidence(results: list[dict], limit: int) -> tuple[list[dict], str | None, bool]:
+    """Retain per-address sources and report a shared OFAC ID only if every result agrees."""
+    participants = []
+    snapshots = set()
+    for result in results:
+        evidence = result.get("sanctions") or {}
+        version = (evidence.get("dataset_version") or {}).get("id")
+        snapshots.add(version)
+        if len(participants) < limit:
+            participants.append({"address": result["address"], "status": result["status"],
+                                 "ofac_snapshot_id": version, "match_sources": match_sources(evidence)})
+    snapshot = next(iter(snapshots)) if len(snapshots) == 1 else None
+    return participants, snapshot, len(snapshots) > 1
+
+
 def record(response: dict, user: dict, methodology_version: str) -> str:
     """Save one transaction screening for the investigator who ran it. Returns the record id."""
     results = response["results"]
-    snapshot = next(((r.get("sanctions") or {}).get("dataset_version") or {} for r in results), {}).get("id")
+    participants, snapshot, mixed = participant_evidence(results, MAX_PARTICIPANTS_STORED)
+    reasons = list(response["overall"]["reasons"])
+    if mixed:
+        reasons.append("OFAC snapshot coverage varied across participants. Review each saved participant.")
     record_id = str(uuid.uuid4())
     with connect() as db:
         ensure_schema(db)
         db.execute("INSERT INTO transaction_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             record_id, str(user.get("tenant_id") or "default"), str(user["id"]), response["network"],
             response["tx_hash"], tx_key(response["tx_hash"]), response["overall"]["status"],
-            json.dumps(response["overall"]["reasons"]), json.dumps({k: v for k, v in response["counts"].items() if v}),
-            json.dumps([{"address": r["address"], "status": r["status"]} for r in results[:MAX_PARTICIPANTS_STORED]]),
+            json.dumps(reasons), json.dumps({k: v for k, v in response["counts"].items() if v}),
+            json.dumps(participants),
             int(bool(response["addresses_truncated"])), len(response["invalid_addresses"]), methodology_version,
             snapshot, (response.get("transaction") or {}).get("source"), _now()))
     return record_id

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../../frontend/monitoring.js'), 'utf8');
 
-async function render(alerts) {
+async function render(alerts, options = {}) {
   const nodes = new Map();
   const node = id => {
     if (!nodes.has(id)) nodes.set(id, {
@@ -23,12 +23,14 @@ async function render(alerts) {
     table: (headers, rows) => rows.map(row => row.join('|')).join('\n'),
     URLSearchParams, location: {hash: '#watchlist'},
     signedInUser: {email: 'analyst@example.test'}, openCase() {},
-    api: async url => url.includes('/alerts?') ? {items: alerts} : {},
+    notify() {},
+    api: options.api || (async url => url.includes('/alerts?') ? {items: alerts} : {}),
     document: {addEventListener(_, callback) { callback(); }},
-    window: {addEventListener(_, callback) { onPage = callback; }}, setInterval() {}
+    window: {confirm: options.confirm, addEventListener(_, callback) { onPage = callback; }}, setInterval() {}
   });
   onPage();
   await new Promise(resolve => setImmediate(resolve));
+  node('alBulkAction').value = options.action;
   return node('alTable');
 }
 
@@ -92,4 +94,35 @@ test('confirmation evidence is clearly labelled as observed depth and never prot
   assert.match(html, /Not checked/);
   assert.match(html, /&lt;script&gt;do not inject&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>do not inject/);
+});
+
+test('bulk actions require confirmation and submit only checked page versions', async () => {
+  const items = ['one', 'two'].map(id => ({id, updated_at:'v1', title:id, severity:'low', status:'open'}));
+  const posts = [];
+  let approved = false;
+  const table = await render(items, {
+    action:'assign:analyst@example.test',
+    confirm(message) {
+      assert.match(message, /analyst@example.test for 1 selected/);
+      return approved;
+    },
+    async api(url, request) {
+      if (url.includes('/alerts?')) return {items};
+      if (url.endsWith('/alerts/bulk')) {
+        posts.push(JSON.parse(request.body));
+        return {batch_size:1};
+      }
+      return {};
+    }
+  });
+  assert.match(table.innerHTML, /data-bulk-id="two"/);
+  table.querySelectorAll = () => [{dataset:{bulkId:'two'}}, {dataset:{bulkId:'off-page'}}];
+  const button = {};
+  const event = {target:{closest: selector => selector === '[data-apply-bulk]' ? button : null}};
+  await table.click(event);
+  assert.equal(posts.length, 0);
+  approved = true;
+  await table.click(event);
+  assert.deepEqual(posts, [{alerts:[{id:'two', updated_at:'v1'}], changes:{assigned_to:'analyst@example.test'}}]);
+  assert.equal(button.disabled, false);
 });

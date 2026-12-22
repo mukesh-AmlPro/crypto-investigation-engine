@@ -145,7 +145,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     s = {"Confirmed sanctions address match": 100, "Potential match": 70, "Historical exposure": 40}.get(cls, 0)
     factors.append(_factor("sanctions", s, f"Screening result: {cls}.",
                            [m.get("entity_name") for m in sanctions.get("confirmed", []) + sanctions.get("potential", [])],
-                           available=sanctions.get("dataset_available", True)))
+                           available=sanctions.get("dataset_available", True) and cls != "Insufficient data"))
     # Direct exposure is based on the wallet sample; indirect exposure is included only
     # when the caller explicitly requested a trace and the trace returned evidence.
     direct = exposure.get("direct_sanctioned", [])

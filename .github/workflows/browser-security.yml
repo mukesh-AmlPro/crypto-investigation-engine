@@ -87,6 +87,9 @@ jobs:
       - name: Verify Trace AI finding save and case export
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
 
+      - name: Verify investigator dashboards at mobile, tablet and desktop widths
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_workspaces.cjs
+
       - name: Verify monitoring alert-to-case navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_monitor_case_check.cjs
 

@@ -1,5 +1,16 @@
 # AMLPro Master Execution Status
 
+## Draft review checkpoint 2026-12-22
+
+| Task | Draft | Head | Local evidence | Hosted evidence at review |
+|---|---|---|---|---|
+| S1.12.04 | #656 | d28c80cc | 9 sharing tests passed | Backend 51039727425 passed. Live smoke 51039727357 passed on retry. |
+| S13.13 | #659 | 1c7a921f | 5 UI and 2 backend tests passed | Backend 51057570414 and live smoke 51057570490 passed. |
+
+Both drafts still require security clearance and owner review. The dependency audit flagged Pillow 13.0.0 (CVE-2026-137940). No production acceptance or merge is recorded.
+
+S3.21 lacks an approved independent held-out corpus for measuring accuracy. S13.12 still needs dataset reuse and commercial rights review. Neither task is accepted.
+
 ## Expanded V2 checkpoint 2026-12-13
 
 #144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker 7d6d478e, main c87ea5a2. Scope stays at 75fda4ee (209 items and 245 subtasks). All 454 IDs remain present. Concurrent tracker changes outside this baseline are excluded from execution. Open PRs require owner review and integration. Run JS suites with node scripts/tests/test_<suite>.cjs and Python suites from backend with python -m pytest -q tests/test_<suite>.py.

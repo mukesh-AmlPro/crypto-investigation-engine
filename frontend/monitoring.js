@@ -20,13 +20,35 @@
   }
   const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
 
-  async function loadStatus() {
+  let statusRequest = 0;
+  async function loadStatus(pages = []) {
+    const request = ++statusRequest;
     try {
-      const s = await api('/api/v1/monitoring/status');
+      const query = pages.length ? '?after_watch=' + encodeURIComponent(pages[pages.length - 1]) : '';
+      const s = await api('/api/v1/monitoring/status' + query);
+      if (request !== statusRequest) return;
       $('monStatus').textContent = (s.background_job ? `Automatic checks every ${s.interval_minutes} min` : 'Automatic checks are off') +
         (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '');
       $('monCoverage').textContent = s.coverage;
-    } catch (err) { $('monStatus').textContent = err.message; }
+      const impact = globalThis.monitoringHealthUi?.outageSummary?.(s.outage_summary, pages.length + 1);
+      if (impact) {
+        const panel = $('monCoverage');
+        panel.insertAdjacentHTML('beforeend', impact);
+        panel.querySelector('[data-impact-next]')?.addEventListener('click', () => loadStatus([...pages, s.outage_summary.next_watch]));
+        panel.querySelector('[data-impact-back]')?.addEventListener('click', () => loadStatus(pages.slice(0, -1)));
+      }
+    } catch (err) {
+      if (request !== statusRequest) return;
+      $('monCoverage').textContent = '';
+      $('monStatus').textContent = err.message;
+      if (pages.length) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Reload newest watches';
+        retry.addEventListener('click', () => loadStatus());
+        $('monCoverage').append(retry);
+      }
+    }
   }
 
   function confirmationSummary(details) {
@@ -53,15 +75,47 @@
       '<br><span>Observed depth does not establish protocol finality.</span></div>';
   }
 
+  function behaviourExplanation(a) {
+    const d = a.details || {};
+    const n = value => Number.isFinite(value) && value >= 0 ? value : 'unknown';
+    let basis;
+    switch (a.alert_type) {
+      case 'dormant_reactivated':
+        basis = `Observed activity gap: ${n(d.idle_days)} days. Rule minimum: ${n(d.minimum_idle_days)} days. Previous activity: ${d.previous_activity || 'unknown'}. Check for gaps in provider history.`;
+        break;
+      case 'velocity_spike':
+        basis = `${n(d.transfers)} transfers on ${d.day || 'an unknown date'} against a threshold of ${n(d.limit)}. The rule uses the higher of 20 or five times the average (${n(d.average_active_day)}) over ${n(d.baseline_days)} active days in the previous 30 days.`;
+        break;
+      case 'possible_structuring':
+        basis = `At least three transfers in one direction during one check reached 80% or more of the threshold while remaining below it. Threshold: ${d.threshold || 'unknown'}. Recorded count: ${n(d.transfer_count)}. ` +
+          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
+          (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
+        break;
+      case 'correlated_alerts':
+        basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
+          (Array.isArray(d.alert_types) && d.alert_types.length ? d.alert_types.join(', ') : 'unknown') + '. Check whether the same event explains several alerts.';
+        break;
+      default: return '';
+    }
+    return '<details><summary>Why this alert fired</summary><p>' + e(basis) +
+      '</p><p class="hint">Alert ' + e(a.id) + ' · Review the evidence before drawing conclusions. This pattern does not establish intent.</p></details>';
+  }
+
+  function alertTransaction(a) {
+    if (['velocity_spike', 'possible_structuring', 'correlated_alerts'].includes(a.alert_type)) return '—';
+    return a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—';
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
-      addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
+      addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
       assigneeSelect(a),
       `<div class="formrow">` +
+        `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> Select</label>` +
         (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
@@ -177,6 +231,37 @@
     }
   }
 
+  function bulkControls() {
+    return `<div class="formrow">
+      <select class="field" id="alBulkAction" aria-label="Action for selected alerts">
+        <option value="">Choose an action</option>
+        <option value="acknowledged">Acknowledge</option>
+        <option value="resolved">Resolve</option>
+        <option value="open">Reopen</option>
+        ${(assignees || []).map(x => `<option value="assign:${e(x.email)}">Assign to ${e(x.email)}</option>`).join('')}
+      </select>
+      <button type="button" class="btn secondary" data-apply-bulk>Apply to selected alerts</button>
+      <span class="hint">Selection covers this page only and clears on refresh.</span>
+    </div>`;
+  }
+
+  async function applyBulk(button) {
+    const ids = new Set(Array.from($('alTable').querySelectorAll('[data-bulk-id]:checked'), x => x.dataset.bulkId));
+    const alerts = currentAlertItems.filter(a => ids.has(a.id)).map(({id, updated_at}) => ({id, updated_at}));
+    const action = $('alBulkAction').value;
+    if (!alerts.length || !action) return notify('Select alerts and an action first.', 'error');
+    const changes = action.startsWith('assign:') ? {assigned_to: action.slice(7)} : {status: action};
+    const summary = changes.assigned_to ? 'Assign to ' + changes.assigned_to : 'Set status to ' + action;
+    if (!window.confirm(`${summary} for ${alerts.length} selected alert(s)?`)) return;
+    button.disabled = true;
+    try {
+      const result = await api('/api/v1/monitoring/alerts/bulk', {method: 'POST', body: JSON.stringify({alerts, changes})});
+      notify(`Updated ${result.batch_size} alert(s).`, 'success');
+      await loadAlerts(true);
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+
   function renderAlertRows(items) {
     currentAlertItems = Array.isArray(items) ? items : [];
     const groups = groupAlerts ? alertGroups(currentAlertItems) : currentAlertItems.map((item, index) => ({
@@ -192,7 +277,7 @@
     });
     const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Grouping covers only this loaded page and is a display aid; no additional priority score is calculated. Server triage groups use persisted alerts and explain their inputs.</span><button class="btn secondary" type="button" data-server-priority-groups aria-pressed="${serverGroupsOpen ? 'true' : 'false'}">${serverGroupsOpen ? 'Hide server priority groups' : 'Load server priority groups'}</button></div>`;
     const serverPanel = serverGroupsOpen ? renderServerPriorityGroups() : '';
-    $('alTable').innerHTML = toggle + serverPanel + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
+    $('alTable').innerHTML = toggle + serverPanel + (rows.length ? bulkControls() : '') + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
   }
   // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
   // comment, create or open its case). "Show all alerts" returns to the normal list.
@@ -453,6 +538,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('alTable').addEventListener('click', ev => {
+      const bulk = ev.target.closest('[data-apply-bulk]');
+      if (bulk) return applyBulk(bulk);
       const groupToggle = ev.target.closest('[data-group-alerts]');
       if (groupToggle) { groupAlerts = !groupAlerts; renderAlertRows(currentAlertItems); return; }
       const serverToggle = ev.target.closest('[data-server-priority-groups]');

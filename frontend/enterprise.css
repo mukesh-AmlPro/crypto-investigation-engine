@@ -224,3 +224,26 @@ body:not(.light) :is(#fcPanel,#fcForm) :focus-visible{outline:2px solid #f0c46e;
   section[data-page="flow"] .fc-body{grid-template-columns:minmax(0,1fr)}
   .fc-body #fcPanel{width:100%;max-height:none;min-height:0}
 }
+
+/* Evidence stays legible inside the narrow drawer, including long provider names. */
+#fcPanel .sectionhead>div:first-child{flex:1;min-width:0}
+#fcPanel .sectionhead [data-fc="close"]{align-self:flex-start}
+#fcPanel table{width:100%;min-width:0;table-layout:fixed}
+#fcPanel :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:7px 5px}
+#fcPanel .fc-evidence{border:1px solid var(--line);border-radius:8px;padding:12px;margin-block:10px;font-size:13px}
+#fcPanel .fc-evidence header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#fcPanel .fc-evidence dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;line-height:1.45}
+#fcPanel .fc-evidence dt{font-weight:600}
+#fcPanel .fc-evidence dd{margin:0}
+#fcPanel .fc-evidence button{overflow-wrap:anywhere;text-align:left;min-height:24px}
+body.light #fcPanel :is(.link,.hint,.fc-item small){color:#475467}
+body.light #fcPanel .link{text-decoration:underline;color:#704211}
+#fcWrap{container-type:inline-size}
+#fcWrap #fcStatus{max-width:calc(100% - 232px);overflow-wrap:anywhere;text-align:right}
+#fcWrap #fcLegend{right:54px;flex-wrap:wrap;gap:4px 12px}
+@container (max-width:560px){
+  #fcWrap #fcStatus{max-width:calc(100% - 32px)}
+  #fcWrap #fcMini{top:88px;max-width:80px;overflow:hidden}
+  #fcWrap #fcMini svg{width:78px;height:52px;display:block}
+  #fcWrap #fcLegend{font-size:10px;gap:3px 8px}
+}

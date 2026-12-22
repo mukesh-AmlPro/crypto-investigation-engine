@@ -6,7 +6,7 @@ patterns across transfers and alerts, using only transfers monitoring already re
   dormant_reactivated   first new transfer after at least AMLPRO_DORMANT_DAYS (default 90) without activity
   velocity_spike        today's transfers reach max(20, 5 x the wallet's average active day over the last 30 days),
                         once at least 7 earlier active days give a baseline
-  possible_structuring  3 or more transfers in one check, same direction, each between 80% and 100% of the
+  possible_structuring  3 or more transfers in one check, same direction and fungible asset, each between 80% and 100% of the
                         investigator's large-transfer threshold
   correlated_alerts     3 or more different medium-or-higher alert types on the wallet within one hour
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
 
@@ -38,8 +38,9 @@ def dormant_days() -> int:
 
 def _stamp(value):
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
-    except ValueError:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+        return stamp.astimezone(timezone.utc) if stamp and stamp.tzinfo else None
+    except (ValueError, OverflowError):
         return None
 
 
@@ -64,19 +65,21 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
     ensure_schema(db)
     raised = 0
     now = now or datetime.now(timezone.utc)
-    ordered = sorted(events, key=lambda e: _stamp(e[0].get("timestamp")) or now)
-    if ordered and previous_activity and _stamp(previous_activity):
-        first, info = ordered[0]
-        first_at = _stamp(first.get("timestamp")) or now
-        idle = first_at - _stamp(previous_activity)
+    # Only dated evidence can support elapsed time or UTC daily counts.
+    dated = sorted(((stamp, t, info) for t, info in events if (stamp := _stamp(t.get("timestamp")))),
+                   key=lambda event: event[0])
+    previous = _stamp(previous_activity)
+    if dated and previous:
+        first_at, first, info = dated[0]
+        idle = first_at - previous
         if idle >= timedelta(days=dormant_days()):
             raised += _raise_alert(db, watch, "dormant_reactivated",
-                                   f"Wallet active again after {idle.days} days without transfers",
-                                   {**info, "idle_days": idle.days, "previous_activity": previous_activity, "note": NOTE},
+                                   f"Wallet active again after {idle.days} days between observed transfers",
+                                   {**info, "idle_days": idle.days, "minimum_idle_days": dormant_days(), "previous_activity": previous_activity, "note": NOTE},
                                    first["tx_hash"])
     per_day: dict[str, int] = {}
-    for t, _ in ordered:
-        day = (_stamp(t.get("timestamp")) or now).date().isoformat()
+    for stamp, _, _ in dated:
+        day = stamp.date().isoformat()
         per_day[day] = per_day.get(day, 0) + 1
     for day, count in per_day.items():
         db.execute("INSERT INTO monitor_daily_activity (watch_id, day, transfers) VALUES (?,?,?) "
@@ -93,25 +96,38 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
             if total >= limit:
                 raised += _raise_alert(db, watch, "velocity_spike", f"Unusual activity: {total} transfers on {day}",
                                        {"day": day, "transfers": total, "average_active_day": round(average, 1),
-                                        "limit": round(limit, 1), "note": NOTE}, f"velocity:{day}")
+                                        "limit": round(limit, 1), "baseline_days": len(history), "note": NOTE}, f"velocity:{day}")
     if threshold is not None:
+        ordered = sorted(events, key=lambda event: _stamp(event[0].get("timestamp")) or now)
         low = Decimal(threshold) * Decimal("0.8")
-        for direction in ("in", "out"):
-            near = []
-            for t, info in ordered:
-                try:
-                    amount = Decimal(str(t.get("amount")))
-                except Exception:  # noqa: BLE001
-                    continue
-                if t.get("direction") == direction and low <= amount < Decimal(threshold):
-                    near.append(t)
-            if len(near) >= 3:
-                raised += _raise_alert(db, watch, "possible_structuring",
-                                       f"{len(near)} {'incoming' if direction == 'in' else 'outgoing'} transfers just under "
-                                       f"the {threshold} threshold",
-                                       {"direction": direction, "transfers": [t["tx_hash"] for t in near][:20],
-                                        "threshold": str(threshold), "band": "80-100% of threshold", "note": NOTE},
-                                       f"struct:{near[0]['tx_hash']}")
+        groups = {}
+        for t, _ in ordered:
+            direction, kind = t.get("direction"), t.get("kind")
+            asset, contract = t.get("asset"), t.get("contract")
+            if direction not in ("in", "out") or kind not in ("native", "token"):
+                continue
+            if not isinstance(asset, str) or not asset.strip():
+                continue
+            if kind == "token" and (not isinstance(contract, str) or not contract.strip()):
+                continue
+            # Token symbols can be shared by unrelated contracts. Preserve case on non-EVM chains.
+            key = (direction, kind, asset, contract if kind == "token" else None)
+            try:
+                amount = Decimal(str(t.get("amount")))
+            except InvalidOperation:
+                continue
+            if amount.is_finite() and low <= amount < threshold:
+                groups.setdefault(key, []).append(t["tx_hash"])
+        for (direction, kind, asset, contract), hashes in groups.items():
+            if len(hashes) < 3:
+                continue
+            raised += _raise_alert(db, watch, "possible_structuring",
+                                   f"{len(hashes)} {'incoming' if direction == 'in' else 'outgoing'} {asset} transfers "
+                                   f"just under the {threshold} threshold",
+                                   {"direction": direction, "asset": asset, "contract": contract, "kind": kind,
+                                    "transfer_count": len(hashes), "transfers": hashes[:20],
+                                    "threshold": str(threshold), "band": "80% inclusive to 100% exclusive", "note": NOTE},
+                                   f"struct:{direction}:{kind}:{asset}:{contract or ''}:{hashes[0]}")
     hour_ago = (now - timedelta(hours=1)).isoformat()
     # Low-severity alerts (activity, new counterparty) are routine and never count towards a correlation.
     types = [r[0] for r in db.execute(

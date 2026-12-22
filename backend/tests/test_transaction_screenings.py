@@ -156,3 +156,23 @@ def test_history_requires_sign_in():
         assert client.get("/api/v1/intel/screen/transaction/history").status_code == 401
     finally:
         app.dependency_overrides[get_current_user] = saved
+
+
+def test_mixed_participant_snapshots_do_not_inherit_the_first_version(monkeypatch):
+    original = screening.screen_one
+
+    async def varied(network, address, *args, **kwargs):
+        result = await original(network, address, *args, **kwargs)
+        if address == CLEAN:
+            result["sanctions"]["dataset_version"] = {"id": "v2"}
+        return result
+
+    monkeypatch.setattr(screening, "screen_one", varied)
+    screen_tx()
+    saved = history(network="bitcoin", tx_hash=TX)["items"][0]
+    assert saved["sanctions_snapshot_id"] is None
+    assert any("varied across participants" in reason for reason in saved["reasons"])
+    by_address = {p["address"]: p for p in saved["participants"]}
+    assert by_address[CLEAN]["ofac_snapshot_id"] == "v2"
+    assert by_address[SANCTIONED]["ofac_snapshot_id"] == "v1"
+    assert by_address[SANCTIONED]["match_sources"] == ["confirmed: OFAC (last listed in v1)"]
