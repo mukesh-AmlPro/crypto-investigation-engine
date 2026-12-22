@@ -71,3 +71,32 @@ def test_public_networks_do_not_reveal_setting_names():
     from app.main import app
     body = TestClient(app).get("/api/v1/public/networks").text
     assert not re.search(r"AMLPRO_[A-Z_]+|_API_KEY|_TOKEN", body)
+
+
+def test_community_reference_quarantine_and_anonymous_totals():
+    anon()
+    c = TestClient(app)
+    path = "/api/v1/public/scam-reports"
+    body = {**REPORT, "scam_type": "attribution reference", "evidence_urls": "https://example.test/source"}
+    for bad in ("", "javascript:alert(1)", "https://name@example.test", "https://example.test/a https://example.test/b"):
+        assert c.post(path, json={**body, "evidence_urls": bad}).status_code == 422
+    ref, rejected, report = [c.post(path, json=b).json()["reference"] for b in (body, body, REPORT)]
+    empty = {"accepted_scam_reports": 0, "accepted_attribution_references": 0}
+    assert c.get(path + "/stats").json() == empty
+    review = "/api/v1/admin/scam-reports/{}/review"
+    accept = {"decision": "accept", "note": "Checked fixture source"}
+    app.dependency_overrides[get_current_user] = lambda: INV
+    assert c.post(review.format(ref), json=accept).status_code == 403
+    app.dependency_overrides[get_current_user] = lambda: SUPER
+    assert c.post(review.format(ref), json={**accept, "create_record": True}).status_code == 422
+    assert c.post(review.format(ref), json={**accept, "note": " "}).status_code == 422
+    assert c.post(review.format(rejected), json={"decision": "reject"}).status_code == 200
+    assert c.get(path + "/stats").json() == empty
+    result = c.post(review.format(ref), json=accept).json()
+    assert result["evidence_urls"] == body["evidence_urls"] and result["label_id"] is None
+    assert c.post(review.format(ref), json=accept).status_code == 404
+    assert c.post(review.format(report), json=accept).status_code == 200
+    anon()
+    assert c.get(path + "/stats").json() == {"accepted_scam_reports": 1, "accepted_attribution_references": 1}
+    with connect() as db:
+        assert labels_for(db, "bitcoin", [ADDR]) == {}
