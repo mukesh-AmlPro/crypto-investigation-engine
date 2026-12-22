@@ -113,18 +113,23 @@
       const [d, users] = await Promise.all([
         api('/api/v1/admin/entitlements'), api('/api/v1/auth/users')
       ]);
+      const investigators = users.items.filter(u => u.role === 'investigator');
+      const active = investigators.filter(u => u.is_active);
+      const assignments = new Map(d.assignments.map(a => [a.user_id, a.plan]));
+      const planFor = u => assignments.get(u.id) || 'free';
       $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. Free is the default. Plan changes are audited and take effect immediately; do not assign a paid tier unless your organisation has approved it.</p>' +
-        table(['Plan', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
+        '<h3>Organisation seats</h3><p>Active investigator seats: ' + active.length + '</p>' +
+        table(['Plan', 'Active seats', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
           d.plans.map(p => [e(p.plan.toUpperCase()),
+            active.filter(u => planFor(u) === p.plan).length,
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
             '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
         '<h3>Investigator plan assignments</h3>' +
-        table(['Investigator', 'Current plan / assign', 'Action'],
-          users.items.filter(u => u.role === 'investigator').map(u => {
-            const assigned = d.assignments.find(a => a.user_id === u.id);
-            const current = assigned ? assigned.plan : 'free';
-            return [e(u.email), '<select class="field" data-user-plan="' + e(u.id) + '">' +
+        table(['Investigator', 'Seat', 'Current plan / assign', 'Action'],
+          investigators.map(u => {
+            const current = planFor(u);
+            return [e(u.email), u.is_active ? 'Active' : 'Inactive', '<select class="field" data-user-plan="' + e(u.id) + '">' +
               d.plans.map(p => '<option value="' + e(p.plan) + '"' + (p.plan === current ? ' selected' : '') + '>' + e(p.plan.toUpperCase()) + '</option>').join('') +
               '</select>', '<button class="btn secondary" type="button" data-user-plan-save="' + e(u.id) + '">Assign plan</button>'];
           }));
