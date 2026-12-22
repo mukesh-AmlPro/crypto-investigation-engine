@@ -94,3 +94,12 @@ test('circular flows are escaped, bounded and marked', () => {
   assert.match(mount().html(report({circular_flows: {loops: [], found: 0, note: ''}})), /No loop back to this wallet/);
   assert.doesNotMatch(mount().html(report()), /Circular flows/);
 });
+
+test('unlisted tokens and missing block numbers are stated', () => {
+  const r = report({narrative: [{text: 't', tx_hash: 'h', unlisted_token: true}]});
+  r.block_anchors.transactions_without_block = 3;
+  const html = mount().html(r);
+  assert.match(html, /not on the issuer list/);
+  assert.match(html, /3 cited transaction\(s\) have no block number/);
+  assert.doesNotMatch(mount().html(report()), /not on the issuer list|no block number from/);
+});
