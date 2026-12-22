@@ -24,6 +24,16 @@
       '</details>').join('');
   }
 
+  function loopsHtml(f) {
+    if (!f) return '';
+    return '<h3>Circular flows</h3>' + (f.loops.length ? f.loops.map(l => `<details><summary>${esc(l.hops - 1)} other wallet(s) · ${amountsText(l.amounts).replace(/sampled total/g, 'amount sent')}${l.through_service.length ? ' · through a labelled service' : ''}</summary>` +
+      `<p class="mono">${l.path.map(esc).join(' → ')}</p>` + (l.time_order_unverified ? '<p class="hint">Some transfers have no time, so their order is unverified.</p>' : '') +
+      '<ol>' + l.legs.map(g => `<li>${g.transfers.map(t => `${esc(t.amount)} ${esc(t.asset)} · ${esc(t.timestamp || 'time unavailable')} · <span class="mono">${esc(t.tx_hash)}</span>`).join('<br>')}</li>`).join('') + '</ol></details>').join('')
+      : '<p class="hint">No loop back to this wallet was found in the retrieved records.</p>') +
+      (f.found > f.loops.length ? `<p class="hint">${esc(f.found - f.loops.length)} more loop(s) not listed.</p>` : '') +
+      (f.search_truncated ? '<p class="hint">Search limit reached. More loops may exist.</p>' : '') + `<p class="hint">${esc(f.note)}</p>`;
+  }
+
   function deviationHtml(d) {
     if (!d) return '';
     const heading = '<h3>Behaviour deviation</h3>';
@@ -41,7 +51,7 @@
       `<p class="hint">Coverage ${esc(c.status || 'unknown')}${c.truncated ? ', trace limit reached' : ''} · ${esc(c.transfers_used)} of ${esc(c.transfers_retrieved)} transfers used · ${esc(c.failed_histories)} failed histories</p>` +
       sideHtml('Where flagged funds may have come from', x.source_of_funds) + sideHtml('Flagged addresses reached', x.use_of_funds) +
       (x.paths_truncated ? '<p class="hint">Path limit reached. More paths may exist.</p>' : '') + `<p class="hint">${esc(x.note)}</p>` +
-      deviationHtml(r.behaviour_deviation) +
+      loopsHtml(r.circular_flows) + deviationHtml(r.behaviour_deviation) +
       '<h3>Movement narrative</h3>' + (r.narrative.length ? '<ol>' + r.narrative.map(s => `<li>${esc(s.text)}<br><span class="hint mono">${esc(s.tx_hash)}</span></li>`).join('') + '</ol>' : '<p class="hint">No settled transfer with a transaction hash was retrieved.</p>') +
       '<h3>Similar behaviour</h3>' + (b.status === 'COMPARED' ? '<ul>' + b.wallets.map(w => `<li><span class="mono">${esc(w.address)}</span> · ${esc(w.score)} of 100 · shared counterparties ${esc(w.components.shared_counterparties)}, active hours ${esc(w.components.active_hours)}, first funder ${esc(w.components.common_first_funder)}, assets ${esc(w.components.asset_mix)}</li>`).join('') + '</ul>' : `<p class="hint">Not enough transfers to compare. At least ${esc(b.minimum_transfers)} per wallet are needed.</p>`) + `<p class="hint">${esc(b.note)}</p>` +
       '<h3>Block anchors</h3>' + (k.anchors.length ? '<ul>' + k.anchors.map(a => `<li>Block ${esc(a.height)} · ${esc(a.timestamp)} · <span class="mono">${esc(a.block_hash)}</span>${a.time_matches_transfer === false ? ' · <b>block time differs from the transfer record</b>' : ''}</li>`).join('') + '</ul>' : `<p class="hint">${k.blocks_cited ? 'No block hash could be read.' : 'No transaction with a block number was cited.'}</p>`) +

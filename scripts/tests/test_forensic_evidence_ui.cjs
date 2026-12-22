@@ -84,3 +84,13 @@ test('a flagged seed wallet is stated first, with its evidence', () => {
   assert.ok(html.indexOf('This wallet: ') < html.indexOf('Where flagged funds'));
   assert.doesNotMatch(html, /<img/);
 });
+
+test('circular flows are escaped, bounded and marked', () => {
+  const leg = {transfers: [{amount: X, asset: X, timestamp: null, tx_hash: X}]};
+  const loop = {hops: 3, path: [X, X, X, X], amounts: [{at_most: X, asset: X, at_most_pct: '35'}], through_service: [X], time_order_unverified: true, legs: [leg]};
+  const html = mount().html(report({circular_flows: {loops: [loop], found: 4, search_truncated: true, note: X}}));
+  assert.doesNotMatch(html, /<img/);
+  for (const part of ['2 other wallet(s)', '35% of amount sent', 'through a labelled service', '3 more loop(s) not listed', 'More loops may exist']) assert.ok(html.includes(part), part);
+  assert.match(mount().html(report({circular_flows: {loops: [], found: 0, note: ''}})), /No loop back to this wallet/);
+  assert.doesNotMatch(mount().html(report()), /Circular flows/);
+});
