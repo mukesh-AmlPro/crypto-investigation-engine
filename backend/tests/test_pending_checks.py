@@ -96,6 +96,35 @@ def test_ethereum_needs_two_agreeing_checks_and_alerts_once():
     assert asyncio.run(m.run_pending_checks())["alerts"] == 0
 
 
+def test_ethereum_changed_pending_count_needs_fresh_agreement():
+    wid = watch("ethereum", "0xabc")
+    for queued, expected in ((6, 0), (7, 0), (7, 1)):
+        Chain.queued = queued
+        assert asyncio.run(m.run_pending_checks())["alerts"] == expected
+    assert alerts(wid) == ["pending-nonce:5"]
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_incomplete_pending_read_breaks_agreement(monkeypatch, timeout):
+    wid = watch("ethereum", "0xabc")
+    Chain.queued = 6
+    assert asyncio.run(m.run_pending_checks())["alerts"] == 0
+
+    async def incomplete(self, method, params, cache=True):
+        if params[1] == "latest":
+            return "0x5"
+        if timeout:
+            raise TimeoutError
+        return None
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Chain, "rpc", incomplete)
+        assert asyncio.run(m.run_pending_checks())["errors"] == 1
+    assert asyncio.run(m.run_pending_checks())["alerts"] == 0
+    assert alerts(wid) == []
+    assert asyncio.run(m.run_pending_checks())["alerts"] == 1
+
+
 def test_ethereum_node_lag_or_failure_never_alerts():
     wid = watch("ethereum", "0xabc")
     for mined, queued, fail in ((5, 6, False), (6, 6, False), (6, 7, False), (6, 7, True), (6, 7, False)):

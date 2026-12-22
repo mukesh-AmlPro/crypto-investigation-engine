@@ -785,7 +785,7 @@ async def _nonce_gap_alert(watch) -> dict:
         return {"status": "error", "error": type(exc).__name__, "alerts": 0}
     previous = _NONCE_GAPS.get(watch["id"])
     _NONCE_GAPS[watch["id"]] = (mined, queued)
-    if queued <= mined or not previous or previous[0] != mined or previous[1] <= mined:
+    if queued <= mined or previous != (mined, queued):
         return {"status": "checked", "alerts": 0}
     with connect() as db:
         raised = _raise_alert(db, watch, "pending_transaction",
@@ -825,6 +825,7 @@ async def run_pending_checks() -> dict:
                     rules = _rules(db, watch["id"])
                 result = await _pending_alerts(watch, rules)
         except Exception as exc:  # one watch must not stop the others
+            _NONCE_GAPS.pop(watch["id"], None)
             log.warning("pending check failed for %s: %s", watch["id"], type(exc).__name__)
             result = {"status": "error", "alerts": 0}
         alerts += result["alerts"]
