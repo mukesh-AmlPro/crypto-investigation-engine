@@ -21,6 +21,7 @@
     "title": "Scam network: shared destinations",
     "scope": "Trace-based investigation heuristic; shared destinations are not identity links.",
     "methodology": "scam-network-0.1",
+    "counterexample": "Two paths from the same victim wallet reach one address. Without a second victim wallet reaching it, the address does not qualify as a shared destination.",
     "rule": "For 2–10 victim wallets on one network, AMLPro forward-traces each and reports a destination reached by two or more victims with each observed path. Confidence is Medium only for an unlabelled first-hop destination reached by at least three victims; otherwise Low. Labelled services remain Low.",
     "example": "Synthetic / illustrative only: two victim-provided traces reach the same address through recorded transaction paths. Review every path and source; the overlap does not establish that the victims or destination share an owner.",
     "limitations": [
@@ -36,7 +37,8 @@
     "title": "Ransomware payment workflow",
     "scope": "Investigation workflow only; AMLPro has no dedicated ransomware detector.",
     "methodology": "playbook: ransomware",
-    "rule": "The existing playbook guides investigators to screen supplied ransom addresses, trace payment flows and review exchange/bridge endpoints. Behavioural indicators are not a ransomware classification.",
+    "counterexample": "The transaction shows a different recipient from the ransom note. Record the mismatch and verify the network and payment details before linking the transfer to the demand.",
+    "rule": "Screen the supplied ransom addresses against sanctions data. Trace the payment forward 2–4 hops and review consolidation, exchange deposits, mixers and bridges. Preserve the payment transaction, screening result with dataset version and trace report. Behavioural indicators are not a ransomware classification.",
     "example": "Synthetic / illustrative only: an investigator receives a payment hash and a ransom-note address, verifies the transaction, screens the address against the current sanctions snapshot and traces the observed recipient path.",
     "limitations": [
       "A supplied address or note is an investigative lead, not proof of operator identity.",
@@ -51,6 +53,7 @@
     "title": "Possible layering pattern",
     "scope": "Combination indicator over the retrieved wallet sample; analyst review required.",
     "methodology": "behaviour-0.1",
+    "counterexample": "Two qualifying rapid transfers occur in a sample with no qualifying split. Rapid movement alone does not trigger possible layering.",
     "rule": "possible_layering triggers only when both rapid_movement and splitting trigger in the same sample. Rapid movement requires at least two same-asset incoming/outgoing pairs where at least 90% moves out within 60 minutes. Splitting requires at least five distinct recipients in one transaction, or at least five distinct recipients within 60 minutes after an incoming transfer.",
     "example": "Synthetic / illustrative only: a sample contains two same-asset in/out pairs meeting the 90%/60-minute rule and separately contains a five-recipient split. The combined indicator is a lead to review, not a finding of wrongdoing.",
     "limitations": [
@@ -63,6 +66,7 @@
   },
   {
     "id": "recipient-splitting",
+    "counterexample": "Five outgoing payments reach only four distinct addresses in the entire sample. Repeated payments to one address do not increase the recipient count.",
     "title": "Recipient splitting (structuring-like pattern)",
     "scope": "Transfer-pattern heuristic only; it is not a legal or regulatory structuring classification.",
     "methodology": "behaviour-0.1 · splitting",
@@ -87,6 +91,7 @@
       '<p class="notice">' + e(item.scope) + '</p>' +
       '<p><b>Rule or workflow</b></p><p>' + e(item.rule) + '</p>' +
       '<p><b>Example</b></p><p>' + e(item.example) + '</p>' +
+      '<p><b>Counterexample (illustrative)</b></p><p>' + e(item.counterexample) + '</p>' +
       '<p><b>Known limitations</b></p>' + lines(item.limitations) +
       '<p><b>Method and source</b></p><p class="hint">' + e(item.methodology) + ' · ' + source + '</p>' +
       '<p class="hint">These patterns and workflows are leads for human investigation. They do not establish identity, ownership, intent or guilt.</p>';
@@ -94,7 +99,7 @@
   function renderTypologyList() {
     $('pbList').innerHTML = TYPOLOGY_LIBRARY.map(item => '<button class="btn secondary" type="button" data-typology="' + e(item.id) +
       '" style="text-align:left"><b>' + e(item.title) + '</b><br><span class="hint">' + e(item.scope) + '</span></button>').join('');
-    $('pbDetail').innerHTML = '<p class="hint">Choose a typology to review its current rule/workflow, illustrative example, method source and limitations. No live wallet is analysed here.</p>';
+    $('pbDetail').innerHTML = '<p class="hint">Choose a typology to review its rule or workflow, examples, source and limitations. No live wallet is analysed here.</p>';
     $('pbCaseRow').classList.add('hidden');
     $('pbMessage').classList.add('hidden');
   }
