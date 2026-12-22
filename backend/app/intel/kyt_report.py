@@ -145,6 +145,14 @@ def factor_explanations(section: dict) -> list[dict]:
     if section.get("data_gaps"):
         factors.append({"factor": "data_gaps", "explanation": "Review the recorded gaps before relying on this screening.",
                         "evidence": [f"/screening/data_gaps/{i}" for i in range(len(section["data_gaps"]))]})
+    if section["kind"] == "transaction":
+        gaps = [f"/screening/{key}" for key in ("participant_limit_reached", "invalid_participants")
+                if section.get(key)]
+        if gaps:
+            factors.append({"factor": "data_gaps",
+                            "explanation": "Some transaction participants could not be screened. "
+                                           "The result covers only the addresses screened.",
+                            "evidence": gaps})
     if "review_required" in section:
         factors.append({"factor": "review_policy",
                         "explanation": "The saved policy outcome requires human review." if section["review_required"]
