@@ -8,7 +8,7 @@ cryptography>=51.0.1
 python-multipart>=0.0.36
 reportlab>=5.1.3
 openpyxl>=3.1.5
-# opentelemetry-api 1.46.0 (released 2026-12-04) breaks FastAPI 0.165.1 built-in telemetry (get_logger signature). Remove the cap once FastAPI supports it.
+# 1.46.0 broke FastAPI 0.165.1 telemetry. FastAPI 0.168.4 with 1.46.2 passed the backend suite (2026-12-22). Raise the cap after testing each new minor.
 opentelemetry-api<1.47
 websockets>=17.4,<18
 defusedxml>=0.7.1  # PSF-2.0; safe parsing of the OFAC XML

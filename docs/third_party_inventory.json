@@ -95,7 +95,7 @@
     },
     {
       "name": "opentelemetry-api",
-      "requirement": "opentelemetry-api<1.46",
+      "requirement": "opentelemetry-api<1.47",
       "version_status": "NOT_PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",
