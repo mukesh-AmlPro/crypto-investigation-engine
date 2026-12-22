@@ -98,7 +98,8 @@ def test_narrative_is_dated_cited_and_bounded():
     assert len(fr.narrative(many, many["edges"], fr.exposure_paths(many, many["edges"]))) <= fr.MAX_NARRATIVE
 
 
-def test_deviation_compares_only_the_seed_in_time_order():
+def test_deviation_compares_only_the_seed_in_time_order(monkeypatch):
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
     early = [edge(f"a{i}", SEED, "A", hour=1) for i in range(5)]
     late = [edge(f"b{i}", "B", SEED, hour=2, asset="BTC") for i in range(5)]
     rows = late + [edge("other", "B", "A")] + early
@@ -331,3 +332,56 @@ def test_narrative_leaves_out_tokens_the_wallet_only_received():
             edge("usd-in", "X", SEED, "50", 2, "USDC", "0xusdc"), edge("usd-out", SEED, "Y", "20", 3, "USDC", "0xusdc")]
     t = traced(rows)
     assert {s["tx_hash"] for s in fr.narrative(t, rows, fr.exposure_paths(t, rows))} == {"coin", "usd-in", "usd-out"}
+
+
+USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7"
+
+
+def _story(rows):
+    t = traced(rows)
+    return fr.narrative(t, rows, fr.exposure_paths(t, rows))
+
+
+def test_narrative_shows_several_large_transfers_of_known_assets():
+    rows = [edge(f"r{i}", "X", SEED, str(i), i) for i in range(1, 7)] + [edge(f"s{i}", SEED, "Y", str(i), i + 8) for i in range(1, 7)]
+    assert [s["tx_hash"] for s in _story(rows)] == ["r4", "r5", "r6", "s4", "s5", "s6"]
+
+
+def test_unlisted_tokens_are_marked_limited_and_never_crowd_out_known_assets():
+    fake = [edge(f"{d}{n}-{i}", *(("X", SEED) if d == "in" else (SEED, "X")), "999999", 1, f"FAKE{n}", f"0xfake{n}")
+            for n in range(4) for i in range(3) for d in ("in", "out")]
+    story = _story(fake + [edge("real", SEED, "Y", "5", 2, "USDT", USDT), edge("eth", SEED, "Y", "1", 3)])
+    marked = [s for s in story if s["unlisted_token"]]
+    assert len(marked) == 2 * fr.MAX_UNLISTED_TOKENS and {"real", "eth"} <= {s["tx_hash"] for s in story}
+    assert not [s for s in story if s["tx_hash"] in ("real", "eth") and s["unlisted_token"]]
+
+
+def test_missing_block_numbers_are_read_from_the_transaction_within_the_limit(monkeypatch):
+    asked = []
+
+    class NoBlocks(Blocks):
+        async def transaction(self, tx_hash):
+            asked.append(tx_hash)
+            if tx_hash == "t2":
+                raise SourceUnavailable("down")
+            return {"block": 40 + int(tx_hash[1:])}
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: NoBlocks())
+    steps = [{"tx_hash": f"t{i}", "block": 100 + i if i < 3 and i != 2 else None, "timestamp": None, "selected_because": "x"} for i in range(8)]
+    r = asyncio.run(fr.block_anchors("tron", steps))
+    assert asked == ["t2", "t3", "t4"]
+    assert [a["height"] for a in r["anchors"]] == [43, 44, 100, 101]
+    assert r["transactions_without_block"] == 4 and steps[3]["block"] == 43
+
+
+def test_block_lookups_stop_at_the_time_budget(monkeypatch):
+    asked = []
+
+    class Slow(Blocks):
+        async def transaction(self, tx_hash):
+            asked.append(tx_hash)
+            await asyncio.sleep(5)
+    monkeypatch.setattr(fr, "BLOCK_LOOKUP_BUDGET_SECONDS", 0.05)
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Slow())
+    steps = [{"tx_hash": f"t{i}", "block": None, "timestamp": None, "selected_because": "x"} for i in range(5)]
+    assert asyncio.run(fr.block_anchors("tron", steps))["transactions_without_block"] == 5
+    assert asked == ["t0"]

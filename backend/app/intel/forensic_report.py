@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import time
 import uuid
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -24,6 +25,8 @@ from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
+from app.intel.asset_registry import issuer_asset_records
+from app.intel.labels import norm
 from app.intel.risk import SERVICE_CATEGORIES
 from app.report_signing import recompute_content_hash
 
@@ -33,8 +36,11 @@ MAX_SEARCH_STEPS = 5000
 MAX_TX_PER_LEG = 10
 MAX_NARRATIVE = 25
 MAX_LOOPS = 20
+LARGEST_PER_ASSET = 3
+MAX_UNLISTED_TOKENS = 2
 MAX_ANCHORS = 5
 ANCHOR_TIMEOUT_SECONDS = 10
+BLOCK_LOOKUP_BUDGET_SECONDS = 12
 MIN_BEHAVIOUR_TRANSFERS = 5
 WEIGHTS = {"shared_counterparties": 40, "active_hours": 25, "common_first_funder": 20, "asset_mix": 15}
 
@@ -285,9 +291,14 @@ def behaviour_similarity(trace: dict, edges: list[dict]) -> dict:
     return {**result, "status": "COMPARED" if result["wallets"] else "INSUFFICIENT_DATA"}
 
 
+def _listed_contracts(network: str) -> set[str]:
+    return {norm(network, r["identifier"]) for r in issuer_asset_records() if r["network"] == network}
+
+
 def narrative(trace: dict, edges: list[dict], exposure: dict) -> list[dict]:
-    """Dated facts: exposure legs first, then the largest transfer in and out per asset, in time order."""
-    seed, chosen = trace["seed"], {}
+    """Dated facts: exposure legs first, then the largest transfers in and out per asset, in time order."""
+    seed, chosen, network = trace["seed"], {}, trace["network"]
+    listed = _listed_contracts(network)
 
     def add(e, reason):
         key = (e["tx_hash"], e["from"], e["to"], _asset(e), str(e.get("amount")))
@@ -303,31 +314,49 @@ def narrative(trace: dict, edges: list[dict], exposure: dict) -> list[dict]:
     # Anyone can send a token to a wallet. Tokens it only ever received are mostly spam, so they are not the story.
     sent = {_asset(e) for e in edges if e["from"] == seed}
     for own, reason in (("to", "largest received"), ("from", "largest sent")):
-        largest = {}
+        by_asset = defaultdict(list)
         for e in edges:
-            amount = _amount(e.get("amount"))
-            if own == "to" and e.get("contract") and _asset(e) not in sent:
-                continue
-            if e[own] == seed and amount and (_asset(e) not in largest or amount > _amount(largest[_asset(e)]["amount"])):
-                largest[_asset(e)] = e
-        for asset in sorted(largest)[:5]:
-            add(largest[asset], reason)
+            if e[own] == seed and _amount(e.get("amount")) and not (own == "to" and e.get("contract") and _asset(e) not in sent):
+                by_asset[_asset(e)].append(e)
+        # A token contract can record transfers "from" any wallet, so unlisted tokens come last and get one line each.
+        known = sorted(a for a in by_asset if not a[1] or norm(network, a[1]) in listed)
+        unlisted = sorted((a for a in by_asset if a not in known), key=lambda a: (-len(by_asset[a]), a))
+        for asset in known[:5] + unlisted[:MAX_UNLISTED_TOKENS]:
+            rows = sorted(by_asset[asset], key=lambda e: (-_amount(e["amount"]), str(e.get("timestamp") or ""), e["tx_hash"]))
+            for e in rows[:LARGEST_PER_ASSET if asset in known else 1]:
+                add(e, reason)
     rows = sorted(chosen.values(), key=lambda x: (_time(x[0].get("timestamp")) is None,
                                                   _time(x[0].get("timestamp")) or datetime.now(timezone.utc)))
     return [{"step": i, "text": f"{e.get('timestamp') or 'Time unavailable'}: {e['from']} sent "
                                 f"{e.get('amount') if e.get('amount') is not None else 'an unknown amount of'} "
                                 f"{e.get('asset') or 'unknown asset'} to {e['to']}.",
              "tx_hash": e["tx_hash"], "timestamp": e.get("timestamp"), "block": e.get("block"), "source": e.get("source"),
+             "unlisted_token": bool(e.get("contract")) and norm(network, str(e["contract"])) not in listed,
              "selected_because": reason} for i, (e, reason) in enumerate(rows, 1)]
 
 
 async def block_anchors(network: str, steps: list[dict]) -> dict:
     """Read the header of the blocks holding the cited transactions, at most MAX_ANCHORS of them."""
+    adapter, anchors, failed = get_adapter(network), [], []
     wanted: dict[int, list[dict]] = {}
-    for step in sorted(steps, key=lambda s: s["selected_because"] != "exposure path"):
+    ranked = sorted(steps, key=lambda s: s["selected_because"] != "exposure path")
+    # Some history sources (TRON tokens) give no block number. Ask for the transaction itself while anchors are free.
+    deadline = time.monotonic() + BLOCK_LOOKUP_BUDGET_SECONDS
+    lookups = max(0, MAX_ANCHORS - len({s["block"] for s in steps if str(s.get("block") or "").isdigit()}))
+    for tx_hash in list(dict.fromkeys(s["tx_hash"] for s in ranked if not str(s.get("block") or "").isdigit()))[:lookups]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            block = (await asyncio.wait_for(adapter.transaction(tx_hash), min(ANCHOR_TIMEOUT_SECONDS, remaining))).get("block")
+        except (ChainError, asyncio.TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for step in steps:
+            if step["tx_hash"] == tx_hash and str(block or "").isdigit():
+                step["block"] = int(block)
+    for step in ranked:
         if str(step.get("block") or "").isdigit():
             wanted.setdefault(int(step["block"]), []).append(step)
-    adapter, anchors, failed = get_adapter(network), [], []
 
     async def read(height, cited):
         try:
@@ -344,6 +373,7 @@ async def block_anchors(network: str, steps: list[dict]) -> dict:
     await asyncio.gather(*(read(h, wanted[h]) for h in list(wanted)[:MAX_ANCHORS]))
     anchors.sort(key=lambda a: a["height"])
     return {"anchors": anchors, "failed": failed, "blocks_cited": len(wanted), "blocks_not_read": max(0, len(wanted) - MAX_ANCHORS),
+            "transactions_without_block": len({s["tx_hash"] for s in steps if not str(s.get("block") or "").isdigit()}),
             "note": "The provider reported these block hashes when the report was made. Compare them with your own node; "
                     "a changed hash at the same height means the block was replaced."}
 
