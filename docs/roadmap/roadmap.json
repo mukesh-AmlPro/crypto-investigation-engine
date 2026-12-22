@@ -6291,9 +6291,9 @@
             {
               "id": "S8.8.01",
               "title": "Mandatory human review gate",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified.",
+              "next": "Review closure policy and UI guidance, verify hosted checks and obtain owner acceptance. Next independent candidate S8.8.02."
             },
             {
               "id": "S8.8.02",
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.75,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.85,
+    "subtask_weighted_completion_pct": 17.94,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,8 +10422,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 224,
-      "IN PROGRESS": 31,
+      "NOT STARTED": 223,
+      "IN PROGRESS": 32,
       "TESTING": 2
     }
   }

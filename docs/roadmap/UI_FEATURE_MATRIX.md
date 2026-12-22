@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 20 | 35 | 0.0% | 0 |
 | AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
-| AMLPro Cases | 63 | 23 | 40 | 0.0% | 0 |
+| AMLPro Cases | 63 | 24 | 39 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
 
@@ -354,7 +354,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.3 | Cases workspace | Analytics page | ACCEPTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.2 | Collaboration | Saved investigations and shared read-only links | ACCEPTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S8.8 | Collaboration | Decision log with disposition reasons and reviewer sign-off | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.8.01 | Collaboration | Mandatory human review gate | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.8.01 | Collaboration | Mandatory human review gate | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.4 | Customers | Customer profiles (group addresses, screen together) | ACCEPTED | Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/cases | 0% |
 | S8.12 | Evidence | Chain of custody: who viewed, exported or changed each evidence item | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{case_id}/evidence/files/{file_id}/custody | 0% |
 | S8.13 | Evidence | Reproducible evidence dependency graph | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence-graph | 0% |
