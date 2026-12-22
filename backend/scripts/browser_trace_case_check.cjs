@@ -6,12 +6,18 @@ async function checkTraceReport() {
   const base = 'http://localhost:8765';
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({reducedMotion: 'reduce'});
+    async function checkReducedMotion(selector) {
+      const workspace = page.locator(selector);
+      await workspace.waitFor({state: 'visible'});
+      assert.equal(await workspace.evaluate(el => getComputedStyle(el).animationName), 'none');
+    }
     await page.goto(base + '/dashboard/#cases');
     await page.locator('#loginEmail').fill(process.env.AMLPRO_BROWSER_TEST_EMAIL);
     await page.locator('#loginPassword').fill(process.env.AMLPRO_BROWSER_TEST_PASSWORD);
     await page.locator('#loginButton').click();
     await page.locator('#appShell:not(.hidden)').waitFor();
+    await checkReducedMotion('.page.active[data-page="cases"]');
     const csrf = (await page.context().cookies()).find(cookie => cookie.name === 'amlpro_csrf');
     assert.ok(csrf);
     const created = await page.request.post(base + '/api/v1/cases', {
@@ -53,6 +59,7 @@ async function checkTraceReport() {
     }, id);
 
     assert.equal(await page.evaluate(() => selectedCaseId), id, 'The browser fixture must have an active case before saving the finding');
+    await checkReducedMotion('.page.active:has(#wAssistant)');
     await page.locator('#wAssistant details.ind > summary').filter({hasText: 'Browser fixture lead'}).click();
     const addFinding = page.getByRole('button', {name: 'Add finding to case'});
     assert.equal(await addFinding.isEnabled(), true, 'The evidence-backed finding action must be enabled');
@@ -102,6 +109,9 @@ async function checkTraceReport() {
     const panel = page.locator('#fcPanel');
     const cards = panel.locator('.fc-evidence');
     await edge.waitFor();
+    await checkReducedMotion('.page.active:has(#fcWrap)');
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    assert.equal(await page.locator('.page.active:has(#fcWrap)').evaluate(el => getComputedStyle(el).animationName), 'workspace-enter');
     for (const width of [1440, 360]) {
       await page.setViewportSize({width, height: 900});
       for (const light of [false, true]) {

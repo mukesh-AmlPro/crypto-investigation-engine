@@ -949,7 +949,9 @@ $('fcPng').addEventListener('click', () => {
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);
-  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id);
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top: 0, behavior: reduced ? 'instant' : 'smooth'}); } });
 function fcInitCompare() {
   if ($('fcCompareBtn')) return;
   const toolbar = $('fcForm');
