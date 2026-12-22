@@ -23,6 +23,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from itertools import groupby
 
 NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
 
@@ -99,9 +100,11 @@ def _flow_alerts(db, watch, dated, now) -> int:
         matches = [r for r in later if r["asset_key"] == first["asset_key"] and r["direction"] != first["direction"]]
         if first["direction"] == "in":
             matched, total = [], Decimal(0)
-            for r in matches:
-                matched.append(r)
-                total += r["amount"]
+            # Hash order cannot establish which simultaneous outflow happened first.
+            for _, simultaneous in groupby(matches, key=lambda r: r["at"]):
+                for r in simultaneous:
+                    matched.append(r)
+                    total += r["amount"]
                 if total >= SHARE_LOW * first["amount"]:
                     break
             if matched and SHARE_LOW * first["amount"] <= total <= SHARE_HIGH * first["amount"]:
