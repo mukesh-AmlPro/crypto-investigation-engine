@@ -141,3 +141,71 @@ def test_free_plan_cannot_download_a_report(monkeypatch):
     r = report("address", mine, status=402)
     assert "Pro plan" in r.json()["detail"]
     assert rid != mine
+
+
+def test_transfer_reports_keep_each_saved_source_when_ofac_coverage_differs(monkeypatch):
+    original = screening.screen_one
+
+    async def varied(network, address, *args, **kwargs):
+        result = await original(network, address, *args, **kwargs)
+        if address == CLEAN:
+            result["sanctions"]["dataset_version"] = {}
+        return result
+
+    monkeypatch.setattr(screening, "screen_one", varied)
+    TransferChain.rows = [(SANCTIONED, DEPOSIT, "1", "BTC"), (CLEAN, DEPOSIT, "2", "BTC")]
+    dep = deposit()["saved"]["id"]
+    wd = withdrawal(SANCTIONED)["saved"]["id"]
+    with connect() as db:
+        db.execute("UPDATE sanctions_addresses SET last_version='later-version'")
+    saved = report("deposit", dep).json()["screening"]
+    assert saved["sanctions_snapshot_id"] == "no shared OFAC snapshot recorded"
+    assert any("varied across senders" in reason for reason in saved["reasons"])
+    by_address = {s["address"]: s for s in saved["screened_addresses"]}
+    assert by_address[CLEAN]["ofac_snapshot_id"] is None
+    assert by_address[SANCTIONED]["ofac_snapshot_id"] == "v1"
+    assert by_address[SANCTIONED]["match_sources"] == ["confirmed: OFAC (last listed in v1)"]
+    destination = report("withdrawal", wd).json()["screening"]
+    assert destination["screened_addresses"] == [by_address[SANCTIONED]]
+
+
+def test_report_explains_saved_factors_with_resolvable_citations_and_hash():
+    screen(SANCTIONED)
+    rid = result_id(SANCTIONED)
+    saved = report("address", rid).json()
+    factor = saved["factor_explanations"][0]
+    assert "exact network-specific" in factor["explanation"]
+    assert "/screening/reasons/0" in factor["evidence"]
+    rows = list(csv.reader(io.StringIO(report("address", rid, "csv").text)))
+    assert ["factor_explanation", "1.explanation", factor["explanation"]] in rows
+    refs = json.loads(next(v for s, k, v in rows if s == "factor_explanation" and k == "1.evidence"))
+    assert "reasons[1]" in refs and "coverage.statement" in refs
+    assert set(refs) <= {k for s, k, v in rows if s == "screening"}
+    assert kyt_report.digest(saved) == saved["content_sha256"]
+    factor["explanation"] = "changed"
+    assert kyt_report.digest(saved) != saved["content_sha256"]
+
+
+def test_deposit_explains_only_matching_senders_and_separates_policy():
+    TransferChain.rows = [(CLEAN, DEPOSIT, "1", "BTC"), (SANCTIONED, DEPOSIT, "2", "BTC")]
+    saved = report("deposit", deposit()["saved"]["id"]).json()
+    result, policy = saved["factor_explanations"]
+    assert policy["factor"] == "review_policy" and "human review" in policy["explanation"]
+    cited = [p for p in result["evidence"] if "/screened_addresses/" in p]
+    assert len(cited) == 1
+    assert saved["screening"]["screened_addresses"][int(cited[0].split("/")[-1])]["address"] == SANCTIONED
+    for factor in (result, policy):
+        for pointer in factor["evidence"]:
+            value = saved
+            for key in pointer.split("/")[1:]:
+                value = value[int(key)] if isinstance(value, list) else value[key]
+
+
+def test_legacy_and_incomplete_reports_do_not_infer_missing_findings():
+    section = {"kind": "transaction", "result": "High-Risk Exposure", "participants": [],
+               "coverage": {"statement": "fixture"}, "reasons": []}
+    assert "No retained address" in kyt_report.factor_explanations(section)[0]["explanation"]
+    section.update(result="Legacy Clean", data_gaps=["missing"], coverage={"statement": "Unknown result"})
+    result, gaps = kyt_report.factor_explanations(section)
+    assert result["explanation"] == "Unknown result"
+    assert gaps["evidence"] == ["/screening/data_gaps/0"]

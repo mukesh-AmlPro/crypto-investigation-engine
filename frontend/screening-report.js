@@ -14,7 +14,7 @@
   function mount(host, subject) {
     if (!host || !subject || !reportPath(subject.kind, subject.screening_id, 'json')) return;
     const box = typeof document !== 'undefined' && document.createElement ? document.createElement('div') : null;
-    const html = '<div class="formrow"><span class="hint">KYT report of this saved screening (result, analyst reviews, ' +
+    const html = '<div class="formrow"><span class="hint">KYT report of this saved screening (result, factor explanations with evidence references, analyst reviews, ' +
       'limits and a SHA-256 to check it)</span>' +
       '<button class="btn secondary sm" type="button" data-skyt="json">Download report (JSON)</button>' +
       '<button class="btn secondary sm" type="button" data-skyt="csv">Download report (CSV)</button></div>' +

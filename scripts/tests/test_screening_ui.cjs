@@ -140,7 +140,7 @@ test('missing sanctions snapshot is reported as unavailable rather than a clean 
   });
   await element('scForm').listeners.submit(submit);
   const html = element('scResult').innerHTML;
-  assert.ok(html.includes('List snapshot:</b> unavailable'));
+  assert.ok(html.includes('OFAC snapshot:</b> unavailable'));
   assert.match(html, /could not be assessed because no verified snapshot is available/);
   assert.doesNotMatch(html, /No exact, potential or historical address match was returned in this list snapshot/);
 });
@@ -155,8 +155,8 @@ test('transaction export has separate records, plain-text cells and data gaps', 
   element('scTxCsv').listeners.click();
   const [header, record] = downloads[0].data.split('\n');
   assert.match(header, /"data_gaps"/);
-  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url"$/);
-  assert.ok(record);
+  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url","sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning","transfer_rule_outcome"$/);
+  assert.match(record, /"","","Sync metadata unavailable","Assessment unavailable"$/);
   assert.ok(record.includes('"\' =free-text"'));
   assert.ok(record.includes('"Stale dataset"'));
   assert.ok(record.includes('""quoted""'));
@@ -243,7 +243,7 @@ test('address screening displays sanctions sync provenance and warning separatel
   });
   await element('scForm').listeners.submit(submit);
   const html = element('scResult').innerHTML;
-  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /OFAC SDN source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /fixture-v1/);
   assert.match(html, /Publication date:<\/b> 2026-12-10/);
@@ -267,9 +267,10 @@ test('transaction screening displays participant sync provenance and warning', a
   });
   await element('scTxForm').listeners.submit(submit);
   const html = element('scTxResult').innerHTML;
-  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /OFAC SDN source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /2026-12-10/);
+  assert.match(html, /OFAC SDN list at screening: stale · Latest sync failed/);
   assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
   assert.match(html, /Freshness warning:/);
 });
@@ -285,4 +286,114 @@ test('screening states unavailable freshness when sync metadata is absent', asyn
   const html = element('scResult').innerHTML;
   assert.match(html, /Sync metadata is unavailable in this API response/);
   assert.doesNotMatch(html, /No freshness warning was reported by the API/);
+});
+
+test('both CSV exports preserve per-address sync warnings and omit internal errors', async () => {
+  for (const tx of [false, true]) {
+    const { element, replies, downloads } = dashboard();
+    const sync = {...syncFixture, warning: '=fixture', error: 'internal detail'};
+    replies.push({network: 'bitcoin', counts: {}, invalid: [], invalid_addresses: [],
+      transaction: {source: 'fixture'}, tx_hash: 'fixture', results: [
+        {...row, sanctions: {...row.sanctions, sync_status: sync}},
+        {...row, address: 'another', sanctions: {...row.sanctions, sync_status: {last_successful_sync: '2026-12-13T00:00:00Z'}}},
+      ]});
+    await element(tx ? 'scTxForm' : 'scForm').listeners.submit(submit);
+    element(tx ? 'scTxCsv' : 'scCsv').listeners.click();
+    const [header, failed, fresh] = downloads[0].data.split('\n');
+    const headerSuffix = tx ? '' : ',"history_coverage","history_source","history_retrieved_at","history_transfer_count"';
+    const rowSuffix = tx ? '' : ',"Coverage unverified","","",""';
+    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix + ',"transfer_rule_outcome"'));
+    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix + ',"Assessment unavailable"'));
+    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix + ',"Assessment unavailable"'));
+    assert.doesNotMatch(downloads[0].data, /internal detail/);
+  }
+});
+
+test('address summaries and CSV distinguish sync warnings from stale and unverifiable snapshots', async () => {
+  const sync = {...syncFixture, warning: null, last_failed_sync: null};
+  const base = {...row.sanctions, dataset_available: true, dataset_stale: false,
+    dataset_version: {id: sync.version_id, retrieved_at: sync.last_successful_sync}, sync_status: sync};
+  for (const [patch, expected] of [
+    [{}, 'current'],
+    [{sync_status: {...sync, warning: 'Older than 48 hours', age_hours: 49}}, 'freshness warning'],
+    [{dataset_stale: true}, 'stale'],
+    [{dataset_available: false}, 'unavailable'],
+    [{sync_status: {}}, 'freshness unverified'],
+    [{sync_status: {...sync, warning: undefined}}, 'freshness unverified'],
+    [{sync_status: {...sync, age_hours: ''}}, 'freshness unverified'],
+    [{sync_status: {...sync, age_hours: -1}}, 'freshness unverified'],
+    [{sync_status: {...sync, version_id: 'another'}}, 'freshness unverified'],
+    [{sync_status: {...sync, last_successful_sync: '2026-12-11T00:00:00Z'}}, 'freshness unverified'],
+  ]) {
+    const {element, replies, downloads} = dashboard();
+    replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [{...row, sanctions: {...base, ...patch}}]});
+    await element('scForm').listeners.submit(submit);
+    const html = element('scResult').innerHTML;
+    assert.ok(html.split('</summary>')[0].includes('OFAC SDN list at screening: ' + expected + '</span>'));
+    assert.doesNotMatch(html, /Age at screening:<\/b> 0 hours/);
+    element('scCsv').listeners.click();
+    assert.ok(downloads[0].data.includes('"' + sync.last_successful_sync + '","' + expected + '"'));
+  }
+});
+
+test('address history shows bounded coverage, original page time and safe source text in UI and CSV', async () => {
+  const {element, replies, downloads} = dashboard();
+  const history = {status: 'PARTIAL', source: '=fixture<em>', retrieved_at: '2026-01-02T00:00:00Z', transfer_count: 0};
+  replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [
+    {...row, history_evidence: history}, {...row, history_evidence: {status: 'NOT_REQUESTED'}},
+    {...row, history_evidence: {status: 'UNAVAILABLE'}}, row,
+  ]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Partial history · Source: =fixture&lt;em&gt; · Retrieved: 2026-01-02T00:00:00Z · Transfers on page: 0/);
+  for (const label of ['Not requested', 'Unavailable', 'Coverage unverified']) {
+    assert.ok(html.includes('Exposure history:</b> ' + label));
+  }
+  element('scCsv').listeners.click();
+  const [header, partial, skipped, unavailable, legacy] = downloads[0].data.split('\n');
+  assert.match(header, /"history_coverage","history_source","history_retrieved_at","history_transfer_count"/);
+  assert.match(partial, /"Partial history","'=fixture<em>","2026-01-02T00:00:00Z","0"/);
+  assert.match(skipped, /"Not requested","","",""/);
+  assert.match(unavailable, /"Unavailable","","",""/);
+  assert.match(legacy, /"Coverage unverified","","",""/);
+});
+
+test('transfer rule outcomes remain separate from the primary sanctions decision', async () => {
+  const {element, replies, downloads} = dashboard();
+  const exact = {...row, status: 'Official Sanctions Match', status_rank: 1, rule_status: 'MATCHED',
+    sanctions: {...row.sanctions, classification: 'Confirmed sanctions address match'}};
+  replies.push({network: 'bitcoin', counts: {}, invalid: [], results: [
+    exact, {...row, rule_status: 'NO_HITS_ON_PAGE'}, {...row, rule_status: 'UNAVAILABLE'},
+    {...row, rule_status: 'EMPTY_PAGE'}, {...row, rule_status: 'NO_ACTIVE_RULES'}, row,
+  ]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html.split('</details>')[0], /Official Sanctions Match.*Organisation transfer rules:<\/b> Rule matches found/s);
+  for (const label of ['No rule hits on the retrieved page', 'History unavailable', 'No transfers on the retrieved page',
+    'No active rules', 'Assessment unavailable']) {
+    assert.ok(html.includes('Organisation transfer rules:</b> ' + label));
+  }
+  element('scCsv').listeners.click();
+  assert.match(downloads[0].data.split('\n')[1], /"Official Sanctions Match".*"Confirmed sanctions address match".*"Rule matches found"$/);
+  replies.push({network: 'bitcoin', tx_hash: 'fixture', counts: {}, invalid_addresses: [],
+    transaction: {source: 'fixture'}, results: [{...exact, rule_status: 'NOT_REQUESTED'}]});
+  await element('scTxForm').listeners.submit(submit);
+  element('scTxCsv').listeners.click();
+  assert.match(downloads[1].data, /"Confirmed sanctions address match".*"Not requested"$/);
+  assert.match(element('scTxResult').innerHTML, /Organisation transfer rules:<\/b> Not requested/);
+});
+
+test('UK evidence retains its own snapshot when OFAC coverage is missing', async () => {
+  const {element, replies} = dashboard();
+  replies.push({network: 'tron', counts: {}, invalid: [], results: [{...row, sanctions: {
+    classification: 'Confirmed sanctions address match', dataset_available: false, confirmed: [
+      {address: 'wallet', source: 'UK Sanctions List', last_version: 'uk-<fixture>'}],
+    potential: [], historical: [],
+  }}]});
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /UK Sanctions List/);
+  assert.match(html, /Last listed in snapshot:<\/b> uk-&lt;fixture&gt;/);
+  assert.match(html, /OFAC screening could not be assessed/);
+  assert.doesNotMatch(html, /A sanctions-list match could not be assessed/);
 });

@@ -69,12 +69,14 @@ def redaction_preview(case_id: str, file_id: str, user=Depends(get_current_user)
     data, check = _read_and_verify(row)
     if data is None:
         raise HTTPException(status_code=409, detail=f"The stored file could not be verified ({check['status']}); no preview")
+    truncated = len(data) > PREVIEW_BYTES
     text = data[:PREVIEW_BYTES].decode("utf-8", errors="replace")
     redacted, summary = redact(text)
     from app import audit
     audit.record_standalone("evidence.redaction_previewed", actor=user, target_type="evidence_file", target_id=file_id,
                             details={"case_id": case_id, "redactions": summary})
     return {"file_id": file_id, "filename": row["original_filename"], "redacted_text": redacted, "redactions": summary,
-            "truncated": len(data) > PREVIEW_BYTES,
+            "truncated": truncated,
+            "shareable": not truncated,
             "note": "Preview only: the original is unchanged and nothing was exported. Detection can miss or over-match; "
                     "read the file before sharing. Wallet addresses and transaction hashes are kept."}

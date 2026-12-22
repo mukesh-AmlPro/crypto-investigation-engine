@@ -80,3 +80,25 @@ def test_list_info_names_the_version_and_warns_when_old_or_failed():
         db.execute("DELETE FROM sanctions_versions WHERE status='failed'")
         info = sanctions.list_info(db)
     assert "more than 48 h" in info["warning"] and "Warning:" in case_report.list_line(info)
+
+
+def test_failure_visible_before_first_success_and_alongside_staleness():
+    from app import case_report
+    now = datetime.now(timezone.utc)
+    for hours in (None, 60, 1):
+        _set_last((now - timedelta(hours=hours)).isoformat() if hours else None)
+        failed_at = (now - timedelta(hours=2)).isoformat()
+        with connect() as db:
+            db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,sha256,status,error) VALUES (?,?,?,?,?,'failed',?)",
+                       ("failed", "OFAC", "u", failed_at, "", "private provider detail"))
+            info = sanctions.list_info(db, now=now)
+        report = case_report.list_line(info)
+        assert "private provider detail" not in str(info) + report
+        if hours == 1:
+            assert info["last_failed_sync"] is None and info["warning"] is None
+            assert "failed" not in report
+        else:
+            assert info["last_failed_sync"] == failed_at
+            assert "latest sync attempt failed" in info["warning"]
+            assert "latest sync attempt failed" in report.lower()
+            assert ("more than 48 h" if hours else "could not run") in report

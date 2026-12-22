@@ -93,3 +93,20 @@ def test_potential_match_plus_partial_source_coverage_is_reproducible():
     assert result["score"] == 40
     assert result["band"] == "Medium"
     assert any("minimum score of 40" in note for note in result["overrides"])
+
+
+def test_sanctions_floor_does_not_replace_or_recalculate_behaviour():
+    sample = {"sample_transfers": 12, "triggered": ["rapid_movement", "possible_layering"]}
+    for classification in ("Confirmed sanctions address match", "No match found", "Insufficient data"):
+        result = score_case(behaviour=sample, sanctions={"classification": classification,
+                                                       "dataset_available": True})
+        factors = {f["factor"]: f for f in result["factors"]}
+        assert factors["behaviour"]["score"] == 50
+        if classification == "Confirmed sanctions address match":
+            assert result["score"] >= 90
+        elif classification == "Insufficient data":
+            assert factors["sanctions"]["contribution"] is None
+            assert result["score"] == 50
+            assert any("Behavioural indicators" in reason for reason in result["overrides"])
+        else:
+            assert factors["sanctions"]["score"] == 0 and result["score"] < 90
