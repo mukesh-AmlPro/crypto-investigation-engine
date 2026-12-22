@@ -126,3 +126,33 @@ test('bulk actions require confirmation and submit only checked page versions', 
   assert.deepEqual(posts, [{alerts:[{id:'two', updated_at:'v1'}], changes:{assigned_to:'analyst@example.test'}}]);
   assert.equal(button.disabled, false);
 });
+
+test('bulk disposition survives an assignee outage and refresh restores assignment', async () => {
+  const items = ['one', 'two'].map(id => ({id, updated_at:'v1', title:id, severity:'low', status:'open'}));
+  let lookups = 0;
+  const posts = [];
+  const table = await render(items, {
+    action:'resolved',
+    confirm: message => message.includes('resolved for 2 selected'),
+    async api(url, request) {
+      if (url.endsWith('/assignees')) {
+        if (++lookups === 1) throw new Error('Unavailable');
+        return {items:[{email:'analyst@example.test'}]};
+      }
+      if (url.includes('/alerts?')) return {items};
+      if (url.endsWith('/alerts/bulk')) {
+        posts.push(JSON.parse(request.body));
+        return {batch_size:2};
+      }
+      return {};
+    }
+  });
+  assert.doesNotMatch(table.innerHTML, /value="assign:/);
+  table.querySelectorAll = () => items.map(({id}) => ({dataset:{bulkId:id}}));
+  await table.click({target:{closest: selector => selector === '[data-apply-bulk]' ? {} : null}});
+  assert.deepEqual(posts, [{
+    alerts:items.map(({id, updated_at}) => ({id, updated_at})), changes:{status:'resolved'}
+  }]);
+  assert.equal(lookups, 2);
+  assert.match(table.innerHTML, /value="assign:analyst@example.test"/);
+});
