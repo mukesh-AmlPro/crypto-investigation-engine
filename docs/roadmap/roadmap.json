@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged (see subtask). Remaining subtasks (intake, receipts, loss schedule, exhibits, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing.",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, exhibits, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing.",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6578,9 +6578,9 @@
             {
               "id": "S8.19.05",
               "title": "Loss calculation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: case loss schedule. GET/POST /api/v1/cases/{id}/losses and POST .../losses/{entry}/retract (backend/app/case_losses.py; case editors write, viewers and reviewers read; other users get 404). Each entry: date, asset, amount, network, transaction hash (format checked per network, not fetched), basis and the client's own reported fiat value kept apart from AMLPro (no pricing). Entries are withdrawn with a reason, never deleted; every add/withdraw is a case event. Case panel 'Loss schedule' in frontend/case-members.js. Tests: backend/tests/test_case_losses.py, scripts/tests/test_case_losses_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: record a real case loss schedule; then exhibit register (S8.19.06)."
             },
             {
               "id": "S8.19.06",
@@ -6634,9 +6634,9 @@
             {
               "id": "S8.19.13",
               "title": "Confirmed estimated and unknown loss reconciliation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: reconciliation per asset and network keeps confirmed (analyst checked against a cited transaction; hash required), estimated (basis note required) and unknown (no amount, gap described) separate and never adds them into one total. Flags duplicate scheduled transactions, scheduled transactions not linked to the case as victim loss transactions, linked victim loss transactions with no schedule entry (case-insensitive hash match) and unknown amounts. Tests: backend/tests/test_case_losses.py (positive, duplicate, withdrawal, 13 rejected inputs, access, pure function). 'Confirmed' is the analyst's statement, not AMLPro on-chain verification; production check remains open.",
+              "next": "Owner/production check; include the schedule in the case report with S8.19.10 report revisions."
             },
             {
               "id": "S8.19.14",
@@ -10413,7 +10413,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 18.82,
+    "subtask_weighted_completion_pct": 19.18,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
       "NOT STARTED": 25
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 85,
+      "CODE COMPLETE": 87,
       "IN PROGRESS": 38,
-      "NOT STARTED": 215,
+      "NOT STARTED": 213,
       "TESTING": 2
     }
   }
