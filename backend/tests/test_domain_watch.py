@@ -2,6 +2,8 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.db import connect
@@ -38,6 +40,42 @@ def test_baseline_change_alert_and_outage_is_not_a_change():
     assert [e["kind"] for e in tl["events"]] == ["baseline", "changed"]  # the outage is not an event
     assert tl["events"][1]["changes"][0]["after"] == ["ns9.b.test"]
     assert c.get("/api/v1/osint/domain-watches/nope/timeline").status_code == 404
+
+
+def test_source_history_delayed_baseline_outage_and_mixed_changes():
+    client = TestClient(app)
+    path = "/api/v1/osint/domain-watches"
+    assert client.post(path, json={"domain": "history-example.com"}).status_code == 201
+    wid = client.get(path).json()["items"][0]["id"]
+    timeline = f"{path}/{wid}/timeline"
+    changed = _result(["ns2.example.com"])
+    changed["dns"]["data"] = {"A": ["192.0.2.2"]}
+    observations = iter([{}, _result([], False), _result([]), _result([], False), changed, changed])
+
+    async def fake(domain):
+        return next(observations)
+
+    start = datetime.now(timezone.utc)
+    for i, expected in enumerate([0, 0, 0, 0, 1, 0]):
+        when = start + timedelta(hours=25 * i)
+        assert asyncio.run(domain_watch.check_due(fake, when)) == {"checked": 1, "alerts": expected}
+        if i < 2:
+            assert client.get(timeline + "?source=dns").json()["events"] == []
+
+    dns = client.get(timeline + "?source=dns").json()["events"]
+    assert [e["kind"] for e in dns] == ["baseline", "changed"]
+    assert dns[0]["at"] == (start + timedelta(hours=50)).isoformat()
+    assert dns[1]["changes"] == [{"source": "dns", "field": "dns", "before": {"A": ["192.0.2.1"]},
+                                  "after": {"A": ["192.0.2.2"]}}]
+    assert len(client.get(timeline + "?source=certificates").json()["events"]) == 1
+    assert client.get(timeline + "?source=rdap").json()["events"][-1]["changes"][0]["field"] == "nameservers"
+    assert client.get(timeline + "?source=other").status_code == 422
+    with connect() as db:
+        owner = dict(db.execute("SELECT tenant_id, owner_user_id AS id FROM domain_watches WHERE id=?", (wid,)).fetchone())
+    for key in ("tenant_id", "id"):
+        with pytest.raises(HTTPException) as error:
+            domain_watch.watch_timeline(wid, {**owner, key: "outsider"}, source="dns")
+        assert error.value.status_code == 404
 
 
 def test_disappearance_raises_one_alert_with_snapshot():
