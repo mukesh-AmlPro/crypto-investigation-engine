@@ -221,6 +221,7 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
+ document.querySelector('[data-role="home-summary"]')?.remove();
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
  $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
  if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
@@ -246,6 +247,7 @@ async function bootAuthenticatedWorkspace(){
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
+  globalThis.workspaceSearchUi?.refreshHome();
   await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
