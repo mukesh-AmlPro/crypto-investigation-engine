@@ -181,6 +181,24 @@ def test_release_register_requires_both_accepted_status_and_evidence():
     assert item["id"] in roadmap.release_readiness(data)["outstanding_evidence"]
 
 
+def test_release_register_explains_each_outstanding_requirement():
+    data = roadmap.load()
+    item = next(i for s in data["sections"] for i in s["items"] if i["id"] == "S12.3")
+    for status, evidence, reasons in [
+        ("TESTING", "  ", ["Status is not ACCEPTED", "Missing evidence"]),
+        ("ACCEPTED", "\u2014", ["Missing evidence"]),
+        ("TESTING", "Fixture", ["Status is not ACCEPTED"]),
+        ("ACCEPTED", "Fixture", []),
+    ]:
+        item.update(status=status, evidence=evidence)
+        report = roadmap.release_readiness(data)
+        assert len(report["records"]) == 14
+        row = next(r for r in report["records"] if r["id"] == item["id"])
+        assert row["gap_reasons"] == reasons
+        assert row["acceptance_recorded"] == (not reasons)
+        assert (item["id"] in report["outstanding_evidence"]) == bool(reasons)
+
+
 def test_verified_checkpoint_updates_evidence_and_progress_without_changing_status():
     data = roadmap.load()
     task = next(item for section in data["sections"] for item in section["items"] if item["id"] == "S2.8")
