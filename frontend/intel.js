@@ -808,18 +808,24 @@ function defiSequenceTimeline(d) {
   const ordered = relevant.map((event, index) => ({event, index}));
   if (hasLogIndexes) ordered.sort((a, b) => a.event.log_index - b.event.log_index || a.index - b.index);
   const txReference = TX && TX.network && TX.tx_hash ? txLink(TX.network, TX.tx_hash) : 'transaction reference unavailable';
+  const link = address => TX && TX.network ? addrLink(TX.network, address) : esc(address);
   let swapIndex = 0;
   const rows = ordered.map(({event: e}) => {
     const f = e.fields && typeof e.fields === 'object' ? e.fields : {};
     let label;
     let route = '';
-    if (e.action === 'flash_loan') label = 'Flash-loan event';
-    else if (e.action === 'borrow') label = 'Borrow event; flash-loan relationship unavailable';
+    if (e.action === 'flash_loan') {
+      label = 'Flash-loan event';
+      const asset = f.asset || f.token;
+      const receiver = f.target || f.recipient;
+      route = 'Loan asset: ' + (asset ? link(asset) : 'single asset unavailable') +
+        ' · Receiver: ' + (receiver ? link(receiver) : 'unavailable') +
+        (f.initiator ? ' · Initiator: ' + link(f.initiator) : '');
+    } else if (e.action === 'borrow') label = 'Borrow event; flash-loan relationship unavailable';
     else if (e.action === 'repay') label = 'Repayment event; flash-loan relationship unavailable';
     else {
       swapIndex += 1;
       label = 'Swap event; candidate route hop ' + swapIndex + ', continuity unverified';
-      const link = address => TX && TX.network ? addrLink(TX.network, address) : esc(address);
       if (f.token_in && f.token_out) route = 'Observed token fields: ' + link(f.token_in) + ' → ' + link(f.token_out);
       else if (f.token0 && f.token1) route = 'Observed pool token pair: ' + link(f.token0) + ' / ' + link(f.token1) + '; swap direction unavailable';
       else route = 'Token route unavailable in decoded event fields';
@@ -836,7 +842,9 @@ function defiSequenceTimeline(d) {
     ? 'Selected events are ordered by receipt log index.'
     : 'At least one selected event lacks a log index; the API event order is shown and exact positions are unavailable.';
   return '<section class="defi-sequence" aria-label="Flash-loan and route sequence"><h3 style="font-size:14px;margin-top:12px">Flash-loan and route sequence</h3>' +
-    '<p class="hint">' + orderNote + ' Receipt order and shared transaction membership do not prove a borrow/use/repay relationship or a continuous aggregator route. The API does not supply those links.</p><ol>' + rows + '</ol></section>';
+    '<p class="hint">' + orderNote + ' Receipt order and shared transaction membership do not prove a borrow/use/repay relationship or a continuous aggregator route. The API does not supply those links.' +
+    (swapIndex > 1 ? ' The ' + swapIndex + ' swaps may be separate trades or parts of a split route. Hop numbers show display order only and do not identify an aggregator.' : '') +
+    '</p><ol>' + rows + '</ol></section>';
 }
 
 function balDelta(c) {
