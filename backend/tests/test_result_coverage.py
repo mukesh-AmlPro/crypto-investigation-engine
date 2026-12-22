@@ -66,7 +66,7 @@ def test_exported_reports_carry_coverage_in_json_and_csv():
     screen(SANCTIONED)
     screen(CLEAN, check_exposure=False)
     d = report("address", result_id(SANCTIONED)).json()
-    assert d["report_version"] == "kyt-report-3" and d["screening"]["coverage"]["state"] == "finding"
+    assert d["report_version"] == "kyt-report-4" and d["screening"]["coverage"]["state"] == "finding"
     clean = report("address", result_id(CLEAN)).json()["screening"]["coverage"]
     assert clean["state"] in ("no_direct_match_partial", "insufficient") and "not low risk" in clean["statement"]
     rows = list(csv.reader(io.StringIO(report("address", result_id(CLEAN), "csv").text)))

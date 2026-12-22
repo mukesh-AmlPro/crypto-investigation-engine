@@ -52,8 +52,8 @@ def _sentences(values) -> str:
 
 def evidence_fields(kind: str, row) -> dict:
     """The case evidence entry for one saved screening. Pure: used by the endpoint and the tests."""
-    snapshot = row["sanctions_snapshot_id"] or "none synced at screening time"
-    source = f"AMLPro screening (methodology {row['methodology_version']}; sanctions list snapshot {snapshot})"
+    snapshot = row["sanctions_snapshot_id"] or ("no shared snapshot recorded" if kind == "transaction" else "none synced at screening time")
+    source = f"AMLPro screening (methodology {row['methodology_version']}; OFAC list snapshot {snapshot})"
     reasons = json.loads(row["reasons_json"])
     if kind == "address":
         gaps = json.loads(row["gaps_json"])
@@ -69,7 +69,11 @@ def evidence_fields(kind: str, row) -> dict:
                 "source": source, "limitations": _sentences(limits)[:3000]}
     participants = json.loads(row["participants_json"])
     counts = json.loads(row["counts_json"])
-    listed = "; ".join(f"{p['address']} ({p['status']})" for p in participants)
+    listed = "; ".join(
+        f"{p['address']} ({p['status']})" +
+        (f" [OFAC: {p['ofac_snapshot_id'] or 'unavailable'}]" if "ofac_snapshot_id" in p else "") +
+        (" " + ", ".join(p["match_sources"]) if p.get("match_sources") else "")
+        for p in participants)
     limits = [result_coverage.coverage(row["status"])["statement"], transaction_screenings.NOTE,
               transaction_screenings.SCOPE]
     if row["participants_truncated"]:
@@ -79,14 +83,17 @@ def evidence_fields(kind: str, row) -> dict:
     if len(participants) >= transaction_screenings.MAX_PARTICIPANTS_STORED:
         limits.append(f"Only the first {transaction_screenings.MAX_PARTICIPANTS_STORED} participant results were "
                       "saved with the screening.")
+    description = _sentences([f"Network {row['network']}, transaction {row['tx_hash']}.",
+                              f"Transaction result: {row['status']}.", *reasons,
+                              ("Result counts: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) + ".")
+                              if counts else "",
+                              f"Participants: {listed}." if listed else "",
+                              f"Transaction data source: {row['transaction_source']}."
+                              if row["transaction_source"] else ""])
+    if len(description) > 5000:
+        limits.append("The case description is truncated. Review the saved transaction screening for the remaining evidence.")
     return {"label": f"Transaction screening: {row['status']}"[:180], "reference": f"{row['network']}:{row['tx_hash']} · screening {row['id']}",
-            "description": _sentences([f"Network {row['network']}, transaction {row['tx_hash']}.",
-                                       f"Transaction result: {row['status']}.", *reasons,
-                                       ("Result counts: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) + ".")
-                                       if counts else "",
-                                       f"Participants: {listed}." if listed else "",
-                                       f"Transaction data source: {row['transaction_source']}."
-                                       if row["transaction_source"] else ""])[:5000],
+            "description": description[:5000],
             "source": source, "limitations": _sentences(limits)[:3000]}
 
 

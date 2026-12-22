@@ -313,6 +313,46 @@ def test_rules_validation_status_and_preferences():
     assert "not configured" in prefs["note"]
 
 
+def test_bulk_alert_updates_are_atomic_scoped_and_audited():
+    as_user(INV)
+    client = TestClient(app)
+    url = "/api/v1/monitoring/alerts/bulk"
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        for key, tenant, owner in [("a", "default", INV), ("b", "default", INV),
+                                   ("foreign", "other", INV), ("private", "default", INV2)]:
+            db.execute("""INSERT INTO monitor_alerts
+                (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,title,
+                 details_json,tx_hash,status,created_at,updated_at)
+                VALUES (?,?,?,'watch','bitcoin',?,'activity','low','fixture','{}',?,'open','t','t')""",
+                       (key, tenant, owner["id"], W, key))
+    selection = [{"id": key, "updated_at": "t"} for key in ("a", "b")]
+    changes = {"status": "resolved", "assigned_to": INV["email"]}
+
+    def submit(items, patch=changes):
+        return client.post(url, json={"alerts": items, "changes": patch})
+
+    for invalid in ([], selection * 2, selection * 26):
+        assert submit(invalid).status_code == 422
+    assert submit(selection, {}).status_code == 422
+    assert submit(selection, {"assigned_to": INV2["email"]}).status_code == 403
+    for key in ("foreign", "private", "missing"):
+        assert submit([selection[0], {"id": key, "updated_at": "t"}]).status_code == 404
+    assert submit([selection[0], {"id": "b", "updated_at": "old"}]).status_code == 409
+    assert {a["id"]: a["status"] for a in alerts(client)} == {"a": "open", "b": "open"}
+    result = submit(selection)
+    assert result.status_code == 200 and result.json()["batch_size"] == 2
+    assert submit(selection).status_code == 409
+    with connect() as db:
+        logs = db.execute("SELECT details_json FROM audit_log WHERE action='monitoring.alert_updated'").fetchall()
+        assert len(logs) == 2
+        assert {json.loads(r[0])["batch_id"] for r in logs} == {result.json()["batch_id"]}
+    resolved = alerts(client, status="resolved")
+    assert len(resolved) == 2
+    for row in resolved:
+        assert row["resolved_at"] and row["assigned_user_id"] == INV["id"]
+
+
 def test_alerts_keyset_pagination_is_stable_and_validates_cursor():
     as_user(INV)
     client = TestClient(app)
@@ -620,6 +660,8 @@ def test_per_watch_health_sanitizes_failure_details(monkeypatch):
 
     body = client.get(f"/api/v1/monitoring/health/{wid}").json()
     assert body["retry_state"] == "retry_on_next_poll"
+    assert body["outage_impact"]["status"] == "check_failed"
+    assert body["outage_impact"]["seconds_since_success"] is None
     assert body["failure"]["code"] == "provider_timeout"
     assert "fixture-secret" not in str(body)
     assert "example.invalid" not in str(body)
@@ -706,3 +748,89 @@ def test_network_scoped_monitoring_run_does_not_change_global_cycle_state(monkey
     assert monitoring.STATE["next_run_at"] == "2026-12-13T00:15:00+00:00"
     assert monitoring.STATE["run_in_progress"] is False
     assert monitoring.STATE["run_started_at"] is None
+
+
+def test_health_impact_rejects_cross_tenant_and_handles_missing_baseline(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    url = f"/api/v1/monitoring/health/{wid}"
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "0")
+    assert client.get(url).json()["outage_impact"] == {
+        "status": "unknown", "seconds_since_success": None, "unresolved_gap_alerts": 0}
+    as_user({**INV, "tenant_id": "other"})
+    assert client.get(url).status_code == 404
+
+
+def test_overdue_health_counts_elapsed_seconds_without_inventing_downtime(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.post("/api/v1/monitoring/run")
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    past = (datetime.now(timezone.utc) - timedelta(minutes=31)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET last_attempt_at=?, last_success_at=? WHERE watch_id=?", (past, past, wid))
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["missed_runs"] == 2
+    assert body["outage_impact"]["status"] == "overdue"
+    assert body["outage_impact"]["seconds_since_success"] >= 1860
+
+
+def test_impact_summary_is_bounded_private_and_matches_watch_health(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        rules = monitoring._rules(db, wid)
+        rules.update(last_error="provider fixture-private", last_attempt_at=now_iso())
+        monitoring._save_rules(db, rules)
+        db.executemany("""INSERT INTO watchlist (id,tenant_id,owner_user_id,network,address,kind,created_at)
+                          VALUES (?, ?, ?, 'bitcoin', ?, 'watch', '2020-01-01')""",
+                       [(f"watch-{i}", "default", INV["id"], f"address-{i}") for i in range(100)])
+    url = "/api/v1/monitoring/status"
+    summary = client.get(url).json()["outage_summary"]
+    assert summary["truncated"] and summary["assessed"] == 100
+    assert summary["counts"] == {"check_failed": 1, "unknown": 99}
+    assert summary["attention"][0]["watch_id"] == wid
+    assert summary["attention"][0]["status"] == client.get(f"/api/v1/monitoring/health/{wid}").json()["outage_impact"]["status"]
+    assert "fixture-private" not in str(summary)
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET enabled=0 WHERE watch_id=?", (wid,))
+    paused = client.get(url).json()["outage_summary"]
+    assert paused["counts"]["disabled"] == 1 and not paused["attention"]
+    for other in (INV2, {**INV, "tenant_id": "another"}):
+        as_user(other)
+        assert client.get(url).json()["outage_summary"] == {
+            "assessed": 0, "counts": {}, "attention": [], "truncated": False}
+
+
+def test_outage_pages_keep_tied_timestamps_stable_and_scope_cursors():
+    as_user(INV)
+    client = TestClient(app)
+    url = "/api/v1/monitoring/status"
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        db.executemany("""INSERT INTO watchlist (id,tenant_id,owner_user_id,network,address,kind,created_at)
+                          VALUES (?, ?, ?, 'bitcoin', ?, 'watch', '2020-01-01')""",
+                       [(f"watch-{i:03}", "default", INV["id"], f"address-{i}") for i in range(101)])
+        rules = monitoring._rules(db, "watch-100")
+        rules.update(last_error="timeout", last_attempt_at=now_iso())
+        monitoring._save_rules(db, rules)
+    first = client.get(url).json()["outage_summary"]
+    assert first["next_watch"] == "watch-099" and not first["attention"]
+    watch(client)  # A newer watch must not shift the next page.
+    params = {"after_watch": first["next_watch"]}
+    last = client.get(url, params=params).json()["outage_summary"]
+    assert last["assessed"] == 1 and not last["truncated"] and "next_watch" not in last
+    assert last["attention"][0]["watch_id"] == "watch-100"
+    assert client.get(url, params={"after_watch": ""}).status_code == 422
+    missing = client.get(url, params={"after_watch": "missing"})
+    assert missing.status_code == 404
+    for other in (INV2, {**INV, "tenant_id": "other"}):
+        as_user(other)
+        denied = client.get(url, params=params)
+        assert denied.status_code == 404 and denied.json() == missing.json()

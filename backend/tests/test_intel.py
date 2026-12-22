@@ -447,6 +447,35 @@ def test_flow_node_api_screens_counterparties(fake_chain, monkeypatch):
     assert d["node_info"][BAD]["sanctions"] == "Confirmed sanctions address match"
 
 
+def test_flow_keeps_each_pages_provenance_without_stamping_unknown_times(fake_chain, monkeypatch):
+    from app.intel import routes as intel_routes
+
+    class PagedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            page = await super().history(address, limit, cursor)
+            page["source"] = "Page provider"
+            page["retrieved_at"] = {"next": "2026-12-20T11:00:00Z", None: "2026-12-20T10:00:00Z"}.get(cursor)
+            record = page["items"][0]
+            page["items"] = [
+                {**record, "source": None, "retrieved_at": None},
+                {**record, "source": "Row provider", "retrieved_at": "2026-12-19T18:00:00Z"},
+                {**record, "flags": ["spam"]},
+            ]
+            return page
+
+    monkeypatch.setattr(intel_routes, "get_adapter", lambda n: PagedBTC())
+    client = TestClient(app)
+    for cursor, expected in [("", "2026-12-20T10:00:00Z"), ("?cursor=next", "2026-12-20T11:00:00Z"),
+                             ("?cursor=unknown", None)]:
+        response = client.get(f"/api/v1/intel/flow/bitcoin/{HOP1}{cursor}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["spam_hidden"] == 1
+        first, second = data["transfers"]
+        assert (first["source"], first["retrieved_at"]) == ("Page provider", expected)
+        assert (second["source"], second["retrieved_at"]) == ("Row provider", "2026-12-19T18:00:00Z")
+
+
 def test_official_bridge_pack_loads_idempotently_with_sources():
     from app.db import connect
     from app.intel.labels import labels_for, load_official_packs
@@ -776,3 +805,33 @@ def test_wallet_defi_exposure_ignores_non_defi_labels_and_merges_contracts():
     ])["protocols"]
     assert len(rows) == 1 and rows[0]["interactions"] == 3 and rows[0]["assets"] == ["ETH", "USDC"]
     assert [c["address"] for c in rows[0]["contracts"]] == ["a", "b"]
+
+
+def test_wallet_stale_snapshot_preserves_hits_without_scoring_missing_evidence_as_zero(fake_chain):
+    sanctions.ingest(sdn_xml(V1))
+    fresh = asyncio.run(profile.build_profile("bitcoin", SEED))
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET retrieved_at='2000-01-01T00:00:00+00:00'")
+    stale = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert stale["sanctions"]["dataset_stale"] is True
+    assert stale["sanctions"]["classification"] == "Insufficient data"
+    assert stale["exposure"]["classification"] == "Insufficient data"
+    assert stale["counterparties"][0]["sanctions"] == "Insufficient data"
+    factors = {f["factor"]: f for f in stale["risk"]["factors"]}
+    assert factors["sanctions"]["score"] is None
+    assert stale["risk"]["score"] is None
+    assert factors["behaviour"] == next(f for f in fresh["risk"]["factors"] if f["factor"] == "behaviour")
+    exact = asyncio.run(profile.build_profile("bitcoin", BAD))
+    assert exact["sanctions"]["classification"] == "Confirmed sanctions address match"
+    assert exact["risk"]["score"] >= 90
+    assert "seven days" in exact["sanctions"]["note"]
+
+
+def test_wallet_uk_only_snapshot_does_not_establish_ofac_coverage(fake_chain):
+    sanctions.ingest(sdn_xml(V1))
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET source=?", (sanctions.UK_SOURCE,))
+    wallet = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert wallet["sanctions"]["dataset_available"] is False
+    assert wallet["sanctions"]["classification"] == "Insufficient data"
+    assert wallet["risk"]["score"] is None

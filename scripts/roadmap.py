@@ -136,8 +136,13 @@ def release_readiness(data: dict) -> dict:
     for topic, keys in topics.items():
         for key in keys:
             entry = entries[key]
-            recorded = entry["status"] == "ACCEPTED" and bool(entry["evidence"])
-            records.append({"topic": topic, **entry, "acceptance_recorded": recorded})
+            reasons = []
+            if entry["status"] != "ACCEPTED":
+                reasons.append("Status is not ACCEPTED")
+            if not entry["evidence"]:
+                reasons.append("Missing evidence")
+            records.append({"topic": topic, **entry, "acceptance_recorded": not reasons,
+                            "gap_reasons": reasons})
     gaps = [record["id"] for record in records if not record["acceptance_recorded"]]
     return {"updated": matrix["updated"], "source_commit": matrix["source_commit"],
             "scope": "S12.16 evidence review only. This register cannot authorize release or spending.",

@@ -153,14 +153,12 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         own_labels = labels_for(db, network, [a], tenant_id).get(a, [])
         cp_addrs = [c["address"] for c in summary["counterparties"]]
         cp_labels = labels_for(db, network, cp_addrs, tenant_id)
-        dataset = sanctions.dataset_available(db)
-        screen = sanctions.screen_address(db, network, a)
-        screen["dataset_available"] = dataset
+        snapshot = sanctions.snapshot_state(db)
+        screen = sanctions.screen_address(db, network, a, snapshot=snapshot)
+        screen["dataset_available"] = snapshot["last_successful_update"] is not None
+        screen["dataset_stale"] = snapshot["stale"] if screen["dataset_available"] else None
         screen["list"] = sanctions.list_info(db)
-        if not dataset:
-            screen["classification"] = "Insufficient data"
-            screen["note"] = "No sanctions dataset has been ingested yet. Run the OFAC update first."
-        cp_screens = {cp: sanctions.screen_address(db, network, cp) for cp in cp_addrs[:500]}
+        cp_screens = {cp: sanctions.screen_address(db, network, cp, snapshot=snapshot) for cp in cp_addrs[:500]}
         tier_map = risk_tiers.tiers_for(db, tenant_id, network, [a] + cp_addrs[:500])
         research_obs = None
         if network == "bitcoin":
@@ -185,7 +183,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     exposure = {"direct_sanctioned": direct, "direct_high_risk": high_risk, "historical_sanctioned": historical,
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
-                                   "No direct exposure found in sample" if items else "Insufficient data")}
+                                   "No direct exposure found in sample" if items and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
     beh = behaviour.analyse(items, a, adapter.family)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))

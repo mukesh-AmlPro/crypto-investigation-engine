@@ -38,12 +38,23 @@
       (d.saved && d.saved.status !== 'saved' ? `<div class="message error">${e(d.saved.warning || 'Not saved.')}</div>` : '');
   }
 
+  function savedSources(item) {
+    const rows = Array.isArray(item.screened) ? item.screened : [];
+    if (!rows.length) return '';
+    return '<details><summary>Saved sanctions evidence</summary><ul>' + rows.map(row => {
+      const snapshot = Object.hasOwn(row, 'ofac_snapshot_id')
+        ? (row.ofac_snapshot_id || 'unavailable') : 'not recorded per address';
+      const sources = Array.isArray(row.match_sources) ? row.match_sources.map(e).join(' · ') : '';
+      return `<li>${e(row.address)} · OFAC snapshot: ${e(snapshot)}${sources ? ' · ' + sources : ''}</li>`;
+    }).join('') + '</ul></details>';
+  }
+
   function historyHtml(h) {
     if (!h || !Array.isArray(h.items)) return '<p class="hint">Your earlier deposit and withdrawal screenings could not be loaded.</p>';
     if (!h.items.length) return '<p class="hint">No saved deposit or withdrawal screenings yet.</p>';
     return '<p><b>Your recent deposit and withdrawal screenings</b></p><ul>' + h.items.map(i =>
       `<li>${e(fmtTime(i.screened_at))} · ${e(i.direction)} · ${e(i.network)} · ${e(i.address)} · ${badge(i.status)}` +
-      `${i.review_required ? ' · <span class="badge b-warn">Review required</span>' : ''}</li>`).join('') + '</ul>' +
+      `${i.review_required ? ' · <span class="badge b-warn">Review required</span>' : ''}${savedSources(i)}</li>`).join('') + '</ul>' +
       (h.truncated ? '<p class="hint">Only the most recent screenings are listed.</p>' : '');
   }
 

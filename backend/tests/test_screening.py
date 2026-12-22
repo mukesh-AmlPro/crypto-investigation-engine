@@ -91,7 +91,7 @@ def test_each_status_in_priority_order():
 def test_missing_sanctions_dataset_gives_insufficient_data():
     load_dataset(with_data=False)
     r = screen([CLEAN])["results"][0]
-    assert r["status"] == "Insufficient Data" and any("No sanctions dataset" in g for g in r["data_gaps"])
+    assert r["status"] == "Insufficient Data" and any("No OFAC SDN snapshot" in g for g in r["data_gaps"])
     assert r["sanctions"]["dataset_stale"] is None
 
 
@@ -131,7 +131,7 @@ def test_screening_without_dataset_reports_sync_warning():
     load_dataset(with_data=False)
     result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
     assert result["last_successful_sync"] is None
-    assert result["warning"] == "No sanctions list has been synced yet; official sanctions screening could not run."
+    assert result["warning"] == "No OFAC SDN snapshot is available. OFAC screening could not run."
 
 
 def test_last_success_stays_visible_after_many_failed_refreshes():
@@ -375,3 +375,58 @@ def test_sanctions_sync_freshness_does_not_change_screening_decision():
     assert stale["sanctions"]["sync_status"]["warning"] is not None
 
     assert failed_decision == stale_decision == expected_decision
+
+
+def test_history_evidence_distinguishes_skipped_failed_and_empty():
+    load_dataset()
+    skipped = screen([CLEAN], check_exposure=False)["results"][0]
+    assert skipped["history_evidence"] == {"status": "NOT_REQUESTED"}
+    rows = {r["address"]: r["history_evidence"] for r in screen([BROKEN, SANCTIONED])["results"]}
+    assert rows[BROKEN] == {"status": "UNAVAILABLE"}
+    assert rows[SANCTIONED]["status"] == "PROVIDER_REPORTED_COMPLETE"
+    assert rows[SANCTIONED]["transfer_count"] == 0
+
+
+@pytest.mark.parametrize("complete,cursor,status", [
+    (False, "fixture-cursor", "PARTIAL"),
+    (True, "fixture-cursor", "CONFLICTING_METADATA"),
+    (None, None, "UNVERIFIED"),
+])
+def test_history_evidence_preserves_page_time_and_excludes_raw_cursor(monkeypatch, complete, cursor, status):
+    load_dataset()
+
+    async def history(self, address, limit):
+        return {"items": [], "source": "fixture", "retrieved_at": "2026-01-01T00:00:00Z",
+                "next_cursor": cursor, "complete_history": complete, "source_url": "private-url"}
+
+    monkeypatch.setattr(Fake, "history", history)
+    result = screen([CLEAN])["results"][0]
+    assert result["history_evidence"] == {"status": status, "source": "fixture",
+                                          "retrieved_at": "2026-01-01T00:00:00Z", "transfer_count": 0}
+    assert "fixture-cursor" not in str(result) and "private-url" not in str(result)
+
+
+def test_transfer_rule_outcome_is_independent_of_sanctions_and_page_availability(monkeypatch):
+    load_dataset()
+    assert screen([CLEAN])["results"][0]["rule_status"] == "NO_ACTIVE_RULES"
+    rule = dict(id="synthetic", name="Flagged counterparty", categories=["sanctioned", "scam"],
+                direction="both", severity="high")
+    monkeypatch.setattr(screening.risk_rules, "active_rules", lambda db, tenant_id: [rule])
+    rows = {r["address"]: r for r in screen([PEER, SANCTIONED, CLEAN, BROKEN])["results"]}
+    assert rows[PEER]["rule_status"] == "MATCHED"
+    assert rows[PEER]["sanctions"]["classification"] == "No match found"
+    assert rows[CLEAN]["rule_status"] == "NO_HITS_ON_PAGE"
+    assert rows[BROKEN]["rule_status"] == "UNAVAILABLE"
+    assert rows[SANCTIONED]["rule_status"] == "EMPTY_PAGE"
+    assert rows[SANCTIONED]["status"] == "Official Sanctions Match"
+    assert screen([CLEAN], check_exposure=False)["results"][0]["rule_status"] == "NOT_REQUESTED"
+
+    async def with_hit(self, address, limit):
+        item = transfer("bitcoin", "fixture", from_address=SCAMMER, to_address=address, amount="1",
+                        asset="BTC", source="TEST FIXTURE", address=address)
+        return self.history_result(address, [item], complete=True)
+
+    monkeypatch.setattr(Fake, "history", with_hit)
+    both = screen([SANCTIONED])["results"][0]
+    assert both["status"] == "Official Sanctions Match"
+    assert both["rule_status"] == "MATCHED" and both["rule_hits"][0]["rule_id"] == "synthetic"

@@ -68,7 +68,7 @@
     },
     {
       "name": "python-multipart",
-      "requirement": "python-multipart>=0.0.34",
+      "requirement": "python-multipart>=0.0.36",
       "version_status": "NOT_PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",
@@ -95,7 +95,7 @@
     },
     {
       "name": "opentelemetry-api",
-      "requirement": "opentelemetry-api<1.46",
+      "requirement": "opentelemetry-api<1.47",
       "version_status": "NOT_PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",
@@ -131,7 +131,7 @@
     },
     {
       "name": "pyyaml",
-      "requirement": "PyYAML>=6.0.2",
+      "requirement": "PyYAML>=6.0.5",
       "version_status": "NOT_PINNED",
       "license_expression": "MIT",
       "review_status": "PARTIAL",

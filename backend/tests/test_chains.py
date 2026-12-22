@@ -397,6 +397,21 @@ def test_evm_rpc_does_not_fail_over_for_chain_execution_error(mock):
     assert len(router.calls) == 1
 
 
+def test_evm_rpc_fails_over_from_malformed_error_object(mock):
+    from app.chains.evm import EVMChain
+
+    router = mock([
+        ("POST", "bsc-rpc.publicnode.com", 'eth_blockNumber',
+         {"jsonrpc": "2.0", "id": 1, "error": "upstream gateway response"}),
+        ("POST", "bsc-dataseed.bnbchain.org", 'eth_blockNumber',
+         {"jsonrpc": "2.0", "id": 1, "result": "0x123"}),
+    ])
+    adapter = EVMChain("bnb-smart-chain")
+    assert run(adapter.rpc("eth_blockNumber", [], cache=False)) == "0x123"
+    assert len(router.calls) == 2
+    assert adapter.rpc_fallbacks[0]["error"] == "MalformedResponse"
+
+
 # ------------------------------------------------------------------ TRON
 def test_tron(mock):
     addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
@@ -859,6 +874,7 @@ def test_health_marks_unsupported_history_as_partial(monkeypatch):
 
     adapter = AsyncMock()
     adapter.status.return_value = {"latest_block": 100}
+    adapter.balance.return_value = {"balance": "0"}
     adapter.history.side_effect = NotSupported("history unavailable")
     monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
     result = run(health.check("polygon"))

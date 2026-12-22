@@ -71,7 +71,8 @@ def public_networks():
 
 TERMS_VERSION = "2026-12-11"  # bump when the privacy policy or terms change materially
 
-SCAM_TYPES = ["investment / pig-butchering", "phishing / wallet drainer", "fake exchange or app", "impersonation",
+ATTRIBUTION = "attribution reference"
+SCAM_TYPES = [ATTRIBUTION, "investment / pig-butchering", "phishing / wallet drainer", "fake exchange or app", "impersonation",
               "romance", "ransomware / extortion", "address poisoning", "rug pull", "other"]
 
 
@@ -98,6 +99,17 @@ def submit_report(payload: ScamReportIn, request: Request):
         raise HTTPException(status_code=422, detail="Please agree to the processing of your report (see the privacy policy)")
     if payload.network not in ORDER:
         raise HTTPException(status_code=422, detail="Choose a supported network")
+    if payload.scam_type == ATTRIBUTION:
+        from pydantic import HttpUrl, TypeAdapter, ValidationError
+        url = payload.evidence_urls.strip()
+        if any(char.isspace() for char in url):
+            raise HTTPException(status_code=422, detail="Provide one HTTPS attribution source")
+        try:
+            source = TypeAdapter(HttpUrl).validate_python(url)
+        except ValidationError:
+            raise HTTPException(status_code=422, detail="Provide one HTTPS attribution source") from None
+        if source.scheme != "https" or source.username or source.password or len(payload.description.strip()) < 20:
+            raise HTTPException(status_code=422, detail="Explain the attribution and provide a credential-free HTTPS source")
     if payload.scam_type not in SCAM_TYPES:
         raise HTTPException(status_code=422, detail=f"Scam type must be one of: {', '.join(SCAM_TYPES)}")
     try:
@@ -121,6 +133,16 @@ def submit_report(payload: ScamReportIn, request: Request):
             "message": "Thank you. Your report is stored as UNVERIFIED and will be reviewed. It is not published and is "
                        "not treated as a confirmed fact. AMLPro cannot recover funds; please also report to your local police "
                        "or cybercrime authority."}
+
+
+@public_router.get("/scam-reports/stats")
+def contribution_stats():
+    """Aggregate review outcomes only. Acceptance does not establish wrongdoing."""
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("""SELECT COUNT(*), COUNT(CASE WHEN scam_type=? THEN 1 END)
+                            FROM public_scam_reports WHERE status='accepted'""", (ATTRIBUTION,)).fetchone()
+    return {"accepted_scam_reports": row[0] - row[1], "accepted_attribution_references": row[1]}
 
 
 @admin_router.get("")
@@ -152,6 +174,9 @@ def review_report(report_id: str, payload: ReviewIn, user=Depends(require_roles(
         row = db.execute("SELECT * FROM public_scam_reports WHERE id=?", (report_id,)).fetchone()
         if row is None or row["status"] != "unverified":
             raise HTTPException(status_code=404, detail="No unreviewed report with this reference")
+        if row["scam_type"] == ATTRIBUTION and payload.decision == "accept":
+            if payload.create_record or not payload.note.strip():
+                raise HTTPException(status_code=422, detail="Document source verification. References cannot create scam labels.")
         label_id = None
         if payload.decision == "accept" and payload.create_record:
             label = add_label(db, network=row["network"], address=row["address"], label=f"Reported scam: {row['scam_type']}",

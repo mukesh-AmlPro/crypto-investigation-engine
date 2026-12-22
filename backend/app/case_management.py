@@ -398,6 +398,12 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
     if not changes:
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
     with connect() as db:
+        # Serialize closure and reviewer reassignment with decision and sign-off writes.
+        if changes.get("status") == "closed":
+            from app.case_report import ensure_schema as ensure_report_schema
+            ensure_report_schema(db, decision_write=True)
+        else:
+            db.execute("BEGIN IMMEDIATE")
         old = ensure_case(db, case_id, user)
         if old["status"] == "closed" and changes.get("status") != "open" and set(changes) != {"reviewer_email"}:
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
@@ -414,6 +420,23 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
             changes["reviewer_user_id"] = reviewer["id"] if reviewer else None
             changes["reviewer_email"] = reviewer["email"] if reviewer else ""
         if changes.get("status") == "closed":
+            latest = db.execute("""
+                SELECT d.origin, d.actor_user_id, r.outcome, r.reviewer_user_id
+                FROM case_decisions d
+                LEFT JOIN case_decision_reviews r ON r.decision_id = d.id
+                WHERE d.case_id = ? ORDER BY d.rowid DESC LIMIT 1
+            """, (case_id,)).fetchone()
+            reviewer = changes.get("reviewer_user_id", old["reviewer_user_id"])
+            if latest and (
+                latest["origin"] != "analyst" or not latest["actor_user_id"]
+                or latest["outcome"] != "approved" or not reviewer
+                or latest["reviewer_user_id"] != reviewer or latest["actor_user_id"] == reviewer
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Closing requires the designated reviewer’s approval of the latest decision. "
+                           "Record a new decision if the previous one was returned, legacy or reviewed by someone else.",
+                )
             changes["closed_at"] = utc_now()
         elif changes.get("status") == "open":
             changes["closed_at"] = None

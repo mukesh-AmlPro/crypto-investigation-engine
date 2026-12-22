@@ -23,3 +23,7 @@
 .ci-layer.official{border-color:#c0392b}.ci-layer.attributed{border-color:var(--ci-gold)}.ci-layer.unverified{border-color:#8a7a5a}.ci-layer.research{border-color:#4a6b8a}
 .ci-meter{height:12px;border-radius:8px;background:#2a231b;overflow:hidden}.ci-meter i{display:block;height:100%;background:linear-gradient(90deg,#8a6420,var(--ci-gold))}
 @media (max-width:640px){.ci-bar{grid-template-columns:90px 1fr 70px}.ci-search .address{min-width:0;flex:1}}
+.ci-lookup{margin:0 0 12px}
+.ci-lookup summary{width:fit-content;cursor:pointer}
+.ci-lookup form{flex-wrap:wrap}
+.ci-lookup .field{max-width:100%;min-width:0}

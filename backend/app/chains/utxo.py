@@ -42,7 +42,20 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
             item["input_addresses"] = sorted(set(in_addrs))[:25]
             items.append(item)
     # Retain bounded full input set on sender and receiver rows alike.
+    signals = {}
+    if adapter.id == "bitcoin" and in_addrs:
+        values = [v for _, v in outputs if type(v) is int and v > 0]
+        if len(inputs) > 1 and len(values) != len(set(values)):
+            signals["cluster_exclusion"] = "possible_coinjoin"
+        elif (len(in_addrs) != len(inputs) or len(set(in_addrs)) > 25
+              or not outputs or len(values) != len(outputs)):
+            signals["cluster_exclusion"] = "incomplete_transaction"
+        elif len(outputs) == 2 and len(set(values)) == 2 and all(a for a, _ in outputs):
+            returned = [a for a, _ in outputs if a in in_addrs]
+            if len(returned) == 1:
+                signals["possible_change"] = returned[0]
     for item in items:
+        item.update(signals)
         item["input_addresses"] = sorted(set(in_addrs))[:25]
     return items
 

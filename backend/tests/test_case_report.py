@@ -296,6 +296,7 @@ def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
     route = f"/api/v1/cases/{cid}"
     history = client.get(f"{route}/decisions")
     assert history.status_code == 200
+    assert client.patch(route, json={"status": "closed"}).status_code == 409
     legacy = history.json()["items"]
     assert len(legacy) == 1
     assert history.json()["current_decision_id"] == legacy[0]["id"]
@@ -454,3 +455,36 @@ def test_failed_audit_rolls_back_both_decision_and_current_case_snapshot(monkeyp
     with connect() as db:
         row = db.execute("SELECT decision_rationale FROM cases WHERE id=?", (cid,)).fetchone()
         assert row["decision_rationale"] == "Original fixture rationale."
+
+
+def test_closure_requires_current_independent_approval():
+    from app.db import connect
+
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    route = f"/api/v1/cases/{cid}"
+    close = {"status": "closed"}
+    payload = {"decision": "Monitor", "rationale": "Synthetic follow-up review"}
+    assert client.post(route + "/decision", json=payload).status_code == 200
+    assert client.patch(route, json=close).status_code == 409
+    with connect() as db:
+        db.execute("UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+                   (OTHER["id"], OTHER["email"], cid))
+    for outcome in ("returned", "approved", "approved"):
+        decision = client.post(route + "/decisions", json=payload).json()
+        assert client.patch(route, json=close).status_code == 409
+        assert client.get(route).json()["closed_at"] is None
+        as_user(OTHER)
+        assert client.patch(route, json=close).status_code == 404
+        review = client.post(f"{route}/decisions/{decision['id']}/review",
+                             json={"outcome": outcome, "rationale": "Synthetic reviewer response"})
+        assert review.status_code == 201
+        as_user(INV)
+        if outcome == "returned":
+            assert client.patch(route, json=close).status_code == 409
+    as_user(SUPER)
+    assert client.patch(route, json={**close, "reviewer_email": ""}).status_code == 409
+    as_user(INV)
+    assert client.patch(route, json=close).json()["status"] == "closed"

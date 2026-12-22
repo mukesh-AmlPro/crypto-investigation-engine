@@ -68,6 +68,27 @@ test('missing log positions remain unavailable and API list order is preserved',
   assert.ok(html.indexOf('Borrow event') < html.indexOf('Repayment event'));
 });
 
+test('loan roles stay distinct across pool and vault events without guessing from sender', () => {
+  const html = render([
+    {action:'flash_loan', fields:{asset:'A', target:'T', initiator:'<I>'}},
+    {action:'flash_loan', fields:{token:'B', recipient:'R'}},
+    {action:'flash_loan', fields:{sender:'unknownSender', amount0:'2'}},
+  ]);
+  assert.ok(html.includes('Loan asset: <a>A</a> · Receiver: <a>T</a> · Initiator: <a>&lt;I&gt;</a>'));
+  assert.ok(html.includes('Loan asset: <a>B</a> · Receiver: <a>R</a>'));
+  assert.match(html, /single asset unavailable · Receiver: unavailable/);
+  assert.doesNotMatch(html, /<a>unknownSender|<I>/);
+});
+
+test('multiple swaps explain alternative routes without attributing an aggregator', () => {
+  const swap = {action:'swap', fields:{}};
+  const html = render([swap, {action:'flash_loan'}, swap]);
+  assert.match(html, /2 swaps may be separate trades or parts of a split route/);
+  assert.match(html, /display order only and do not identify an aggregator/);
+  assert.match(html, /candidate route hop 2, continuity unverified/);
+  assert.doesNotMatch(render([swap]), /split route/);
+});
+
 test('empty responses do not claim no DeFi activity', () => {
   const html = render([]);
   assert.match(html, /No decoded flash-loan, borrow, swap, or repayment event/);

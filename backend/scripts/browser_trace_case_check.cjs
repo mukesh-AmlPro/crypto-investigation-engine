@@ -90,6 +90,47 @@ async function checkTraceReport() {
       assert.equal(await address.inputValue(), 'unsent browser fixture');
       console.log('Trace layout and keyboard navigation passed at ' + width + 'px');
     }
+    await page.evaluate(() => {
+      const from = '0x' + '1'.repeat(40), to = '0x' + '2'.repeat(40);
+      const record = {from, to, asset: 'ETH', amount: '1', tx_hash: '0x' + '3'.repeat(64),
+        timestamp: '2026-12-09T10:00:00Z', block: 123456, source: 'Fixture provider',
+        retrieved_at: '2026-12-09T10:01:00Z'};
+      openCanvasFromTrace('ethereum', from, [record, {...record, asset: 'USDC', tx_hash: '', source: null}]);
+      FC.cache.set(FC.seed, {transfers: [...FC.tx.values()], node_info: {}, coverage_note: 'Partial history'});
+    });
+    const edge = page.locator('#fcEdges [data-edge]').first();
+    const panel = page.locator('#fcPanel');
+    const cards = panel.locator('.fc-evidence');
+    await edge.waitFor();
+    for (const width of [1440, 360]) {
+      await page.setViewportSize({width, height: 900});
+      for (const light of [false, true]) {
+        await page.evaluate(on => { document.body.classList.toggle('light', on); fcFit(); }, light);
+        await page.locator('#fcNodes [data-node]').first().press('Enter');
+        await panel.locator('#fcRelFind').waitFor({timeout: 5000});
+        const graph = await page.locator('#fcWrap').boundingBox(), drawer = await panel.boundingBox();
+        assert.ok(width === 1440 ? graph.x + graph.width <= drawer.x + 1 : graph.y + graph.height <= drawer.y + 1);
+        await panel.press('Escape');
+        await edge.press('Enter');
+        assert.equal(await cards.count(), 2);
+        assert.match(await cards.first().innerText(), /Observed[\s\S]*123456[\s\S]*Fixture provider/);
+        assert.match(await cards.last().innerText(), /Unverified[\s\S]*missing transaction hash/);
+        assert.equal(await cards.locator('button[data-tx]').count(), 1);
+        assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await panel.press('Escape');
+        assert.ok(await edge.evaluate(el => el === document.activeElement));
+      }
+    }
+    await edge.press('Enter');
+    await page.locator('#fcFiltersBtn').click();
+    await page.locator('#fcAsset').selectOption('ETH');
+    assert.equal(await cards.count(), 1);
+    assert.equal(await edge.locator('path.ln').getAttribute('stroke-dasharray'), null);
+    await cards.locator('[data-fcrmtx]').click();
+    assert.ok(await panel.isHidden(), 'The last visible transfer must close its evidence');
+    await page.locator('#fcAsset').selectOption('USDC');
+    assert.ok(await edge.locator('path.ln').getAttribute('stroke-dasharray'));
+    console.log('Trace evidence, keyboard focus, themes and filtered removal passed');
   } finally {
     await browser.close();
   }

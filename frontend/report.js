@@ -4,8 +4,14 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const SCAM_TYPES = ['investment / pig-butchering', 'phishing / wallet drainer', 'fake exchange or app', 'impersonation', 'romance',
-                      'ransomware / extortion', 'address poisoning', 'rug pull', 'other'];
+                      'ransomware / extortion', 'address poisoning', 'rug pull', 'other', 'attribution reference'];
   $('rType').innerHTML += SCAM_TYPES.map(t => `<option>${esc(t)}</option>`).join('');
+  fetch('/api/v1/public/scam-reports/stats', {credentials: 'omit'}).then(r => r.json()).then(d => {
+    const box = $('communityStats');
+    if (!Number.isSafeInteger(d.accepted_scam_reports) || !Number.isSafeInteger(d.accepted_attribution_references)) return;
+    box.textContent = `Anonymous community contributions accepted after review: ${d.accepted_scam_reports} scam reports and ${d.accepted_attribution_references} attribution references. Acceptance does not prove wrongdoing.`;
+    box.hidden = false;
+  }).catch(() => {});
   fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
     $('rNet').innerHTML += (d.items || []).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
   }).catch(() => {});
