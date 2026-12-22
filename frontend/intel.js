@@ -109,7 +109,7 @@ async function loadOverview() {
   $('statSanctionsNote').textContent = sanc.last_successful_update ? `OFAC published ${sanc.last_successful_update.publish_date || '?'}${sanc.stale ? ' · STALE' : ''}` : 'Admin: Sanctions data → Update';
   $('statAlerts').textContent = wl.items.filter(i => i.alert).length;
   $('statWatch').textContent = `${wl.items.length} watched addresses`;
-  $('statInv').textContent = inv.items.length;
+  $('statInv').textContent = inv.total ?? 'Unavailable';
 }
 // Networks whose transaction identifiers have the shape of q (EVM and Aptos: 0x + 64 hex; UTXO and others: 64 hex).
 function txNetworksFor(q) {

@@ -153,17 +153,24 @@ def _snapshot_hash(snapshot: dict) -> str:
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def investigation_summary(db, user, q=None, limit=200):
+    scope = "owner_user_id=? AND tenant_id=?"
+    params = [user["id"], user.get("tenant_id", "default")]
+    if q:
+        scope += " AND (title LIKE ? OR address LIKE ? OR notes LIKE ?)"
+        params += [f"%{q}%"] * 3
+    total = db.execute(f"SELECT COUNT(*) FROM investigations WHERE {scope}", params).fetchone()[0]
+    rows = db.execute(
+        f"SELECT id,title,network,address,case_id,snapshot_sha256,created_at,updated_at,retention_until,legal_hold,deletion_requested_at "
+        f"FROM investigations WHERE {scope} ORDER BY updated_at DESC, id DESC LIMIT ?", (*params, limit)).fetchall()
+    return {"total": total, "items": [{**dict(r), "legal_hold": bool(r["legal_hold"])} for r in rows]}
+
+
 @router.get("/investigations")
 def list_investigations(q: str | None = Query(default=None, max_length=100), user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
-        sql = "SELECT id,title,network,address,case_id,snapshot_sha256,created_at,updated_at,retention_until,legal_hold,deletion_requested_at FROM investigations WHERE owner_user_id=?"
-        params = [user["id"]]
-        if q:
-            sql += " AND (title LIKE ? OR address LIKE ? OR notes LIKE ?)"
-            params += [f"%{q}%"] * 3
-        rows = db.execute(sql + " ORDER BY updated_at DESC LIMIT 200", params).fetchall()
-    return {"items": [{**dict(r), "legal_hold": bool(r["legal_hold"])} for r in rows]}
+        return investigation_summary(db, user, q)
 
 
 @router.post("/investigations", status_code=201)
