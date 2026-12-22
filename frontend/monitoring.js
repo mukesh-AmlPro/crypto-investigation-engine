@@ -86,11 +86,15 @@
       case 'velocity_spike':
         basis = `${n(d.transfers)} transfers on ${d.day || 'an unknown date'} against a threshold of ${n(d.limit)}. The rule uses the higher of 20 or five times the average (${n(d.average_active_day)}) over ${n(d.baseline_days)} active days in the previous 30 days.`;
         break;
-      case 'possible_structuring':
-        basis = `At least three transfers in one direction during one check reached 80% or more of the threshold while remaining below it. Threshold: ${d.threshold || 'unknown'}. Recorded count: ${n(d.transfer_count)}. ` +
-          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
-          (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
+      case 'possible_structuring': {
+        const direction = d.direction === 'in' ? 'incoming' : d.direction === 'out' ? 'outgoing' : 'unknown';
+        const refs = Array.isArray(d.transfers) ? d.transfers.filter(hash => typeof hash === 'string' && hash.trim()).length : 0;
+        basis = `The rule looks for at least three transfers in one direction during one check, each at or above 80% and below 100% of the threshold. Threshold: ${d.threshold || 'unknown'}. Direction: ${direction}. Recorded count: ${n(d.transfer_count)}. ` +
+          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded. Transfers may span different assets.') +
+          (refs ? ` Transfer references in Details: ${refs}.` : ' No transfer references were recorded.') +
+          (d.transfer_count > 20 ? ' The rule saves at most the first 20 transfer references.' : '');
         break;
+      }
       case 'rapid_pass_through':
         basis = `Received ${d.first_amount || 'unknown'} ${d.asset || ''} and sent ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) within ${n(d.minutes)} minutes. The rule looks for 90% to 110% in the same asset within ${n(d.window_minutes)} minutes. Payment processors and shared services can look the same.`;
         break;
