@@ -79,8 +79,15 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .pw-wrap .field{width:100%;min-width:0;box-sizing:border-box}
 
 /* Wallet page: long explanations and addresses wrap inside their card instead of overflowing the page */
-#wRisk table,#wSanctions table,#wCounterparties table{table-layout:fixed;width:100%;min-width:0}
-#wRisk td,#wSanctions td,#wCounterparties td{overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+#wRisk table,#wSanctions table,#wCounterparties table,#wBalances table{table-layout:fixed;width:100%;min-width:0}
+#wRisk td,#wSanctions td,#wCounterparties td,#wBalances :is(td,th){overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+#wBalances :is(td,th){white-space:normal}
+#wVolumes{max-width:100%;overflow-x:auto}
+.ds-donut .xv-mini{flex:1 1 200px;min-width:0;width:100%;table-layout:fixed}
+.ds-donut .xv-mini td{overflow-wrap:anywhere;white-space:normal}
+.ds-donut .xv-mini td:first-child{width:45%}
+#wpForm .formrow>label{min-width:0;max-width:100%}
+#wpForm .field{box-sizing:border-box;max-width:100%}
 #wRisk th:nth-child(1),#wRisk td:nth-child(1){width:24%}#wRisk th:nth-child(2),#wRisk td:nth-child(2),#wRisk th:nth-child(3),#wRisk td:nth-child(3){width:11%}
 .two>.card{min-width:0}
 /* In-app notifications bell */
