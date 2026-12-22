@@ -128,7 +128,32 @@
     el('osNote').textContent = r.note || '';
   }
 
+  // Local wording checks based on AMLPro victim guidance in intel/alert_triage.py.
+  function reviewOffer(value) {
+    const text = value.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!text) return 'Enter a redacted message to review.';
+    const context = /\b(?:recover(?:y|ing)?|retriev(?:e|ing)|get back)\b/.test(text)
+      && /\b(?:crypto(?:currency)?|bitcoin|btc|eth|usdt|funds|money|assets|tokens|coins|wallet)\b/.test(text);
+    const signs = [];
+    const claims = text.replace(/\b(?:no|never|without|do not|don't|cannot|can't|not) (?:any |a )?/g, 'negated_');
+    if (/\b(?:up[ -]?front|advance) (?:fees?|payment|deposit)\b|\bpay (?:us )?(?:first|in advance|up[ -]?front)\b/.test(claims)) signs.push('advance payment');
+    if (/\b(?:send|provide|share|enter|submit) (?:us |me )?(?:your |the )?(?:(?:seed|recovery) phrase|private keys?)\b/.test(claims)) signs.push('request for wallet secrets');
+    if (/\bguarantee(?:d|s)?\b/.test(claims)) signs.push('guarantee language');
+    if (!context || !signs.length) return 'No matching recovery scam pattern. This does not establish safety.';
+    return 'Possible recovery scam indicators in the supplied text include ' + signs.join(', ') +
+      '. Review the full context before drawing conclusions. Do not pay upfront or share wallet secrets.';
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    const offer = el('osOffer');
+    if (offer) {
+      const result = el('osReviewResult');
+      offer.addEventListener('input', () => { result.textContent = ''; });
+      el('osReview').addEventListener('click', () => {
+        result.textContent = reviewOffer(offer.value);
+        offer.value = '';
+      });
+    }
     if (!el('osForm')) return;
     el('osForm').addEventListener('submit', async ev => {
       ev.preventDefault();

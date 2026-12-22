@@ -160,6 +160,12 @@
 <p class="hint" id="acHelp"></p><div id="acSecret" class="notice hidden" role="status"></div><div id="acList" aria-live="polite"></div></div></section><section class="page" data-page="assistant"></section><section class="page" data-page="osint"><div class="card"><div class="sectionhead"><div><h2>OSINT: domains and URLs</h2><small>Public-source facts about a website, for example a scam site: registration, DNS, certificates and archived snapshots. Each result shows its source and time. No personal data is read.</small></div><span class="tag">PUBLIC SOURCES</span></div>
 <form id="osForm" class="formrow" autocomplete="off"><input class="field" id="osQuery" maxlength="300" placeholder="Domain, URL, IP or wallet address" aria-label="Domain, URL, IP or wallet address" required style="flex:1;min-width:260px"><button class="btn" type="submit" id="osGo">Look up</button></form>
 <div id="osMsg" class="message hidden"></div></div>
+<details class="card mt"><summary>Check a recovery offer for scam indicators</summary>
+<p class="hint">This browser checks English wording only. Remove personal details first. Never paste keys or seed phrases. Warnings and quoted messages can also match.</p>
+<label for="osOffer">Redacted recovery message (up to 4,000 characters)</label>
+<textarea class="field" id="osOffer" maxlength="4000" autocomplete="off" spellcheck="false"></textarea>
+<button class="btn" type="button" id="osReview">Check locally</button>
+<p id="osReviewResult" role="status"></p></details>
 <div id="osResult" class="hidden"><div class="card mt"><div class="sectionhead"><div><h2 id="osTitle"></h2><small id="osWhen"></small></div></div><div id="osFlags"></div></div>
 <div class="two mt"><div class="card"><div class="sectionhead"><h2>Registration (RDAP)</h2><span class="badge" id="osRdapState"></span></div><div id="osRdap"></div></div>
 <div class="card"><div class="sectionhead"><h2>DNS records</h2><span class="badge" id="osDnsState"></span></div><div id="osDns"></div></div></div>
