@@ -4839,15 +4839,15 @@
             {
               "id": "S6.14.11",
               "title": "Rapid pass-through indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "IN PROGRESS",
+              "evidence": "— 2026-12-22: rapid_pass_through alert when 90% to 110% of an incoming transfer leaves in the same asset within 60 minutes, including across checks. Busy windows are skipped. Tests: backend/tests/test_monitor_behaviour.py, scripts/tests/test_monitor_behaviour_ui.cjs. Fixtures only; thresholds are not calibrated.",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             },
             {
               "id": "S6.14.12",
               "title": "Circular fund-flow detection",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "IN PROGRESS",
+              "evidence": "— 2026-12-22: circular_flow alert when 90% to 110% of an outgoing transfer returns from the same address in the same asset within 24 hours, except labelled services. Direct returns only; multi-address loops are not detected. Tests: backend/tests/test_monitor_behaviour.py. Fixtures only.",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
@@ -10413,7 +10413,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 18.47,
+    "subtask_weighted_completion_pct": 18.65,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,8 +10423,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 84,
-      "IN PROGRESS": 36,
-      "NOT STARTED": 218,
+      "IN PROGRESS": 38,
+      "NOT STARTED": 216,
       "TESTING": 2
     }
   }
