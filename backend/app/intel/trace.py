@@ -10,13 +10,14 @@ outpoint-exact) view.
 import asyncio
 from collections import deque
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 import time
 
 from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, sanctions
-from app.intel.labels import labels_for
+from app.intel.labels import labels_for, norm
 from app.intel.risk import HIGH_RISK_CATEGORIES
 
 
@@ -25,6 +26,16 @@ def _d(v):
         return Decimal(str(v))
     except (InvalidOperation, TypeError):
         return None
+
+
+# The checksum test is pure Python and the same addresses repeat across thousands of transfers.
+_identity = lru_cache(maxsize=20000)(norm)
+
+
+def _one_identity(network: str, item: dict) -> dict:
+    """Explorers return EVM addresses in checksum case while AMLPro stores them in lower case. Without one form, a
+    wallet appears as two nodes, paths break and exposure through it is missed."""
+    return {**item, **{k: _identity(network, item[k]) for k in ("from_address", "to_address") if isinstance(item.get(k), str)}}
 
 
 def _movement_identity(item: dict) -> tuple:
@@ -181,10 +192,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     max_hops = max(1, min(max_hops, 5))
     max_addresses = max(1, min(max_addresses, 60))
     adapter = get_adapter(network)
-    seed = adapter.validate(seed)
-    target = adapter.validate(target) if target else None
+    seed = norm(network, adapter.validate(seed))
+    target = norm(network, adapter.validate(target)) if target else None
     minimum = _d(min_amount) if min_amount else None
-    excluded = {e.strip() for e in (exclude or []) if e.strip()}
+    excluded = {norm(network, e.strip()) for e in (exclude or []) if e.strip()}
 
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
     edges, seen_edges, errors = [], set(), []
@@ -267,6 +278,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         # while suppressing the same movement fetched again through another address.
         movement_occurrences = {}
         for t in collected["items"]:
+            t = _one_identity(network, t)
             d = t.get("direction")
             if d not in ("in", "out"):
                 reconciliation["malformed_direction_records"] += 1

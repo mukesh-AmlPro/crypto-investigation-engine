@@ -319,16 +319,26 @@ async def build(trace: dict) -> dict:
     summary, coverage = trace.get("summary") or {}, trace.get("data_coverage") or {}
     found = sum(len(exposure[s]) for s in ("source_of_funds", "use_of_funds"))
     screened = bool(summary.get("sanctions_dataset"))
+    seed_node = next((n for n in trace.get("nodes") or [] if n["address"] == trace["seed"]), {})
+    seed_screening = {"flagged": bool(seed_node.get("flagged")), "sanctions": seed_node.get("sanctions") or "Unknown",
+                      "labels": [{k: label.get(k) for k in ("label", "category", "classification", "source")}
+                                 for label in seed_node.get("labels") or []][:20]}
     if found:
         conclusion = f"{found} flagged source or destination link(s) found in the retrieved records. Review each path."
     elif not screened:
         conclusion = "Sanctions screening could not run because no list is loaded. Exposure is unknown."
     else:
         conclusion = "No flagged source or destination was found in the retrieved records. This does not show the wallet is safe."
+    if not steps:
+        conclusion += " No usable transfer of this wallet was retrieved, so its movements were not assessed."
+    if seed_screening["flagged"]:
+        reason = (seed_screening["sanctions"] if seed_screening["sanctions"] in ("Confirmed sanctions address match", "Potential match")
+                  else "high-risk label on record")
+        conclusion = f"This wallet itself is flagged: {reason}. " + conclusion
     report = {
         "title": "AMLPro forensic evidence report", "report_id": str(uuid.uuid4()), "methodology": METHODOLOGY,
         "generated_at": now_iso(), "network": trace["network"], "seed": trace["seed"], "max_hops": trace.get("max_hops"),
-        "conclusion": conclusion, "sanctions_dataset_loaded": screened,
+        "conclusion": conclusion, "seed_screening": seed_screening, "sanctions_dataset_loaded": screened,
         "coverage": {"status": coverage.get("status"), "truncated": summary.get("truncated"), "addresses": summary.get("addresses"),
                      "transfers_retrieved": summary.get("transfers"), "transfers_used": len(edges),
                      "failed_histories": coverage.get("failed_histories"), "sources": coverage.get("unique_sources") or []},
