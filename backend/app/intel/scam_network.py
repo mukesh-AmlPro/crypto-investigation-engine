@@ -55,6 +55,30 @@ def _path_edges(trace: dict, path: list[str]) -> list[dict]:
     return out
 
 
+def _infrastructure_graph(common: list[dict], victims: list[str]) -> dict:
+    """Project only the evidenced paths to shared destinations (S10.11.01)."""
+    destinations = {c["address"]: c for c in common}
+    nodes, edges = {}, {}
+    for destination in common:
+        for victim, path in destination["evidence"].items():
+            for transfer in path:
+                a, b = transfer["from"], transfer["to"]
+                for address in (a, b):
+                    if address in nodes:
+                        continue
+                    node = {"address": address, "role": "intermediary"}
+                    if address in victims:
+                        node["role"] = "victim"
+                    elif address in destinations:
+                        node.update(role="common_destination", confidence=destinations[address]["confidence"])
+                    nodes[address] = node
+                key = (a, b, transfer["tx_hash"], transfer["asset"], transfer["amount"], transfer["timestamp"])
+                edge = edges.setdefault(key, {**transfer, "victims": []})
+                if victim not in edge["victims"]:
+                    edge["victims"].append(victim)
+    return {"nodes": list(nodes.values()), "edges": list(edges.values())}
+
+
 def _parents(trace: dict) -> dict:
     parent = {}
     for e in sorted(trace["edges"], key=lambda e: e.get("hop") or 0):
@@ -172,6 +196,7 @@ async def analyse(req: ScamNetworkIn, tenant_id: str = "default") -> dict:
         "settings": {"max_hops": req.max_hops, "max_addresses_per_victim": req.max_addresses_per_victim,
                      "date_from": req.date_from, "date_to": req.date_to, "asset": req.asset},
         "common_destinations": common, "profit_sharing": payouts,
+        "infrastructure_graph": _infrastructure_graph(common, victims),
         "per_victim": {v: {"addresses": t["summary"]["addresses"], "transfers": t["summary"]["transfers"],
                            "truncated": t["summary"]["truncated"], "exposures": len(t["exposures"])} for v, t in traces.items()},
         "data_gaps": gaps, "disclaimer": DISCLAIMER,
