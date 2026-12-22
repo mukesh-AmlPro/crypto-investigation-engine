@@ -64,6 +64,10 @@
     const [home, chains, ci] = await Promise.all([settle(api('/api/v1/home')), settle(api('/api/v1/chains')), isAdmin() ? settle(api('/api/v1/admin/central-intel/overview')) : null]);
     const actions = [['shield', 'Screen wallet', '#screen'], ['flow', 'Start trace', '#flow'], ['folder', 'Open case', '#cases']].concat(isAdmin() ? [['db', 'Central intelligence', '#central']] : []);
     const qa = `<div class="dash-actions" role="group" aria-label="Quick actions">${actions.map(([i, l, h]) => `<a class="dash-action" href="${h}">${icon(i)}<span>${e(l)}</span><span aria-hidden="true">→</span></a>`).join('')}</div>`;
+    const sev = home?.open_alerts_by_severity;
+    const cs = home?.cases_by_status;
+    const alertCount = sev && Object.values(sev).reduce((a, b) => a + b, 0);
+    const networks = Array.isArray(chains?.networks) ? chains.networks : null;
     let tiles;
     if (ci && ci.snapshot) {
       const s = ci.snapshot, L = s.unique_addresses_by_layer || {};
@@ -71,20 +75,18 @@
         kpi('layers', 'MBAL valid addresses', num(L.unverified), 'Unverified intelligence') + kpi('db', 'BitcoinHeist observations', num(L.research), 'Research only') +
         kpi('tag', 'Attributed label addresses', num(L.labels), 'Source counts may overlap');
     } else {
-      const sev = (home && home.open_alerts_by_severity) || {}, cs = (home && home.cases_by_status) || {};
-      const live = chains ? chains.networks.filter(n => n.runtime_status === 'LIVE').length : null;
-      tiles = kpi('bell', 'Open alerts', num(Object.values(sev).reduce((a, b) => a + b, 0)), '', {primary: true, href: '#watchlist'}) +
-        kpi('folder', 'Open cases', num(Object.entries(cs).filter(([k]) => k !== 'closed').reduce((a, [, v]) => a + v, 0)), '', {href: '#cases'}) +
+      const live = networks ? networks.filter(n => n.runtime_status === 'LIVE').length : null;
+      tiles = kpi('bell', 'Open alerts', num(alertCount), '', {primary: true, href: '#watchlist'}) +
+        kpi('folder', 'Open cases', num(cs && Object.entries(cs).filter(([k]) => k !== 'closed').reduce((a, [, v]) => a + v, 0)), '', {href: '#cases'}) +
         kpi('check', 'Your open tasks', num(home && home.my_open_tasks), home && home.my_overdue_tasks ? `${num(home.my_overdue_tasks)} overdue` : '') +
-        kpi('globe', 'Live networks', live === null ? '—' : num(live), chains ? `of ${num(chains.count)} supported` : '', {href: '#networks'});
+        kpi('globe', 'Live networks', live === null ? '—' : num(live), networks ? `of ${num(chains.count)} supported` : '', {href: '#networks'});
     }
-    const sev = (home && home.open_alerts_by_severity) || {};
-    const risk = donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(Object.values(sev).reduce((a, b) => a + b, 0)), 'open alerts');
-    const rc = (home && home.recent_cases) || [];
-    const recent = rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
+    const risk = !sev ? '<div class="ds-empty">Alert counts unavailable.</div>' : donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(alertCount), 'open alerts');
+    const rc = home?.recent_cases;
+    const recent = !Array.isArray(rc) ? '<div class="ds-empty">Recent investigations unavailable.</div>' : rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
       `<tr><td><button type="button" class="link dash-case" data-dash-case="${e(c.id)}">${e(String(c.id).slice(0, 8))}</button></td><td>${e(c.title)}</td><td><span class="${badgeClass(cap(c.priority))}">${e(cap(c.priority))}</span></td><td>${e(String(c.status).replace(/_/g, ' '))}</td><td>${e(fmtTime(c.updated_at))}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="ds-empty">No cases yet. <a class="link" href="#cases">Open a case</a>.</div>';
-    const nets = chains ? chains.networks.slice().sort((a, b) => (b.runtime_status === 'LIVE') - (a.runtime_status === 'LIVE')).slice(0, 12) : [];
+    const nets = networks ? networks.slice().sort((a, b) => (b.runtime_status === 'LIVE') - (a.runtime_status === 'LIVE')).slice(0, 12) : [];
     const cov = nets.length ? `<div class="dash-nets">${nets.map(n => `<div class="dash-net"><span>${e(n.name)}${n.symbol ? ` <small class="hint">${e(n.symbol)}</small>` : ''}</span>${n.runtime_status === 'LIVE' ? '<span class="badge b-ok">Live</span>' : `<span class="badge">${e(String(n.runtime_status || 'Not verified').toLowerCase().replace(/_/g, ' '))}</span>`}</div>`).join('')}</div><p class="hint"><a class="link" href="#networks">All ${num(chains.count)} networks</a> · Live = verified against the public source.</p>` : '<div class="ds-empty">Network list unavailable.</div>';
     return `<div class="dash-title"><h2>Investigation Command Centre</h2></div>${qa}<div class="ds-kpis">${tiles}</div>` +
       `<div class="xv-grid two-col">${panel('Recent investigations', recent, '', '<a class="link" href="#cases">View all</a>')}${panel('Open alerts by severity', risk)}</div>` +

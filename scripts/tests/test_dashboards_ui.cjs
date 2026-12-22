@@ -17,6 +17,26 @@ function load(responses, admin = false) {
   return {D: ctx.window.__dashboards.D, calls};
 }
 const now = new Date().toISOString();
+test('overview distinguishes failed home requests from empty results and keeps network coverage', async () => {
+  const {D} = load({'/api/v1/chains': {count: 1, networks: [{name: 'Bitcoin', runtime_status: 'LIVE'}]}});
+  const h = await D.overview();
+  for (const label of ['Open alerts', 'Open cases', 'Your open tasks']) {
+    assert.ok(h.includes(label + '</span><span class="ds-kpi-value">—</span>'));
+  }
+  assert.match(h, /Alert counts unavailable/);
+  assert.match(h, /Recent investigations unavailable/);
+  assert.doesNotMatch(h, /No cases yet|Nothing to chart/);
+  assert.match(h, /Bitcoin/);
+});
+test('overview keeps confirmed zero counts when network details are missing', async () => {
+  const {D} = load({'/api/v1/home': {open_alerts_by_severity: {}, cases_by_status: {}, recent_cases: [], my_open_tasks: 0},
+    '/api/v1/chains': {count: 1}});
+  const h = await D.overview();
+  assert.equal(h.match(/class="ds-kpi-value">0<\/span>/g)?.length, 3);
+  assert.match(h, /No cases yet/);
+  assert.match(h, /Nothing to chart/);
+  assert.match(h, /Network list unavailable/);
+});
 test('command centre: investigator sees own counts, never dataset figures', async () => {
   const {D, calls} = load({'/api/v1/home': {open_alerts_by_severity: {high: 2, low: 1}, cases_by_status: {open: 3, closed: 1}, recent_cases: [{id: 'c1', title: '<b>x</b>', status: 'open', priority: 'high', updated_at: now}], my_open_tasks: 4},
     '/api/v1/chains': {count: 37, networks: [{name: 'Bitcoin', runtime_status: 'LIVE'}, {name: 'Ethereum', runtime_status: 'LIVE'}]}});
