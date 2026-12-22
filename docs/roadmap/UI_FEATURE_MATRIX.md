@@ -11,7 +11,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 21 | 34 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 23 | 32 | 0.0% | 0 |
 | AMLPro Risk | 70 | 45 | 25 | 0.0% | 0 |
 | AMLPro Cases | 63 | 27 | 36 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
@@ -209,8 +209,8 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.14.07 | Monitor workspace | Privilege-change correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.14.09 | Monitor workspace | Rolling transaction-window analysis | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.14.10 | Monitor workspace | Transaction structuring indicators | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S6.14.11 | Monitor workspace | Rapid pass-through indicators | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S6.14.12 | Monitor workspace | Circular fund-flow detection | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S6.14.11 | Monitor workspace | Rapid pass-through indicators | IN PROGRESS | Sankey of value by hop and interactive relationship graph; Score gauge with contribution waterfall; Alert funnel and severity heatmap; per-wallet activity sparkline | hop depth slider, direction toggle, asset filter, node drill-down; factor expand, model version selector; severity filter, status tabs, bulk actions | /api/v1/intel/trace, /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/monitoring/alerts | 0% |
+| S6.14.12 | Monitor workspace | Circular fund-flow detection | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S6.17 | Monitor workspace | Crime early warning network | CODE COMPLETE | Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge; Alert funnel and severity heatmap; per-wallet activity sparkline | group by entity, expand node, filter by label; list filter, match type filter; severity filter, status tabs, bulk actions | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/monitoring/alerts | 0% |
 | S6.17.01 | Monitor workspace | Threat feed freshness | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.17.03 | Monitor workspace | Early-warning lead time | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |

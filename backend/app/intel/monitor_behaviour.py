@@ -8,6 +8,10 @@ patterns across transfers and alerts, using only transfers monitoring already re
                         once at least 7 earlier active days give a baseline
   possible_structuring  3 or more transfers in one check, same direction and fungible asset, each between 80% and 100% of the
                         investigator's large-transfer threshold
+  rapid_pass_through    90% to 110% of one incoming transfer leaves in the same asset within 60 minutes
+  circular_flow         90% to 110% of an outgoing transfer returns from the same address, same asset, within 24 hours
+                        (direct round trips only; loops through other addresses need a trace)
+                        Both flow rules need a watch that covers both directions and the asset.
   correlated_alerts     3 or more different medium-or-higher alert types on the wallet within one hour
 
 Each is labelled a lead, never a finding. Transfers flagged as address-poisoning noise are ignored. Day buckets are
@@ -15,6 +19,7 @@ UTC dates of the provider-reported transfer timestamps.
 """
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -27,6 +32,96 @@ def ensure_schema(db) -> None:
         watch_id TEXT PRIMARY KEY, last_activity_at TEXT)""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_daily_activity (
         watch_id TEXT NOT NULL, day TEXT NOT NULL, transfers INTEGER NOT NULL, PRIMARY KEY (watch_id, day))""")
+
+
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_recent_flow (
+        watch_id TEXT NOT NULL, flow_key TEXT NOT NULL, direction TEXT NOT NULL, asset_key TEXT NOT NULL, amount TEXT NOT NULL,
+        counterparty TEXT NOT NULL, tx_hash TEXT NOT NULL, happened_at TEXT NOT NULL, PRIMARY KEY (watch_id, flow_key))""")
+
+
+PASS_THROUGH_WINDOW = timedelta(minutes=60)
+CIRCULAR_WINDOW = timedelta(hours=24)
+FLOW_RETENTION = timedelta(hours=48)
+SHARE_LOW, SHARE_HIGH = Decimal("0.9"), Decimal("1.1")
+# A service wallet always has a matching transfer nearby, so a busy window says nothing.
+BUSY_WINDOW_TRANSFERS = 20
+
+
+def _flow_row(stamp, t) -> dict | None:
+    direction, kind, asset, contract = t.get("direction"), t.get("kind"), t.get("asset"), t.get("contract")
+    if direction not in ("in", "out") or kind not in ("native", "token") or not t.get("tx_hash"):
+        return None
+    if not isinstance(asset, str) or not asset.strip() or (kind == "token" and not str(contract or "").strip()):
+        return None
+    try:
+        amount = Decimal(str(t.get("amount")))
+    except InvalidOperation:
+        return None
+    if not amount.is_finite() or amount <= 0:
+        return None
+    other = str((t.get("from_address") if direction == "in" else t.get("to_address")) or "")
+    asset_key = json.dumps([kind, asset, contract if kind == "token" else None])
+    return {"direction": direction, "asset_key": asset_key, "amount": amount, "counterparty": other, "tx_hash": t["tx_hash"],
+            "at": stamp, "key": json.dumps([t["tx_hash"], direction, asset_key, other, str(amount)])}
+
+
+def _flow_alerts(db, watch, dated, now) -> int:
+    """Transfers are kept for two days, because the two halves of a pattern often arrive in different checks."""
+    from app.intel.labels import labels_for
+    from app.intel.monitoring import _raise_alert
+    from app.intel.risk import SERVICE_CATEGORIES
+    fresh = {r["key"]: r for stamp, t, _ in dated if (r := _flow_row(stamp, t))}
+    db.execute("DELETE FROM monitor_recent_flow WHERE watch_id NOT IN (SELECT id FROM watchlist)")
+    db.execute("DELETE FROM monitor_recent_flow WHERE watch_id=? AND happened_at<?",
+               (watch["id"], (now - FLOW_RETENTION).isoformat()))
+    rows = dict(fresh)
+    for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=?", (watch["id"],)):
+        rows.setdefault(r["flow_key"], {"direction": r["direction"], "asset_key": r["asset_key"], "amount": Decimal(r["amount"]),
+                                        "counterparty": r["counterparty"], "tx_hash": r["tx_hash"],
+                                        "at": _stamp(r["happened_at"]), "key": r["flow_key"]})
+    db.executemany("INSERT OR IGNORE INTO monitor_recent_flow VALUES (?,?,?,?,?,?,?,?)", [
+        (watch["id"], r["key"], r["direction"], r["asset_key"], str(r["amount"]), r["counterparty"], r["tx_hash"], r["at"].isoformat())
+        for r in fresh.values() if r["at"] >= now - FLOW_RETENTION])
+    ordered, raised = sorted(rows.values(), key=lambda r: (r["at"], r["key"])), 0
+
+    def details(first, matched, total, **extra):
+        kind, asset, contract = json.loads(first["asset_key"])
+        return {"asset": asset, "contract": contract, "kind": kind, "first_amount": str(first["amount"]), "first_tx": first["tx_hash"],
+                "first_at": first["at"].isoformat(), "matched_amount": str(total), "share_pct": round(float(100 * total / first["amount"]), 1),
+                "minutes": round((matched[-1]["at"] - first["at"]).total_seconds() / 60, 1),
+                "transfers": [m["tx_hash"] for m in matched][:20], "note": NOTE, **extra}
+
+    for i, first in enumerate(ordered):
+        window = PASS_THROUGH_WINDOW if first["direction"] == "in" else CIRCULAR_WINDOW
+        later = [r for r in ordered[i + 1:] if first["at"] < r["at"] <= first["at"] + window and r["tx_hash"] != first["tx_hash"]]
+        if len(later) > BUSY_WINDOW_TRANSFERS or not (first["key"] in fresh or any(r["key"] in fresh for r in later)):
+            continue
+        matches = [r for r in later if r["asset_key"] == first["asset_key"] and r["direction"] != first["direction"]]
+        if first["direction"] == "in":
+            matched, total = [], Decimal(0)
+            for r in matches:
+                matched.append(r)
+                total += r["amount"]
+                if total >= SHARE_LOW * first["amount"]:
+                    break
+            if matched and SHARE_LOW * first["amount"] <= total <= SHARE_HIGH * first["amount"]:
+                info = details(first, matched, total)
+                raised += _raise_alert(db, watch, "rapid_pass_through",
+                                       f"{info['share_pct']}% of an incoming {info['asset']} transfer left within {info['minutes']} minutes",
+                                       {**info, "window_minutes": 60}, first["tx_hash"])
+            continue
+        back = next((r for r in matches if first["counterparty"] and r["counterparty"] == first["counterparty"]
+                     and SHARE_LOW * first["amount"] <= r["amount"] <= SHARE_HIGH * first["amount"]), None)
+        if back is None:
+            continue
+        labels = labels_for(db, watch["network"], [back["counterparty"]], watch["tenant_id"]).get(back["counterparty"], [])
+        if any(label.get("category") in SERVICE_CATEGORIES for label in labels):
+            continue  # paying into and out of an exchange, bridge or DeFi contract is ordinary use
+        info = details(first, [back], back["amount"], counterparty=back["counterparty"])
+        raised += _raise_alert(db, watch, "circular_flow",
+                               f"{info['share_pct']}% of an outgoing {info['asset']} transfer came back from the same address",
+                               {**info, "window_minutes": 1440}, back["tx_hash"])
+    return raised
 
 
 def dormant_days() -> int:
@@ -128,6 +223,7 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
                                     "transfer_count": len(hashes), "transfers": hashes[:20],
                                     "threshold": str(threshold), "band": "80% inclusive to 100% exclusive", "note": NOTE},
                                    f"struct:{direction}:{kind}:{asset}:{contract or ''}:{hashes[0]}")
+    raised += _flow_alerts(db, watch, dated, now)
     hour_ago = (now - timedelta(hours=1)).isoformat()
     # Low-severity alerts (activity, new counterparty) are routine and never count towards a correlation.
     types = [r[0] for r in db.execute(

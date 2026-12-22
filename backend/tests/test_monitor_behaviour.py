@@ -177,3 +177,82 @@ def test_monitor_preserves_same_symbol_transfers_from_different_contracts(monkey
     assert not monitoring._already_seen(items[0], {monitoring._tx_key(native)})
     legacy = {"fixture-0|peer|tb1-watched|TEST"}
     assert monitoring._already_seen(items[0], legacy) and monitoring._already_seen(items[1], legacy)
+
+
+def _feed(client, rows, base=NOW - timedelta(hours=5)):
+    """rows: (tx, from, to, amount, minutes after base[, asset])"""
+    for tx, a, b, amount, minutes, *asset in rows:
+        FakeChain.rows.append((tx, a, b, amount))
+        FakeChain.stamps[tx] = (base + timedelta(minutes=minutes)).isoformat()
+        if asset:
+            FakeChain.extras[tx] = {"asset": asset[0]}
+    client.post("/api/v1/monitoring/run")
+
+
+def _flow(client, kind):
+    return [a for a in alerts(client) if a["alert_type"] == kind]
+
+
+def _started():
+    client, wid = _watch()
+    with connect() as db:  # the fixture transfers happen after the watch was added
+        db.execute("UPDATE watchlist SET created_at=? WHERE id=?", ((NOW - timedelta(days=1)).isoformat(), wid))
+    client.post("/api/v1/monitoring/run")
+    return client, wid
+
+
+def test_incoming_funds_that_leave_quickly_are_flagged_once_across_checks():
+    client, _ = _started()
+    _feed(client, [("in1", "tb1-src", W, "10", 0)])
+    assert _flow(client, "rapid_pass_through") == []
+    _feed(client, [("o1", W, "tb1-a", "6", 20), ("o2", W, "tb1-b", "3.5", 40)])
+    found = _flow(client, "rapid_pass_through")
+    assert len(found) == 1 and found[0]["tx_hash"] == "in1"
+    d = found[0]["details"]
+    assert (d["matched_amount"], d["share_pct"], d["minutes"], d["transfers"]) == ("9.5", 95.0, 40.0, ["o1", "o2"])
+    _feed(client, [("later", W, "tb1-c", "0.1", 50)])
+    assert len(_flow(client, "rapid_pass_through")) == 1
+
+
+def test_slow_partial_oversized_or_other_asset_outflow_is_not_pass_through():
+    client, _ = _started()
+    _feed(client, [("slow", "tb1-a", W, "10", 0), ("slow-out", W, "tb1-b", "10", 61),
+                   ("part", "tb1-a", W, "50", 130), ("part-out", W, "tb1-b", "40", 140),
+                   ("asset", "tb1-a", W, "7", 210, "USDT-A"), ("asset-out", W, "tb1-b", "7", 220, "USDT-B")])
+    assert _flow(client, "rapid_pass_through") == []
+    _feed(client, [("small", "tb1-a", W, "1", 280), ("huge-out", W, "tb1-b", "90", 285)])
+    assert _flow(client, "rapid_pass_through") == []
+
+
+def test_busy_wallets_do_not_raise_pass_through():
+    client, _ = _started()
+    _feed(client, [("in1", "tb1-src", W, "10", 0)] + [(f"o{i}", W, f"tb1-{i}", "9.5", 1 + i) for i in range(25)])
+    assert "in1" not in [a["tx_hash"] for a in _flow(client, "rapid_pass_through")]
+
+
+def test_funds_returning_from_the_same_address_are_circular_but_not_from_another():
+    client, _ = _started()
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("other", "tb1-else", W, "20", 90)])
+    assert _flow(client, "circular_flow") == []
+    _feed(client, [("back", "tb1-peer", W, "19", 180)])
+    found = _flow(client, "circular_flow")
+    assert len(found) == 1 and found[0]["tx_hash"] == "back" and found[0]["details"]["first_tx"] == "go"
+
+
+def test_exchange_round_trip_is_ordinary(monkeypatch):
+    client, _ = _started()
+    monkeypatch.setattr("app.intel.labels.labels_for", lambda _db, _n, addrs, *_a, **_k: {a: [{"category": "exchange"}] for a in addrs})
+    _feed(client, [("go", W, "tb1-peer", "20", 0), ("back", "tb1-peer", W, "20", 120)])
+    assert _flow(client, "circular_flow") == []
+
+
+def test_flow_history_is_pruned_and_follows_the_watch():
+    client, wid = _started()
+    _feed(client, [("in1", "tb1-src", W, "10", 0)])
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM monitor_recent_flow WHERE watch_id=?", (wid,)).fetchone()[0] == 1
+        db.execute("UPDATE monitor_recent_flow SET happened_at=?", ((NOW - timedelta(days=3)).isoformat(),))
+        db.execute("INSERT INTO monitor_recent_flow VALUES ('gone','k','in','a','1','x','t',?)", (NOW.isoformat(),))
+    _feed(client, [("in2", "tb1-src", W, "3", 5)])
+    with connect() as db:
+        assert [r[0] for r in db.execute("SELECT tx_hash FROM monitor_recent_flow")] == ["in2"]

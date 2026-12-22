@@ -67,6 +67,7 @@ ALERT_TYPES["counterparty_designated"] = "critical"
 ALERT_TYPES["risk_band_increased"] = "high"
 # S6.14 behavioural and multi-event detection (app.intel.behaviour).
 ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
+                    "rapid_pass_through": "medium", "circular_flow": "medium",
                     "correlated_alerts": "high"})
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})

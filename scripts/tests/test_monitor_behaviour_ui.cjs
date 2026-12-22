@@ -35,3 +35,14 @@ test('near-threshold alerts identify units and disclose bounded evidence', () =>
   assert.match(html, /first 20 transfer references/);
   assert.match(explain({threshold: '10'}), /Asset grouping was not recorded/);
 });
+
+test('flow alerts state amounts, limits and the linked transaction', () => {
+  const base = {id: 'f', tx_hash: 'tx1', details: {asset: '<b>', first_amount: '10', matched_amount: '9.5', share_pct: 95, minutes: 40, window_minutes: 60, counterparty: '<x>'}};
+  const pass = ctx.behaviourExplanation({...base, alert_type: 'rapid_pass_through'});
+  assert.match(pass, /Received 10 &lt;b>.*9\.5 \(95%\) within 40 minutes/);
+  const loop = ctx.behaviourExplanation({...base, alert_type: 'circular_flow'});
+  assert.match(loop, /to &lt;x>.*need a trace/);
+  assert.equal(ctx.alertTransaction({...base, alert_type: 'circular_flow'}), 'link:tx1');
+  assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending:ab'}), 'link:ab');
+  assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending-nonce:5'}), '—');
+});

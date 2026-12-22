@@ -91,6 +91,12 @@
           (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
           (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
         break;
+      case 'rapid_pass_through':
+        basis = `Received ${d.first_amount || 'unknown'} ${d.asset || ''} and sent ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) within ${n(d.minutes)} minutes. The rule looks for 90% to 110% in the same asset within ${n(d.window_minutes)} minutes. Payment processors and shared services can look the same.`;
+        break;
+      case 'circular_flow':
+        basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and loops through other addresses need a trace.`;
+        break;
       case 'correlated_alerts':
         basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
           (Array.isArray(d.alert_types) && d.alert_types.length ? d.alert_types.join(', ') : 'unknown') + '. Check whether the same event explains several alerts.';

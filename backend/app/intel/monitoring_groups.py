@@ -134,7 +134,7 @@ def _group_rows(db, user: dict, *, limit: int, offset: int = 0) -> tuple[list[di
                 MAX(CASE severity WHEN 'critical' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END)
                     OVER (PARTITION BY watch_id, alert_type) AS max_severity_rank,
                 SUM(CASE WHEN tx_hash <> '' AND tx_hash <> 'self' AND tx_hash NOT LIKE 'gap:%'
-                               AND tx_hash NOT LIKE 'pending:%' THEN 1 ELSE 0 END)
+                               AND tx_hash NOT LIKE 'pending:%' AND tx_hash NOT LIKE 'pending-nonce:%' THEN 1 ELSE 0 END)
                     OVER (PARTITION BY watch_id, alert_type) AS transaction_linked_alert_count,
                 ROW_NUMBER() OVER (PARTITION BY watch_id, alert_type ORDER BY created_at DESC, id DESC) AS row_number
             FROM scoped
