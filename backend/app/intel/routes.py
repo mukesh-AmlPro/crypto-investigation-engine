@@ -822,7 +822,10 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
         if depth >= hops:
             continue
         peers = set()
+        excluded = clustering.bitcoin_exclusions(network, page.get("items", []))
         for item in page.get("items", []):
+            if str(item.get("tx_hash") or "").strip() in excluded:
+                continue
             inputs = item.get("input_addresses")
             if item.get("status") not in account_clustering.CONFIRMED_STATUSES or not isinstance(inputs, list) or current not in inputs:
                 continue

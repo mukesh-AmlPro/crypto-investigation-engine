@@ -123,3 +123,68 @@ def test_transitive_cluster_respects_hop_and_address_bounds():
         max_hops=1, max_addresses=2,
     )
     assert [row["address"] for row in result["candidates"]] == [PEER_A]
+
+
+def _bitcoin_rows(outputs, inputs=None):
+    from app.chains.utxo import Bitcoin, utxo_transfers
+
+    return utxo_transfers(Bitcoin(), TX1, inputs or [(SEED, 80), (PEER_A, 30)],
+                          outputs, SEED, status="confirmed")
+
+
+def test_bitcoin_profile_replays_corrections_without_expanding_change():
+    import pytest
+    from app.intel.clustering import build_utxo_cluster_graph
+
+    rows = _bitcoin_rows([(SEED, 10), ("merchant", 95)])
+    pages = {SEED: {"items": rows}, PEER_A: {"items": [
+        {"status": "confirmed", "tx_hash": TX2, "input_addresses": [PEER_A, PEER_B]}]}}
+
+    def profile(*corrections):
+        return build_utxo_cluster_graph("bitcoin", SEED, pages, max_hops=2, max_addresses=5,
+                                        corrections=corrections)["entity_profile"]
+
+    first = profile()
+    assert first["candidate_addresses"] == [PEER_A, PEER_B]
+    assert first["possible_change"][0]["address"] == SEED
+    reject = dict(version=1, tx_hash=TX1, action="exclude", reason="collaborative spend")
+    restore = dict(version=2, tx_hash=TX1, action="restore", reason="reviewed")
+    assert profile(reject)["candidate_addresses"] == []
+    assert profile(reject)["possible_change"] == []
+    restored = profile(reject, restore)
+    assert restored["correction_version"] == 2
+    assert restored["corrections"] == [reject, restore]
+    assert restored["candidate_addresses"] == first["candidate_addresses"]
+    with pytest.raises(ValueError):
+        profile(restore)
+    rows.extend(_bitcoin_rows([("x", 50), ("y", 50)]))
+    assert profile(reject, restore)["candidate_addresses"] == []
+    assert profile()["negative_evidence"] == {TX1: "possible_coinjoin"}
+
+
+def test_incomplete_bitcoin_inputs_suppress_common_input_links():
+    rows = _bitcoin_rows([("x", 90)], [(SEED, 80), (PEER_A, 30), (None, None)])
+    result = build_utxo_cluster("bitcoin", SEED, rows, source="fixture", complete_history=False,
+                                next_cursor="older", coverage_note=None)
+    assert result["negative_evidence"] == {TX1: "incomplete_transaction"}
+    assert result["candidates"] == []
+    assert result["next_cursor"] == "older"
+
+
+def test_coinjoin_does_not_trigger_peer_history_requests(monkeypatch):
+    import asyncio
+    from app.intel import routes
+
+    class Fixture:
+        family = "UTXO"
+        validate = staticmethod(str)
+
+        async def history(self, address, limit):
+            assert address == SEED
+            return {"items": _bitcoin_rows([("x", 50), ("y", 50)])}
+
+    monkeypatch.setattr(routes, "get_adapter", lambda network: Fixture())
+    result = asyncio.run(routes._utxo_cluster("bitcoin", SEED, 10, 2, 5))
+    assert result["expanded_addresses"] == 1
+    assert result["candidates"] == []
+    assert result["entity_profile"]["negative_evidence"] == {TX1: "possible_coinjoin"}
