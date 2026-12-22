@@ -29,6 +29,52 @@ def make_case(client):
                                               "description": "Victim reported loss"}).json()["id"]
 
 
+@pytest.mark.parametrize("actor", [INV, SUPER])
+def test_external_release_requires_reviewed_content_and_records_authorization(actor):
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    route = f"/api/v1/cases/{make_case(client)}"
+    as_user(actor)
+    preview = client.get(route + "/report?format=json")
+    assert preview.headers["X-AMLPro-Report-Audience"] == "internal"
+    payload = {"content_sha256": preview.json()["content_sha256"]}
+    assert client.post(route + "/report/release", json={}).status_code == 422
+    pdf = client.post(route + "/report/release", json=payload)
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert pdf.headers["X-AMLPro-Report-Audience"] == "external"
+    assert pdf.headers["X-Content-SHA256"] == payload["content_sha256"]
+    events = client.get(route).json()["events"]
+    assert sum(e["event_type"] == "report_release_authorized" for e in events) == 1
+
+
+def test_external_release_denies_assignee_other_tenant_changed_and_sensitive_reports():
+    from app.db import connect
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    route = f"/api/v1/cases/{cid}"
+    with connect() as db:
+        db.execute("UPDATE cases SET assigned_user_id=? WHERE id=?", (OTHER["id"], cid))
+    as_user(OTHER)
+    preview = client.get(route + "/report?format=json")
+    assert preview.status_code == 200
+    payload = {"content_sha256": preview.json()["content_sha256"]}
+    assert client.post(route + "/report/release", json=payload).status_code == 403
+    as_user(dict(SUPER, tenant_id="elsewhere"))
+    assert client.post(route + "/report/release", json=payload).status_code == 404
+    as_user(INV)
+    payload["content_sha256"] = client.get(route + "/report?format=json").json()["content_sha256"]
+    assert client.post(route + "/notes", json={"body": "New observation"}).status_code == 201
+    assert client.post(route + "/report/release", json=payload).status_code == 409
+    assert client.post(route + "/notes", json={"body": "password: synthetic-fixture"}).status_code == 201
+    payload["content_sha256"] = client.get(route + "/report?format=json").json()["content_sha256"]
+    denied = client.post(route + "/report/release", json=payload)
+    assert denied.status_code == 409 and "high-severity" in denied.json()["detail"]
+    assert all(e["event_type"] != "report_release_authorized" for e in client.get(route).json()["events"])
+
+
 def test_links_findings_decision_and_report():
     setup()
     as_user(INV)

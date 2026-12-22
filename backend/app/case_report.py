@@ -24,6 +24,7 @@ from app.case_management import ensure_case, record_event, utc_now
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.roles import SUPER_ADMIN
 from app.intel import sanctions
 from app.intel.labels import labels_for
 from app.intel.reports import canonical_hash
@@ -695,15 +696,42 @@ def str_facts(r: dict, jurisdiction: str = "generic") -> str:
     return "\n".join(out) + "\n"
 
 
+class ReportRelease(BaseModel):
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/{case_id}/report/release")
+def release_report(case_id: str, payload: ReportRelease, user=Depends(get_current_user)):
+    """Authorize an external PDF of the reviewed content. No recipient is contacted."""
+    return _export_report(case_id, "pdf", "generic", user, release=payload)
+
+
 @router.get("/{case_id}/report")
 def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"),
                 jurisdiction: str = Query(default="generic", pattern="^(generic|in|us|uk|eu)$"), user=Depends(get_current_user)):
+    return _export_report(case_id, format, jurisdiction, user)
+
+
+def _export_report(case_id, format, jurisdiction, user, *, release=None):
     from app.entitlements import require_download_plan
     require_download_plan(user)
     with connect() as db:
+        if release:
+            case = ensure_case(db, case_id, user, allow_reviewer=True)
+            if user["role"] != SUPER_ADMIN and user["id"] != case["owner_user_id"]:
+                raise HTTPException(403, "Only the case owner or a Super Admin can release a report")
         report = build_report(db, case_id, user)
+        if release:
+            if release.content_sha256 != report["content_sha256"]:
+                raise HTTPException(409, "Case content changed. Review the latest report before release.")
+            if report["sensitive_information_check"]["high_severity_count"]:
+                raise HTTPException(409, "Resolve high-severity sensitive findings before release.")
         from app.report_signing import sign_report
         sign_report(db, report, case_id)
+        if release:
+            body = report_pdf(report)
+            record_event(db, case_id, "report_release_authorized", user["email"],
+                         {"report_id": report["report_id"], "content_sha256": report["content_sha256"]}, user=user)
         record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
                                                                       "content_sha256": report["content_sha256"],
                                                                       "signed": report["signature"]["status"] == "signed"}, user=user)
@@ -718,10 +746,13 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
         body, media = str_facts(report, jurisdiction).encode(), "text/markdown; charset=utf-8"
         format = "str-facts.md"
     else:
-        body, media = report_pdf(report), "application/pdf"
+        if not release:
+            body = report_pdf(report)
+        media = "application/pdf"
     return Response(body, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
         "X-Content-SHA256": report["content_sha256"],
+        "X-AMLPro-Report-Audience": "external" if release else "internal",
         **({"X-AMLPro-Signature": f'{report["signature"]["key_id"]}:{report["signature"]["signature"]}'}
            if report["signature"]["status"] == "signed" else {}),
         "X-AMLPro-Sensitive-Findings": f'{check["finding_count"]};high={check["high_severity_count"]}'})
