@@ -172,3 +172,29 @@ def test_existing_business_and_enterprise_assignments_move_to_pro_with_audit(mak
     assert plans == ["free", "pro"] and assigned == "pro"
     assert '"from": "business"' in audit_row[0] and '"to": "pro"' in audit_row[0]
     assert snapshot(user)["plan"] == "pro"
+
+
+@pytest.mark.parametrize("stored, expected", [("unknown", "free"), ("business", "pro"), ("enterprise", "pro")])
+def test_unrecognized_and_retired_assignments_before_migration(stored, expected, make_user, monkeypatch):
+    from app.entitlements import can_download, ensure_schema
+
+    monkeypatch.delenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS", raising=False)
+    user = make_user("legacy", "legacy@example.test", "StrongPassword123!")
+    with connect() as db:
+        ensure_schema(db)
+        db.commit()
+        # Simulate a stale assignment in an isolated database before startup repair.
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.execute("INSERT INTO user_plan_assignments VALUES (?,?,?,?)", (user["id"], stored, "x", "test"))
+        db.execute("UPDATE plan_entitlements SET wallet_searches=0 WHERE plan='free'")
+        db.execute("UPDATE plan_entitlements SET wallet_searches=1 WHERE plan='pro'")
+
+    state = snapshot(user)
+    assert state["plan"] == expected
+    assert state["capabilities"]["downloads_and_reports"] == can_download(user) == (expected == "pro")
+    if expected == "free":
+        with pytest.raises(HTTPException) as exc:
+            reserve(user, "wallet_searches")
+        assert exc.value.status_code == 429
+    else:
+        finish(reserve(user, "wallet_searches"), True)

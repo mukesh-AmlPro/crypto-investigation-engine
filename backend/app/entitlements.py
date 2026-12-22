@@ -99,6 +99,15 @@ def initialize_entitlements():
         retire_unoffered_plans(db)
 
 
+def _assigned_plan(db, user_id: str) -> str:
+    row = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user_id,)).fetchone()
+    plan = row["plan"] if row else "free"
+    # Match the startup migration only for explicitly retired plans.
+    if plan in RETIRED_PLANS:
+        return "pro"
+    return plan if plan in PLANS else "free"
+
+
 def reserve(user: dict, metric: str) -> str:
     if metric not in METRICS:
         raise ValueError("Unknown usage metric")
@@ -109,10 +118,7 @@ def reserve(user: dict, metric: str) -> str:
         ensure_schema(db)
         db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
         db.execute("BEGIN IMMEDIATE")
-        assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
-        plan = assignment["plan"] if assignment else "free"
-        if plan not in PLANS:  # retired before start-up migration ran: same limits as the migration gives
-            plan = "pro"
+        plan = _assigned_plan(db, user["id"])
         limit_col = metric
         limit_row = db.execute(f"SELECT {limit_col} AS quota FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
@@ -141,10 +147,7 @@ def snapshot(user: dict):
     period = period_key()
     with connect() as db:
         ensure_schema(db)
-        assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
-        plan = assignment["plan"] if assignment else "free"
-        if plan not in PLANS:  # retired before start-up migration ran: same limits as the migration gives
-            plan = "pro"
+        plan = _assigned_plan(db, user["id"])
         limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         usage = {}
         for metric in METRICS:
@@ -250,9 +253,7 @@ PLAN_REQUIRED = ("Downloads and reports are part of the Pro plan. You can still 
 def current_plan(user: dict) -> str:
     with connect() as db:
         ensure_schema(db)
-        row = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
-    plan = row["plan"] if row else "free"
-    return plan if plan in PLANS else "pro"
+        return _assigned_plan(db, user["id"])
 
 
 def can_download(user: dict) -> bool:
