@@ -187,6 +187,9 @@
     if (!button) return;
     const userId = button.dataset.userPlanSave;
     const select = document.querySelector('[data-user-plan="' + CSS.escape(userId) + '"]');
+    if (select.value === 'free' && Array.from(select.options).some(o => o.defaultSelected && o.value === 'pro')) {
+      if (!confirm('Cancel Pro for this investigator? Switching to Free immediately disables exports and reports. Make sure the investigator has exported any needed case reports first. Existing cases are kept.')) return;
+    }
     button.disabled = true;
     try {
       await api('/api/v1/admin/entitlements/users/' + encodeURIComponent(userId), {
