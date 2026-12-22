@@ -5,7 +5,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import entitlements, report_signing
+from app import entitlements
 from app.auth import get_current_user
 from app.chains.base import SourceUnavailable
 from app.db import connect
@@ -153,14 +153,14 @@ def test_endpoint_signs_a_report_that_survives_a_json_round_trip(client, monkeyp
     monkeypatch.setattr(routes, "run_trace", fake)
     r = c.post("/api/v1/intel/forensic-report", json={"network": "ethereum", "seed": SEED})
     assert r.status_code == 200, r.text
+    assert outcomes == [True]
     report = json.loads(r.text)
-    assert fr.content_hash(report) == report["content_sha256"] and outcomes == [True]
-    s = report["signature"]
-    if s["status"] == "signed":
-        v = report_signing.verify(report_signing.VerifyIn(**s))
-        assert v["valid"] and v["issued_record"]
+    public = "/api/v1/public/report-verify-document"
+    checked = c.post(public, content=json.dumps(report, indent=2), headers={"Content-Type": "application/json"}).json()
+    assert checked["content_matches"] is True
+    assert checked["verdict"] == ("authentic" if report["signature"]["status"] == "signed" else "unsigned_consistent"), checked
     report["narrative"][0]["text"] = "changed"
-    assert fr.content_hash(report) != report["content_sha256"]
+    assert c.post(public, json=report).json()["verdict"] == "altered"
     with connect() as db:
         assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='forensic_report.created'").fetchone()[0] >= 1
 

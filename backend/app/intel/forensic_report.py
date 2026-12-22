@@ -14,8 +14,6 @@ Nothing here changes a risk score.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import math
 import uuid
 from collections import Counter, defaultdict
@@ -24,6 +22,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
+from app.report_signing import recompute_content_hash
 
 METHODOLOGY = "forensic-report-1 (2026-12-22)"
 MAX_PATHS = 40
@@ -280,11 +279,6 @@ async def block_anchors(network: str, steps: list[dict]) -> dict:
                     "a changed hash at the same height means the block was replaced."}
 
 
-def content_hash(report: dict) -> str:
-    body = {k: v for k, v in report.items() if k not in ("content_sha256", "signature")}
-    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
-
-
 async def build(trace: dict) -> dict:
     edges = usable_edges(trace)
     exposure = exposure_paths(trace, edges)
@@ -311,5 +305,6 @@ async def build(trace: dict) -> dict:
                         "Transfers show movement between addresses. They do not establish ownership, control or intent.",
                         "On UTXO networks the view is by address, not by exact coin."],
     }
-    report["content_sha256"] = content_hash(report)
+    # The shared hash, so the public /verify-report checker accepts this report.
+    report["content_sha256"] = recompute_content_hash(report)
     return report
