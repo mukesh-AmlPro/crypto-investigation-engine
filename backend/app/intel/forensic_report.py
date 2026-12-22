@@ -1,0 +1,310 @@
+"""Forensic evidence report for one wallet (roadmap S3.8, S3.14, S7.18.03, S8.6, S9.6).
+
+Built only from the records one bounded trace returned:
+
+  inverse exposure   every retrieved path from a flagged address to the wallet (source of funds) and from the wallet to
+                     a flagged address (use of funds), with the transactions of each leg. The amount is an upper bound:
+                     the smallest leg, in one asset, counting only transfers whose times allow that order.
+  narrative          dated sentences, each naming the transaction it rests on. No sentence without a transaction.
+  behaviour          how similar other expanded wallets behave, with every component shown. Not proof of common control.
+  block anchors      height, hash and time of the blocks holding the cited transactions, read from the provider.
+
+Nothing here changes a risk score.
+"""
+from __future__ import annotations
+
+import asyncio
+import math
+import uuid
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+
+from app.chains.base import ChainError, now_iso
+from app.chains.registry import get_adapter
+from app.report_signing import recompute_content_hash
+
+METHODOLOGY = "forensic-report-1 (2026-12-22)"
+MAX_PATHS = 40
+MAX_SEARCH_STEPS = 5000
+MAX_TX_PER_LEG = 10
+MAX_NARRATIVE = 25
+MAX_ANCHORS = 5
+ANCHOR_TIMEOUT_SECONDS = 10
+MIN_BEHAVIOUR_TRANSFERS = 5
+WEIGHTS = {"shared_counterparties": 40, "active_hours": 25, "common_first_funder": 20, "asset_mix": 15}
+
+
+def _amount(value) -> Decimal | None:
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return amount if amount.is_finite() and amount > 0 else None
+
+
+def _time(value) -> datetime | None:
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def _asset(edge: dict) -> tuple[str, str]:
+    # Two tokens can share a symbol, so a contract is part of the identity.
+    return str(edge.get("asset") or "?"), str(edge.get("contract") or "")
+
+
+def _text(amount: Decimal) -> str:
+    # Text, not floats: a JSON reader that rewrites 40.0 as 40 would otherwise break the content hash.
+    return format(amount.normalize(), "f")
+
+
+def usable_edges(trace: dict) -> list[dict]:
+    """Settled transfers with a transaction. Suspected spam, failed and pending records are not evidence of movement."""
+    return [e for e in trace.get("edges") or []
+            if e.get("tx_hash") and e.get("from") and e.get("to") and e["from"] != e["to"] and not e.get("flags")
+            and str(e.get("status") or "").lower() not in ("failed", "reverted", "pending", "unconfirmed")]
+
+
+def simple_paths(edges: list[dict], start: str, goals: set[str], max_hops: int) -> tuple[list[list[str]], bool]:
+    """Directed paths start -> goal without repeated addresses, shortest first. The flag says a limit was reached."""
+    following = defaultdict(set)
+    for e in edges:
+        following[e["from"]].add(e["to"])
+    found, frontier, steps = [], [[start]], 0
+    for _ in range(max_hops):
+        extended = []
+        for path in frontier:
+            for nxt in sorted(following[path[-1]]):
+                steps += 1
+                if steps > MAX_SEARCH_STEPS:
+                    return found, True
+                if nxt in path:
+                    continue
+                if nxt in goals:
+                    if len(found) >= MAX_PATHS:
+                        return found, True
+                    found.append(path + [nxt])
+                extended.append(path + [nxt])
+        frontier = extended
+    return found, False
+
+
+def _in_order(legs: list[list[dict]]) -> list[list[dict]]:
+    """Keep the transfers that can belong to one movement in time. Undated transfers stay and are reported."""
+    kept, earliest = [], None
+    for leg in legs:
+        rows = [e for e in leg if earliest is None or _time(e.get("timestamp")) is None or _time(e["timestamp"]) >= earliest]
+        kept.append(rows)
+        if rows and all(_time(e.get("timestamp")) for e in rows):
+            earliest = min(_time(e["timestamp"]) for e in rows)
+    latest = None
+    for i in range(len(kept) - 1, -1, -1):
+        kept[i] = [e for e in kept[i] if latest is None or _time(e.get("timestamp")) is None or _time(e["timestamp"]) <= latest]
+        if kept[i] and all(_time(e.get("timestamp")) for e in kept[i]):
+            latest = max(_time(e["timestamp"]) for e in kept[i])
+    return kept
+
+
+def path_evidence(edges: list[dict], path: list[str]) -> dict:
+    """One path, its transactions, and per asset the most value that could have moved along it."""
+    by_pair = defaultdict(list)
+    for e in edges:
+        by_pair[(e["from"], e["to"])].append(e)
+    legs = [by_pair[pair] for pair in zip(path, path[1:])]
+    assets = set.intersection(*({_asset(e) for e in leg} for leg in legs)) if legs else set()
+    amounts, used, undated, contradicted = [], [[] for _ in legs], False, False
+    for asset in sorted(assets):
+        ordered = _in_order([[e for e in leg if _asset(e) == asset and _amount(e.get("amount"))] for leg in legs])
+        if not all(ordered):
+            contradicted = True
+            continue
+        undated = undated or any(not _time(e.get("timestamp")) for leg in ordered for e in leg)
+        amounts.append({"asset": asset[0], "contract": asset[1] or None,
+                        "at_most": _text(min(sum(_amount(e["amount"]) for e in leg) for leg in ordered))})
+        for i, leg in enumerate(ordered):
+            used[i].extend(leg)
+    status = ("AMOUNT_BOUND" if amounts else "TIME_ORDER_CONTRADICTED" if contradicted else "ASSET_CHANGED")
+    shown = used if amounts else legs
+    return {
+        "path": path, "hops": len(path) - 1, "status": status, "amounts": amounts, "time_order_unverified": undated,
+        "legs": [{"from": a, "to": b, "transfer_count": len(leg), "transfers": [
+            {k: e.get(k) for k in ("tx_hash", "amount", "asset", "contract", "timestamp", "block", "source", "retrieved_at")}
+            for e in sorted(leg, key=lambda e: str(e.get("timestamp") or ""))[:MAX_TX_PER_LEG]]}
+            for (a, b), leg in zip(zip(path, path[1:]), shown)],
+    }
+
+
+def exposure_paths(trace: dict, edges: list[dict]) -> dict:
+    """Source-of-funds and use-of-funds paths between the seed and every flagged address."""
+    seed, hops = trace["seed"], int(trace.get("max_hops") or 1)
+    flagged = {x["address"]: x for x in trace.get("exposures") or []}
+    reverse = [{**e, "from": e["to"], "to": e["from"]} for e in edges]
+    incoming, cut_in = simple_paths(reverse, seed, set(flagged), hops)
+    outgoing, cut_out = simple_paths(edges, seed, set(flagged), hops)
+    out = {}
+    for side, paths, own in (("source_of_funds", [p[::-1] for p in incoming], "to"), ("use_of_funds", outgoing, "from")):
+        totals = defaultdict(Decimal)
+        for e in edges:
+            if e[own] == seed and _amount(e.get("amount")):
+                totals[_asset(e)] += _amount(e["amount"])
+        grouped = defaultdict(list)
+        for path in paths:
+            grouped[path[0] if side == "source_of_funds" else path[-1]].append(path_evidence(edges, path))
+        rows = []
+        for address, evidence in grouped.items():
+            bound = defaultdict(Decimal)
+            for item in evidence:
+                for a in item["amounts"]:
+                    bound[(a["asset"], a["contract"] or "")] += Decimal(a["at_most"])
+            # Several paths can carry the same coins, so the sum is capped at what the wallet moved in the sample.
+            amounts = [{"asset": k[0], "contract": k[1] or None, "at_most": _text(min(v, totals[k])),
+                        "sampled_total": _text(totals[k]),
+                        "at_most_pct": _text(round(100 * min(v, totals[k]) / totals[k], 2))}
+                       for k, v in sorted(bound.items()) if totals[k]]
+            info = flagged[address]
+            rows.append({"address": address, "sanctions": info.get("sanctions"), "labels": info.get("labels") or [],
+                         "exposure": info.get("exposure"), "nearest_hop": min(p["hops"] for p in evidence),
+                         "amounts": amounts, "paths": evidence})
+        rows.sort(key=lambda r: (r["nearest_hop"], r["address"]))
+        out[side] = rows
+    return {**out, "paths_truncated": cut_in or cut_out,
+            "note": "Amounts are upper bounds within the retrieved sample, per asset. Shared or mixed funds are not "
+                    "separated, so a bound is not the amount proven to come from or reach a flagged address."}
+
+
+def _cosine(a: Counter, b: Counter) -> float:
+    norm = math.sqrt(sum(v * v for v in a.values()) * sum(v * v for v in b.values()))
+    return sum(a[k] * b[k] for k in a) / norm if norm else 0.0
+
+
+def _behaviour(edges: list[dict], address: str) -> dict:
+    rows = [e for e in edges if address in (e["from"], e["to"])]
+    dated = sorted((e for e in rows if _time(e.get("timestamp"))), key=lambda e: _time(e["timestamp"]))
+    funder = next((e["from"] for e in dated if e["to"] == address), None)
+    return {"count": len(rows), "counterparties": {e["to"] if e["from"] == address else e["from"] for e in rows},
+            "hours": Counter(_time(e["timestamp"]).astimezone(timezone.utc).hour for e in dated),
+            "assets": Counter(_asset(e) for e in rows), "first_funder": funder}
+
+
+def behaviour_similarity(trace: dict, edges: list[dict]) -> dict:
+    """Compare the seed with the other wallets whose own history was read."""
+    seed = trace["seed"]
+    base = _behaviour(edges, seed)
+    result = {"weights": WEIGHTS, "minimum_transfers": MIN_BEHAVIOUR_TRANSFERS, "seed_transfers": base["count"], "wallets": [],
+              "note": "Similar behaviour is a lead for review. Customers of one exchange can look alike; it does not "
+                      "establish common control."}
+    if base["count"] < MIN_BEHAVIOUR_TRANSFERS:
+        return {**result, "status": "INSUFFICIENT_DATA"}
+    for node in trace.get("nodes") or []:
+        address = node["address"]
+        if address == seed or not node.get("expanded"):
+            continue
+        other = _behaviour(edges, address)
+        if other["count"] < MIN_BEHAVIOUR_TRANSFERS:
+            continue
+        mine, theirs = base["counterparties"] - {address}, other["counterparties"] - {seed}
+        shared = sorted(mine & theirs)
+        funder = base["first_funder"] if base["first_funder"] and base["first_funder"] == other["first_funder"] else None
+        parts = {"shared_counterparties": len(shared) / len(mine | theirs) if mine | theirs else 0.0,
+                 "active_hours": _cosine(base["hours"], other["hours"]),
+                 "common_first_funder": 1.0 if funder else 0.0, "asset_mix": _cosine(base["assets"], other["assets"])}
+        result["wallets"].append({
+            "address": address, "score": round(sum(WEIGHTS[k] * v for k, v in parts.items())), "transfers": other["count"],
+            "components": {k: f"{WEIGHTS[k] * v:.1f}" for k, v in parts.items()},
+            "shared_counterparty_addresses": shared[:10], "common_first_funder_in_sample": funder})
+    result["wallets"].sort(key=lambda w: (-w["score"], w["address"]))
+    result["wallets"] = result["wallets"][:20]
+    return {**result, "status": "COMPARED" if result["wallets"] else "INSUFFICIENT_DATA"}
+
+
+def narrative(trace: dict, edges: list[dict], exposure: dict) -> list[dict]:
+    """Dated facts: exposure legs first, then the largest transfer in and out per asset, in time order."""
+    seed, chosen = trace["seed"], {}
+
+    def add(e, reason):
+        key = (e["tx_hash"], e["from"], e["to"], _asset(e), str(e.get("amount")))
+        if len(chosen) < MAX_NARRATIVE and key not in chosen:
+            chosen[key] = (e, reason)
+
+    for side in ("source_of_funds", "use_of_funds"):
+        for row in exposure[side]:
+            for path in row["paths"]:
+                for leg in path["legs"]:
+                    for t in leg["transfers"][:2]:
+                        add({**t, "from": leg["from"], "to": leg["to"]}, "exposure path")
+    for own, reason in (("to", "largest received"), ("from", "largest sent")):
+        largest = {}
+        for e in edges:
+            amount = _amount(e.get("amount"))
+            if e[own] == seed and amount and (_asset(e) not in largest or amount > _amount(largest[_asset(e)]["amount"])):
+                largest[_asset(e)] = e
+        for asset in sorted(largest)[:5]:
+            add(largest[asset], reason)
+    rows = sorted(chosen.values(), key=lambda x: (_time(x[0].get("timestamp")) is None,
+                                                  _time(x[0].get("timestamp")) or datetime.now(timezone.utc)))
+    return [{"step": i, "text": f"{e.get('timestamp') or 'Time unavailable'}: {e['from']} sent "
+                                f"{e.get('amount') if e.get('amount') is not None else 'an unknown amount of'} "
+                                f"{e.get('asset') or 'unknown asset'} to {e['to']}.",
+             "tx_hash": e["tx_hash"], "timestamp": e.get("timestamp"), "block": e.get("block"), "source": e.get("source"),
+             "selected_because": reason} for i, (e, reason) in enumerate(rows, 1)]
+
+
+async def block_anchors(network: str, steps: list[dict]) -> dict:
+    """Read the header of the blocks holding the cited transactions, at most MAX_ANCHORS of them."""
+    wanted: dict[int, list[dict]] = {}
+    for step in sorted(steps, key=lambda s: s["selected_because"] != "exposure path"):
+        if str(step.get("block") or "").isdigit():
+            wanted.setdefault(int(step["block"]), []).append(step)
+    adapter, anchors, failed = get_adapter(network), [], []
+
+    async def read(height, cited):
+        try:
+            block = await asyncio.wait_for(adapter.block(height), ANCHOR_TIMEOUT_SECONDS)
+        except (ChainError, asyncio.TimeoutError, ValueError) as exc:
+            failed.append({"height": height, "reason": getattr(exc, "code", None) or type(exc).__name__})
+            return
+        times = [_time(s["timestamp"]) for s in cited if _time(s.get("timestamp"))]
+        observed = _time(block.get("timestamp"))
+        anchors.append({k: block.get(k) for k in ("height", "block_hash", "previous_hash", "timestamp", "source", "retrieved_at")}
+                       | {"tx_hashes": sorted({s["tx_hash"] for s in cited}),
+                          "time_matches_transfer": all(t == observed for t in times) if times and observed else None})
+
+    await asyncio.gather(*(read(h, wanted[h]) for h in list(wanted)[:MAX_ANCHORS]))
+    anchors.sort(key=lambda a: a["height"])
+    return {"anchors": anchors, "failed": failed, "blocks_cited": len(wanted), "blocks_not_read": max(0, len(wanted) - MAX_ANCHORS),
+            "note": "The provider reported these block hashes when the report was made. Compare them with your own node; "
+                    "a changed hash at the same height means the block was replaced."}
+
+
+async def build(trace: dict) -> dict:
+    edges = usable_edges(trace)
+    exposure = exposure_paths(trace, edges)
+    steps = narrative(trace, edges, exposure)
+    summary, coverage = trace.get("summary") or {}, trace.get("data_coverage") or {}
+    found = sum(len(exposure[s]) for s in ("source_of_funds", "use_of_funds"))
+    screened = bool(summary.get("sanctions_dataset"))
+    if found:
+        conclusion = f"{found} flagged source or destination link(s) found in the retrieved records. Review each path."
+    elif not screened:
+        conclusion = "Sanctions screening could not run because no list is loaded. Exposure is unknown."
+    else:
+        conclusion = "No flagged source or destination was found in the retrieved records. This does not show the wallet is safe."
+    report = {
+        "title": "AMLPro forensic evidence report", "report_id": str(uuid.uuid4()), "methodology": METHODOLOGY,
+        "generated_at": now_iso(), "network": trace["network"], "seed": trace["seed"], "max_hops": trace.get("max_hops"),
+        "conclusion": conclusion, "sanctions_dataset_loaded": screened,
+        "coverage": {"status": coverage.get("status"), "truncated": summary.get("truncated"), "addresses": summary.get("addresses"),
+                     "transfers_retrieved": summary.get("transfers"), "transfers_used": len(edges),
+                     "failed_histories": coverage.get("failed_histories"), "sources": coverage.get("unique_sources") or []},
+        "inverse_exposure": exposure, "narrative": steps, "behaviour_similarity": behaviour_similarity(trace, edges),
+        "block_anchors": await block_anchors(trace["network"], steps),
+        "limitations": ["Findings cover the records retrieved within the trace limits, not the full chain.",
+                        "Transfers show movement between addresses. They do not establish ownership, control or intent.",
+                        "On UTXO networks the view is by address, not by exact coin."],
+    }
+    # The shared hash, so the public /verify-report checker accepts this report.
+    report["content_sha256"] = recompute_content_hash(report)
+    return report

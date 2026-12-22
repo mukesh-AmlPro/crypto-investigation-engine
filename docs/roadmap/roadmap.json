@@ -2182,7 +2182,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Direct exposure is in the risk score; Merged to main 2026-12-17 via integration #492/#493: #400, #435; CI and full backend/UI suites green",
+          "evidence": "Direct exposure is in the risk score; Merged to main 2026-12-17 via integration #492/#493: #400, #435; CI and full backend/UI suites green 2026-12-22: the forensic evidence report lists every retrieved path from flagged addresses to the wallet and onward to flagged addresses, with transactions per leg and a per-asset upper bound that respects transfer times. Tests: backend/tests/test_forensic_report.py. Fixtures only.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_active": false,
@@ -2399,11 +2399,12 @@
         {
           "id": "S3.14",
           "title": "Bounded one-click forensic investigation",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions",
-          "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits."
+          "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits.",
+          "evidence": "2026-12-22: signed forensic evidence report from one bounded two-way trace (POST /api/v1/intel/forensic-report, Trace page), next to the existing one-click case action. Tests: backend/tests/test_forensic_report.py, scripts/tests/test_forensic_evidence_ui.cjs. Fixtures only; no production verification."
         },
         {
           "id": "S3.15",
@@ -4728,8 +4729,8 @@
             {
               "id": "S6.13.01",
               "title": "Supported pre-confirmation monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "IN PROGRESS",
+              "evidence": "— 2026-12-22: opt-in unconfirmed-transfer checks about every 90 seconds. Bitcoin and Litecoin use the provider mempool in both directions. Ethereum detects outgoing transactions only, by comparing pending and mined nonces in two agreeing checks. Tests: backend/tests/test_pending_checks.py. Fixtures only.",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             },
             {
@@ -5937,8 +5938,8 @@
             {
               "id": "S7.18.03",
               "title": "Behaviour deviation score",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "IN PROGRESS",
+              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py.",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             },
             {
@@ -6224,7 +6225,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Vault stores hash, source and analyst; Merged to main 2026-12-17 via integration #492/#493: #441, #468; CI and full backend/UI suites green",
+          "evidence": "Vault stores hash, source and analyst; Merged to main 2026-12-17 via integration #492/#493: #441, #468; CI and full backend/UI suites green 2026-12-22: forensic evidence reports record height, hash and time of up to five cited blocks as reported by the provider, and flag a time mismatch. Networks without block lookup state that none was read. Tests: backend/tests/test_forensic_report.py.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -6777,7 +6778,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded case summary exists (S9.3); Merged to main 2026-12-17 via integration #492/#493: #462; CI and full backend/UI suites green",
+          "evidence": "Evidence-grounded case summary exists (S9.3); Merged to main 2026-12-17 via integration #492/#493: #462; CI and full backend/UI suites green 2026-12-22: forensic evidence reports include a dated movement narrative in which every sentence names its transaction. Rule-based, no AI model. Tests: backend/tests/test_forensic_report.py.",
           "next": "Production check with a signed-in owner",
           "subtasks": [
             {
@@ -10408,22 +10409,22 @@
     "updated": "2026-12-20",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.03,
+    "parent_weighted_completion_pct": 58.17,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.95,
+    "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 18.29,
+    "subtask_weighted_completion_pct": 18.47,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 46,
+      "IN PROGRESS": 47,
       "TESTING": 4,
-      "NOT STARTED": 26
+      "NOT STARTED": 25
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 84,
-      "IN PROGRESS": 34,
-      "NOT STARTED": 220,
+      "IN PROGRESS": 36,
+      "NOT STARTED": 218,
       "TESTING": 2
     }
   }

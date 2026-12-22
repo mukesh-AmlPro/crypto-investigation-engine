@@ -755,6 +755,95 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
                                     if minutes > 0 else None)
 
 
+# ---- Fast unconfirmed-transfer checks ----------------------------------------------------------------------------
+# Opt-in watches (alert_pending) on networks with a usable free source. Everything else stays on the normal cycle.
+PENDING_NETWORKS = ("bitcoin", "litecoin", "ethereum")
+PENDING_MAX_WATCHES = 20
+PENDING_STATE = {"last_run_at": None, "last_summary": None}
+_PENDING_CHECKED: dict[str, float] = {}
+_NONCE_GAPS: dict[str, tuple[int, int]] = {}
+
+
+def pending_interval_seconds() -> int:
+    """Seconds between checks (AMLPRO_PENDING_INTERVAL_SECONDS, default 90, minimum 60, 0 turns the loop off)."""
+    try:
+        value = int(os.getenv("AMLPRO_PENDING_INTERVAL_SECONDS", "").strip() or 90)
+    except ValueError:
+        return 90
+    return 0 if value <= 0 else max(60, value)
+
+
+async def _nonce_gap_alert(watch) -> dict:
+    """Ethereum: public nodes expose no mempool search, but a pending nonce above the mined one means the wallet has
+    sent a transaction that is not mined yet. Two checks in a row must agree, because two nodes can be a block apart."""
+    adapter = get_adapter(watch["network"])
+    try:
+        mined = int(await adapter.rpc("eth_getTransactionCount", [watch["address"], "latest"], cache=False), 16)
+        queued = int(await adapter.rpc("eth_getTransactionCount", [watch["address"], "pending"], cache=False), 16)
+    except (ChainError, TypeError, ValueError) as exc:
+        _NONCE_GAPS.pop(watch["id"], None)
+        return {"status": "error", "error": type(exc).__name__, "alerts": 0}
+    previous = _NONCE_GAPS.get(watch["id"])
+    _NONCE_GAPS[watch["id"]] = (mined, queued)
+    if queued <= mined or not previous or previous[0] != mined or previous[1] <= mined:
+        return {"status": "checked", "alerts": 0}
+    with connect() as db:
+        raised = _raise_alert(db, watch, "pending_transaction",
+                              f"{queued - mined} outgoing transaction(s) sent but not mined yet",
+                              {"direction": "out", "mined_nonce": mined, "pending_nonce": queued, "observed_at": now_iso(),
+                               "source": adapter.source_name(),
+                               "note": "The node reports a pending nonce above the mined one. Recipient, amount and hash are "
+                                       "not available this way, and incoming transfers cannot be seen before they are mined."},
+                              f"pending-nonce:{mined}")
+    return {"status": "checked", "alerts": int(raised)}
+
+
+async def run_pending_checks() -> dict:
+    """One fast cycle: least recently checked watches first, paused providers skipped."""
+    from app.intel.monitor_scheduler import _paused_networks
+    with connect() as db:
+        ensure_schema(db)
+        marks = ",".join("?" * len(PENDING_NETWORKS))
+        watches = [dict(r) for r in db.execute(
+            f"""SELECT w.* FROM watchlist w JOIN monitor_rules r ON r.watch_id=w.id
+                WHERE w.kind='watch' AND r.enabled=1 AND r.alert_pending=1 AND r.baseline_done=1
+                  AND w.network IN ({marks}) ORDER BY w.created_at, w.id""", PENDING_NETWORKS)]
+    active = {w["id"] for w in watches}
+    for cache in (_PENDING_CHECKED, _NONCE_GAPS):
+        for gone in set(cache) - active:
+            cache.pop(gone, None)
+    paused = _paused_networks({w["network"] for w in watches})
+    due = sorted((w for w in watches if w["network"] not in paused), key=lambda w: _PENDING_CHECKED.get(w["id"], 0.0))
+    alerts = errors = 0
+    for watch in due[:PENDING_MAX_WATCHES]:
+        _PENDING_CHECKED[watch["id"]] = asyncio.get_running_loop().time()
+        try:
+            if watch["network"] == "ethereum":
+                result = await _nonce_gap_alert(watch)
+            else:
+                with connect() as db:
+                    rules = _rules(db, watch["id"])
+                result = await _pending_alerts(watch, rules)
+        except Exception as exc:  # one watch must not stop the others
+            log.warning("pending check failed for %s: %s", watch["id"], type(exc).__name__)
+            result = {"status": "error", "alerts": 0}
+        alerts += result["alerts"]
+        errors += result["status"] == "error"
+    summary = {"eligible": len(watches), "checked": min(len(due), PENDING_MAX_WATCHES), "alerts": alerts, "errors": errors,
+               "waiting": max(0, len(due) - PENDING_MAX_WATCHES), "paused": len(watches) - len(due)}
+    PENDING_STATE.update(last_run_at=now_iso(), last_summary=summary)
+    return summary
+
+
+async def pending_loop():
+    while (seconds := pending_interval_seconds()) > 0:
+        await asyncio.sleep(seconds)
+        try:
+            await run_pending_checks()
+        except Exception as exc:
+            log.warning("pending checks failed: %s", type(exc).__name__)
+
+
 async def background_loop():
     """Periodic polling remains enabled as the completeness and reconnection fallback."""
     while True:
@@ -946,6 +1035,8 @@ def status(user=Depends(get_current_user), after_watch: str | None = Query(None,
             "mode": "websocket_accelerated_polling" if subscription_enabled() else "polling",
             "event_subscription": subscription_status(),
             "event_subscriptions": [subscription_status(n) for n in EVENT_NETWORKS],
+            "pending_checks": {"interval_seconds": pending_interval_seconds(), "networks": list(PENDING_NETWORKS),
+                               "max_watches_per_cycle": PENDING_MAX_WATCHES, "last_run_at": PENDING_STATE["last_run_at"]},
             "missed_page_recovery": {"max_pages_per_check": catchup_pages(), "page_size": PAGE_SIZE},
             "next_run_at": STATE["next_run_at"]}
 

@@ -103,7 +103,9 @@
 
   function alertTransaction(a) {
     if (['velocity_spike', 'possible_structuring', 'correlated_alerts'].includes(a.alert_type)) return '—';
-    return a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—';
+    if (String(a.tx_hash || '').startsWith('pending-nonce:')) return '—';
+    const hash = String(a.tx_hash || '').replace(/^pending:/, '');
+    return hash && hash !== 'self' ? txLink(a.network, hash) : '—';
   }
 
   function alertRow(a) {

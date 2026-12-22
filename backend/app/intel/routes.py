@@ -478,6 +478,39 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     return result
 
 
+class ForensicReportIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    seed: str = Field(min_length=2, max_length=130)
+    max_hops: int = Field(default=2, ge=1, le=3)
+    max_addresses: int = Field(default=10, ge=1, le=25)
+
+
+@router.post("/forensic-report")
+async def forensic_evidence_report(payload: ForensicReportIn, user=Depends(download_user)):
+    """One signed report: exposure paths in both directions, cited narrative, behaviour similarity and block anchors."""
+    from app import report_signing
+    from app.intel import forensic_report
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        traced = await _guard(run_trace(payload.network, payload.seed, direction="both", max_hops=payload.max_hops,
+                                        max_addresses=payload.max_addresses, tenant_id=user.get("tenant_id", "default")))
+        if (traced.get("data_coverage") or {}).get("status") == "ERROR":
+            raise HTTPException(status_code=502, detail="No history could be read from the provider, so no report was made")
+        report = await _guard(forensic_report.build(traced))
+        with connect() as db:
+            record_label_usage(db, label_ids_from_nodes(traced.get("nodes")), user=user, surface="trace")
+            report_signing.sign_report(db, report, "")
+            audit.record(db, "forensic_report.created", actor=user, target_type="address",
+                         target_id=f"{payload.network}:{report['seed']}",
+                         details={"report_id": report["report_id"], "content_sha256": report["content_sha256"]})
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return report
+
+
 class CrossChainIn(BaseModel):
     source_network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     source_tx: str = Field(min_length=8, max_length=160)

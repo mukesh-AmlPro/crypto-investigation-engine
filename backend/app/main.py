@@ -159,6 +159,8 @@ async def lifespan(_app):
     from app.intel import monitoring
     from app.chains import health
     task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
+    pending_task = (asyncio.create_task(monitoring.pending_loop()) if monitoring.interval_minutes() > 0
+                    and monitoring.pending_interval_seconds() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None)
     event_task = asyncio.create_task(monitoring.event_subscription_loops()) if monitoring.any_subscription_enabled() else None
     health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
     from app.intel import sanctions as _sanctions
@@ -171,7 +173,7 @@ async def lifespan(_app):
         from app.intel.mbal import resume_on_startup
         resume_on_startup()
     yield
-    for t in (task, event_task, health_task, sanctions_task, backup_task, domain_task):
+    for t in (task, pending_task, event_task, health_task, sanctions_task, backup_task, domain_task):
         if t:
             t.cancel()
 

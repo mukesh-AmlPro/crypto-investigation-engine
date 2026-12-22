@@ -304,6 +304,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
+                          **({"flags": t["flags"]} if t.get("flags") else {}),
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
                           "retrieved_at": page_meta["retrieved_at"]})
             if other not in nodes:

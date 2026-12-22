@@ -1,0 +1,179 @@
+"""Forensic evidence report. Every address, hash and amount here is a synthetic TEST FIXTURE."""
+import asyncio
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import entitlements
+from app.auth import get_current_user
+from app.chains.base import SourceUnavailable
+from app.db import connect
+from app.intel import forensic_report as fr
+from app.intel import routes
+from app.main import app
+
+SEED = "SEED"
+
+
+def edge(tx, a, b, amount="1", hour=1, asset="ETH", contract=None, block=None, **extra):
+    stamp = None if hour is None else f"2026-01-01T{hour:02d}:00:00+00:00"
+    return {"tx_hash": tx, "from": a, "to": b, "amount": amount, "asset": asset, "contract": contract, "timestamp": stamp,
+            "block": block, "status": "success", "source": "FIXTURE", "retrieved_at": "2026-01-02T00:00:00+00:00", **extra}
+
+
+def traced(edges, flagged=(), hops=2, expanded=(), dataset=True):
+    return {"network": "ethereum", "seed": SEED, "max_hops": hops, "edges": edges,
+            "nodes": [{"address": SEED, "expanded": True}] + [{"address": a, "expanded": True} for a in expanded],
+            "exposures": [{"address": a, "sanctions": "Confirmed sanctions address match", "labels": [], "exposure": "x"} for a in flagged],
+            "summary": {"sanctions_dataset": dataset, "truncated": False, "addresses": 3, "transfers": len(edges)},
+            "data_coverage": {"status": "COMPLETE", "failed_histories": 0, "unique_sources": []}}
+
+
+def paths(edges, flagged=("BAD",), **kw):
+    t = traced(edges, flagged, **kw)
+    return fr.exposure_paths(t, fr.usable_edges(t))
+
+
+def test_indirect_source_is_bounded_by_the_smallest_leg_and_cites_every_transaction():
+    r = paths([edge("t1", "BAD", "MID", "10", 1), edge("t2", "MID", SEED, "4", 2), edge("t3", "OTHER", SEED, "6", 3)])
+    assert r["use_of_funds"] == []
+    row = r["source_of_funds"][0]
+    assert row["address"] == "BAD" and row["nearest_hop"] == 2
+    assert row["amounts"] == [{"asset": "ETH", "contract": None, "at_most": "4", "sampled_total": "10", "at_most_pct": "40"}]
+    assert row["paths"][0]["path"] == ["BAD", "MID", SEED]
+    assert [leg["transfers"][0]["tx_hash"] for leg in row["paths"][0]["legs"]] == ["t1", "t2"]
+
+
+def test_all_contributing_paths_are_listed_and_the_sum_never_exceeds_what_arrived():
+    r = paths([edge("a", "BAD", SEED, "3", 5), edge("b", "BAD", "M", "9", 1), edge("c", "M", SEED, "2", 2)])
+    row = r["source_of_funds"][0]
+    assert [p["path"] for p in row["paths"]] == [["BAD", SEED], ["BAD", "M", SEED]]
+    assert row["amounts"][0]["at_most"] == "5" == row["amounts"][0]["sampled_total"]
+
+
+def test_impossible_time_order_gives_no_amount():
+    row = paths([edge("late", "BAD", "M", "9", 9), edge("early", "M", SEED, "2", 2)])["source_of_funds"][0]
+    assert row["paths"][0]["status"] == "TIME_ORDER_CONTRADICTED" and row["amounts"] == []
+
+
+def test_only_transfers_in_a_possible_order_are_counted():
+    row = paths([edge("b1", "BAD", "M", "1", 3), edge("x", "M", SEED, "50", 1), edge("y", "M", SEED, "7", 4),
+                 edge("b2", "BAD", "M", "90", 8)])["source_of_funds"][0]
+    assert row["amounts"][0]["at_most"] == "1"
+    assert [[t["tx_hash"] for t in leg["transfers"]] for leg in row["paths"][0]["legs"]] == [["b1"], ["y"]]
+
+
+def test_same_symbol_from_another_contract_is_not_the_same_asset():
+    row = paths([edge("a", "BAD", "M", "5", 1, "USDT", "0xreal"), edge("b", "M", SEED, "5", 2, "USDT", "0xfake")])["source_of_funds"][0]
+    assert row["paths"][0]["status"] == "ASSET_CHANGED" and row["amounts"] == []
+
+
+def test_undated_transfers_are_kept_and_marked():
+    row = paths([edge("a", "BAD", "M", "5", None), edge("b", "M", SEED, "3", 2)])["source_of_funds"][0]
+    assert row["amounts"][0]["at_most"] == "3" and row["paths"][0]["time_order_unverified"] is True
+
+
+def test_forward_path_and_unusable_records():
+    r = paths([edge("ok", SEED, "BAD", "2"), edge("spam", "BAD", SEED, "2", flags=["zero_value"]),
+               edge("fail", "BAD", SEED, "2") | {"status": "failed"}, edge(None, "BAD", SEED, "2"),
+               edge("wait", "BAD", SEED, "2") | {"status": "pending"}])
+    assert r["source_of_funds"] == [] and r["use_of_funds"][0]["paths"][0]["path"] == [SEED, "BAD"]
+
+
+def test_dense_graph_stops_at_a_reported_limit():
+    names = [f"N{i}" for i in range(60)]
+    dense = [edge(f"{a}{b}", a, b) for a in names for b in names if a != b] + [edge(f"s{a}", a, SEED) for a in names]
+    r = paths(dense + [edge("z", "BAD", a) for a in names], hops=3)
+    assert r["paths_truncated"] is True and len(r["source_of_funds"][0]["paths"]) <= fr.MAX_PATHS
+
+
+def test_narrative_is_dated_cited_and_bounded():
+    t = traced([edge("t2", "MID", SEED, "4", 2), edge("t1", "BAD", "MID", "10", 1), edge("t3", SEED, "OUT", "1", None)], ("BAD",))
+    edges = fr.usable_edges(t)
+    steps = fr.narrative(t, edges, fr.exposure_paths(t, edges))
+    assert [s["tx_hash"] for s in steps] == ["t1", "t2", "t3"]
+    assert all(s["tx_hash"] for s in steps) and steps[2]["text"].startswith("Time unavailable")
+    many = traced([edge(f"m{i}", f"A{i}", SEED, "1", 1, f"T{i}") for i in range(80)])
+    assert len(fr.narrative(many, many["edges"], fr.exposure_paths(many, many["edges"]))) <= fr.MAX_NARRATIVE
+
+
+def test_behaviour_similarity_explains_its_score_and_needs_enough_data():
+    twin = [edge("f1", "FUND", SEED, "1", 0), edge("f2", "FUND", "TWIN", "1", 0)]
+    twin += [edge(f"{w}{i}", w, f"C{i}", "1", 3) for w in (SEED, "TWIN") for i in range(5)]
+    t = traced(twin, expanded=("TWIN", "QUIET"))
+    r = fr.behaviour_similarity(t, twin)
+    assert r["status"] == "COMPARED" and [w["address"] for w in r["wallets"]] == ["TWIN"]
+    assert r["wallets"][0]["score"] == 100 and r["wallets"][0]["common_first_funder_in_sample"] == "FUND"
+    assert "does not establish common control" in " ".join(r["note"].split())
+    assert fr.behaviour_similarity(traced(twin[:3], expanded=("TWIN",)), twin[:3])["status"] == "INSUFFICIENT_DATA"
+
+
+class Blocks:
+    async def block(self, height):
+        if height == 7:
+            raise SourceUnavailable("down")
+        return {"height": height, "block_hash": "0x" + "a" * 64, "previous_hash": None, "source": "FIXTURE",
+                "timestamp": "2026-01-01T01:00:00+00:00", "retrieved_at": "2026-01-02T00:00:00+00:00"}
+
+
+def test_block_anchors_report_mismatch_failure_and_limit(monkeypatch):
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    step = lambda n, hour=1: {"tx_hash": f"t{n}", "block": n, "timestamp": f"2026-01-01T{hour:02d}:00:00+00:00", "selected_because": "x"}  # noqa: E731
+    r = asyncio.run(fr.block_anchors("ethereum", [step(1), step(2, 5), step(7), step(8), step(9), step(10), {**step(1), "block": None}]))
+    assert {a["height"]: a["time_matches_transfer"] for a in r["anchors"]} == {1: True, 2: False, 8: True, 9: True}
+    assert [f["height"] for f in r["failed"]] == [7] and r["blocks_not_read"] == 1
+
+
+def test_conclusion_never_claims_safety(monkeypatch):
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    assert "does not show the wallet is safe" in asyncio.run(fr.build(traced([edge("a", "X", SEED)])))["conclusion"]
+    assert "unknown" in asyncio.run(fr.build(traced([edge("a", "X", SEED)], dataset=False)))["conclusion"]
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    entitlements.initialize_entitlements()
+    user = {"id": "fr-1", "email": "fr@example.test", "role": "super_admin", "tenant_id": "default", "is_active": True}
+    app.dependency_overrides[get_current_user] = lambda: user
+    monkeypatch.setattr(fr, "get_adapter", lambda _n: Blocks())
+    outcomes = []
+    monkeypatch.setattr(routes, "reserve_search", lambda _u, metric: metric)
+    monkeypatch.setattr(routes, "finish_search", lambda _r, ok: outcomes.append(ok))
+    yield TestClient(app), outcomes, user
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_endpoint_signs_a_report_that_survives_a_json_round_trip(client, monkeypatch):
+    c, outcomes, _ = client
+
+    async def fake(network, seed, **kw):
+        assert kw["direction"] == "both" and kw["tenant_id"] == "default"
+        return traced([edge("t1", "BAD", SEED, "4", block=1)], ("BAD",))
+    monkeypatch.setattr(routes, "run_trace", fake)
+    r = c.post("/api/v1/intel/forensic-report", json={"network": "ethereum", "seed": SEED})
+    assert r.status_code == 200, r.text
+    assert outcomes == [True]
+    report = json.loads(r.text)
+    public = "/api/v1/public/report-verify-document"
+    checked = c.post(public, content=json.dumps(report, indent=2), headers={"Content-Type": "application/json"}).json()
+    assert checked["content_matches"] is True
+    assert checked["verdict"] == ("authentic" if report["signature"]["status"] == "signed" else "unsigned_consistent"), checked
+    report["narrative"][0]["text"] = "changed"
+    assert c.post(public, json=report).json()["verdict"] == "altered"
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='forensic_report.created'").fetchone()[0] >= 1
+
+
+def test_endpoint_refuses_free_plan_bad_bounds_and_empty_reads(client, monkeypatch):
+    c, outcomes, user = client
+
+    async def failed(*_a, **_k):
+        return traced([]) | {"data_coverage": {"status": "ERROR"}}
+    monkeypatch.setattr(routes, "run_trace", failed)
+    body = {"network": "ethereum", "seed": SEED}
+    assert c.post("/api/v1/intel/forensic-report", json={**body, "max_hops": 4}).status_code == 422
+    assert c.post("/api/v1/intel/forensic-report", json=body).status_code == 502 and outcomes == [False]
+    monkeypatch.delenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS", raising=False)
+    user["role"] = "investigator"
+    assert c.post("/api/v1/intel/forensic-report", json=body).status_code == 402 and outcomes == [False]
