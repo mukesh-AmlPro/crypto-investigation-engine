@@ -25,6 +25,7 @@ from app.db import connect
 from app.intel import sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
 from app.intel import kyt_decisions, kyt_report, screening_case_evidence, transfer_screenings
+from app.intel import exposure_breakdown, risk_tiers
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -92,6 +93,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         rules = risk_rules.active_rules(db, tenant_id) if is_enabled(db, tenant_id, "risk_rules") else []
     blacklisted_cps, rule_hits = [], []
     retrieved_at, history_ok = None, None
+    source_use = None  # S7.21.01: source and use of funds by category, only when transactions were read
     history_evidence = {"status": "NOT_REQUESTED"}
     if check_exposure:
         try:
@@ -113,9 +115,10 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                     if entry["list"] == "blacklist":
                         txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
                         blacklisted_cps.append({"address": cp, "reason": entry["reason"], "transactions": txs})
-                cp_categories = {}
+                cp_categories, cp_screens = {}, {}
                 for cp in cps:
                     s = sanctions.screen_address(db, network, cp)
+                    cp_screens[cp] = s
                     cats = {l.get("category") for l in cp_labels.get(cp, []) if l.get("category")}
                     if s["classification"] == "Confirmed sanctions address match":
                         cats.add("sanctioned")
@@ -125,6 +128,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                         txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
                         direct.append({"address": cp, "sanctions": s["classification"],
                                        "labels": [_label_view(l) for l in strong], "transactions": txs})
+                tiers = risk_tiers.tiers_for(db, tenant_id, network, cps[:500])
+            source_use = exposure_breakdown.breakdown(page.get("items", []), address, cp_labels, cp_screens, tiers)
             if rules:
                 rule_hits = risk_rules.evaluate(rules, page.get("items", []), cp_categories)
             try:  # S6.16: keep categorised transfers so draft rules can be backtested on recent screenings
@@ -221,6 +226,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "rule_hits": rule_hits,
         "rule_status": rule_status,
         "history_evidence": history_evidence,
+        "source_use": source_use,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
         "data_gaps": gaps, "note": NOTE,
     }

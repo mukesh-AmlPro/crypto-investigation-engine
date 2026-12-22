@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-23",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -6015,14 +6015,14 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask); 2026-12-19: S7.21.05 unknown versus low risk on case evidence and KYT report exports merged (see subtask) 2026-12-21 #144 PR #648 on 6b7997de, codex-resume-amlpro-20261221 35b63ac2. Saved screenings preserve match source versions. Transactions retain participant OFAC snapshot IDs and flag mixed coverage. Case evidence flags truncated transaction descriptions. Local backend python -m pytest -q tests/test_screening.py tests/test_screening_case_evidence.py tests/test_transaction_screenings.py tests/test_screening_queue.py tests/test_kyt_report.py tests/test_uk_sanctions.py passed 67 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_transaction_screening_history_ui.cjs scripts/tests/test_screening*.cjs passed 66. Legacy records cannot recover unsaved versions. Hosted checks and production acceptance pending. Follow-up 346a1c9b preserves per-address OFAC IDs and match versions in deposit and withdrawal history and KYT exports, distinguishes missing and legacy evidence, and flags mixed sender snapshots. Local backend python -m pytest -q tests/test_transfer_screenings.py tests/test_transaction_screenings.py tests/test_kyt_report.py tests/test_screening_case_evidence.py passed 39 with one Starlette deprecation warning. node --check frontend/screening-transfer.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/test_transaction_screening_history_ui.cjs passed 67. Fixture coverage only.",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask); 2026-12-19: S7.21.05 unknown versus low risk on case evidence and KYT report exports merged (see subtask) 2026-12-21 #144 PR #648 on 6b7997de, codex-resume-amlpro-20261221 35b63ac2. Saved screenings preserve match source versions. Transactions retain participant OFAC snapshot IDs and flag mixed coverage. Case evidence flags truncated transaction descriptions. Local backend python -m pytest -q tests/test_screening.py tests/test_screening_case_evidence.py tests/test_transaction_screenings.py tests/test_screening_queue.py tests/test_kyt_report.py tests/test_uk_sanctions.py passed 67 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_transaction_screening_history_ui.cjs scripts/tests/test_screening*.cjs passed 66. Legacy records cannot recover unsaved versions. Hosted checks and production acceptance pending. Follow-up 346a1c9b preserves per-address OFAC IDs and match versions in deposit and withdrawal history and KYT exports, distinguishes missing and legacy evidence, and flags mixed sender snapshots. Local backend python -m pytest -q tests/test_transfer_screenings.py tests/test_transaction_screenings.py tests/test_kyt_report.py tests/test_screening_case_evidence.py passed 39 with one Starlette deprecation warning. node --check frontend/screening-transfer.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/test_transaction_screening_history_ui.cjs passed 67. Fixture coverage only. 2026-12-23: S7.21.01 wallet KYT source and use of funds by category on address screening (see subtask).",
           "subtasks": [
             {
               "id": "S7.21.01",
               "title": "Wallet KYT",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: wallet KYT is the address screening (POST /api/v1/intel/screen) with its saved history and queue (S7.21.13), coverage state (S7.21.05), report (S7.21.07), case evidence (S7.21.06) and decisions (S7.21.08/.09). Added: each address result now carries source_use, the source of funds (incoming) and use of funds (outgoing) by counterparty category for the transactions read, per asset, each transfer counted once (sanctioned, then high-risk label, service, other labelled, unknown; workspace risk tiers only raise), with denominator, unknown share, period and 30/90/365-day windows (reuses exposure_breakdown, the wallet profile's S7.16 method). It explains the result and never changes the status rule; exchange context never lowers risk; unknown means no label, not clean. It is null when transactions were not read (exposure check off or provider failure) and the Screening page says so. Tests: backend/tests/test_screening.py (2 new), scripts/tests/test_screening_ui.cjs (1 new, includes an escaped category). Synthetic fixtures only. Not covered: indirect (multi-hop) source of funds, which needs a trace; the breakdown is not stored with the saved screening.",
+              "next": "Owner production check: screen one active wallet with the exposure check on and compare the source and use shares with its wallet profile"
             },
             {
               "id": "S7.21.02",
@@ -10406,14 +10406,14 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-20",
+    "updated": "2026-12-23",
     "total_entries": 553,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 58.17,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 18.65,
+    "subtask_weighted_completion_pct": 18.82,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
       "NOT STARTED": 25
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 84,
+      "CODE COMPLETE": 85,
       "IN PROGRESS": 38,
-      "NOT STARTED": 216,
+      "NOT STARTED": 215,
       "TESTING": 2
     }
   }

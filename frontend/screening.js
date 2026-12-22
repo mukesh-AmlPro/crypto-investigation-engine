@@ -231,6 +231,26 @@
     return `<p class="hint"><b>Exposure history:</b> ${label}${details}</p>`;
   }
 
+  // S7.21.01: where the sampled funds came from and went to, by counterparty category (one category per transfer)
+  function sourceUse(r) {
+    const b = r.source_use;
+    if (!b) return '<p class="hint"><b>Source and use of funds:</b> not available, because this screening did not read the address\'s transactions.</p>';
+    const rows = [];
+    for (const [side, label] of [['source_of_funds', 'Source (incoming)'], ['use_of_funds', 'Use (outgoing)']]) {
+      for (const [asset, s] of Object.entries(b[side] || {})) {
+        const cats = Object.entries(s.by_category || {}).sort((x, y) => y[1].value - x[1].value)
+          .map(([c, v]) => `${e(c)} ${v.share_pct == null ? '—' : e(v.share_pct) + '%'} (${e(v.transfers)})`).join(' · ');
+        rows.push([e(label), e(asset), `${e(s.total)} <span class="hint">(${e(s.transfers)} transfers)</span>`, cats,
+          s.unknown_share_pct == null ? '—' : e(s.unknown_share_pct) + '%']);
+      }
+    }
+    if (!rows.length) return '<p class="hint"><b>Source and use of funds:</b> no transfers with a counterparty in the transactions read.</p>';
+    const period = Array.isArray(b.period) ? ` · ${e(fmtTime(b.period[0]))} to ${e(fmtTime(b.period[1]))}` : '';
+    return '<p><b>Source and use of funds (transactions read only):</b></p>' +
+      table(['Direction', 'Asset', 'Denominator', 'Share by counterparty category', 'Unknown'], rows) +
+      `<p class="hint">${e(b.note)} · ${e(b.methodology)}${period}</p>`;
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
@@ -242,7 +262,7 @@
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
-        ruleSummary(r) + historyEvidence(r.history_evidence) +
+        ruleSummary(r) + historyEvidence(r.history_evidence) + sourceUse(r) +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +

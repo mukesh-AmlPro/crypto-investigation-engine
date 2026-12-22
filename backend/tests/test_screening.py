@@ -430,3 +430,48 @@ def test_transfer_rule_outcome_is_independent_of_sanctions_and_page_availability
     both = screen([SANCTIONED])["results"][0]
     assert both["status"] == "Official Sanctions Match"
     assert both["rule_status"] == "MATCHED" and both["rule_hits"][0]["rule_id"] == "synthetic"
+
+
+def test_source_and_use_of_funds_by_category_only_when_transactions_were_read(monkeypatch):
+    """S7.21.01: wallet KYT shows where sampled funds came from and went to; nothing is shown without transactions."""
+    load_dataset()
+
+    async def history(self, address, limit=50, cursor=None):
+        if address == BROKEN:
+            raise ChainError("TEST FIXTURE outage")
+        rows = [("a1", SCAMMER, CLEAN, "3"), ("a2", "tb1-nobody", CLEAN, "1"), ("a3", CLEAN, SANCTIONED, "2")]
+        return self.history_result(address, [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC",
+                                                      timestamp="2026-01-01T00:00:00+00:00", source="TEST FIXTURE", address=address)
+                                             for h, f, t, a in rows], complete=True)
+
+    monkeypatch.setattr(Fake, "history", history)
+    result = screen([CLEAN])["results"][0]
+    flows = result["source_use"]
+    source, use = flows["source_of_funds"]["BTC"], flows["use_of_funds"]["BTC"]
+    assert source["total"] == 4.0 and source["transfers"] == 2
+    assert source["by_category"]["scam"]["share_pct"] == 75.0 and source["by_category"]["unknown"]["share_pct"] == 25.0
+    assert source["unknown_share_pct"] == 25.0
+    assert use["by_category"] == {"sanctioned": {"value": 2.0, "transfers": 1, "share_pct": 100.0}}
+    assert flows["exchange_reduces_risk"] is False and "not clean" in flows["note"]
+    # The breakdown explains the result; it does not change the status rule.
+    assert result["status"] == "High-Risk Exposure"
+
+    assert screen([CLEAN], check_exposure=False)["results"][0]["source_use"] is None
+    assert screen([BROKEN])["results"][0]["source_use"] is None
+
+
+def test_source_and_use_of_funds_uses_workspace_tiers_without_lowering_categories(monkeypatch):
+    load_dataset()
+    from app.intel import risk_tiers
+
+    async def history(self, address, limit=50, cursor=None):
+        rows = [("w1", "tb1-tiered", CLEAN, "1"), ("w2", SCAMMER, CLEAN, "1")]
+        return self.history_result(address, [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC",
+                                                      timestamp="2026-01-01T00:00:00+00:00", source="TEST FIXTURE", address=address)
+                                             for h, f, t, a in rows], complete=True)
+
+    monkeypatch.setattr(Fake, "history", history)
+    monkeypatch.setattr(risk_tiers, "tiers_for", lambda db, tenant, network, addresses: {
+        a: {"tier": "high", "reason": "TEST FIXTURE", "id": "t"} for a in addresses if a in ("tb1-tiered", SCAMMER)})
+    cats = screen([CLEAN])["results"][0]["source_use"]["source_of_funds"]["BTC"]["by_category"]
+    assert set(cats) == {"workspace-high", "scam"}

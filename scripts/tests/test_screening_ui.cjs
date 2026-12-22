@@ -397,3 +397,33 @@ test('UK evidence retains its own snapshot when OFAC coverage is missing', async
   assert.match(html, /OFAC screening could not be assessed/);
   assert.doesNotMatch(html, /A sanctions-list match could not be assessed/);
 });
+
+test('address screening shows source and use of funds by category, and says when transactions were not read', async () => {
+  const { element, replies } = dashboard();
+  const base = {
+    ...row, network: 'bitcoin', status: 'High-Risk Exposure', status_rank: 3, reasons: ['Synthetic fixture only'],
+    labels: [], direct_exposure: [], indirect_exposure: [], data_gaps: [], freshness: { screened_at: '2026-12-10T01:00:00Z' },
+  };
+  replies.push({
+    network: 'bitcoin', counts: { 'High-Risk Exposure': 2 }, invalid: [], note: 'Synthetic fixture.', methodology_version: 'fixture-only',
+    results: [
+      { ...base, address: 'tb1-read', source_use: {
+        methodology: 'exposure-breakdown-2 (2026-12-18)', period: ['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z'],
+        note: 'Unknown means no label, not clean. Leads, not proof.',
+        source_of_funds: { BTC: { total: 4, transfers: 2, unknown_share_pct: 25, by_category: {
+          unknown: { value: 1, transfers: 1, share_pct: 25 }, scam: { value: 3, transfers: 1, share_pct: 75 } } } },
+        use_of_funds: { BTC: { total: 2, transfers: 1, unknown_share_pct: 0, by_category: {
+          '<img src=x>': { value: 2, transfers: 1, share_pct: 100 } } } },
+      } },
+      { ...base, address: 'tb1-unread', source_use: null },
+    ],
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Source and use of funds \(transactions read only\)/);
+  assert.match(html, /Source \(incoming\) BTC 4 .*scam 75% \(1\) · unknown 25% \(1\) 25%/);
+  assert.match(html, /Use \(outgoing\) BTC/);
+  assert.ok(html.includes('&lt;img src=x&gt; 100%') && !html.includes('<img src=x>'));
+  assert.match(html, /not clean\. Leads, not proof\. · exposure-breakdown-2/);
+  assert.match(html, /not available, because this screening did not read the address's transactions/);
+});

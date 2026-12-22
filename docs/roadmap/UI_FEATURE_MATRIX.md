@@ -12,7 +12,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 23 | 32 | 0.0% | 0 |
-| AMLPro Risk | 70 | 45 | 25 | 0.0% | 0 |
+| AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
 | AMLPro Cases | 63 | 27 | 36 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
@@ -268,7 +268,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.2 | Risk workspace | USDT/USDC issuer freeze status | ACCEPTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S7.20 | Risk workspace | Public recipient and transaction safety assessment | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall; Source provenance chips with confidence meter | list filter, match type filter; factor expand, model version selector; source filter, confidence filter | /api/v1/intel/recipient-check/{network}/{address} | 0% |
 | S7.21 | Risk workspace | Unified transaction and wallet KYT investigation workspace | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S7.21.01 | Risk workspace | Wallet KYT | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S7.21.01 | Risk workspace | Wallet KYT | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/intel/screen | 0% |
 | S7.21.02 | Risk workspace | Transaction KYT | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/intel/screen/transaction/history | 0% |
 | S7.21.05 | Risk workspace | Unknown versus low risk | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.21.06 | Risk workspace | Case integration | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/intel/screen/case-evidence | 0% |
