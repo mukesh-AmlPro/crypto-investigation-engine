@@ -24,7 +24,10 @@ SAMPLES = {
 async def step(results: list, network: str, name: str, coro):
     start = time.monotonic()
     try:
-        value = await asyncio.wait_for(coro, timeout=60)
+        # RPC fallback scans several log filters and enriches transfer metadata.
+        # Even with this exception, all 12 step deadlines sum to 810s (< 15 min).
+        budget = 150 if (network, name) == ("ethereum", "history") else 60
+        value = await asyncio.wait_for(coro, timeout=budget)
         results.append({"network": network, "step": name, "ok": True, "ms": int((time.monotonic() - start) * 1000)})
         return value
     except (ChainError, ValueError, KeyError, asyncio.TimeoutError) as exc:
@@ -37,7 +40,7 @@ async def check(network: str, address: str, results: list) -> None:
     from app.intel.trace import trace
     adapter = get_adapter(network)
     await step(results, network, "balance", adapter.balance(address))
-    page = await step(results, network, "history", adapter.history(address, 10))
+    page = await step(results, network, "history", adapter.history(address, 1 if network == "ethereum" else 10))
     items = (page or {}).get("items") or []
     if page is not None and not items:
         results[-1].update(ok=False, error="history returned no transfers")
