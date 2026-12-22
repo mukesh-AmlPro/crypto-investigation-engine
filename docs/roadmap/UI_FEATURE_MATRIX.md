@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 20 | 35 | 0.0% | 0 |
 | AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
-| AMLPro Cases | 63 | 25 | 38 | 0.0% | 0 |
+| AMLPro Cases | 63 | 27 | 36 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
 
@@ -326,7 +326,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.17.07 | Case board | Legal deadline calendar | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/case-deadlines | 0% |
 | S8.17.08 | Case board | Client billing and invoice records | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S8.17.09 | Case board | Client investigation progress portal | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.19 | Case board | Professional client case intake, referral packets and report authenticity | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.19 | Case board | Professional client case intake, referral packets and report authenticity | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.01 | Case board | Client intake | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.02 | Case board | Case triage | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.19.03 | Case board | Receipt extraction | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
@@ -340,7 +340,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.11 | Case board | Investigation report comparison | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.12 | Case board | Investigation scope and engagement record | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S8.19.14 | Case board | Public report authenticity checker | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.19.14 | Case board | Public report authenticity checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/public/report-verify-document | 0% |
 | S8.19.15 | Case board | Exchange preservation priority queue | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.16 | Case board | Counsel referral tracker | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.5 | Case board | STR/SAR draft facts sheet from a case | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |

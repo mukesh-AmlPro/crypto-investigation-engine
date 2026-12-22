@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 57.89% ▓▓▓▓▓▓░░░░
+## Overall: 58.03% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 76 · IN PROGRESS: 45 · BLOCKED: 0 · NOT STARTED: 27 · total items: 213
+ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 76 · IN PROGRESS: 46 · BLOCKED: 0 · NOT STARTED: 26 · total items: 213
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 41.75% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 41.95% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 60.43% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 43.12% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 7 | 0 | 1 |
-| [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
+| [S8 AMLPro Cases and workspace](#s8) | 61.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 4 | 0 | 1 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 55.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.33% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 2 | 0 | 2 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
@@ -413,7 +413,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **IN PROGRESS** | 2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py | Calibration on real labelled cases; model card screen; owner decision record for the running version | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 59.50% · v1 100.00% · v2 46.00% (Building)
+## S8 AMLPro Cases and workspace: 61.00% · v1 100.00% · v2 48.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -456,7 +456,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.17.08 | v2 | P1 | ↳ Client billing and invoice records | **CODE COMPLETE** | 2026-12-18: invoice records from billable uninvoiced time (owner/Super Admin, rate and currency entered, Decimal amounts), draft -> issued/void (void frees the time); records only, no payments or client sending; tests backend/tests/test_case_time.py | Owner production check | — |
 | S8.17.09 | v2 | P1 | ↳ Client investigation progress portal | **CODE COMPLETE** | 2026-12-18: client view (S1.12.02) shows case status, updates written for the client and task progress counts only; tests backend/tests/test_case_clients.py | Owner production check | — |
 | S8.18 | v2 | P2 | Jurisdiction-aware report templates | **CODE COMPLETE** | 2026-12-18: STR facts draft gains jurisdiction notes (India FIU-IND, US FinCEN, UK NCA, EU national FIU): authority, report type, reporting currency, who approves and files, jurisdiction-specific items to complete, and the statement that AMLPro never files or decides whether a report is required; jurisdiction selector next to the STR draft download. Tests: backend/tests/test_report_jurisdiction.py | Compliance owner review of the jurisdiction notes against current official guidance | — |
-| S8.19 | v2 | P0 | Professional client case intake, referral packets and report authenticity | **NOT STARTED** | — | Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing. | — |
+| S8.19 | v2 | P0 | Professional client case intake, referral packets and report authenticity | **IN PROGRESS** | 2026-12-22: S8.19.14 public report authenticity checker merged (see subtask). Remaining subtasks (intake, receipts, loss schedule, exhibits, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. | Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing. | — |
 | S8.19.01 | v2 | P0 | ↳ Client intake | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S8.19.02 | v2 | P0 | ↳ Case triage | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S8.19.03 | v2 | P0 | ↳ Receipt extraction | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -470,7 +470,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.19.11 | v2 | P0 | ↳ Investigation report comparison | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.19.12 | v2 | P0 | ↳ Investigation scope and engagement record | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.19.13 | v2 | P0 | ↳ Confirmed estimated and unknown loss reconciliation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S8.19.14 | v2 | P0 | ↳ Public report authenticity checker | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
+| S8.19.14 | v2 | P0 | ↳ Public report authenticity checker | **CODE COMPLETE** | 2026-12-22: POST /api/v1/public/report-verify-document (public, stateless, 5 MB cap, nothing stored) takes a whole case report or evidence manifest JSON export, recomputes its content SHA-256 with the same rule report generation uses (report_signing.content_hash_input, now shared by case_report and evidence_manifest), then checks the Ed25519 signature. Verdicts: authentic, altered (content edited after export, or signature block for other content), signature_invalid, unsigned_consistent (internal consistency only, stated as not proof of issue). Closes the gap where the old signature-block-only check called an edited report valid. /verify-report uses it. Tests: backend/tests/test_report_authenticity.py (genuine, four edit types, re-hashed forgery, unsigned, foreign key, evidence manifest, bad/oversized input, shared hash rule). A valid result proves origin and integrity, not that findings are correct. Production check with a real export remains open. | Owner/production: verify one real signed export at /verify-report; then remaining S8.19 subtasks. | — |
 | S8.19.15 | v2 | P0 | ↳ Exchange preservation priority queue | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S8.19.16 | v2 | P0 | ↳ Counsel referral tracker | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S8.20 | v2 | P2 | Authorised message and screenshot evidence extraction | **NOT STARTED** | — | User-provided evidence only, timestamps/source/hash, wallet/transaction/domain candidates verified on chain with human review; no private-message scraping or identity profiling. | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 18.12%
+Tracked subfeatures: 340 · verification progress: 18.29%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
