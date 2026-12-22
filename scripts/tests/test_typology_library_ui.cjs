@@ -38,6 +38,10 @@ test('published thresholds stay tied to the backend behaviour and scam methodolo
   assert.ok(scam.includes('two or more victims'));
   assert.match(scamRule, /two or more victims/i);
   assert.match(scamRule, /Medium only/i);
+  const playbooks = readFileSync(join(__dirname, '../../backend/app/intel/playbooks.py'), 'utf8');
+  const ransomRule = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'ransomware').rule;
+  assert.match(playbooks, /"id": "ransomware"[^}]*Trace forward from the payment \(2–4 hops\)[^}]*screening result with dataset version/);
+  assert.match(ransomRule, /2–4 hops.*screening result with dataset version/);
 });
 
 test('typology detail exposes rules, illustrative example, limitations and source safely', () => {
@@ -105,4 +109,25 @@ test('workflow submissions bind to one case and cannot repeat while pending', as
   await saved;
   assert.match(messages[0], /case first /);
   assert.equal($('pbAdd').disabled, false);
+});
+
+test('each detail pairs its example with an escaped, rule-specific counterexample', () => {
+  const boundaries = {
+    'scam-network': /second victim wallet/,
+    ransomware: /different recipient from the ransom note/,
+    'possible-layering': /no qualifying split/,
+    'recipient-splitting': /only four distinct addresses/
+  };
+  for (const item of helpers.TYPOLOGY_LIBRARY) {
+    const html = helpers.typologyHtml(item);
+    assert.match(item.counterexample, boundaries[item.id]);
+    assert.ok(html.includes(escapeHtml(item.rule)));
+    for (const limit of item.limitations) assert.ok(html.includes(escapeHtml(limit)));
+    assert.ok(html.includes(escapeHtml(item.example)));
+    assert.ok(html.includes(escapeHtml(item.counterexample)));
+    assert.equal(html.split('Counterexample (illustrative)').length, 2);
+    const injected = helpers.typologyHtml({...item, counterexample: '<script>bad</script>'});
+    assert.ok(injected.includes('&lt;script&gt;bad&lt;/script&gt;'));
+    assert.ok(!injected.includes('<script>'));
+  }
 });
