@@ -1,5 +1,13 @@
 # AMLPro Master Execution Status
 
+## Integration follow-up 2026-12-22
+
+Integration #672 (5ed94e0b) includes the #656 sharing tests, #659 central lookup and the #661 review checkpoint below. The earlier draft statuses describe those heads at review time. Integration does not establish production acceptance.
+
+- #657 at 39f1e084 passed tier-1 live checks in [run 51064683771](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/51064683771). The separate keyless ChainGate probe still failed on Arbitrum after retry. Keep that gap open.
+- #658 at a90daa18 passed the backend suite in [run 51049717605](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/51049717605). The combined branch temporarily excepted the Pillow advisory from the audit. This is not evidence of a patched release.
+- S13.5 public totals are limited to two counts. The follow-up regression also checks that anonymous requests to the administrative listing receive HTTP 401.
+
 ## Draft review checkpoint 2026-12-22
 
 | Task | Draft | Head | Local evidence | Hosted evidence at review |

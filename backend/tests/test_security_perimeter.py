@@ -99,3 +99,12 @@ def test_cross_origin_requests_are_not_granted_cors_access(security_client):
         **evil, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
     assert "access-control-allow-origin" not in preflight.headers
     assert preflight.status_code in (401, 403, 405)
+
+
+def test_public_report_totals_disclose_only_accepted_counts(security_client):
+    response = security_client.get("/api/v1/public/scam-reports/stats")
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {"accepted_scam_reports", "accepted_attribution_references"}
+    assert all(type(value) is int and value >= 0 for value in data.values())
+    assert security_client.get("/api/v1/admin/scam-reports").status_code == 401
