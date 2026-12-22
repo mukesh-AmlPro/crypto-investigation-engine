@@ -11,7 +11,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 21 | 26 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 19 | 36 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 20 | 35 | 0.0% | 0 |
 | AMLPro Risk | 70 | 44 | 26 | 0.0% | 0 |
 | AMLPro Cases | 63 | 23 | 40 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 17 | 17 | 0.0% | 0 |
@@ -197,7 +197,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.6 | Alerts | Inflow alert when flagged funds reach a watched address | ACCEPTED | Sankey of value by hop and interactive relationship graph; Alert funnel and severity heatmap; per-wallet activity sparkline | hop depth slider, direction toggle, asset filter, node drill-down; severity filter, status tabs, bulk actions | /api/v1/intel/trace, /api/v1/monitoring/alerts | 0% |
 | S6.7 | Alerts | In-app notification bell for every user (open alerts; sign-up requests for admins) | TESTING | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.8 | Alerts | Monitoring health centre: last and next check, missed runs, retries, measured alert delay | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.8.01 | Alerts | Monitoring outage impact assessment | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S6.8.01 | Alerts | Monitoring outage impact assessment | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.9 | Alerts | Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (exposure_breakdown), /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts | 0% |
 | S6.9.01 | Alerts | Dust suppression | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | date range brush, granularity switch; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
 | S6.9.02 | Alerts | Poisoning suppression | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | date range brush, granularity switch; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |

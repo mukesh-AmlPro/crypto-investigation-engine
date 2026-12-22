@@ -196,3 +196,19 @@ print(json.dumps(asyncio.run(monitoring.check_watch(sys.argv[1]))))
     items = client.get("/api/v1/monitoring/alerts", params={"limit": 500}).json()["items"]
     hashes = [item["tx_hash"] for item in items if item["alert_type"] == "activity"]
     assert len(hashes) == len(set(hashes)) == 80
+
+
+def test_health_distinguishes_partial_success_from_reconciled_history(client):
+    wid = setup_watch(client)
+    PagedChain.rows = rows("new", 80) + PagedChain.rows
+    PagedChain.fail_on_page = 2
+    assert asyncio.run(monitoring.check_watch(wid))["coverage_gap"]
+    url = f"/api/v1/monitoring/health/{wid}"
+    impact = client.get(url).json()["outage_impact"]
+    assert impact["status"] == "gap_reported"
+    assert impact["unresolved_gap_alerts"] == 1
+    PagedChain.fail_on_page = None
+    assert asyncio.run(monitoring.reconcile_watch(wid))["window_closed"]
+    recovered = client.get(url).json()["outage_impact"]
+    assert recovered["unresolved_gap_alerts"] == 0
+    assert recovered["status"] == "no_disruption_reported"

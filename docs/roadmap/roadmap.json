@@ -4305,9 +4305,9 @@
             {
               "id": "S6.8.01",
               "title": "Monitoring outage impact assessment",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20.",
+              "next": "Verify paginated watch health and recovery in an authorized operational exercise. Hosted CI and production acceptance pending."
             }
           ],
           "verified_checkpoints": [
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.75,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.68,
+    "subtask_weighted_completion_pct": 17.76,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,8 +10422,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 226,
-      "IN PROGRESS": 29,
+      "NOT STARTED": 225,
+      "IN PROGRESS": 30,
       "TESTING": 2
     }
   }
