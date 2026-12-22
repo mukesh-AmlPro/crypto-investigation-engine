@@ -417,7 +417,13 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
     page = await adapter.history(a, 50, cursor)
     # Suspected address-poisoning spam and fake tokens (app.intel.poisoning) stay out of the canvas: they are not
     # fund flows and they bury the real ones. The count is reported so nothing disappears silently.
-    items = [i for i in page["items"] if not i.get("flags")]
+    # The canvas merges pages. Keep the original page provenance on each row
+    # without mutating adapter records or substituting the API response time.
+    items = [
+        {**item, "source": item.get("source") or page.get("source"),
+         "retrieved_at": item.get("retrieved_at") or page.get("retrieved_at")}
+        for item in page["items"] if not item.get("flags")
+    ]
     spam_hidden = len(page["items"]) - len(items)
     summary = summarise(items, a)
     cps = summary["counterparties"]

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -1918,7 +1918,7 @@
               "id": "S2.17.03",
               "title": "Source provenance",
               "status": "TESTING",
-              "evidence": "Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED.",
+              "evidence": "Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED. 2026-12-20: Follow-up 4608c66e preserves per-page source and retrieval time on wallet canvas rows. Local pytest tests/test_intel.py -k flow passed 2 tests including page boundaries, missing time, row precedence and excluded spam.",
               "next": "Verify provider provenance in an authorized production trace with real data; retain explicit source/coverage limitations.",
               "verified_checkpoints": [
                 {
@@ -2298,9 +2298,9 @@
             {
               "id": "S3.11.01",
               "title": "Observed inferred unverified edge evidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-20: Reproduced loss of block when transferring Trace results to the canvas and missing source/time in path search on 6b7997de. Follow-up a0a2907d (feat/trace-evidence-review, #144) preserves provenance, labels observed, inferred and unverified records, marks imports and evidence gaps, and keeps drawer selection consistent with filters. Local node --test scripts/tests/*.cjs passed 470 tests. Chromium browser_trace_case_check.cjs passed populated desktop/mobile drawer, keyboard, both themes and filtered removal against an ephemeral database. A local check of 4608c66e at 14:21 UTC with Blockstream Esplora (22 Bitcoin rows, partial history, 12 visible) showed source, block and retrieval time on a selected transfer at 360 px. [PR #646](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/646) at 57ae752a retained the transfer count and passed the hosted browser security job. Full local backend suite after adding per-page provenance passed 1,944 tests with four warnings.",
+              "next": "Review CI and merge with owner approval, then verify real transfers, bridge correlation, incomplete data and the drawer against 03-trace.jpg on production."
             },
             {
               "id": "S3.11.02",
@@ -8390,11 +8390,11 @@
         {
           "id": "S12.7",
           "title": "Public claim accuracy: hash-verifiable (not signed) reports, network status wording, sanctions refresh wording",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Home copy fixed 2026-12-12; tests/test_home_tour.py",
-          "next": "Production check after deploy",
+          "evidence": "Home copy fixed 2026-12-12; tests/test_home_tour.py. Production 2026-12-20 (#645, 6b7997de): Chromium confirmed the public count matched /api/v1/public/networks (37 registered, 34 live, 2 degraded, 1 partial at check time), variable coverage and hash-verifiable report wording. OFAC daily refresh describes the 24-hour default with no Railway interval override. This checks scheduling copy only, not the last successful sync. [Backend CI including home and refresh tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/50634849877) passed. This supersedes earlier pre-release observations.",
+          "next": "—",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.7-a67da93-focused",
@@ -8860,8 +8860,8 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Duplicate counters and stats removed earlier; Merged to main 2026-12-17 via integration #492/#493: #411; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Duplicate counters and stats removed earlier; Merged to main 2026-12-17 via integration #492/#493: #411; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): One resources section and one .legend. All eight tour tabs passed keyboard focus, selected state, single-panel visibility and wraparound at 360/768/1440 px with reduced motion. Pause passed with motion enabled.",
+          "next": "Review signed-in owner experience and remaining public information architecture.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -9212,7 +9212,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check with a signed-in owner",
+          "next": "Check signed-in destination, global search and retained context for all three paths.",
           "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
           "subtasks": [
             {
@@ -9230,7 +9230,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): Verified the three public links to wallet, screening and cases. They stack at 360 px and form one row at 768/1440 px.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.13-2075cea-local-ui-2026-12-17",
@@ -9895,14 +9895,14 @@
               "id": "S12.20.01",
               "title": "Mobile",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
               "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
               "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
@@ -9936,9 +9936,9 @@
             {
               "id": "S12.20.07",
               "title": "Eight-tool UI acceptance tests",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-20: Reproduced horizontal overflow on 6b7997de with wallet balances, the reporting authority field and alert charts. On test/eight-tool-acceptance at 14631bf8, backend/scripts/browser_workspaces.cjs passed locally in Chromium on the ephemeral CI database (test port 8768). All eight tools and the investigator command centre mounted at 360, 768 and 1440 px without page overflow. Checks include the investigator role, wallet sample, trace tabs, assistant task links and uncaught browser errors. Optional screenshots are local QA artifacts. Refs #144. [PR #647](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/647) is under separate review.",
+              "next": "Review hosted browser CI, then run signed-in production workflow and reference comparisons after an approved release. These checks cover dashboard entry and layout only."
             }
           ]
         },
@@ -9962,7 +9962,7 @@
               "id": "S12.21.01",
               "title": "AMLPro Trace: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-19: frontend/traceviz.js on the fund flow canvas, following 03-trace.jpg: summary strip (network, root, addresses, transfers, value moved per asset, period, flagged), Graph / Sankey / Timeline / Counterparties / Evidence tabs (keyboard arrows), seed- or selection-centred Sankey per asset (assets never summed), per-day volume bars and horizontal event timeline, counterparty table with risk badges and first/last seen, evidence tab with data sources, retrieval window, digest and labelled/sanctioned addresses; every row links back to the graph. Canvas surfaces recoloured to the enterprise palette. Tests: scripts/tests/test_traceviz_ui.cjs",
+              "evidence": "2026-12-19: frontend/traceviz.js on the fund flow canvas, following 03-trace.jpg: summary strip (network, root, addresses, transfers, value moved per asset, period, flagged), Graph / Sankey / Timeline / Counterparties / Evidence tabs (keyboard arrows), seed- or selection-centred Sankey per asset (assets never summed), per-day volume bars and horizontal event timeline, counterparty table with risk badges and first/last seen, evidence tab with data sources, retrieval window, digest and labelled/sanctioned addresses; every row links back to the graph. Canvas surfaces recoloured to the enterprise palette. Tests: scripts/tests/test_traceviz_ui.cjs Production 2026-12-20 (#645, 6b7997de): Railway succeeded on 6b7997deb39efdf17deb57517f506fd4cd6e74db. All seven main workflows passed. python scripts/production_smoke.py passed including /health, /ready, persistent storage and two signed-out 401s. Chromium fetched byte-identical enterprise.css, traceviz.js and flow.js. Compared the release locally with 03-trace.jpg at 1440/360 px. The rail, tab row and responsive drawer are present. Both themes, filtering, filtered CSV and 3D to 2D passed with local records. With the production assets in a local session, Blockstream Esplora returned 22 Bitcoin records (partial history, 12 visible transfers). Compared 1500/360 px with 03-trace.jpg. The wide evidence table clipped columns, labels overlapped nodes and the minimap overlapped counts. The Ethereum sample timed out after 90 seconds. Production Trace requires login. S3.2 visual remains 80% pending a real signed-in screenshot.",
               "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/03-trace.jpg; verify the production screenshot against it before marking complete."
             },
             {
@@ -10405,26 +10405,26 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-19",
+    "updated": "2026-12-20",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 57.79,
+    "parent_weighted_completion_pct": 57.89,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.62,
+    "v2_parent_weighted_completion_pct": 41.75,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.24,
+    "subtask_weighted_completion_pct": 17.41,
     "parent_status_counts": {
-      "ACCEPTED": 60,
+      "ACCEPTED": 61,
       "CODE COMPLETE": 76,
       "IN PROGRESS": 45,
-      "TESTING": 5,
+      "TESTING": 4,
       "NOT STARTED": 27
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 231,
+      "NOT STARTED": 229,
       "TESTING": 2,
-      "IN PROGRESS": 24
+      "IN PROGRESS": 26
     }
   }
 }
