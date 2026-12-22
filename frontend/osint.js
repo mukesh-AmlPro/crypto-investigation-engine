@@ -115,7 +115,11 @@
   function iocHtml(sec) {
     if (!sec || sec.status !== 'ok') return '<p class="hint">' + e(sec && sec.status === 'not_configured' ? sec.hint : 'ThreatFox was unavailable.') + '</p>';
     if (!(sec.data || []).length) return '<p class="hint">ThreatFox lists no indicator for this exact address. That does not mean it is safe.</p>';
-    return '<ul>' + sec.data.map(m => `<li>${e(m.malware || 'Unknown malware')} · ${e(m.threat_type)} · ${e(m.ioc_type)} · confidence ${e(m.confidence)} · first seen ${e(m.first_seen)}</li>`).join('') + '</ul>';
+    return '<ul>' + sec.data.map(m => {
+      const id = m.threatfox_id == null ? '' : ` · ThreatFox #${e(m.threatfox_id)}`;
+      const reference = m.reference ? `<br>Reported reference: ${e(m.reference)}` : '';
+      return `<li>${e(m.malware || 'Unknown malware')} · ${e(m.threat_type)} · ${e(m.ioc_type)} · confidence ${e(m.confidence)} · first seen ${e(m.first_seen)}${id}${reference}</li>`;
+    }).join('') + '</ul>';
   }
   function renderIoc(r) {
     el('osResult').classList.remove('hidden');
