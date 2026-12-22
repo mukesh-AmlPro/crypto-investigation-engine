@@ -189,6 +189,39 @@ def _behaviour(edges: list[dict], address: str) -> dict:
             "assets": Counter(_asset(e) for e in rows), "first_funder": funder}
 
 
+def behaviour_deviation(seed: str, edges: list[dict]) -> dict:
+    """Compare transfer frequencies across two chronological samples of this wallet."""
+    rows = [(stamp, e) for e in edges if seed in (e["from"], e["to"])
+            and e.get("asset") and (stamp := _time(e.get("timestamp")))]
+    rows.sort(key=lambda row: row[0])
+    # Keep simultaneous transfers together, choosing the closest valid split to halfway.
+    minimum = MIN_BEHAVIOUR_TRANSFERS
+    split = min((i for i in range(minimum, len(rows) - minimum + 1) if rows[i-1][0] < rows[i][0]),
+                key=lambda i: abs(2 * i - len(rows)), default=None)
+    result = {"eligible_transfers": len(rows), "minimum_per_window": minimum}
+    if split is None:
+        return {**result, "status": "INSUFFICIENT_DATA", "score": None}
+
+    def distance(category):
+        earlier = Counter(category(e) for _, e in rows[:split])
+        later = Counter(category(e) for _, e in rows[split:])
+        # Total variation distance, expressed in percentage points.
+        return 50 * sum(abs(earlier[k] / split - later[k] / (len(rows) - split))
+                        for k in sorted(earlier.keys() | later.keys()))
+
+    parts = {
+        "counterparties": distance(lambda e: e["to"] if e["from"] == seed else e["from"]),
+        "asset_mix": distance(_asset),
+        "direction": distance(lambda e: e["from"] == seed),
+    }
+    return {**result, "status": "COMPARED", "earlier": split, "later": len(rows) - split,
+            "later_starts_at": rows[split][0].astimezone(timezone.utc).isoformat(),
+            "score": round(sum(parts.values()) / len(parts)),
+            "components": {k: round(v) for k, v in parts.items()},
+            "note": "Average change in transfer shares between earlier and later samples of this wallet. "
+                    "Higher means more change. Uncalibrated review lead only. Does not affect risk scores."}
+
+
 def behaviour_similarity(trace: dict, edges: list[dict]) -> dict:
     """Compare the seed with the other wallets whose own history was read."""
     seed = trace["seed"]
@@ -300,6 +333,7 @@ async def build(trace: dict) -> dict:
                      "transfers_retrieved": summary.get("transfers"), "transfers_used": len(edges),
                      "failed_histories": coverage.get("failed_histories"), "sources": coverage.get("unique_sources") or []},
         "inverse_exposure": exposure, "narrative": steps, "behaviour_similarity": behaviour_similarity(trace, edges),
+        "behaviour_deviation": behaviour_deviation(trace["seed"], edges),
         "block_anchors": await block_anchors(trace["network"], steps),
         "limitations": ["Findings cover the records retrieved within the trace limits, not the full chain.",
                         "Transfers show movement between addresses. They do not establish ownership, control or intent.",

@@ -38,6 +38,17 @@ test('all report values are escaped and limits stay visible', () => {
     'block time differs', '2 not read', 'trace limit reached', '88 of 100', '/verify-report']) assert.ok(html.includes(part), part);
 });
 
+test('deviation distinguishes zero, missing history and older reports', () => {
+  const render = behaviour_deviation => mount().html(report({behaviour_deviation}));
+  assert.doesNotMatch(render(), /Behaviour deviation/);
+  assert.match(render({status: 'INSUFFICIENT_DATA', minimum_per_window: 5}), /at least 5 dated/);
+  const html = render({status: 'COMPARED', score: 0, earlier: 5, later: 6, later_starts_at: X,
+    components: {counterparties: 0, asset_mix: 0, direction: 0}, note: X});
+  assert.match(html, /0 of 100/);
+  assert.match(html, /5 earlier transfers compared with 6/);
+  assert.doesNotMatch(html, /<img/);
+});
+
 test('empty evidence is stated without a claim of safety', () => {
   const html = mount().html(report({conclusion: 'c', narrative: [], signature: {note: 'Hash only'},
     inverse_exposure: {source_of_funds: [], use_of_funds: [], note: ''}, behaviour_similarity: {status: 'INSUFFICIENT_DATA', minimum_transfers: 5},

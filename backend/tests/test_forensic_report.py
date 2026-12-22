@@ -98,6 +98,31 @@ def test_narrative_is_dated_cited_and_bounded():
     assert len(fr.narrative(many, many["edges"], fr.exposure_paths(many, many["edges"]))) <= fr.MAX_NARRATIVE
 
 
+def test_deviation_compares_only_the_seed_in_time_order():
+    early = [edge(f"a{i}", SEED, "A", hour=1) for i in range(5)]
+    late = [edge(f"b{i}", "B", SEED, hour=2, asset="BTC") for i in range(5)]
+    rows = late + [edge("other", "B", "A")] + early
+    d = asyncio.run(fr.build(traced(rows)))["behaviour_deviation"]
+    assert d["score"] == 100 and d["earlier"] == d["later"] == 5
+    assert d["components"] == {"counterparties": 100, "asset_mix": 100, "direction": 100}
+    assert fr.behaviour_deviation(SEED, rows[::-1]) == d
+    stable = early + [edge(f"s{i}", SEED, "A", hour=2) for i in range(5)]
+    assert fr.behaviour_deviation(SEED, stable)["score"] == 0
+    stable[-1]["contract"] = "different"
+    assert fr.behaviour_deviation(SEED, stable)["score"] == 7
+
+
+@pytest.mark.parametrize("change", [{"timestamp": None}, {"asset": None}, {"status": "failed"}, {"timestamp": "bad"}])
+def test_deviation_needs_two_distinct_usable_windows(change):
+    rows = [edge(str(i), SEED, "A") for i in range(10)]
+    assert fr.behaviour_deviation(SEED, rows)["score"] is None
+    for row in rows[5:]:
+        row["timestamp"] = "2026-01-02T00:00:00Z"
+    rows[-1].update(change)
+    d = fr.behaviour_deviation(SEED, fr.usable_edges(traced(rows)))
+    assert d["status"] == "INSUFFICIENT_DATA" and d["score"] is None
+
+
 def test_behaviour_similarity_explains_its_score_and_needs_enough_data():
     twin = [edge("f1", "FUND", SEED, "1", 0), edge("f2", "FUND", "TWIN", "1", 0)]
     twin += [edge(f"{w}{i}", w, f"C{i}", "1", 3) for w in (SEED, "TWIN") for i in range(5)]
