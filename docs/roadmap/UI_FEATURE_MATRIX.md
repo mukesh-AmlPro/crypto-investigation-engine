@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 23 | 32 | 0.0% | 0 |
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
-| AMLPro Cases | 63 | 27 | 36 | 0.0% | 0 |
+| AMLPro Cases | 63 | 29 | 34 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
 
@@ -331,7 +331,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.02 | Case board | Case triage | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.19.03 | Case board | Receipt extraction | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.04 | Case board | On-chain verification | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S8.19.05 | Case board | Loss calculation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.05 | Case board | Loss calculation | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases/{id}/losses | 0% |
 | S8.19.06 | Case board | Exhibit register | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.07 | Case board | Exchange preservation packet | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.08 | Case board | Police referral documentation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
@@ -339,7 +339,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.10 | Case board | Report revisions | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.11 | Case board | Investigation report comparison | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.12 | Case board | Investigation scope and engagement record | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
 | S8.19.14 | Case board | Public report authenticity checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/public/report-verify-document | 0% |
 | S8.19.15 | Case board | Exchange preservation priority queue | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.16 | Case board | Counsel referral tracker | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |

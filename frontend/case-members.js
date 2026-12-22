@@ -46,6 +46,7 @@
       loadExports(id, panel);
       loadNarrative(id, panel);
       loadIncident(id, panel);
+      loadLosses(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
@@ -382,6 +383,69 @@
     };
   }
 
+  // S8.19.05/.13: loss schedule; confirmed, estimated and unknown losses are reconciled per asset and never mixed.
+  const lossUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/losses';
+  const BASIS_LABEL = {confirmed: 'Confirmed by analyst', estimated: 'Estimated', unknown: 'Amount unknown'};
+  function lossHtml(d) {
+    const rec = d.reconciliation || {by_asset: [], issues: [], reported_value_by_currency: {}};
+    const items = d.items || [];
+    const cur = Object.entries(rec.reported_value_by_currency || {});
+    return '<details' + (items.length ? ' open' : '') + '><summary>Loss schedule</summary>' +
+      (rec.by_asset.length ? '<table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed</th><th>Estimated</th><th>Unknown amounts</th></tr></thead><tbody>' +
+        rec.by_asset.map(g => `<tr><td>${esc(g.asset)}</td><td>${esc(g.network || '—')}</td><td>${esc(g.confirmed)}</td><td>${esc(g.estimated)}</td><td>${esc(g.unknown_count)}</td></tr>`).join('') +
+        '</tbody></table>' : '<p class="hint">No losses scheduled yet.</p>') +
+      (cur.length ? '<p class="hint">Client-reported values (not AMLPro prices): ' + cur.map(([c, v]) => `${esc(c)} confirmed ${esc(v.confirmed)}, estimated ${esc(v.estimated)}`).join(' · ') + '</p>' : '') +
+      ((rec.issues || []).length ? '<p><b>To reconcile</b></p><ul style="margin:2px 0 0 18px">' + rec.issues.map(i =>
+        `<li>${esc(i.detail)}${i.tx_hash ? ' <span class="mono">' + esc(i.network) + ' ' + esc(i.tx_hash) + '</span>' : ''}</li>`).join('') + '</ul>'
+        : (items.length ? '<p class="hint">No open reconciliation issues.</p>' : '')) +
+      (items.length ? '<ul style="margin:4px 0 0 18px">' + items.map(e => `<li${e.withdrawn_at ? ' style="text-decoration:line-through"' : ''}>${esc(e.occurred_on)} · ` +
+        `${esc(BASIS_LABEL[e.basis] || e.basis)} · ${e.amount ? esc(e.amount) + ' ' : ''}${esc(e.asset)}${e.network ? ' on ' + esc(e.network) : ''}` +
+        `${e.tx_hash ? ' · <span class="mono">' + esc(e.tx_hash) + '</span>' : ''}${e.basis_note ? ' · ' + esc(e.basis_note) : ''}` +
+        `${e.reported_value ? ' · reported ' + esc(e.reported_value) + ' ' + esc(e.reported_currency) : ''}` +
+        (e.withdrawn_at ? ` <span class="hint">(withdrawn: ${esc(e.withdraw_reason || '')})</span>` : ` <button class="secondary" type="button" data-loss-withdraw="${esc(e.id)}">Withdraw</button>`) +
+        '</li>').join('') + '</ul>' : '') +
+      '<form data-role="loss-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<input class="field" type="date" required aria-label="Loss date" data-role="l-date">' +
+      '<select class="field" aria-label="Basis" data-role="l-basis"><option value="confirmed">Confirmed against a transaction</option><option value="estimated">Estimated</option><option value="unknown">Amount unknown</option></select>' +
+      '<input class="field" required pattern="[A-Za-z0-9.]{1,15}" placeholder="Asset, e.g. USDT" aria-label="Asset" data-role="l-asset" style="width:120px">' +
+      '<input class="field" inputmode="decimal" placeholder="Amount" aria-label="Amount" data-role="l-amount" style="width:120px">' +
+      '<input class="field" pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Network" data-role="l-net" style="width:140px">' +
+      '<input class="field" maxlength="130" placeholder="Transaction hash" aria-label="Transaction hash" data-role="l-tx" style="flex:1;min-width:220px">' +
+      '<input class="field" maxlength="500" placeholder="How estimated, or what is missing" aria-label="Basis note" data-role="l-note" style="flex:1;min-width:220px">' +
+      '<input class="field" inputmode="decimal" placeholder="Reported value" aria-label="Client-reported value" data-role="l-val" style="width:130px">' +
+      '<input class="field" pattern="[A-Z]{3}" maxlength="3" placeholder="USD" aria-label="Reported value currency" data-role="l-cur" style="width:80px">' +
+      '<button type="submit">Add loss</button></form>' +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="loss-msg"></div></details>`;
+  }
+  function lossBody(get) {
+    const body = {occurred_on: get('l-date'), basis: get('l-basis'), asset: get('l-asset')};
+    for (const [key, role] of [['amount', 'l-amount'], ['network', 'l-net'], ['tx_hash', 'l-tx'], ['basis_note', 'l-note'], ['reported_value', 'l-val'], ['reported_currency', 'l-cur']]) {
+      const v = get(role);
+      if (v) body[key] = key === 'reported_currency' ? v.toUpperCase() : v;
+    }
+    return body;
+  }
+  async function loadLosses(id, panel) {
+    let box = panel.querySelector('[data-role="losses"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'losses'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = lossHtml(await api(lossUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="loss-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="loss-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(lossUrl(id), {method: 'POST', body: JSON.stringify(lossBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadLosses(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-loss-withdraw]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this loss entry') : '') || '';
+        if (reason.trim().length < 3) return;
+        try { await api(lossUrl(id) + '/' + encodeURIComponent(b.dataset.lossWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadLosses(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
   async function loadPursuit(id, panel) {
     let box = panel.querySelector('[data-role="pursuit"]');
@@ -485,7 +549,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
