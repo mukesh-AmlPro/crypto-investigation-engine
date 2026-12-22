@@ -349,7 +349,9 @@ async def block_anchors(network: str, steps: list[dict]) -> dict:
             break
         try:
             block = (await asyncio.wait_for(adapter.transaction(tx_hash), min(ANCHOR_TIMEOUT_SECONDS, remaining))).get("block")
-        except (ChainError, asyncio.TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+        except asyncio.TimeoutError:
+            break  # a slow provider will be slow for the next one too
+        except (ChainError, ValueError, KeyError, TypeError, AttributeError):
             continue
         for step in steps:
             if step["tx_hash"] == tx_hash and str(block or "").isdigit():
