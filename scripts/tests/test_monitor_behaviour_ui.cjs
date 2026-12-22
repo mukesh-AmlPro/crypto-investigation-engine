@@ -30,10 +30,18 @@ test('old records do not inherit current settings or made-up counts', () => {
 
 test('near-threshold alerts identify units and disclose bounded evidence', () => {
   const explain = details => ctx.behaviourExplanation({alert_type: 'possible_structuring', id: 'id', details});
-  const html = explain({asset: 'USDT', contract: '<token>', threshold: '10', transfer_count: 21});
+  const html = explain({asset: 'USDT', contract: '<token>', threshold: '10', transfer_count: 21,
+    direction: 'in', transfers: Array.from({length: 20}, (_, i) => 'tx' + i)});
+  assert.match(html, /Direction: incoming.*Recorded count: 21.*references in Details: 20/);
   assert.match(html, /Asset: USDT · Contract: &lt;token>/);
   assert.match(html, /first 20 transfer references/);
-  assert.match(explain({threshold: '10'}), /Asset grouping was not recorded/);
+  const legacy = explain({threshold: '10', transfer_count: 25});
+  assert.match(legacy, /Direction: unknown.*Asset grouping was not recorded.*may span different assets/);
+  assert.match(legacy, /No transfer references were recorded/);
+  assert.doesNotMatch(legacy, /are shown in Details|Review transaction IDs/);
+  const partial = explain({direction: 'out', transfer_count: 4, transfers: ['tx', null, ' ', 'other']});
+  assert.match(partial, /Direction: outgoing.*references in Details: 2/);
+  assert.doesNotMatch(partial, /first 20/);
 });
 
 test('flow alerts state amounts, limits and the linked transaction', () => {
