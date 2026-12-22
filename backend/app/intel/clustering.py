@@ -13,6 +13,15 @@ MAX_COUNTERPARTIES = 100
 MAX_EVIDENCE_PER_ADDRESS = 20
 
 
+def bitcoin_exclusions(network, items):
+    """A negative observation vetoes every transfer row for that transaction."""
+    if network != "bitcoin":
+        return {}
+    return {str(row["tx_hash"]).strip(): row["cluster_exclusion"] for row in items
+            if row.get("tx_hash") and row.get("status") == "confirmed"
+            and row.get("cluster_exclusion")}
+
+
 def build_utxo_cluster(network: str, address: str, items: list[dict], *,
                        source: str | None, complete_history: bool | None,
                        next_cursor: str | None, coverage_note: str | None) -> dict:
@@ -21,10 +30,11 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
     tx_seen: set[str] = set()
     skipped_pending = 0
     truncated_inputs = False
+    excluded = bitcoin_exclusions(network, items)
 
     for item in items:
         tx_hash = str(item.get("tx_hash") or "").strip()
-        if not tx_hash or tx_hash in tx_seen:
+        if not tx_hash or tx_hash in tx_seen or tx_hash in excluded:
             continue
         tx_seen.add(tx_hash)
         if item.get("status") != "confirmed":
@@ -87,6 +97,7 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
         "next_cursor": next_cursor,
         "coverage_note": coverage_note,
         "candidate_count": total_candidates,
+        **({"negative_evidence": excluded} if network == "bitcoin" else {}),
         "candidates_truncated": overflow,
         "skipped_pending_transactions": skipped_pending,
         "candidates": candidates,
@@ -95,18 +106,41 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
 
 
 def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict], *,
-                             max_hops: int, max_addresses: int) -> dict:
+                             max_hops: int, max_addresses: int, corrections=()) -> dict:
     """Build a bounded transitive graph from independently fetched address histories.
 
     Every link remains a low-confidence co-spend heuristic. A path through
     several such links is not proof that the addresses share an owner.
     """
     links: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+    excluded = bitcoin_exclusions(network, (row for page in histories.values()
+                                            for row in page.get("items", [])))
+    revisions = []
+    rejected = set()
+    for version, correction in enumerate(corrections, 1):
+        tx = correction.get("tx_hash")
+        action = correction.get("action")
+        reason = correction.get("reason")
+        if (network != "bitcoin" or type(correction.get("version")) is not int
+                or correction["version"] != version
+                or not isinstance(tx, str) or not tx.strip() or tx != tx.strip()
+                or not isinstance(reason, str) or not reason.strip()
+                or action not in ("exclude", "restore")
+                or (action == "restore") != (tx in rejected)):
+            raise ValueError("Invalid Bitcoin profile correction")
+        if action == "exclude":
+            rejected.add(tx)
+        else:
+            rejected.remove(tx)
+        revisions.append(dict(version=version, tx_hash=tx, action=action, reason=reason))
+    changes = {}
     for expanded_address, page in histories.items():
         seen = set()
         for item in page.get("items", []):
             tx_hash = str(item.get("tx_hash") or "").strip()
             if not tx_hash or tx_hash in seen or item.get("status") != "confirmed":
+                continue
+            if tx_hash in excluded or tx_hash in rejected:
                 continue
             seen.add(tx_hash)
             raw_inputs = item.get("input_addresses")
@@ -114,8 +148,11 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
                 continue
             inputs = sorted({str(value).strip() for value in raw_inputs
                              if isinstance(value, str) and value.strip()})
-            if expanded_address not in inputs or len(inputs) < 2:
+            if expanded_address not in inputs:
                 continue
+            if network == "bitcoin" and expanded_address == seed and item.get("possible_change") in inputs:
+                changes[tx_hash] = {"address": item["possible_change"], "tx_hash": tx_hash,
+                                    "confidence": "low", "source": item.get("source") or page.get("source")}
             peers = [value for value in inputs if value != expanded_address]
             for peer in peers:
                 pair = tuple(sorted((expanded_address, peer)))
@@ -158,7 +195,17 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
             "warning": "Co-spending and paths through co-spend links do not prove common ownership or control.",
         })
     candidates.sort(key=lambda row: (row["hop"], -row["shared_input_transaction_count"], row["address"]))
+    profile = {}
+    if network == "bitcoin":
+        profile["entity_profile"] = {
+            "seed": seed, "classification": "HEURISTIC", "correction_version": len(revisions),
+            "corrections": revisions, "negative_evidence": excluded,
+            "candidate_addresses": [row["address"] for row in candidates],
+            "possible_change": list(changes.values()),
+            "limitations": "Input reuse may indicate change. Equal outputs can flag ordinary payments and miss unequal CoinJoins.",
+        }
     return {
+        **profile,
         "network": network, "address": seed, "method": "BOUNDED_UTXO_TRANSITIVE_CO_SPEND_HEURISTIC",
         "classification": "HEURISTIC", "max_hops": max_hops,
         "expanded_addresses": len(histories), "candidate_count": len(candidates),
