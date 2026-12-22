@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user, require_roles
@@ -81,7 +81,11 @@ def ensure_schema(db) -> None:
 
 
 # Section 16 record fields added to the original schema (existing rows count as approved, direct).
+# Expiry affects current intelligence only. Keep the record and its review history.
+CURRENT_LABEL = "active=1 AND (expires_at IS NULL OR julianday(expires_at) > julianday('now'))"
+
 EXTRA_COLUMNS = {
+    "expires_at": "TEXT",
     "entity": "TEXT NOT NULL DEFAULT ''",
     "review_status": "TEXT NOT NULL DEFAULT 'approved'",
     "reviewed_by": "TEXT",
@@ -153,7 +157,7 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
         return out
     marks = ",".join("?" for _ in keys)
     review = "review_status IN ('approved','pending')" if include_pending else "review_status='approved'"
-    rows = db.execute(f"""SELECT * FROM address_labels WHERE active=1 AND network=? AND address IN ({marks})
+    rows = db.execute(f"""SELECT * FROM address_labels WHERE {CURRENT_LABEL} AND network=? AND address IN ({marks})
                           AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
         out.setdefault(keys[r["address"]], []).append(public_row(r))
@@ -163,7 +167,10 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
 def add_label(db, *, network, address, label, category, classification, source, source_url="",
               publication_date=None, evidence_reference="", confidence="low", created_by="system",
               tenant_id=None, origin="manual", review_status="approved", entity="", first_identified=None,
-              effective_date=None, relationship="direct", analyst_notes="", source_last_verified=None) -> dict:
+              effective_date=None, relationship="direct", analyst_notes="", source_last_verified=None,
+              expires_at: datetime | None = None) -> dict:
+    if expires_at is not None and expires_at.utcoffset() is None:
+        raise ValueError("Expiry requires a timezone")
     ensure_schema(db)
     row = {"id": str(uuid.uuid4()), "network": network, "address": norm(network, address), "label": label[:200],
            "category": category, "classification": classification, "source": source[:200], "source_url": safe_source_url(source_url)[:500],
@@ -172,12 +179,13 @@ def add_label(db, *, network, address, label, category, classification, source, 
            "origin": origin, "active": 1, "review_status": review_status, "entity": (entity or "")[:200],
            "first_identified": first_identified, "effective_date": effective_date, "relationship": relationship,
            "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None,
-           "source_last_verified": source_last_verified}
+           "source_last_verified": source_last_verified,
+           "expires_at": expires_at.astimezone(timezone.utc).isoformat() if expires_at else None}
     db.execute(f"INSERT INTO address_labels ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
     record_label_version(db, row, "created", created_by)
     log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
                details={"classification": classification, "source": source, "origin": origin})
-    if review_status == "approved":  # S6.17: early warning for watches that dealt with this address
+    if review_status == "approved" and (expires_at is None or expires_at > datetime.now(timezone.utc)):  # S6.17: early warning for watches that dealt with this address
         from app.intel.early_warning import on_label_active
         on_label_active(db, row)
     return row
@@ -236,6 +244,7 @@ def load_official_packs(db) -> dict:
 
 
 class LabelIn(BaseModel):
+    expires_at: AwareDatetime | None = None
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     address: str = Field(min_length=2, max_length=130)
     label: str = Field(min_length=2, max_length=200)
@@ -284,7 +293,7 @@ def review_queue(user=Depends(require_roles(SUPER_ADMIN))):
     """Intelligence records submitted by Investigators and awaiting the Super Admin's decision."""
     with connect() as db:
         ensure_schema(db)
-        rows = db.execute("SELECT * FROM address_labels WHERE review_status='pending' AND active=1 ORDER BY retrieved_at").fetchall()
+        rows = db.execute(f"SELECT * FROM address_labels WHERE review_status='pending' AND {CURRENT_LABEL} ORDER BY retrieved_at").fetchall()
         items = [public_row(r) | {"submitter_reliability": submitter_reliability(db, r["created_by"])} for r in rows]
     return {"items": items}
 
@@ -315,7 +324,7 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
         raise HTTPException(status_code=422, detail=f"Classification must be one of {CLASSIFICATIONS}")
     with connect() as db:
         ensure_schema(db)
-        row = db.execute("SELECT * FROM address_labels WHERE id=? AND active=1", (label_id,)).fetchone()
+        row = db.execute(f"SELECT * FROM address_labels WHERE id=? AND {CURRENT_LABEL}", (label_id,)).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="No reviewable record with this id")
         previous_status = row["review_status"]
@@ -328,7 +337,7 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
         classification = payload.classification or row["classification"]
         update = db.execute(
             "UPDATE address_labels SET review_status=?, classification=?, reviewed_by=?, last_reviewed=? "
-            "WHERE id=? AND active=1 AND review_status=?",
+            f"WHERE id=? AND {CURRENT_LABEL} AND review_status=?",
             (status, classification, user["email"], now(), label_id, previous_status),
         )
         if update.rowcount != 1:
@@ -412,7 +421,7 @@ def get_labels(network: str, address: str, user=Depends(get_current_user)):
 def search_labels(q: str | None = Query(default=None, max_length=100), category: str | None = None,
                   limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
     exact = False
-    clauses, params = ["active=1", "(tenant_id IS NULL OR tenant_id=?)"], [user.get("tenant_id", "default")]
+    clauses, params = [CURRENT_LABEL, "(tenant_id IS NULL OR tenant_id=?)"], [user.get("tenant_id", "default")]
     # Approved records for everyone; Investigators also see their own pending/rejected submissions.
     clauses.append("(review_status='approved' OR created_by=?)" if user["role"] != SUPER_ADMIN else "1=1")
     if user["role"] != SUPER_ADMIN:
@@ -451,7 +460,7 @@ def create_label(payload: LabelIn, user=Depends(get_current_user)):
         if pending:
             ensure_schema(db)
             # S10.12: duplicate detection and a daily submission ceiling for moderated contributions.
-            dup = db.execute("""SELECT id, review_status FROM address_labels WHERE network=? AND address=? AND category=? AND active=1
+            dup = db.execute(f"""SELECT id, review_status FROM address_labels WHERE network=? AND address=? AND category=? AND {CURRENT_LABEL}
                                 AND origin='manual' AND review_status IN ('approved','pending') AND (tenant_id IS NULL OR tenant_id=?)""",
                              (payload.network, norm(payload.network, payload.address), payload.category,
                               user.get("tenant_id", "default"))).fetchone()
@@ -467,7 +476,7 @@ def create_label(payload: LabelIn, user=Depends(get_current_user)):
         row = add_label(
             db, network=payload.network, address=payload.address, label=payload.label, category=payload.category,
             classification=payload.classification, source=payload.source or f"User note by {user['email']}",
-            source_url=payload.source_url, publication_date=payload.publication_date,
+            source_url=payload.source_url, publication_date=payload.publication_date, expires_at=payload.expires_at,
             evidence_reference=payload.evidence_reference, confidence=payload.confidence,
             created_by=user["email"], tenant_id=user.get("tenant_id", "default"),
             review_status="pending" if pending else "approved", entity=payload.entity,
@@ -515,7 +524,7 @@ async def import_labels(file: UploadFile = File(...), user=Depends(require_roles
                 add_label(db, network=payload.network, address=payload.address, label=payload.label, category=payload.category,
                           classification=payload.classification, source=payload.source, source_url=payload.source_url,
                           publication_date=payload.publication_date, evidence_reference=payload.evidence_reference,
-                          confidence=payload.confidence, created_by=user["email"], tenant_id=None, origin="import",
+                          confidence=payload.confidence, created_by=user["email"], tenant_id=None, origin="import", expires_at=payload.expires_at,
                           entity=payload.entity, first_identified=payload.first_identified,
                           effective_date=payload.effective_date, relationship=payload.relationship,
                           analyst_notes=payload.analyst_notes)
