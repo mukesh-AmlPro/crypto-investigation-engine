@@ -14,6 +14,19 @@
     if (item.review_status === 'pending') return 'Awaiting reviewer sign-off';
     return 'Review status unavailable';
   }
+  function closureHint(caseData, current) {
+    if (!current || caseData.status === 'closed') return '';
+    const reviewer = caseData.reviewer_user_id;
+    if (current.origin !== 'analyst' || !current.actor_user_id || current.review_status === 'returned')
+      return 'Before closing, record a new analyst decision and obtain independent reviewer approval.';
+    if (!reviewer || reviewer === current.actor_user_id)
+      return 'Before closing, ask a Super Admin to designate a reviewer other than the decision author.';
+    if (current.review_status === 'pending')
+      return 'The designated reviewer must approve the latest decision before this case can close.';
+    if (current.review_status === 'approved' && current.review?.reviewer_user_id === reviewer)
+      return '';
+    return 'The current reviewer has not approved the latest decision. Record a new decision for review before closing.';
+  }
   function actorLabel(item) {
     if (!item || item.origin === 'legacy_snapshot' || !item.actor_user_id)
       return 'Actor not recorded (legacy snapshot)';
@@ -246,6 +259,8 @@
         else if (current && current.id === payload.current_decision_id && current.review_status === 'pending')
           reviewHost.append(el('p', 'Reviewer sign-off is pending. Only the distinct reviewer currently designated on this case may approve or return this decision.', 'hint'));
       }
+      const hint = closureHint(caseData, current);
+      if (hint) reviewHost.append(el('p', hint, 'hint'));
       status.className = 'message hidden';
       status.textContent = items.length ? 'Loaded ' + items.length + ' decision record(s) in server order.' : 'No decision history yet.';
       status.setAttribute('role', 'status');
@@ -274,7 +289,7 @@
     }
   }
   const testApi = {decisionsUrl, submitUrl, reviewUrl, reviewLabel, actorLabel, timeLabel,
-    listItems, decisionPayload, reviewPayload, errorMessage};
+    listItems, decisionPayload, reviewPayload, errorMessage, closureHint};
   globalThis.caseDecisionLogUi = testApi;
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});

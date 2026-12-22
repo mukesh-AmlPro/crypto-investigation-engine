@@ -12,6 +12,21 @@ vm.runInNewContext(source, sandbox);
 const ui = sandbox.caseDecisionLogUi;
 const choices = ['No further action', 'Monitor', 'Escalate internally'];
 
+test('closure guidance requires the latest analyst decision and independent designated approval', () => {
+  const data = {status:'open', reviewer_user_id:'r'};
+  const approved = {origin:'analyst', actor_user_id:'a', review_status:'approved', review:{reviewer_user_id:'r'}};
+  assert.equal(ui.closureHint(data, approved), '');
+  assert.equal(ui.closureHint(data, undefined), '');
+  const pending = {...approved, review_status:'pending', review:null};
+  assert.equal(ui.closureHint({...data, status:'closed'}, pending), '');
+  assert.match(ui.closureHint(data, pending), /approve the latest decision/);
+  for (const reviewer_user_id of [null, 'a'])
+    assert.match(ui.closureHint({...data, reviewer_user_id}, pending), /designate a reviewer/);
+  assert.match(ui.closureHint({...data, reviewer_user_id:'other'}, approved), /new decision/);
+  for (const change of [{origin:'legacy_snapshot'}, {actor_user_id:null}, {review_status:'returned'}])
+    assert.match(ui.closureHint(data, {...approved, ...change}), /new analyst decision/);
+});
+
 test('decision and review endpoints encode case and decision identifiers', () => {
   assert.equal(ui.decisionsUrl('case/a ?'), '/api/v1/cases/case%2Fa%20%3F/decisions');
   assert.equal(ui.submitUrl('case/a'), '/api/v1/cases/case%2Fa/decisions');
