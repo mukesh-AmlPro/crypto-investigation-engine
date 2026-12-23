@@ -93,6 +93,33 @@
       '<p class="hint">Generated from stored case data; report generation is audit logged. Previewing does not perform live blockchain lookups. Provenance fields absent from the report response remain unavailable.</p>';
   }
 
+  // S8.19.10: released revisions of the case report and the form that releases the previewed content.
+  function renderRevisions(data) {
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const rows = data && Array.isArray(data.revisions) ? data.revisions : [];
+    const note = '<p class="hint">' + esc(data && data.note || '') + '</p>';
+    if (!rows.length) return '<p class="hint">No revision of this report has been released yet.</p>' + note;
+    const changes = r => Number(r.revision) === 1 ? 'First release'
+      : r.reissue ? 'Re-issue, no case content changed'
+      : (Array.isArray(r.changed_sections) && r.changed_sections.length ? r.changed_sections.map(c => esc(c.name || c.key)).join(', ') : '—');
+    return '<div class="tablewrap"><table><thead><tr><th scope="col">Revision</th><th scope="col">Released</th><th scope="col">Changed sections</th><th scope="col">Change summary</th><th scope="col">Content SHA-256</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td><b>' + esc(r.label) + '</b></td><td>' + esc(r.released_by) + '<br><small>' + esc(r.released_at) + '</small></td><td>' + changes(r) +
+        '</td><td>' + (r.change_summary ? esc(r.change_summary) : '<span class="hint">—</span>') + '</td><td><code>' + esc(r.content_sha256) + '</code>' +
+        (r.supersedes_sha256 ? '<br><small>supersedes <code>' + esc(r.supersedes_sha256) + '</code></small>' : '') + '</td></tr>').join('') +
+      '</tbody></table></div>' + note;
+  }
+
+  function renderReleaseForm(report, revisionCount) {
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const next = 'R' + ((Number(revisionCount) || 0) + 1);
+    return '<h4>Release as external PDF</h4><p class="hint">Releases exactly the content previewed above (SHA-256 <code>' + esc(report && report.content_sha256 || 'unavailable') +
+      '</code>) as revision ' + esc(next) + '. Only the case owner or a Super Admin can release. Releasing records the revision; nothing is sent to anyone.</p>' +
+      '<label for="crReleaseSummary">What changed since the last released revision' + (Number(revisionCount) ? '' : ' (not needed for the first release)') + '</label>' +
+      '<textarea class="field" id="crReleaseSummary" rows="2" maxlength="1000"></textarea>' +
+      '<div class="formrow"><button type="button" class="btn" id="crReleaseBtn">Release ' + esc(next) + ' (PDF)</button></div>' +
+      '<h4>Released revisions</h4><div id="crRevisions" aria-live="polite"></div>';
+  }
+
   // S1.14.01: warning before export. Samples arrive masked from the server; nothing is removed from the report.
   function sensitiveCheck(check, esc, list) {
     if (!check || typeof check !== 'object') return '<p class="hint">Sensitive information check unavailable for this report.</p>';
@@ -137,7 +164,22 @@
       try {
         const report = await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report?format=json');
         if (selectedCaseId !== caseId) return;
-        body.innerHTML = renderReportPreview(report);
+        let revisions = {revisions: []};
+        try { revisions = await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/revisions'); }
+        catch (err) { revisions = {revisions: [], note: 'Released revisions unavailable: ' + (err && err.message ? err.message : 'request failed')}; }
+        if (selectedCaseId !== caseId) return;
+        body.innerHTML = renderReportPreview(report) + renderReleaseForm(report, (revisions.revisions || []).length);
+        $('crRevisions').innerHTML = renderRevisions(revisions);
+        $('crReleaseBtn').addEventListener('click', async () => {
+          const btn = $('crReleaseBtn'); btn.disabled = true;
+          try {
+            const summary = $('crReleaseSummary').value.trim();
+            const headers = await downloadPost('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/release',
+              {content_sha256: report.content_sha256, ...(summary ? {change_summary: summary} : {})}, 'case-report-' + caseId + '-released.pdf');
+            notify('Released ' + (headers.get('X-AMLPro-Report-Revision') || 'revision') + '. Preview again before the next release.', 'success');
+            $('crRevisions').innerHTML = renderRevisions(await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/revisions'));
+          } catch (err) { notify(err.message, 'error'); btn.disabled = false; }
+        });
       } catch (err) {
         body.textContent = 'Report preview unavailable: ' + (err && err.message ? err.message : 'request failed');
       } finally { previewButton.disabled = false; }
