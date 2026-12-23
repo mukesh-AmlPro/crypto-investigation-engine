@@ -7871,7 +7871,7 @@
           "id": "S10.6",
           "title": "Company registry and adverse media from public sources (dated, with corrections)",
           "status": "IN PROGRESS",
-          "evidence": "2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs",
+          "evidence": "2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints, US SEC company filings and litigation-release links, and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs",
           "wave": "v2",
           "priority": "P2",
           "next": "Separate allegation, charge and conviction in news and filings; save a profile to a case",

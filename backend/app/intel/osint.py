@@ -56,6 +56,9 @@ SOURCES = [
      "terms": "https://www.wikidata.org/wiki/Wikidata:Licensing", "personal_data": "None: people are left out."},
     {"id": "cfpb", "name": "US CFPB consumer complaint database", "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/",
      "terms": "https://www.consumerfinance.gov/data-research/consumer-complaints/", "personal_data": "None: postcode and personal tags are not read."},
+    {"id": "sec", "name": "US SEC: company filings and litigation releases", "url": "https://data.sec.gov/submissions/",
+     "terms": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
+     "personal_data": "Releases can name people: only the release number, date and link are shown. Insider filings are left out."},
     {"id": "gdelt", "name": "GDELT Project (news links)", "url": "https://api.gdeltproject.org/api/v2/doc/doc",
      "terms": "https://www.gdeltproject.org/about.html", "personal_data": "Headlines can name people; only the title and link are shown."},
 ]

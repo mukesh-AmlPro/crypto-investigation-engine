@@ -71,6 +71,7 @@ def test_the_register_is_complete_and_needs_a_signed_in_user():
     assert client.get("/api/v1/osint/source-register").status_code == 401
     app.dependency_overrides[get_current_user] = lambda: USER
     r = client.get("/api/v1/osint/source-register").json()
-    assert {s["state"] for s in r["sources"]} == set(r["states"])
+    used = {s["state"] for s in r["sources"]}
+    assert used <= set(r["states"]) and {"in_use", "ask_first", "blocked"} <= used      # "ready" is empty once every free source is in use
     assert all(s["name"] and s["gives"] and s["terms"] for s in r["sources"])
     assert all(s["url"].startswith("https://") for s in r["sources"] if s["state"] != "blocked")

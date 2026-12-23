@@ -135,6 +135,8 @@ With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are 
 | GLEIF legal entity register | https://api.gleif.org/api/v1/lei-records | CC0, https://www.gleif.org/en/meta/lei-data-terms-of-use | Sole proprietors left out |
 | Wikidata | https://www.wikidata.org/w/api.php | CC0, https://www.wikidata.org/wiki/Wikidata:Licensing | People left out; an exact match with a person stops the search |
 | US CFPB complaint database | https://www.consumerfinance.gov/data-research/consumer-complaints/ | CC0 (stated in the API answer) | Counts, issue, product and date. Postcode and personal tags are not read. Complaint texts are no longer published |
+| US SEC company filings | https://data.sec.gov/submissions/ | US government data, at most 10 requests a second, https://www.sec.gov/about/webmaster-frequently-asked-questions | Read only through the SEC number Wikidata records; insider filings (3, 4, 5, 144) left out. The request names AMLPro and the published contact address |
+| US SEC litigation releases | https://www.sec.gov/enforcement-litigation/litigation-releases/rss | As above | Recent releases only; number, date and link shown, because titles often name people |
 | GDELT DOC 2.0 | https://api.gdeltproject.org/api/v2/doc/doc | Free with credit, https://www.gdeltproject.org/about.html | Titles and links for the last 3 months; one request every five seconds |
 
 `www.gdeltproject.org`, `www.gleif.org` and `search.gleif.org` are shown as links only.

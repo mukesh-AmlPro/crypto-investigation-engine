@@ -5,6 +5,8 @@ One name is looked up in:
   Wikidata     general facts about the organisation (CC0)
   CFPB         US consumer complaints: counts, issues and dates (CC0). The regulator stopped publishing complaint texts in 2026
   GDELT        links to recent news that mentions the name with a crime word (free with credit; links and titles only)
+  SEC          US regulator: company filings, only through the SEC number Wikidata records, and recent court-action releases that
+               name the organisation (US government data). Releases often name people, so only number, date and link are shown
   AMLPro       attributed wallets (counts only), sanctions entries and look-alike phishing domains
 
 Nothing is stored: each search reads the sources live, and answers are kept in memory for a few hours. People are out of scope
@@ -16,9 +18,12 @@ import asyncio
 import re
 import time
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import quote
 
 import httpx
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import fromstring as safe_fromstring
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app import audit
@@ -35,6 +40,7 @@ GDELT_GAP = 5.5                      # GDELT asks for at most one request every 
 AGENT = "AMLPro-OSINT/1 (https://amlpro-intelligence.up.railway.app)"
 CFPB = "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/"
 CFPB_PAGE = "https://www.consumerfinance.gov/data-research/consumer-complaints/"
+SEC_RELEASES = "https://www.sec.gov/enforcement-litigation/litigation-releases"
 CRIME_WORDS = "(fraud OR scam OR hack OR laundering OR sanctions OR lawsuit OR phishing)"
 LEI = re.compile(r"[A-Z0-9]{18}[0-9]{2}")
 HUMAN = "Q5"
@@ -43,7 +49,7 @@ RETRY_AFTER = 600                      # do not make every search wait for a sou
 TIMEOUTS = {"complaints": 10.0}       # the regulator's site does not answer some hosting networks at all
 NOTE = ("Public records and news leads about a name. Different organisations can share a name, so check each match. Complaint counts "
         "grow with a company's size and are not findings. AMLPro computes no score here, and people are out of scope.")
-_cache: dict[tuple[str, str], tuple[float, dict]] = {}
+_cache: dict[tuple, tuple[float, dict]] = {}
 _down_until: dict[str, float] = {}
 _gdelt_lock = asyncio.Lock()
 _gdelt_last = 0.0
@@ -190,32 +196,100 @@ async def _gdelt(client, name: str) -> dict:
     return {"articles": parse_gdelt(d)[:15], "window": "last 3 months"}
 
 
+def sec_agent() -> str:
+    """The SEC asks automated readers to name themselves with a contact; the site's own published address is used when one is set."""
+    from app.public_site import site_info
+    contact = site_info().get("contact_email")
+    return f"AMLPro {contact}" if contact else AGENT
+
+
+def parse_submissions(body: dict) -> dict | None:
+    if not (body or {}).get("name"):
+        return None
+    cik, recent = int(body["cik"]), (body.get("filings") or {}).get("recent") or {}
+    rows = zip(recent.get("form") or [], recent.get("filingDate") or [], recent.get("accessionNumber") or [])
+    return {"cik": cik, "name": body["name"], "industry": body.get("sicDescription") or None, "state": body.get("stateOfIncorporationDescription") or None,
+            "tickers": [str(t) for t in body.get("tickers") or []][:5], "former_names": [f["name"] for f in body.get("formerNames") or [] if f.get("name")][:5],
+            # Forms 3, 4, 5 and 144 are filed by people about their own shares.
+            "filings": [{"form": f, "filed": _date(d), "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{a.replace('-', '')}/{a}-index.htm"}
+                        for f, d, a in rows if f.split("/")[0] not in ("3", "4", "5", "144") and re.fullmatch(r"[0-9-]{20}", a)][:8],
+            "url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={cik:010d}"}
+
+
+def parse_releases(xml: bytes, name: str) -> dict:
+    word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.I)
+    items, found = safe_fromstring(xml).findall(".//item"), []
+    for item in items:
+        text = {k: " ".join((item.findtext(k) or "").split()) for k in ("title", "description", "link", "pubDate")}
+        if word.search(re.sub(r"<[^>]+>", " ", text["title"] + " " + text["description"])) and text["link"].startswith("https://www.sec.gov/"):
+            number = re.search(r"\blr-?(\d{4,6})", text["link"], re.I)
+            try:
+                day = parsedate_to_datetime(text["pubDate"]).date().isoformat()
+            except (TypeError, ValueError):
+                day = None
+            found.append({"number": f"LR-{number.group(1)}" if number else "Release", "published": day, "url": text["link"]})
+    return {"checked": len(items), "matches": found[:10]}
+
+
+async def _sec(client, name: str, cik: str | None = None) -> dict:
+    async def company():
+        if not re.fullmatch(r"\d{1,10}", cik or ""):
+            return None
+        r = await client.get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", headers=headers)
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return parse_submissions(r.json())
+
+    async def releases():
+        r = await client.get(SEC_RELEASES + "/rss", headers=headers)
+        r.raise_for_status()
+        return parse_releases(r.content, name)
+    headers = {"User-Agent": sec_agent()}
+    found = await asyncio.gather(company(), releases(), return_exceptions=True)
+    failed = [x for x in found if isinstance(x, BaseException)]
+    for exc in failed:
+        if not isinstance(exc, (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, SyntaxError, DefusedXmlException)):
+            raise exc
+    if len(failed) == 2 or (failed and not cik):
+        raise ValueError("SEC did not answer")
+    company_, releases_ = (None if isinstance(x, BaseException) else x for x in found)
+    return {"company": company_, "company_known": bool(cik), "company_failed": isinstance(found[0], BaseException), "releases": releases_,
+            "releases_url": SEC_RELEASES, "partial": bool(failed)}
+
+
 SECTIONS = {
     "registry": ("gleif", "GLEIF legal entity register (CC0)", "https://www.gleif.org/en/meta/lei-data-terms-of-use", _gleif),
     "facts": ("wikidata", "Wikidata (CC0)", "https://www.wikidata.org/wiki/Wikidata:Licensing", _wikidata),
     "complaints": ("cfpb", "US CFPB consumer complaint database (CC0)", CFPB_PAGE, _cfpb),
+    "filings": ("sec", "US Securities and Exchange Commission", "https://www.sec.gov/about/webmaster-frequently-asked-questions", _sec),
     "news": ("gdelt", "GDELT Project, news links", "https://www.gdeltproject.org/", _gdelt),
 }
 
 
-async def _section(key: str, client, name: str) -> dict:
+async def _section(key: str, client, name: str, **extra) -> dict:
     source_id, source, url, fn = SECTIONS[key]
     meta = {"source": source, "url": url, "retrieved_at": osint.now()}
     if source_id in osint.disabled_sources():
         return meta | {"status": "disabled", "data": None}
-    slot = (key, name.casefold())
+    slot = (key, name.casefold(), *extra.values())
     hit = _cache.get(slot)
     if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
         return hit[1]
     if key == "complaints":
         meta["open_url"] = f"{CFPB_PAGE}search/?searchText={quote(name)}"
+    if key == "filings":
+        meta["open_url"] = "https://www.sec.gov/edgar/search/#/q=" + quote(f'"{name}"')
+    if key in ("complaints", "filings"):
         if time.monotonic() < _down_until.get(key, 0.0):
             return meta | {"status": "unavailable", "data": None, "error": "RecentFailure"}
     try:
-        out = meta | {"status": "ok", "data": await asyncio.wait_for(fn(client, name), TIMEOUTS.get(key, 40.0))}
+        out = meta | {"status": "ok", "data": await asyncio.wait_for(fn(client, name, **extra), TIMEOUTS.get(key, 40.0))}
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, TimeoutError) as exc:
         _down_until[key] = time.monotonic() + RETRY_AFTER
         return meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+    if out["data"].get("partial"):          # part of the source failed: ask again next time
+        return out
     if len(_cache) >= CACHE_ITEMS:
         _cache.pop(next(iter(_cache)))
     _cache[slot] = (time.monotonic(), out)
@@ -249,6 +323,10 @@ def own_records(name: str, tenant_id: str) -> dict:
 def connections(result: dict) -> list[dict]:
     """Links between sources that rest on a shared identifier, never on a similar name alone."""
     out = []
+    company = (result["filings"].get("data") or {}).get("company")
+    if company:
+        fact = next(m for m in result["facts"]["data"]["matches"] if m.get("sec_cik"))
+        out.append({"kind": "same_cik", "confidence": "high", "text": f"{fact['name']} (Wikidata) is recorded with the SEC number of {company['name']}."})
     registry = {m["lei"]: m for m in ((result["registry"].get("data") or {}).get("matches") or []) if m.get("lei")}
     for fact in (result["facts"].get("data") or {}).get("matches") or []:
         if fact.get("lei") in registry:
@@ -269,8 +347,9 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
         facts = await _section("facts", client, name)
         if (facts.get("data") or {}).get("person"):          # checked before anything else is searched
             raise PersonSearch("This name belongs to a person. Company profiles cover organisations and projects only.")
+        cik = next((m["sec_cik"] for m in (facts.get("data") or {}).get("matches") or [] if m.get("sec_cik")), None)
         others = [k for k in SECTIONS if k != "facts"]
-        found = {"facts": facts} | dict(zip(others, await asyncio.gather(*(_section(k, client, name) for k in others))))
+        found = {"facts": facts} | dict(zip(others, await asyncio.gather(*(_section(k, client, name, **({"cik": cik} if k == "filings" else {})) for k in others))))
         # Wikidata may name the exact register entry; read it when the name search did not already return it.
         matches = (found["registry"].get("data") or {}).get("matches")
         lei = next((m["lei"] for m in (found["facts"].get("data") or {}).get("matches") or [] if m.get("lei")), None)
