@@ -411,7 +411,10 @@
         `${esc(BASIS_LABEL[e.basis] || e.basis)} · ${e.amount ? esc(e.amount) + ' ' : ''}${esc(e.asset)}${e.network ? ' on ' + esc(e.network) : ''}` +
         `${e.tx_hash ? ' · <span class="mono">' + esc(e.tx_hash) + '</span>' : ''}${e.basis_note ? ' · ' + esc(e.basis_note) : ''}` +
         `${e.reported_value ? ' · reported ' + esc(e.reported_value) + ' ' + esc(e.reported_currency) : ''}` +
-        (e.withdrawn_at ? ` <span class="hint">(withdrawn: ${esc(e.withdraw_reason || '')})</span>` : ` <button class="secondary" type="button" data-loss-withdraw="${esc(e.id)}">Withdraw</button>`) +
+        (e.withdrawn_at ? ` <span class="hint">(withdrawn: ${esc(e.withdraw_reason || '')})</span>` :
+          (e.tx_hash && e.network ? ` <button class="secondary" type="button" data-loss-verify="${esc(e.id)}">${e.verification ? 'Check on-chain again' : 'Check on-chain'}</button>` : '') +
+          ` <button class="secondary" type="button" data-loss-withdraw="${esc(e.id)}">Withdraw</button>`) +
+        lossVerificationHtml(e.verification) +
         '</li>').join('') + '</ul>' : '') +
       '<form data-role="loss-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
       '<input class="field" type="date" required aria-label="Loss date" data-role="l-date">' +
@@ -425,6 +428,16 @@
       '<input class="field" pattern="[A-Z]{3}" maxlength="3" placeholder="USD" aria-label="Reported value currency" data-role="l-cur" style="width:80px">' +
       '<button type="submit">Add loss</button></form>' +
       `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="loss-msg"></div></details>`;
+  }
+  // S8.19.04: the cited transaction read from the network and compared with the entry. The analyst's basis is not changed.
+  const VERIFY_LABEL = {consistent: 'On-chain check: consistent', inconsistent: 'On-chain check: does not match', partial: 'On-chain check: partly checked',
+    not_found: 'On-chain check: transaction not found', unavailable: 'On-chain check: source unavailable'};
+  const CHECK_MARK = {pass: '✓', fail: '✗', unknown: '?', not_checked: '–'};
+  function lossVerificationHtml(v) {
+    if (!v) return '';
+    return `<br><span class="hint"><b>${esc(VERIFY_LABEL[v.outcome] || v.outcome)}</b> · ${esc(v.source || 'source not named')} · read ${esc(v.retrieved_at || '')}` +
+      ` by ${esc(v.created_by || '')}</span><ul style="margin:2px 0 0 18px">` +
+      (v.checks || []).map(c => `<li class="hint">${esc(CHECK_MARK[c.result] || '?')} ${esc(c.detail)}</li>`).join('') + '</ul>';
   }
   function lossBody(get) {
     const body = {occurred_on: get('l-date'), basis: get('l-basis'), asset: get('l-asset')};
@@ -446,6 +459,11 @@
         try { await api(lossUrl(id), {method: 'POST', body: JSON.stringify(lossBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadLosses(id, panel); }
         catch (e) { fail(e); }
       };
+      box.querySelectorAll('[data-loss-verify]').forEach(b => b.addEventListener('click', async () => {
+        b.disabled = true; b.textContent = 'Checking…';
+        try { await api(lossUrl(id) + '/' + encodeURIComponent(b.dataset.lossVerify) + '/verify', {method: 'POST'}); loadLosses(id, panel); }
+        catch (e) { b.disabled = false; b.textContent = 'Check on-chain'; fail(e); }
+      }));
       box.querySelectorAll('[data-loss-withdraw]').forEach(b => b.addEventListener('click', async () => {
         const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this loss entry') : '') || '';
         if (reason.trim().length < 3) return;
@@ -1101,7 +1119,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
