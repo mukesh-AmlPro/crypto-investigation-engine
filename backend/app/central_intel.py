@@ -7,7 +7,7 @@ Evidence is kept in separate layers and never mixed:
 - official_sanctions: exact matches against official government lists (OFAC SDN, UK Sanctions List);
 - attributed_labels: labels with a recorded source and classification (GraphSense, BitcoinHeist, curated packs, analysts);
 - unverified_intelligence: research labels whose rights or provenance are unverified (MBAL), never a sanctions match;
-- research_observations: an address seen in a study, with no label (BitcoinHeist observations);
+- research_observations: an address seen in a study, with no label (BitcoinHeist observations, SolRPDS Solana tokens);
 - workspace: the caller's own private tiers and entity groups.
 
 Network-aware deduplication: EVM addresses compare case-insensitively (stored lowercase or as 20 raw bytes), other
@@ -43,6 +43,8 @@ POLICY = {
              "commercial_use": "pending (no licence published)", "licence": "Not stated by the publisher; rights unverified"},
     "BitcoinHeist observations": {"layer": "research_observations", "investigator_search": "exact address", "export": False,
                                   "commercial_use": "allowed (CC BY 4.0)", "licence": "CC BY 4.0"},
+    "SolRPDS study": {"layer": "research_observations", "investigator_search": "exact address", "export": False,
+                      "commercial_use": "allowed (CC BY 4.0, credit required)", "licence": "CC BY 4.0"},
     "Analyst and curated labels": {"layer": "attributed_labels", "investigator_search": "exact address", "export": True,
                                    "commercial_use": "allowed", "licence": "Recorded per label"},
 }
@@ -98,6 +100,11 @@ def lookup(db, network: str, address: str, tenant: str | None = None, *, for_exp
         for m in mbal_lookup(db, network, a):
             out["unverified_intelligence"].append({**m, "dataset": "MBAL", "confidence": "unverified", "licence": POLICY["MBAL"]["licence"],
                                                    "exportable": False})
+        if network == "solana":
+            from app.intel.open_lists import solana_token
+            token = solana_token(a)
+            if token:
+                out["research_observations"].append({**token, "exportable": False})
         if network == "bitcoin":
             try:
                 from app.intel.bitcoinheist import observed_for
