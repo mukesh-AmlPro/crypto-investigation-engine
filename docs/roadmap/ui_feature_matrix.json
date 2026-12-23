@@ -5138,8 +5138,8 @@
       "route": "#cases",
       "sub_tab": "Evidence",
       "feature": "Evidence tampering and manifest verification",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Case kanban, deadline timeline, evidence graph",
       "controls": "drag between columns, filter by assignee, drill into evidence",
       "data_source": "/api/v1/cases",
@@ -5147,7 +5147,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/08-cases.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -5670,8 +5670,8 @@
       "route": "#cases",
       "sub_tab": "Case board",
       "feature": "Investigation report comparison",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Case kanban, deadline timeline, evidence graph",
       "controls": "drag between columns, filter by assignee, drill into evidence",
       "data_source": "/api/v1/cases",
@@ -5679,7 +5679,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/08-cases.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
