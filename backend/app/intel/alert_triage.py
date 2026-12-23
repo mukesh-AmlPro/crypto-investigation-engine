@@ -32,7 +32,7 @@ FAMILIES = {
                     "AMLPro never files a report for you.",
     },
     "exposure": {
-        "types": {"high_risk_counterparty", "flagged_inflow", "flagged_inflow_indirect", "counterparty_flagged_illicit",
+        "types": {"high_risk_counterparty", "flagged_inflow", "flagged_inflow_indirect", "flagged_outflow", "counterparty_flagged_illicit",
                   "safe_pending_high_risk", "new_risky_approval", "risk_band_increased", "correlated_alerts"},
         "why": "The wallet interacted, directly or within a few hops, with an address carrying a risk indicator.",
         "verify": ["Read the label's source, classification and date; weak or old sources carry little weight.",

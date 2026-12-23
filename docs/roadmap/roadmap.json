@@ -372,9 +372,9 @@
             {
               "id": "S1.18.01",
               "title": "Plan entitlements",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py plans enforced by the API; tests/test_entitlements.py (tenant scope, audit, offered plans)",
+              "next": "Owner production check"
             },
             {
               "id": "S1.18.02",
@@ -400,9 +400,9 @@
             {
               "id": "S1.18.05",
               "title": "Usage limits",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py atomic monthly search quotas; tests/test_entitlements.py (enforcement, concurrency, release on failure, period rollover)",
+              "next": "Owner production check"
             },
             {
               "id": "S1.18.06",
@@ -4968,9 +4968,9 @@
             {
               "id": "S6.18.04",
               "title": "Monitoring evidence delivery history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: GET /monitoring/alerts/{id}/deliveries records each delivery attempt; tests/test_alert_delivery.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: every channel delivery of an alert is recorded per channel (attempts, status, delivered time); transient failures (network errors, timeouts, HTTP 429 and 5xx) are retried by the monitoring loop after 1, 5 and 30 minutes, permanent ones (refused targets, 4xx) are not; GET /api/v1/monitoring/alerts/{id}/deliveries (alert owner only) and a 'Delivery' button verify it. Alert-to-case (existing) and authorised sharing of saved investigations (existing /api/v1/shares) complete the scope. Tests: backend/tests/test_alert_delivery.py, scripts/tests/test_digest_ui.cjs"
@@ -5785,9 +5785,9 @@
             {
               "id": "S7.15.02",
               "title": "First funder risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/funding.py first funder with labels, sanctions result and sample scope; tests/test_funding.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.15.03",
@@ -5881,9 +5881,9 @@
             {
               "id": "S7.16.05",
               "title": "Custom-list counterparty exposure alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "Custom-list (blacklist) counterparties raise alerts in both directions: flagged_inflow and flagged_outflow. tests/test_flagged_inflow.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.06",
@@ -6359,9 +6359,9 @@
             {
               "id": "S8.11.02",
               "title": "Alert-to-case automatic grouping",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -7707,9 +7707,9 @@
             {
               "id": "S9.11.01",
               "title": "Evidence contradiction checker",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.11.02",
@@ -7781,23 +7781,23 @@
             {
               "id": "S9.14.01",
               "title": "Investigation checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.02",
               "title": "Alternative hypotheses",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.03",
               "title": "Report quality review",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Pre-release report quality checker."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.04",
@@ -8322,9 +8322,9 @@
             {
               "id": "S11.9.01",
               "title": "Membership consumption",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: home shows consumed, reserved and remaining monthly allowance; scripts/tests/test_membership_consumption_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S11.9.02",
@@ -8336,9 +8336,9 @@
             {
               "id": "S11.9.03",
               "title": "Saved investigations",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py",
+              "next": "Owner production check"
             },
             {
               "id": "S11.9.04",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 24.12,
+    "subtask_weighted_completion_pct": 26.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 115,
+      "CODE COMPLETE": 127,
       "IN PROGRESS": 38,
-      "NOT STARTED": 185,
+      "NOT STARTED": 173,
       "TESTING": 2
     }
   }

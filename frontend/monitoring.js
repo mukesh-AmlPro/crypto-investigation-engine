@@ -11,6 +11,7 @@
     const d = a.details || {};
     const why = list => (list || []).map(x => `${e(x.source)}: ${e(x.reason)}` + (x.case_id ? ` (case ${e(x.case_id)})` : '')).join('; ');
     if (a.alert_type === 'flagged_inflow') return `<div class="hint">Sender is flagged — ${why(d.flagged)}</div>`;
+    if (a.alert_type === 'flagged_outflow') return `<div class="hint">Recipient is flagged — ${why(d.flagged)}</div>`;
     if (a.alert_type === 'flagged_inflow_indirect' && d.exposure) {
       const x = d.exposure;
       return `<div class="hint">Path: ${addrLink(a.network, x.flagged_source)} → ${addrLink(a.network, d.counterparty)} → watched address. ` +
@@ -152,7 +153,7 @@
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button><button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
     ];
   }
 
@@ -428,6 +429,31 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+  // S8.11.02: put related alerts into one open case. Nothing is grouped until the investigator submits.
+  function groupFormHtml(id, d) {
+    if (!d.cases.length) return '<p class="hint">No open case you can edit involves this wallet or transaction. Use Create case; later alerts can then be added to it.</p>';
+    return `<form data-group-form="${e(id)}"><fieldset style="border:0;padding:0;margin:0"><legend><b>Add to case</b></legend>` +
+      d.cases.map((c, i) => `<label style="display:block"><input type="radio" name="case" value="${e(c.id)}"${i ? '' : ' checked'}> ${e(c.title)} <span class="hint">${e(c.id)} · ${e(c.reasons.join('; '))}</span></label>`).join('') + '</fieldset>' +
+      (d.alerts.length ? '<fieldset style="border:0;padding:0;margin:8px 0 0"><legend><b>Also add these alerts</b></legend>' + d.alerts.map(a =>
+        `<label style="display:block"><input type="checkbox" name="alert" value="${e(a.id)}"> ${e(a.title)} <span class="hint">${e(a.severity)} · ${e(fmtTime(a.created_at))} · ${e(a.reason)}</span></label>`).join('') + '</fieldset>' : '') +
+      `<p class="hint">${e(d.note)}</p><button class="btn secondary" type="submit">Add to case</button></form>`;
+  }
+  async function showGroupForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (!box) return;
+    box.classList.remove('hidden');
+    try { box.innerHTML = groupFormHtml(id, await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/related`)); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+  async function submitGroup(form) {
+    const pick = name => [...form.querySelectorAll(`[name="${name}"]:checked`)].map(x => x.value);
+    try {
+      const r = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(form.dataset.groupForm)}/group`, {method: 'POST', body: JSON.stringify({case_id: pick('case')[0], alert_ids: pick('alert')})});
+      notify(`${r.added} alert${r.added === 1 ? '' : 's'} added to case ${r.case_id}.`, 'success');
+      loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
   function showMuteForm(id) {
     const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
     if (box) { box.classList.remove('hidden'); box.innerHTML = muteFormHtml(id); }
@@ -521,6 +547,7 @@
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
     if (act === 'mute') return showMuteForm(id);
+    if (act === 'group') return showGroupForm(id);
     if (act === 'escalate') return showEscalateForm(id);
     if (act === 'triage') {
       const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
@@ -673,6 +700,8 @@
       if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
       const up = ev.target.closest && ev.target.closest('[data-escalate-form]');
       if (up && up.dataset && typeof up.dataset.escalateForm === 'string') { ev.preventDefault(); submitEscalation(up); return; }
+      const grouped = ev.target.closest && ev.target.closest('[data-group-form]');
+      if (grouped && grouped.dataset && typeof grouped.dataset.groupForm === 'string') { ev.preventDefault(); submitGroup(grouped); return; }
       const mute = ev.target.closest && ev.target.closest('[data-mute-form]');
       if (mute && mute.dataset && typeof mute.dataset.muteForm === 'string') { ev.preventDefault(); submitMute(mute); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');
