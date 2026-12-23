@@ -48,3 +48,25 @@ def test_sub_entity_shares_within_a_category():
     svc = breakdown(items, A, labels, {})["use_of_funds"]["USDT"]["by_category"]["service"]
     assert list(svc["by_entity"]) == ["TEST FIXTURE ExA", "TEST FIXTURE ExB hot wallet"]
     assert svc["by_entity"]["TEST FIXTURE ExA"]["share_pct"] == 90.0
+
+
+def _reading(inn, out):  # S7.16.06; each side is a list of (counterparty, amount)
+    from app.intel.exposure_breakdown import breakdown
+    labels = {"BAD": [{"category": "scam"}], "OK": [{"category": "exchange"}]}
+    items = [{"direction": "in", "from_address": c, "to_address": "me", "amount": a, "asset": "X"} for c, a in inn]
+    items += [{"direction": "out", "from_address": "me", "to_address": c, "amount": a, "asset": "X"} for c, a in out]
+    rows = breakdown(items, "me", labels, {})["in_out_comparison"]
+    return (rows[0]["gap_points"], rows[0]["reading"]) if rows else None
+
+
+def test_incoming_and_outgoing_are_compared_only_when_the_data_allows_it():
+    ok, bad = [("OK", 1)] * 10, [("BAD", 1)] * 5 + [("OK", 1)] * 5
+    assert _reading(ok, bad) == (50.0, "higher on the outgoing side")
+    assert _reading(bad, ok) == (-50.0, "higher on the incoming side")
+    assert _reading(bad, bad) == (0.0, "similar on both sides")
+    assert _reading(ok, [("BAD", 1)] * 4) == (100.0, "too few transfers to compare")
+    assert _reading([("who", 1)] * 6 + [("OK", 1)] * 4, bad) == (50.0, "not conclusive: most value on one or both sides is unlabelled")
+    assert _reading(ok, []) == (None, "only incoming transfers were sampled")
+    assert _reading([], ok) == (None, "only outgoing transfers were sampled")
+    assert _reading([("OK", 0)] * 6, bad) == (None, "no value to compare")
+    assert _reading([], []) is None

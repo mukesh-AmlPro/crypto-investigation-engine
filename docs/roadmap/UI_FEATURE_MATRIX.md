@@ -12,8 +12,8 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 34 | 21 | 0.0% | 0 |
-| AMLPro Risk | 70 | 47 | 23 | 0.0% | 0 |
-| AMLPro Cases | 63 | 35 | 28 | 0.0% | 0 |
+| AMLPro Risk | 70 | 48 | 22 | 0.0% | 0 |
+| AMLPro Cases | 63 | 36 | 27 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
@@ -240,7 +240,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.16.03 | Exposure | Exchange context never automatically reduces risk | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.16.04 | Exposure | Custom risk-tier address lists | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/risk-tiers | 0% |
 | S7.16.05 | Exposure | Custom-list counterparty exposure alerts | NOT STARTED | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (exposure_breakdown), /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts | 0% |
-| S7.16.06 | Exposure | Incoming versus outgoing risk comparison | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.16.06 | Exposure | Incoming versus outgoing risk comparison | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.22.07 | Exposure | Granular sub-entity exposure | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping | direction toggle, asset selector, window selector; group by entity, expand node, filter by label | /api/v1/intel/wallet (exposure_breakdown), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S7.13 | Labels and entities | Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/intel/central | 0% |
 | S7.13.01 | Labels and entities | Entity attribution dispute and appeal tracking | IN PROGRESS | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
@@ -348,7 +348,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.7.01 | Case board | Customer monitoring case timeline | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.8.02 | Case board | Bulk alert assignment and disposition | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S8.15 | Cases workspace | Incident and victim response workspace | CODE COMPLETE | Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts, /api/v1/cases | 0% |
-| S8.15.01 | Cases workspace | Emergency incident checklist | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.15.01 | Cases workspace | Emergency incident checklist | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map | drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare | /api/v1/cases, /api/v1/osint | 0% |
 | S8.15.02 | Cases workspace | Recovery outcome ledger | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.16 | Cases workspace | Forensic interoperability | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.3 | Cases workspace | Analytics page | ACCEPTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
