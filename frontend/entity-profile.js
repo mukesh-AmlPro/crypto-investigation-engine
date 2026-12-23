@@ -6,7 +6,7 @@
   const num = v => (Number(v) || 0).toLocaleString('en-US');
   const link = (url, text) => /^https?:\/\//.test(String(url || '')) ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : e(text);
   const table = (head, rows) => `<div style="overflow-x:auto"><table><tr>${head.map(h => `<th>${e(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  const EMPTY = {unavailable: 'This source did not answer. Try again later; this does not mean there is nothing to find.', disabled: 'This source is switched off.'};
+  const EMPTY = {unavailable: 'This source did not answer. Try again later; this does not mean there is nothing to find.', disabled: 'This source is switched off.', loading: 'Not loaded yet. The free news service can take up to a minute.'};
 
   function section(title, sec, body) {
     const content = sec.data ? body(sec.data) : `<p class="hint">${e(EMPTY[sec.status] || sec.status)}</p>` + (sec.open_url ? `<p>${link(sec.open_url, 'Search this name on the official site')}</p>` : '');
@@ -60,11 +60,22 @@
       (p.count ? `<div class="ind on">⚠ ${num(p.count)} reported phishing domains contain this name, for example ${p.examples.slice(0, 5).map(e).join(', ')}</div><p class="hint">${e(p.note)} List date ${e(p.list_date)}.</p>` : '') + '</div>';
   }
 
+  const newsHtml = sec => section('Crime-related news', sec, news);
+  // The profile is shown first; the news links follow when their slow source answers.
+  async function loadNews(r) {
+    let found;
+    try { found = await api('/api/v1/osint/entity-profile/news?q=' + encodeURIComponent(r.name)); }
+    catch (err) { found = {...r.news, status: 'unavailable'}; }
+    r.news = found;                                   // a later "Save to case" includes it
+    if (shown === r && el('epNews')) el('epNews').innerHTML = newsHtml(found);
+  }
+  let shown = null;
+
   function profileHtml(r) {
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
       r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
-      section('US regulator (SEC)', r.filings, filings) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
+      section('US regulator (SEC)', r.filings, filings) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + '<div id="epNews">' + newsHtml(r.news) + `</div><p class="hint mt">${e(r.note)}</p>`;
   }
 
   // Plain-text record of one search for a case. The full answer is not stored anywhere else.
@@ -106,10 +117,10 @@
       ev.preventDefault();
       const m = el('epMsg'), b = el('epGo');
       b.disabled = true; b.textContent = 'Searching…'; m.className = 'message hidden'; el('epOut').innerHTML = '';
-      try { const r = await api('/api/v1/osint/entity-profile?q=' + encodeURIComponent(el('epName').value.trim())); el('epOut').innerHTML = profileHtml(r); offerSave(r); }
+      try { const r = await api('/api/v1/osint/entity-profile?q=' + encodeURIComponent(el('epName').value.trim())); shown = r; el('epOut').innerHTML = profileHtml(r); offerSave(r); if (r.news.status === 'loading') loadNews(r); }
       catch (err) { m.textContent = err.message; m.className = 'message error'; }
       finally { b.disabled = false; b.textContent = 'Search'; }
     });
   });
-  globalThis.entityProfileUx = {profileHtml, evidenceBody};
+  globalThis.entityProfileUx = {profileHtml, evidenceBody, loadNews};
 }());

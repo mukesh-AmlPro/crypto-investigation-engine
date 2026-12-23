@@ -340,17 +340,25 @@ def connections(result: dict) -> list[dict]:
     return out
 
 
-async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = None) -> dict:
+PERSON_TEXT = "This name belongs to a person. Company profiles cover organisations and projects only."
+
+
+def _client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=20, follow_redirects=True, max_redirects=3, headers={"User-Agent": AGENT}, event_hooks={"request": [osint._guard_request]})
+
+
+async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = None, *, with_news: bool = True) -> dict:
     own = client is None
-    client = client or httpx.AsyncClient(timeout=20, follow_redirects=True, max_redirects=3, headers={"User-Agent": AGENT},
-                                         event_hooks={"request": [osint._guard_request]})
+    client = client or _client()
     try:
         facts = await _section("facts", client, name)
         if (facts.get("data") or {}).get("person"):          # checked before anything else is searched
-            raise PersonSearch("This name belongs to a person. Company profiles cover organisations and projects only.")
+            raise PersonSearch(PERSON_TEXT)
         cik = next((m["sec_cik"] for m in (facts.get("data") or {}).get("matches") or [] if m.get("sec_cik")), None)
-        others = [k for k in SECTIONS if k != "facts"]
+        others = [k for k in SECTIONS if k != "facts" and (with_news or k != "news")]
         found = {"facts": facts} | dict(zip(others, await asyncio.gather(*(_section(k, client, name, **({"cik": cik} if k == "filings" else {})) for k in others))))
+        if not with_news:
+            found["news"] = {"source": SECTIONS["news"][1], "url": SECTIONS["news"][2], "retrieved_at": osint.now(), "status": "loading", "data": None}
         # Wikidata may name the exact register entry; read it when the name search did not already return it.
         matches = (found["registry"].get("data") or {}).get("matches")
         lei = next((m["lei"] for m in (found["facts"].get("data") or {}).get("matches") or [] if m.get("lei")), None)
@@ -372,23 +380,44 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
     return result
 
 
-@router.get("/entity-profile")
-async def entity_profile(q: str = Query(max_length=200), user=Depends(get_current_user)):
-    try:
-        name = clean_name(q)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+def _claim_search(user: dict, action: str) -> None:
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     with connect() as db:
         audit.ensure_audit_schema(db)
-        used = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action='osint.entity_profile' AND created_at>=?",
-                          (user["id"], since)).fetchone()[0]
+        used = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action=? AND created_at>=?", (user["id"], action, since)).fetchone()[0]
     if used >= HOURLY_LIMIT:
         raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} company searches per hour")
+
+
+def _name_or_422(q: str) -> str:
     try:
-        result = await build(name, user.get("tenant_id", "default"))
+        return clean_name(q)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/entity-profile")
+async def entity_profile(q: str = Query(max_length=200), user=Depends(get_current_user)):
+    """Everything except the news links, which the page asks for separately because their free source is slow."""
+    name = _name_or_422(q)
+    _claim_search(user, "osint.entity_profile")
+    try:
+        result = await build(name, user.get("tenant_id", "default"), with_news=False)
     except PersonSearch as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     audit.record_standalone("osint.entity_profile", actor=user, target_type="entity", target_id=name,
                             details={k: result[k]["status"] for k in SECTIONS})
     return result
+
+
+@router.get("/entity-profile/news")
+async def entity_news(q: str = Query(max_length=200), user=Depends(get_current_user)):
+    name = _name_or_422(q)
+    _claim_search(user, "osint.entity_news")
+    async with _client() as client:
+        # Answered from memory after a profile search; people are refused here as well.
+        if ((await _section("facts", client, name)).get("data") or {}).get("person"):
+            raise HTTPException(status_code=422, detail=PERSON_TEXT)
+        news = await _section("news", client, name)
+    audit.record_standalone("osint.entity_news", actor=user, target_type="entity", target_id=name, details={"news": news["status"]})
+    return news

@@ -163,7 +163,7 @@ def test_own_records_give_counts_without_addresses_and_respect_the_organisation(
 
 
 def test_route_validates_audits_and_limits(monkeypatch):
-    async def fake(name, tenant, client=None):
+    async def fake(name, tenant, client=None, with_news=True):
         return {"name": name, **{k: {"status": "ok"} for k in ep.SECTIONS}}
     monkeypatch.setattr(ep, "build", fake)
     monkeypatch.setattr(ep, "HOURLY_LIMIT", 1)
@@ -289,3 +289,20 @@ def test_stored_sec_cases_match_whole_names_and_link_to_the_regulator():
     assert any("Binance Holdings Limited" in x["companies"] for x in r["cases"])
     assert open_lists.sec_cases("binan")["matched"] == open_lists.sec_cases("", None)["matched"] == 0
     assert build("Ripple")["sec_cases"]["matched"] >= 2
+
+
+def test_the_profile_does_not_wait_for_news_and_news_refuses_people(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ep, "_client", lambda: client(calls=calls))
+    monkeypatch.setattr(ep, "HOURLY_LIMIT", 2)
+    c = TestClient(app)
+    r = c.get("/api/v1/osint/entity-profile", params={"q": "Acme Exchange"}).json()
+    assert r["news"]["status"] == "loading" and "api.gdeltproject.org" not in {h for h, _ in calls}
+    n = c.get("/api/v1/osint/entity-profile/news", params={"q": "Acme Exchange"}).json()
+    assert n["status"] == "ok" and n["data"]["articles"][0]["title"] == "Acme hack"
+    calls.clear()
+    assert c.get("/api/v1/osint/entity-profile/news", params={"q": "Jane Person"}).status_code == 422
+    assert "api.gdeltproject.org" not in {h for h, _ in calls}
+    assert c.get("/api/v1/osint/entity-profile/news", params={"q": "a@b.com"}).status_code == 422
+    c.get("/api/v1/osint/entity-profile/news", params={"q": "Acme Exchange"})
+    assert c.get("/api/v1/osint/entity-profile/news", params={"q": "Acme Exchange"}).status_code == 429
