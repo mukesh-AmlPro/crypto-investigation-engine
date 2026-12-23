@@ -480,6 +480,24 @@ def build_report(db, case_id: str, user: dict) -> dict:
     return report
 
 
+def revision_rows(rev: dict | None) -> list[list[str]]:
+    """Header rows naming the released revision (S8.19.10); none for internal exports. Pure function."""
+    if not rev:
+        return []
+    if rev.get("revision") == 1:
+        what = "First released revision"
+    elif rev.get("reissue"):
+        what = "Re-issue: no case content changed since the previous revision"
+    else:
+        what = "Changed sections: " + (", ".join(c["name"] for c in rev.get("changed_sections") or []) or "none")
+    rows = [["Revision", f'{rev["label"]}, released by {rev["released_by"]} at {rev["released_at"]}'], ["Revision changes", what]]
+    if rev.get("supersedes_sha256"):
+        rows.append(["Supersedes content SHA-256", rev["supersedes_sha256"]])
+    if rev.get("change_summary"):
+        rows.append(["Change summary (from the person releasing)", rev["change_summary"]])
+    return rows
+
+
 def report_pdf(r: dict) -> bytes:
     from reportlab.graphics.shapes import Circle, Drawing, Line, String
     from reportlab.lib import colors
@@ -504,7 +522,8 @@ def report_pdf(r: dict) -> bytes:
                  ["Sanctions dataset retrieved", r["sanctions_dataset"] or "none loaded"], ["Content SHA-256", r["content_sha256"]],
                  ["Signature", (f'Ed25519 key {r["signature"]["key_id"]}, generated {r["signature"]["generated_at"]}: '
                                 f'{r["signature"]["signature"]} (verify at /verify-report)')
-                  if (r.get("signature") or {}).get("status") == "signed" else "Not signed; hash-verifiable only"]],
+                  if (r.get("signature") or {}).get("status") == "signed" else "Not signed; hash-verifiable only"]] +
+                revision_rows(r.get("revision")),
                 [60 * mm, W - 60 * mm], styles), Spacer(1, 6)]
     if c.get("description"):
         s += [_p("Case description", h2), _p(c["description"], body)]
@@ -698,6 +717,8 @@ def str_facts(r: dict, jurisdiction: str = "generic") -> str:
 
 class ReportRelease(BaseModel):
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    # S8.19.10: what changed since the previous released revision (required from R2 unless nothing changed).
+    change_summary: str | None = Field(default=None, max_length=1000)
 
 
 @router.post("/{case_id}/report/release")
@@ -726,12 +747,17 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
                 raise HTTPException(409, "Case content changed. Review the latest report before release.")
             if report["sensitive_information_check"]["high_severity_count"]:
                 raise HTTPException(409, "Resolve high-severity sensitive findings before release.")
+            from app.case_report_revisions import record_revision
+            # Added after the content hash, like the signature: it describes the release, not the case content.
+            report["revision"] = record_revision(db, case_id, report, user, release.change_summary)
         from app.report_signing import sign_report
         sign_report(db, report, case_id)
         if release:
             body = report_pdf(report)
+            rev = report["revision"]
             record_event(db, case_id, "report_release_authorized", user["email"],
-                         {"report_id": report["report_id"], "content_sha256": report["content_sha256"]}, user=user)
+                         {"report_id": report["report_id"], "content_sha256": report["content_sha256"],
+                          "revision": rev["label"], "reissue": rev["reissue"]}, user=user)
         record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
                                                                       "content_sha256": report["content_sha256"],
                                                                       "signed": report["signature"]["status"] == "signed"}, user=user)
@@ -753,6 +779,7 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
         "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
         "X-Content-SHA256": report["content_sha256"],
         "X-AMLPro-Report-Audience": "external" if release else "internal",
+        **({"X-AMLPro-Report-Revision": report["revision"]["label"]} if release else {}),
         **({"X-AMLPro-Signature": f'{report["signature"]["key_id"]}:{report["signature"]["signature"]}'}
            if report["signature"]["status"] == "signed" else {}),
         "X-AMLPro-Sensitive-Findings": f'{check["finding_count"]};high={check["high_severity_count"]}'})
