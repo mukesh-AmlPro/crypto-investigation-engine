@@ -77,6 +77,7 @@ from app.case_clients import router as case_clients_router, client_router as cli
 from app.intel.uk_sanctions import router as uk_sanctions_router
 from app.intel.bitcoinheist import router as bitcoinheist_router
 from app.intel.graphsense import router as graphsense_router
+from app.intel.ransomwhere import router as ransomwhere_router
 from app.case_hypotheses import router as case_hypotheses_router
 from app.workspace_search import router as workspace_search_router
 from app.case_tasks import router as case_tasks_router, deadlines_router as case_deadlines_router
@@ -284,6 +285,7 @@ app.include_router(client_cases_router)
 app.include_router(uk_sanctions_router)
 app.include_router(bitcoinheist_router)
 app.include_router(graphsense_router)
+app.include_router(ransomwhere_router)
 app.include_router(case_hypotheses_router)
 app.include_router(workspace_search_router)
 app.include_router(case_tasks_router)

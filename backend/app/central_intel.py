@@ -32,6 +32,8 @@ POLICY = {
                       "commercial_use": "allowed", "licence": "Public domain (U.S. Government work)"},
     "UK Sanctions List": {"layer": "official_sanctions", "investigator_search": "exact address", "export": True,
                           "commercial_use": "allowed", "licence": "Open Government Licence v3.0"},
+    "Ransomwhere": {"layer": "attributed_labels", "investigator_search": "exact address", "export": True,
+                    "commercial_use": "allowed (CC BY 4.0, credit required)", "licence": "CC BY 4.0"},
     "GraphSense TagPacks": {"layer": "attributed_labels", "investigator_search": "exact address", "export": True,
                             "commercial_use": "allowed", "licence": "MIT licence (Iknaio Cryptoasset Analytics GmbH)"},
     "BitcoinHeist (UCI, Akcora et al.)": {"layer": "attributed_labels", "investigator_search": "exact address", "export": False,
