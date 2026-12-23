@@ -47,6 +47,7 @@
       loadNarrative(id, panel);
       loadIncident(id, panel);
       loadLosses(id, panel);
+      loadExhibits(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
@@ -446,6 +447,62 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.06: exhibit register; permanent EX-numbers for vault files and linked wallets or transactions.
+  const exhibitUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/exhibits';
+  const SOURCE_LABEL = {client: 'Client', exchange: 'Exchange', authority: 'Authority', investigator: 'Investigator', public_source: 'Public source', other: 'Other'};
+  const INTEGRITY_LABEL = {intact: 'Intact at last check', not_verified_since_upload: 'Not checked since upload', not_applicable: 'On-chain reference'};
+  function exhibitHtml(d) {
+    const items = d.items || [];
+    const open = d.unregistered || [];
+    const target = x => x.kind === 'file'
+      ? `${esc(x.file_name)} <span class="mono">sha256 ${esc(x.file_sha256)}</span>`
+      : `${esc(x.kind)} <span class="mono">${esc(x.network)} ${esc(x.reference)}</span>`;
+    return '<details' + (items.length ? ' open' : '') + '><summary>Exhibit register</summary>' +
+      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Exhibit</th><th>Title</th><th>Refers to</th><th>Source</th><th>Obtained</th><th>Integrity</th><th></th></tr></thead><tbody>' +
+        items.map(x => `<tr${x.withdrawn_at ? ' style="text-decoration:line-through"' : ''}><td>${esc(x.label)}</td><td>${esc(x.title)}` +
+          `${x.relevance ? '<br><span class="hint">' + esc(x.relevance) + '</span>' : ''}</td><td>${target(x)}${x.available ? '' : ' <b>(no longer available)</b>'}</td>` +
+          `<td>${esc(SOURCE_LABEL[x.source] || x.source)}</td><td>${esc(x.obtained_on)}</td><td>${esc(INTEGRITY_LABEL[x.integrity] || x.integrity)}</td><td>` +
+          (x.withdrawn_at ? `<span class="hint">withdrawn: ${esc(x.withdraw_reason || '')}</span>` : `<button class="secondary" type="button" data-exhibit-withdraw="${esc(x.id)}">Withdraw</button>`) +
+          '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">No exhibits registered yet.</p>') +
+      ((d.issues || []).length ? '<p><b>To resolve</b></p><ul style="margin:2px 0 0 18px">' + d.issues.map(i => `<li>${esc(i.exhibit)}: ${esc(i.detail)}</li>`).join('') + '</ul>' : '') +
+      (open.length ? '<form data-role="exhibit-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<select class="field" required aria-label="Evidence to exhibit" data-role="x-target" style="flex:1;min-width:220px">' +
+        open.map(u => `<option value="${esc(u.kind)}|${esc(u.target_id)}">${esc(u.kind)}: ${esc(u.name)}</option>`).join('') + '</select>' +
+        '<input class="field" required minlength="3" maxlength="160" placeholder="Exhibit title" aria-label="Exhibit title" data-role="x-title" style="flex:1;min-width:200px">' +
+        '<select class="field" aria-label="Supplied by" data-role="x-source">' + Object.entries(SOURCE_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+        '<input class="field" type="date" required aria-label="Date obtained" data-role="x-date">' +
+        '<input class="field" maxlength="500" placeholder="Why it matters" aria-label="Relevance" data-role="x-rel" style="flex:1;min-width:200px">' +
+        `<button type="submit">Register as ${esc(d.next_label || 'exhibit')}</button></form>`
+        : '<p class="hint">Upload evidence files or link wallets and transactions to the case to register them as exhibits.</p>') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="exhibit-msg"></div></details>`;
+  }
+  function exhibitBody(get) {
+    const [kind, target_id] = get('x-target').split('|');
+    const body = {kind, target_id, title: get('x-title'), source: get('x-source'), obtained_on: get('x-date')};
+    if (get('x-rel')) body.relevance = get('x-rel');
+    return body;
+  }
+  async function loadExhibits(id, panel) {
+    let box = panel.querySelector('[data-role="exhibits"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'exhibits'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = exhibitHtml(await api(exhibitUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="exhibit-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="exhibit-form"]');
+      if (f) f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(exhibitUrl(id), {method: 'POST', body: JSON.stringify(exhibitBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadExhibits(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-exhibit-withdraw]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this exhibit (its number is kept)') : '') || '';
+        if (reason.trim().length < 3) return;
+        try { await api(exhibitUrl(id) + '/' + encodeURIComponent(b.dataset.exhibitWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadExhibits(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
   async function loadPursuit(id, panel) {
     let box = panel.querySelector('[data-role="pursuit"]');
@@ -549,7 +606,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, exhibitHtml, exhibitBody, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
