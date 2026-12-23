@@ -215,7 +215,14 @@ function exposureBreakdownHtml(b) {
   const winHtml = win.length ? '<details><summary class="hint">Exposure over time</summary>' +
     table(['Window', 'Direction', 'Asset', 'Denominator', 'Sanctioned or high-risk', 'Unknown'], win) +
     `<p class="hint">Transfers without a date are left out of every window (${esc(b.windows[0].undated_transfers_excluded)} here).</p></details>` : '';
-  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
+  // S7.16.06
+  const pct = (s, k) => !s || s[k] === null ? '—' : esc(s[k]) + '%';
+  const cmp = b.in_out_comparison || [];
+  const cmpHtml = cmp.length ? '<details><summary class="hint">Incoming compared with outgoing</summary>' +
+    table(['Asset', 'High-risk in', 'High-risk out', 'Unknown in', 'Unknown out', 'Reading'], cmp.map(c => [esc(c.asset), pct(c.incoming, 'sanctioned_or_high_risk_pct'),
+      pct(c.outgoing, 'sanctioned_or_high_risk_pct'), pct(c.incoming, 'unknown_pct'), pct(c.outgoing, 'unknown_pct'), esc(c.reading)])) +
+    '<p class="hint">Share of sampled value sent to or received from sanctioned or high-risk labelled addresses. It shows direction, not intent.</p></details>' : '';
+  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + cmpHtml + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
 function txAddr(a) { return `<span class="mono">${esc(short(a))}</span>`; }

@@ -7,6 +7,8 @@ POST /api/v1/cases/{id}/incident-setup turns a case into a victim-response case 
     prepare the reporting draft, beware recovery scams);
   * the response tells the investigator which next steps exist (evidence submission link, monitoring) without
     performing anything outside AMLPro. AMLPro never contacts exchanges, police or the counterparty itself.
+S8.15.01: when the kind of incident is stated, the steps that matter in the first hours for that kind are added, due today. They are
+things the victim or the team does; AMLPro never asks for keys and performs none of them.
 GET .../incident-status shows checklist progress and linked destinations.
 """
 from datetime import date, timedelta
@@ -27,6 +29,30 @@ CHECKLIST = [
     ("Prepare the reporting draft (STR facts with jurisdiction notes) for the compliance officer", 7),
     ("Warn the victim about recovery scams: no upfront fees, never share keys", 0),
 ]
+EMERGENCY = {
+    "wallet_compromised": [
+        "First hours: treat every wallet made from the same recovery phrase as compromised, on every network",
+        "First hours: the owner moves any remaining assets to a new wallet with a new recovery phrase, created on a clean device",
+        "First hours: do not send gas or funds to the old wallet if deposits there disappear at once; an automated sweeper may be running",
+        "First hours: take the affected device offline and do not wipe it until evidence has been copied",
+    ],
+    "malicious_approval": [
+        "First hours: record the approval transaction, token and spender address before changing anything",
+        "First hours: the owner revokes the approval from their own wallet, using a tool opened by typing its address and never a link they were sent",
+        "First hours: check the same wallet for approvals to that spender on other networks and tokens",
+    ],
+    "account_takeover": [
+        "First hours: the owner asks the exchange, through its official app or website, to lock the account and pause withdrawals",
+        "First hours: secure the email account and phone number first: new password from a clean device, sign out other sessions, check for a SIM swap",
+        "First hours: remove unknown API keys, withdrawal addresses and devices from the exchange account",
+    ],
+    "payment_to_scammer": [
+        "First hours: stop all further payments, including any tax, unlock or verification fee asked for to release the funds",
+        "First hours: ask the sending exchange whether the withdrawal is still pending and can be stopped",
+        "First hours: if money was paid by bank or card, the victim tells the bank at once and asks about a recall or dispute",
+        "First hours: remove any remote-access app the scammer asked for, after taking screenshots of it",
+    ],
+}
 
 
 class Ref(BaseModel):
@@ -39,6 +65,7 @@ class IncidentIn(BaseModel):
     model_config = {"extra": "forbid"}
     loss_transactions: list[Ref] = Field(default_factory=list, max_length=50)
     destination_addresses: list[Ref] = Field(default_factory=list, max_length=50)
+    incident_kind: str = Field(default="", pattern=f"^(|{'|'.join(EMERGENCY)})$")
 
 
 @router.post("/{case_id}/incident-setup", status_code=201)
@@ -73,12 +100,13 @@ def incident_setup(case_id: str, payload: IncidentIn, user=Depends(get_current_u
                                   "victim loss transaction" if kind == "transaction" else "destination address", user["email"], now))
                 linked += cur.rowcount
         today = date.today()
-        for title, days in CHECKLIST:
+        steps = [(t, 0) for t in EMERGENCY.get(payload.incident_kind, [])] + CHECKLIST
+        for title, days in steps:
             db.execute("INSERT INTO case_tasks VALUES (?,?,?,?,?,?,?,'open',?,?,?)",
                        (str(uuid.uuid4()), case_id, title, "task", user["id"], user["email"],
                         (today + timedelta(days=days)).isoformat(), user["email"], now, now))
-        record_event(db, case_id, "incident_setup", user["email"], {"linked": linked, "rejected": len(rejected), "tasks": len(CHECKLIST)}, user)
-    return {"case_id": case_id, "linked": linked, "rejected": rejected, "tasks_created": len(CHECKLIST),
+        record_event(db, case_id, "incident_setup", user["email"], {"linked": linked, "rejected": len(rejected), "tasks": len(steps), "kind": payload.incident_kind or None}, user)
+    return {"case_id": case_id, "linked": linked, "rejected": rejected, "tasks_created": len(steps),
             "next_steps": ["Create an evidence submission link for the victim (Shared with → Evidence submission links)",
                            "Add the destination addresses to Monitoring to be alerted when funds move",
                            "Run a trace from each loss transaction"],
@@ -94,7 +122,7 @@ def incident_status(case_id: str, user=Depends(get_current_user)):
         ensure_links(db)
         ensure_tasks(db)
         ensure_case(db, case_id, user, allow_reviewer=True)
-        titles = [t for t, _ in CHECKLIST]
+        titles = [t for t, _ in CHECKLIST] + [t for ts in EMERGENCY.values() for t in ts]
         tasks = [dict(r) for r in db.execute(f"SELECT title, status, due_date FROM case_tasks WHERE case_id=? AND title IN ({','.join('?' * len(titles))})",
                                              (case_id, *titles))]
         dest = [dict(r) for r in db.execute("SELECT network, reference FROM case_links WHERE case_id=? AND note='destination address'", (case_id,))]

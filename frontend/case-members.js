@@ -367,6 +367,8 @@
     let box = panel.querySelector('[data-role="incident"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'incident'; box.style.marginTop = '12px'; panel.append(box); }
     box.innerHTML = '<details><summary>Set up as a victim incident</summary><form data-role="inc-form" style="display:grid;gap:6px;margin-top:6px">' +
+      '<select class="field" aria-label="What happened" data-role="inc-kind"><option value="">What happened? (adds first-hours steps)</option><option value="payment_to_scammer">Paid a scammer</option>' +
+      '<option value="wallet_compromised">Recovery phrase or key stolen</option><option value="malicious_approval">Signed a malicious approval</option><option value="account_takeover">Exchange account taken over</option></select>' +
       '<input class="field" required pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Network" data-role="inc-net">' +
       '<textarea class="field" rows="2" placeholder="Victim loss transaction hashes, one per line" aria-label="Loss transactions" data-role="inc-tx"></textarea>' +
       '<textarea class="field" rows="2" placeholder="Destination addresses, one per line" aria-label="Destination addresses" data-role="inc-dest"></textarea>' +
@@ -379,7 +381,7 @@
       const m = box.querySelector('[data-role="inc-msg"]');
       try {
         const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/incident-setup', {method: 'POST',
-          body: JSON.stringify({loss_transactions: lines('inc-tx'), destination_addresses: lines('inc-dest')})});
+          body: JSON.stringify({loss_transactions: lines('inc-tx'), destination_addresses: lines('inc-dest'), incident_kind: f.querySelector('[data-role="inc-kind"]').value})});
         m.className = 'message success';
         m.textContent = `Linked ${d.linked}, created ${d.tasks_created} tasks${d.rejected.length ? `, rejected ${d.rejected.length}` : ''}. Next: ${d.next_steps.join('; ')}. ${d.note}`;
         loadTasks(id, panel);

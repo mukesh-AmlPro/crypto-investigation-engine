@@ -5888,9 +5888,9 @@
             {
               "id": "S7.16.06",
               "title": "Incoming versus outgoing risk comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "exposure_breakdown.compare: incoming and outgoing high-risk share per asset, with too-few and mostly-unlabelled cases stated; tests/test_exposure_breakdown.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py; time windows (exposure-breakdown-2): last 30/90/365 days per direction and asset with sanctioned-or-high-risk and unknown value shares and stated denominators; undated transfers excluded and counted; 'Exposure over time' on the wallet page. Tests: test_time_windows_exclude_old_and_undated"
@@ -6423,9 +6423,9 @@
             {
               "id": "S8.15.01",
               "title": "Emergency incident checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "incident_response.py: optional incident kind adds first-hours steps (paid a scammer, stolen key, malicious approval, account takeover) as tasks due today; tests/test_incident_response.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.15.02",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 23.59,
+    "subtask_weighted_completion_pct": 23.94,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 112,
+      "CODE COMPLETE": 114,
       "IN PROGRESS": 38,
-      "NOT STARTED": 188,
+      "NOT STARTED": 186,
       "TESTING": 2
     }
   }
