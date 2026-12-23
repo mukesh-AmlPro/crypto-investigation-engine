@@ -7,7 +7,7 @@
 
   // ---------------------------------------------------------------- network coverage (real registry + last real check)
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stClass = s => s === 'LIVE' ? 'LIVE' : s === 'PARTIAL' ? 'PARTIAL' : s === 'NOT CHECKED' ? 'NC' : 'BAD';
+  const stClass = s => s === 'LIVE' ? 'LIVE' : s === 'PARTIAL' || s === 'DEGRADED' ? 'PARTIAL' : s === 'NOT CHECKED' ? 'NC' : 'BAD';
   let nets = [], networkFilter = '', showAll = false;
   function countTo(key, value) {
     document.querySelectorAll(`[data-count="${key}"]`).forEach(el => {
@@ -18,7 +18,7 @@
     });
   }
   // Customer-facing status names (the API keeps its technical values).
-  const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Not checked yet'};
+  const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Not checked yet', DEGRADED: 'Degraded'};
   const statusName = s => STATUS[s] || 'Maintenance';
   const FIRST = 10;  // rows shown before "Show all"
   const day = v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleString([], {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—'; };
