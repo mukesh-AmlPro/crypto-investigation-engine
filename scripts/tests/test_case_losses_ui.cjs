@@ -42,3 +42,17 @@ test('loss form body omits empty optional fields and upper-cases the currency', 
   const body = ui().lossBody(r => vals[r] || '');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(body)), {occurred_on: '2026-11-01', basis: 'unknown', asset: 'BTC', basis_note: 'missing', reported_currency: 'USD'});
 });
+
+test('recovery outcomes keep frozen apart from returned and offer only open amounts to continue', () => {
+  const html = ui().recoveryHtml({note: 'n', items: [
+    {id: 'r1', occurred_on: '2026-11-05', stage: 'frozen', amount: '800', remaining: '400', asset: 'USDT', network: 'tron', evidence: '<b>letter</b>', next_stages: ['returned']},
+    {id: 'r2', occurred_on: '2026-11-06', stage: 'returned', amount: '300', remaining: '300', asset: 'USDT', network: 'tron', evidence: 'x', next_stages: []}],
+    summary: {issues: ['check <i>'], by_asset: [{asset: 'USDT', network: 'tron', confirmed_loss: '1000', frozen: '400', seized: '0', returned: '300', released: '100', recovered_percent: '30.0'}]}});
+  assert.match(html, /<td>1000<\/td><td>400<\/td><td>0<\/td><td>300<\/td><td>100<\/td><td>30\.0%<\/td>/);
+  assert.match(html, /Continues: Frozen 400 USDT/);
+  assert.doesNotMatch(html, /Continues: Returned/);
+  assert.match(html, /&lt;b&gt;letter/);
+  assert.doesNotMatch(html, /<b>letter|check <i>/);
+  const values = {'r-date': 'd', 'r-stage': 'returned', 'r-amount': '1', 'r-evidence': 'e', 'r-follows': 'r1'};
+  assert.equal(JSON.stringify(ui().recoveryBody(r => values[r] || '')), JSON.stringify({occurred_on: 'd', stage: 'returned', amount: '1', evidence: 'e', follows: 'r1'}));
+});

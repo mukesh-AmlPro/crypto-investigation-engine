@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 CLASSES = {"A": "Preferred", "B": "Review first", "C": "Not for commercial use"}
@@ -34,6 +35,37 @@ def classify(licence: str | None) -> str:
 
 def policy() -> dict:
     return {"classes": [{"class": k, "name": CLASSES[k], "rule": RULES[k]} for k in CLASSES]}
+
+
+SNAPSHOT_DAYS = 180        # a shipped list older than this should be rebuilt from its source
+SANCTIONS_HOURS = 48       # official lists refresh daily; two missed days need attention
+
+
+def _age(value, now: datetime) -> float | None:
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (now - (stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc))).total_seconds() / 3600
+
+
+def freshness(db, now: datetime | None = None) -> list[dict]:
+    """How old each official list and shipped snapshot is (S6.17.01). An unreadable or missing date counts as out of date."""
+    now = now or datetime.now(timezone.utc)
+    from app.intel.sanctions import ensure_schema as ensure_sanctions
+    ensure_sanctions(db)
+    rows = []
+    for r in db.execute("""SELECT source, MAX(CASE WHEN status='success' THEN retrieved_at END) AS good, MAX(retrieved_at) AS tried
+                           FROM sanctions_versions GROUP BY source ORDER BY source"""):
+        rows.append({"dataset": r["source"], "kind": "official list", "updated": r["good"], "limit_hours": SANCTIONS_HOURS,
+                     "last_attempt_failed": bool(r["tried"] and r["tried"] != r["good"])})
+    rows += [{"dataset": b["dataset"], "kind": "shipped snapshot", "updated": b["version"], "limit_hours": SNAPSHOT_DAYS * 24, "last_attempt_failed": False}
+             for b in bundled(db)]
+    for row in rows:
+        hours = _age(row["updated"], now)
+        row["age_days"] = None if hours is None else max(0, int(hours // 24))
+        row["out_of_date"] = hours is None or hours > row.pop("limit_hours")
+    return rows
 
 
 def bundled(db) -> list[dict]:

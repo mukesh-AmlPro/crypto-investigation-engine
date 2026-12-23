@@ -320,9 +320,9 @@
             {
               "id": "S1.15.01",
               "title": "Security threat model",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "docs security threat model with a guard test: tests/test_security_threat_model.py",
+              "next": "Owner production check"
             }
           ],
           "evidence_history": [
@@ -4915,9 +4915,9 @@
             {
               "id": "S6.17.01",
               "title": "Threat feed freshness",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "licence_policy.freshness: age of each official list and shipped snapshot, failed updates flagged, shown in Central Intelligence, Data sources. tests/test_entity_profile.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.17.02",
@@ -6430,9 +6430,9 @@
             {
               "id": "S8.15.02",
               "title": "Recovery outcome ledger",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "case_recoveries.py: frozen, seized, returned and released amounts with cited evidence; continued amounts counted once; recovered share against confirmed losses only. tests/test_case_recoveries.py, scripts/tests/test_case_losses_ui.cjs",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: app/incident_response.py: one-step victim incident setup links validated loss transactions and destination addresses to the case and creates a 7-step response checklist as dated case tasks (evidence preservation, police/cybercrime report, notify services, official-channel freeze requests, monitoring, reporting draft, recovery-scam warning); status view of checklist and destinations; builds on submission links (S1.12.03), victim guidance (S9.12), monitoring and STR drafts; AMLPro contacts no one. 'Set up as a victim incident' in the case view. Tests: backend/tests/test_incident_response.py"
@@ -7879,16 +7879,16 @@
             {
               "id": "S10.6.01",
               "title": "Public company due-diligence dossier",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "company_dossier.py: analyst-supplied dated references with allegation, charge, conviction and correction kept apart. tests/test_company_dossier.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.6.02",
               "title": "Crypto business licence evidence register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "licence_register.py: manually reviewed public register observations with corrections. tests/test_licence_register.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.6.03",
@@ -7956,9 +7956,9 @@
             {
               "id": "S10.10.01",
               "title": "Indicator expiry",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "labels expires_at and CURRENT_LABEL filter: expired indicators stop applying. tests/test_indicator_expiry.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -7973,16 +7973,16 @@
             {
               "id": "S10.11.01",
               "title": "Scam infrastructure graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "scam_network.py _infrastructure_graph: only evidenced paths to shared destinations. tests/test_scam_network.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.11.02",
               "title": "Campaign infrastructure timeline",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "osint.js campaignTimeline: UTC order, monthly grouping, date zoom, missing dates disclosed. scripts/tests/test_osint_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S10.11.03",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 20.76,
+    "subtask_weighted_completion_pct": 22.18,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 96,
+      "CODE COMPLETE": 104,
       "IN PROGRESS": 38,
-      "NOT STARTED": 204,
+      "NOT STARTED": 196,
       "TESTING": 2
     }
   }

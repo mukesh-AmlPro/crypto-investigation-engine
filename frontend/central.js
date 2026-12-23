@@ -15,7 +15,10 @@
   function licenceHtml(d) {
     const safe = (url, text) => /^https:\/\//.test(url || '') ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : e(text);
     const reg = d.register || {sources: [], states: {}};
-    return '<div class="ci-card mt"><h3>Licence policy</h3>' + tbl(['Class', 'Meaning', 'Rule'], (d.licence_policy || []).map(c => [e(c.class), e(c.name), e(c.rule)])) + '</div>' +
+    const old = (d.freshness || []).filter(x => x.out_of_date).length;
+    return `<div class="ci-card mt"><h3>How fresh the data is</h3><p class="hint">${old ? n(old) + ' source(s) need attention.' : 'All sources are within their limits.'} Official lists should refresh within 2 days; shipped lists are rebuilt within 180 days.</p>` +
+      tbl(['Source', 'Kind', 'Last updated', 'Age in days', 'Status'], (d.freshness || []).map(x => [e(x.dataset), e(x.kind), e(String(x.updated || 'never').slice(0, 10)), n(x.age_days), pill(x.out_of_date ? 'out of date' : 'ok') + (x.last_attempt_failed ? ' ' + pill('last attempt failed') : '')])) + '</div>' +
+      '<div class="ci-card mt"><h3>Licence policy</h3>' + tbl(['Class', 'Meaning', 'Rule'], (d.licence_policy || []).map(c => [e(c.class), e(c.name), e(c.rule)])) + '</div>' +
       '<div class="ci-card mt"><h3>Lists shipped with AMLPro</h3>' + tbl(['List', 'Class', 'Licence', 'Records', 'Unique', 'Checked', 'Changes made'], (d.bundled || []).map(b => [safe(b.url, b.dataset), e(b.class), e(b.licence), n(b.records), n(b.unique), e(b.version), e(b.changes)])) + '</div>' +
       `<div class="ci-card mt"><h3>Off-chain source register</h3><p class="hint">Reviewed ${e(reg.reviewed)}. ${e(reg.note)}</p>` + tbl(['Source', 'Gives', 'Class', 'Status', 'Terms'], reg.sources.map(x => [safe(x.url, x.name), e(x.gives), e(x.class), e(reg.states[x.state] || x.state), e(x.terms)])) + '</div>';
   }

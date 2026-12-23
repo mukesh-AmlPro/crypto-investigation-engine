@@ -47,6 +47,7 @@
       loadNarrative(id, panel);
       loadIncident(id, panel);
       loadLosses(id, panel);
+      loadRecoveries(id, panel);
       loadExhibits(id, panel);
       loadPreservation(id, panel);
       loadPursuit(id, panel);
@@ -448,6 +449,59 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.15.02: what happened to the money. Frozen or seized is never shown as recovered.
+  const recoveryUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/recoveries';
+  const STAGE_LABEL = {frozen: 'Frozen', seized: 'Seized by an authority', returned: 'Returned to the client', released: 'Released, not returned'};
+  function recoveryHtml(d) {
+    const items = d.items || [], s = d.summary || {by_asset: [], issues: []};
+    const open = items.filter(x => !x.withdrawn_at && (x.next_stages || []).length);
+    return '<details' + (items.length ? ' open' : '') + '><summary>Recovery outcomes</summary>' +
+      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed loss</th><th>Frozen</th><th>Seized</th><th>Returned</th><th>Released</th><th>Recovered</th></tr></thead><tbody>' +
+        s.by_asset.map(g => `<tr><td>${esc(g.asset)}</td><td>${esc(g.network || '—')}</td><td>${esc(g.confirmed_loss)}</td><td>${esc(g.frozen)}</td><td>${esc(g.seized)}</td><td>${esc(g.returned)}</td><td>${esc(g.released)}</td><td>${g.recovered_percent == null ? '—' : esc(g.recovered_percent) + '%'}</td></tr>`).join('') +
+        '</tbody></table>' : '<p class="hint">No outcomes recorded yet.</p>') +
+      ((s.issues || []).length ? '<ul style="margin:4px 0 0 18px">' + s.issues.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>' : '') +
+      (items.length ? '<ul style="margin:4px 0 0 18px">' + items.map(x => `<li${x.withdrawn_at ? ' style="text-decoration:line-through"' : ''}>${esc(x.occurred_on)} · ${esc(STAGE_LABEL[x.stage] || x.stage)} · ${esc(x.amount)} ${esc(x.asset)}` +
+        `${x.network ? ' on ' + esc(x.network) : ''}${x.held_by ? ' · ' + esc(x.held_by) : ''} · ${esc(x.evidence)}${x.tx_hash ? ' · <span class="mono">' + esc(x.tx_hash) + '</span>' : ''}` +
+        (x.withdrawn_at ? ` <span class="hint">(withdrawn: ${esc(x.withdraw_reason || '')})</span>` : ` <button class="secondary" type="button" data-recovery-withdraw="${esc(x.id)}">Withdraw</button>`) + '</li>').join('') + '</ul>' : '') +
+      '<form data-role="recovery-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<input class="field" type="date" required aria-label="Outcome date" data-role="r-date">' +
+      '<select class="field" aria-label="Outcome" data-role="r-stage">' + Object.entries(STAGE_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+      '<select class="field" aria-label="Continues an earlier entry" data-role="r-follows"><option value="">New amount</option>' + open.map(x => `<option value="${esc(x.id)}">Continues: ${esc(STAGE_LABEL[x.stage])} ${esc(x.remaining)} ${esc(x.asset)} (${esc(x.occurred_on)})</option>`).join('') + '</select>' +
+      '<input class="field" required inputmode="decimal" placeholder="Amount" aria-label="Outcome amount" data-role="r-amount" style="width:120px">' +
+      '<input class="field" pattern="[A-Za-z0-9.]{1,15}" placeholder="Asset, e.g. USDT" aria-label="Outcome asset" data-role="r-asset" style="width:130px">' +
+      '<input class="field" pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Outcome network" data-role="r-net" style="width:140px">' +
+      '<input class="field" maxlength="120" placeholder="Held or paid by" aria-label="Held or paid by" data-role="r-held" style="width:180px">' +
+      '<input class="field" required minlength="3" maxlength="500" placeholder="Evidence: letter, order or exhibit number" aria-label="Outcome evidence" data-role="r-evidence" style="flex:1;min-width:220px">' +
+      '<input class="field" maxlength="130" placeholder="Transaction hash (optional)" aria-label="Outcome transaction hash" data-role="r-tx" style="flex:1;min-width:220px">' +
+      '<button type="submit">Add outcome</button></form>' +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="recovery-msg"></div></details>`;
+  }
+  function recoveryBody(get) {
+    const body = {occurred_on: get('r-date'), stage: get('r-stage'), amount: get('r-amount'), evidence: get('r-evidence')};
+    for (const [key, role] of [['follows', 'r-follows'], ['asset', 'r-asset'], ['network', 'r-net'], ['held_by', 'r-held'], ['tx_hash', 'r-tx']]) if (get(role)) body[key] = get(role);
+    return body;
+  }
+  async function loadRecoveries(id, panel) {
+    let box = panel.querySelector('[data-role="recoveries"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'recoveries'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = recoveryHtml(await api(recoveryUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="recovery-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="recovery-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(recoveryUrl(id), {method: 'POST', body: JSON.stringify(recoveryBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadRecoveries(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-recovery-withdraw]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this outcome') : '') || '';
+        if (reason.trim().length < 3) return;
+        try { await api(recoveryUrl(id) + '/' + encodeURIComponent(b.dataset.recoveryWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadRecoveries(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = '<p class="hint">Recovery outcomes could not be loaded.</p>'; }
+  }
+
   // S8.19.06: exhibit register; permanent EX-numbers for vault files and linked wallets or transactions.
   const exhibitUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/exhibits';
   const SOURCE_LABEL = {client: 'Client', exchange: 'Exchange', authority: 'Authority', investigator: 'Investigator', public_source: 'Public source', other: 'Other'};
@@ -677,7 +731,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

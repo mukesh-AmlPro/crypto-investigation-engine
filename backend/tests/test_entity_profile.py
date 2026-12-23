@@ -183,3 +183,18 @@ def test_register_uses_only_class_a_for_sources_marked_in_use_and_the_admin_sees
     central_intel_routes._cache.clear()
     d = TestClient(app).get("/api/v1/admin/central-intel/sources").json()
     assert {x["dataset"]: x["class"] for x in d["datasets"]}["MBAL"] == "C" and len(d["licence_policy"]) == 3 and d["bundled"]
+
+
+def test_freshness_flags_old_missing_and_failed_updates():
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    with connect() as db:
+        licence_policy.freshness(db, now)
+        for i, (source, hours, status) in enumerate((("FRESH", 10, "success"), ("OLD", 60, "success"), ("OLD", 1, "failed"), ("NEVER", 1, "failed"))):
+            db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,status) VALUES (?,?,'u',?,?)",
+                       (f"f{i}", source, (now - timedelta(hours=hours)).isoformat(), status))
+        rows = {r["dataset"]: r for r in licence_policy.freshness(db, now)}
+        later = licence_policy.freshness(db, now + timedelta(days=400))
+    assert [rows[k]["out_of_date"] for k in ("FRESH", "OLD", "NEVER")] == [False, True, True]
+    assert rows["OLD"]["last_attempt_failed"] and rows["OLD"]["age_days"] == 2 and rows["NEVER"]["age_days"] is None
+    assert all(r["out_of_date"] for r in later)
