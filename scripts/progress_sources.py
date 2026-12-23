@@ -5,7 +5,7 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-HOME_MARKER = b'id="searchForm"'  # structural id on the public homepage (not copy that may be reworded)
+HOME_MARKER = b'id="heroFlow"'  # structural id on the public homepage (not copy that may be reworded)
 
 API = "https://api.github.com/repos/mukesh-AmlPro/crypto-investigation-engine"
 WEB = "https://github.com/mukesh-AmlPro/crypto-investigation-engine"

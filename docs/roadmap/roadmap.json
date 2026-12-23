@@ -9745,8 +9745,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Current workspace screenshots, brand review and a manual screen-reader pass",
-          "evidence": "2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
+          "next": "Workspace screens for DeFi and Assistant, brand review and a manual screen-reader pass",
+          "evidence": "2026-12-24 owner audit (PR open): homepage reduced to positioning, eight products, one sample case, solutions, workflow, trust and early access; shared header and footer; new solutions, about, trust, coverage and help pages; six real workspace screens; record counts, provider names and health checks removed from public pages and from the public API. Tests: test_home_tour.py, test_site_nav.cjs. 2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.17.01",

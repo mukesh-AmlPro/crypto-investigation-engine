@@ -1,119 +1,88 @@
 import re
+from html import unescape
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from app import static_pages
+from app.main import PRODUCT_PAGES, app
+
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+HOME = (FRONTEND / "home.html").read_text(encoding="utf-8")
+PUBLIC = ["home", "products", "solutions", "about", "trust", "coverage", "help", "legal", "plans", "guides", "quality", "developers", "status", "report",
+          "correction", "verify-report", "submit", "public-safety", "bybit-case-study-2025", "methodology", "data-sources", "limitations"]
 
 
-def test_tour_scenes_match_tabs_and_all_product_modules():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    expected = {
-        "trace": "trace",
-        "explorer": "explorer",
-        "defi": "defi",
-        "monitor": "monitor",
-        "risk": "risk",
-        "cases": "cases",
-        "ai": "assistant",
-        "osint": "osint",
-    }
-    tabs = re.findall(r'<button class="ttab"[^>]*data-module="([a-z]+)"', html)
-    scenes = re.findall(r'<div class="scene [^"]+" data-module="([a-z]+)"', html)
-    assert len(tabs) == len(set(tabs)) == 8
-    assert len(scenes) == len(set(scenes)) == 8
-    assert tabs == scenes == list(expected.values())
-    links = re.findall(r'class="mod" href="/products/([a-z]+)"', html)
-    assert len(links) == len(set(links)) == 8
-    assert set(links) == set(expected)
-    assert "Illustrative demo data" in html
-    assert '<script src="/dashboard/tour.js" defer></script>' in html
+def words(html):
+    return " ".join(unescape(re.sub(r"<style.*?</style>|<script.*?</script>|<[^>]+>", " ", html, flags=re.S)).split())
 
 
-def test_module_cards_link_to_every_product_page():
-    from app.main import PRODUCT_PAGES
-    links = re.findall(r'class="mod" href="/products/([a-z]+)"', (FRONTEND / "home.html").read_text(encoding="utf-8"))
-    assert sorted(links) == sorted(PRODUCT_PAGES)
+def test_homepage_sections_are_in_the_agreed_order():
+    assert re.findall(r'<section id="([a-z-]+)"', HOME) == ["home", "capabilities", "platform", "experience", "intelligence", "solutions", "workflow", "why",
+                                                          "networks", "case-study", "resources", "trust"]
+    hero = re.search(r'<section id="home".*?</section>', HOME, re.S).group(0)
+    buttons = re.findall(r'<a class="btn[^"]*" href="([^"]+)">([^<]+)</a>', hero)
+    assert buttons == [("/dashboard/#signup", "Request early access"), ("#platform", "Explore platform")]
+    links = re.findall(r'class="mod m-[a-z]+" href="/products/([a-z]+)"', HOME)
+    assert links == list(PRODUCT_PAGES)
 
 
-def test_public_network_claims_disclose_variable_coverage():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert "37 blockchain networks" not in html and "37 blockchains" not in html
-    assert 'data-count="netTotal">37' not in html
-    assert "registered networks" in html and "blockchains supported" not in html
-    assert "Every capability below is live" not in html
-    assert "Data coverage and provider health vary by network" in html and "operating status" not in html
-    assert "every hop accounted for" not in html
+def test_every_public_page_has_the_same_header_and_footer():
+    for name in PUBLIC:
+        raw = (FRONTEND / f"{name}.html").read_text(encoding="utf-8")
+        assert raw.count("<!--site:header-->") == raw.count("<!--site:footer-->") == 1 and "/dashboard/site.css" in raw, name
+        served = static_pages.render(FRONTEND / f"{name}.html")
+        assert served.count('class="sitehead"') == served.count('class="sitefoot"') == 1 and "<!--site:" not in served, name
+        assert "/dashboard/sitefooter.js" in raw, name
 
 
-def test_illustrative_3d_demo_is_not_described_as_live():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert "Explore an illustrative investigation" in html
-    assert "See a live 3D trace" not in html
-    assert "Illustrative visualisation · not live data" in html
+def test_public_pages_do_not_show_internal_details():
+    """Record counts, provider setup, health checks, thresholds and the code repository are not marketing content."""
+    client = TestClient(app)
+    addresses = ["/", "/solutions", "/about", "/trust", "/coverage", "/help", "/developers", "/plans", "/status", "/quality", "/report", "/products/risk"]
+    text = {a: words(client.get(a).text) for a in addresses} | {"products.js": (FRONTEND / "products.js").read_text(encoding="utf-8")}
+    banned = ("super admin", "free key", "asked live", "free public data", "rpc", "source busy", "blockscout", "trongrid", "every 15 minutes", "rate limit",
+              "health check", "not yet", "label records", "provider call")
+    for address, body in text.items():
+        for word in banned:
+            assert not re.search(rf"\b{re.escape(word)}\b", body, re.I), (address, word)
+        assert "github.com" not in body
+    for page in PUBLIC:
+        assert "github.com/mukesh-AmlPro" not in static_pages.render(FRONTEND / f"{page}.html"), page
 
 
-def test_interactive_fund_flow_canvas_is_wired_labelled_and_licensed():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert '<script type="module" src="/dashboard/ffloader.js"></script>' in html  # loads the bundle on demand
-    assert "/dashboard/fundflow3d.bundle.js" in (FRONTEND / "ffloader.js").read_text(encoding="utf-8")
-    for marker in ('id="ff3d"', 'class="ff-drawer"', 'class="ff-timeline"', "Illustrative visualisation · not live data",
-                   "Read-only · never holds funds or keys", 'id="searchForm"', "data-demo-trace"):
-        assert marker in html
-    src = (FRONTEND / "src" / "fundflow3d.js").read_text(encoding="utf-8")
-    bundle = (FRONTEND / "fundflow3d.bundle.js").read_text(encoding="utf-8")
-    assert "getElementById('q')" in src and "ff-drawer" in bundle
-    assert (FRONTEND / "vendor-licenses" / "three.js-LICENSE.txt").is_file()
-    assert all((FRONTEND / "fonts" / f).is_file() for f in (
-        "space-grotesk-latin-500-normal.woff2", "jetbrains-mono-latin-400-normal.woff2"))
+def test_public_api_holds_no_record_counts_or_provider_state():
+    client = TestClient(app)
+    assert client.get("/api/v1/public/data-coverage").status_code == 404
+    networks = client.get("/api/v1/public/networks").json()
+    assert set(networks) == {"items"} and all(set(n) == {"id", "name", "symbol", "family", "products"} for n in networks["items"])
+    by_id = {n["id"]: n["products"] for n in networks["items"]}
+    assert by_id["bitcoin"]["defi"] == "no" and by_id["ethereum"]["defi"] == "yes" and by_id["bnb-smart-chain"]["trace"] == "limited"
+    status = client.get("/api/v1/public/status").json()
+    assert all(set(c) == {"id", "name", "status"} for c in status["components"]) and len(status["components"]) == 4
+    assert client.get("/api/v1/public/quality").json()["figures"] == {} or all("rate" in f or "median" in f for f in client.get("/api/v1/public/quality").json()["figures"].values())
 
 
-def test_large_static_assets_are_gzip_compressed():
-    from fastapi.testclient import TestClient
-    from app.main import app
-    r = TestClient(app).get("/dashboard/fundflow3d.bundle.js", headers={"Accept-Encoding": "gzip"})
-    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
+def test_no_unsupported_claim():
+    for name in ("home", "solutions", "about", "trust", "help"):
+        text = words((FRONTEND / f"{name}.html").read_text(encoding="utf-8")).lower()
+        for claim in ("100%", "99%", "guaranteed", "court-approved", "fully compliant", "trusted by", "industry-leading", "world's no", "real-time"):
+            assert claim not in text, (name, claim)
+    assert "does not hold a SOC 2 or ISO 27001 certificate" in (FRONTEND / "trust.html").read_text(encoding="utf-8")
+    assert "They are not a list of customers" in (FRONTEND / "solutions.html").read_text(encoding="utf-8")
 
 
-def test_report_form_is_collapsed_and_limitations_live_on_legal_page():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert 'id="reportForm"' not in html and 'href="/report"' in html
-    assert "Known limitations" not in html
-    assert 'id="limitations"' in (FRONTEND / "legal.html").read_text(encoding="utf-8")
-
-
-def test_report_page_serves_the_form():
-    from fastapi.testclient import TestClient
-    from app.main import app
-    r = TestClient(app).get("/report")
-    assert r.status_code == 200 and 'id="reportForm"' in r.text and "/dashboard/report.js" in r.text
-
-
-def test_resources_are_one_semantic_collection_with_unique_cards():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    sections = re.findall(r'<section\b[^>]*id="resources"[^>]*>(.*?)</section>', html, re.S)
-    assert len(sections) == 1
-    headings = re.findall(r'<h3>(.*?)</h3>', sections[0])
-    assert headings == [
-        "Investigation guides",
-        "Scam and phishing awareness",
-        "Official sources",
-        "How to read results",
-    ]
-    assert len(set(headings)) == 4
-    assert 'class="resources-grid"' in sections[0]
-    assert 'aria-hidden="true" inert' not in sections[0]
-
-
-def test_scroll_3d_is_loaded_and_respects_reduced_motion():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    js = (FRONTEND / "scroll3d.js").read_text(encoding="utf-8")
-    assert '<script src="/dashboard/scroll3d.js" defer></script>' in html and ".has-s3d .s3d>*" in html
-    assert "prefers-reduced-motion: reduce" in js
+def test_screens_exist_and_are_described():
+    js = (FRONTEND / "products.js").read_text(encoding="utf-8")
+    for key in re.findall(r"^    ([a-z]+): \{name: 'AMLPro [^\n]*\n\s+shot:", js, re.M):
+        assert (FRONTEND / "shots" / f"tool-{key}.jpg").is_file(), key
+    for image in re.findall(r"<img [^>]*>", HOME):
+        assert re.search(r'alt="[^"]{30,}"', image) and "width=" in image and "loading=\"lazy\"" in image
 
 
 def test_hero_is_a_labelled_graph_that_works_without_scripts():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    hero = re.search(r'<section id="home".*?</section>', html, re.S).group(0)
-    assert "early access" in hero and "Illustrative visualisation · not live data" in hero
+    hero = re.search(r'<section id="home".*?</section>', HOME, re.S).group(0)
+    assert "Early access" in hero and "Illustrative visualisation · not live data" in hero
     points = re.findall(r'<g class="hf-n [a-z]" data-id="([a-z]+)"[^>]*data-text="([^"]+)" role="button" tabindex="0"[^>]*aria-label="[^"]+" transform=', hero)
     assert len(points) == 7 and all(len(text) > 30 for _, text in points)
     assert hero.count('<path class="hf-e') == 6 and "does not guess" in hero and "not a sanctions designation" in hero
@@ -122,38 +91,26 @@ def test_hero_is_a_labelled_graph_that_works_without_scripts():
 
 
 def test_every_illustration_uses_the_same_case_amounts():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     source = (FRONTEND / "src" / "fundflow3d.js").read_text(encoding="utf-8")
     amounts = re.findall(r"label: '([\d.]+ ETH)', time", source)
     assert amounts == ["2.50 ETH", "0.10 ETH", "2.38 ETH", "1.81 ETH", "0.56 ETH", "1.80 ETH"]
-    hero = re.findall(r'<text class="hf-a"[^>]*>([^<]+)</text>', html)
-    tour = re.findall(r">([\d.]+ ETH)</text>", html[html.index('<div class="scene sc-trace"'):html.index('<div class="scene sc-explorer"')])
-    assert sorted(hero) == sorted(tour) == sorted(amounts)
+    hero = re.findall(r'<text class="hf-a"[^>]*>([^<]+)</text>', HOME)
+    assert sorted(hero) == sorted(amounts)  # product-visuals.js is compared in scripts/tests/test_product_visuals.cjs
 
 
-def test_risk_scale_matches_the_engine_and_keeps_missing_data_apart():
-    from app.intel.risk import BANDS
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    section = re.search(r'<section id="risk-levels".*?</section>', html, re.S).group(0)
-    shown = re.findall(r'<div class="rs [a-z]+"><b>([A-Za-z]+)</b><span>(\d+) to (\d+)</span>', section)
-    assert [(int(low), name) for name, low, _ in reversed(shown)] == BANDS
-    assert "Insufficient data</b><p>Not a level." in section and "Sanctions match</b>" in section
+def test_large_static_assets_are_gzip_compressed():
+    r = TestClient(app).get("/dashboard/fundflow3d.bundle.js", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
 
 
-def test_homepage_makes_no_unsupported_claim():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    text = re.sub(r"<style>.*?</style>|<[^>]+>", " ", html, flags=re.S).lower()
-    for claim in ("100%", "guaranteed", "court-approved", "court approved", "fully compliant", "real-time monitoring", "trusted by", "every hop accounted"):
-        assert claim not in text, claim
-    assert "not in real time" in text and "no search for private individuals" in text
-    assert 'href="/products/suite"' not in html and "Utilities" not in html
+def test_report_page_serves_the_form():
+    r = TestClient(app).get("/report")
+    assert r.status_code == 200 and 'id="reportForm"' in r.text and "/dashboard/report.js" in r.text
 
 
 def test_old_utilities_address_leads_to_explorer():
-    from fastapi.testclient import TestClient
-    from app.main import app
     r = TestClient(app).get("/products/suite", follow_redirects=False)
     assert r.status_code == 308 and r.headers["location"] == "/products/explorer"
     js = (FRONTEND / "products.js").read_text(encoding="utf-8")
     explorer = js[js.index("    explorer: {"):js.index("    defi: {")]
-    assert all(x in explorer for x in ("Call-data decoder", "Token approvals", "Contract inspection"))
+    assert all(x in explorer for x in ("Contract calls and events", "Token approvals", "Contract inspection"))

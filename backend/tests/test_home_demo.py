@@ -5,8 +5,8 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 
 def test_public_demo_defaults_to_accessible_2d_and_names_timeline_replay():
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    demo = re.search(r'<section id="demo3d".*?</section>', html, re.S)
+    html = (FRONTEND / "products.html").read_text(encoding="utf-8")
+    demo = re.search(r'<section class="wrap" id="traceDemo" hidden>.*?</section>', html, re.S)
     assert demo
     view_group = re.search(r'<div class="ff-seg" role="group" aria-label="View">(.*?)</div>', demo.group(0), re.S)
     assert view_group
@@ -33,7 +33,7 @@ def test_public_demo_defaults_to_accessible_2d_and_names_timeline_replay():
 
 def test_demo_preserves_node_and_edge_selection_to_the_detail_inspector():
     source = (FRONTEND / "src" / "fundflow3d.js").read_text(encoding="utf-8")
-    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    html = (FRONTEND / "products.html").read_text(encoding="utf-8")
     assert "lbl.addEventListener('click', () => openNode(n))" in source
     assert "pill.addEventListener('click', () => openEdge(e, i))" in source
     assert "ray.intersectObjects(pickables)[0]" in source and "openNode(hit.object.userData.node)" in source

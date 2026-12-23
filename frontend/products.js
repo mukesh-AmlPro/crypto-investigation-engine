@@ -1,107 +1,83 @@
-// AMLPro public product pages (/products/<module>). Content describes what the application does today;
-// every capability carries its real status. No live data is shown here.
+// AMLPro public product pages (/products/<name>): what the product does today, how it helps, one real or illustrative view, and its limits.
+// Only features that work now are listed. No live data is shown here.
 'use strict';
 (function () {
-  const A = 'Available', P = 'Limited', N = 'Not yet';
   const PRODUCTS = {
-    trace: {name: 'AMLPro Trace', acc: '#f2b544', app: 'flow', tag: 'Fund-flow investigation',
-      lead: 'Follow funds forward and backward, hop by hop, on an interactive canvas. Every edge is a real transfer with its transaction, source and time.',
-      caps: [[A, 'Forward and backward multi-hop tracing', 'Bounded by hops and addresses, with asset, amount and date filters and exclusions.'],
-        [A, 'Interactive fund-flow canvas', 'Expand from any node, select transfers, annotate, save and export the graph (PDF).'],
-        [A, 'Where the funds went', 'Labelled destinations of a forward trace by category and entity, with amounts, share of what was sent and the deposit transfers.'],
-        [A, 'Path to a target address', 'Highlights the path when the target is reached within the traced hops.'],
-        [A, 'Trace completeness', 'Each node states how much of its history was read; gaps are listed, never guessed.'],
-        [A, 'Cross-chain hops', 'Bridge legs are linked only with contract evidence on both sides; Hyperlane messages are matched by message ID.'],
-        [A, 'Wallet clustering', 'UTXO co-spend clustering, and EVM clustering by shared exchange deposit address and common funder, each with its evidence. Other exchanges\' withdrawal wallets are left out.']],
-      steps: ['Paste an address and choose the network.', 'Run a trace with your hop and amount limits.', 'Expand, filter and annotate the graph.', 'Save it to a case and export the evidence.'],
-      limits: ['Movement between addresses does not prove who controls them.', 'History depth depends on each network\'s public data source (see Networks).']},
-    explorer: {name: 'AMLPro Explorer', acc: '#e3893b', app: 'transaction', tag: 'Transaction forensics',
-      lead: 'Open any transaction and see what it actually did: transfers, decoded events, internal calls and who gained or lost each token.',
-      caps: [[A, 'Transaction details', 'Status, sender, receiver, value, fee, block and method id.'],
-        [A, 'Balance changes', 'Per-address token and native changes computed from the receipt, on any standard RPC.'],
-        [A, 'Event decoding', 'Standard token, DeFi and mixer events decoded from the logs.'],
-        [A, 'Internal call trace', 'Nested call tree, internal value and revert reasons on Ethereum, Arbitrum, Polygon, Optimism, Base and Avalanche.'],
-        [A, 'State diff', 'Exact before-and-after balances and changed storage slots on the same six networks.'],
-        [A, 'Simulation', 'Dry-run a call against the latest state and estimate its gas before anything is signed.'],
-        [A, 'Call-data decoder', 'Standard selectors computed locally, or an ABI you paste. Unknown selectors are reported as unknown.'],
-        [A, 'Token approvals', 'Approval and ApprovalForAll logs with a live allowance re-check (EVM).'],
-        [A, 'Contract inspection', 'ABI and verified source where a Blockscout source is configured, with links to public explorers.']],
-      steps: ['Paste a transaction hash.', 'Read the transfers and balance changes.', 'Decode DeFi events and trace execution.', 'Add the transaction to a case.'],
-      limits: ['Call traces and state diffs are available on the six networks listed; elsewhere the page says so.', 'Rebasing tokens that change balances without Transfer events are not reflected.']},
-    defi: {name: 'AMLPro DeFi', acc: '#9b7bff', app: 'transaction', tag: 'Protocol and mixer activity',
-      lead: 'Decode swaps, liquidity, lending, liquidations, flash loans, vaults and mixer events, and see why each protocol name was given.',
-      caps: [[A, 'Protocol events', 'Uniswap V2/V3/V4, Balancer, Curve, Aave V3 and ERC-4626 vault events.'],
-        [A, 'Attribution with evidence', 'Named only for official contracts (sourced lists) or pools whose factory is verified on-chain.'],
-        [A, 'Mixer interaction flags', 'Tornado Cash deposits and withdrawals; a flag is not a sanctions designation.'],
-        [P, 'Bridge activity', 'Bridge contracts from the label pack; cross-chain matching needs evidence on both sides.'],
-        [N, 'MEV and sandwich analysis', 'Planned, as clearly labelled heuristics.']],
-      steps: ['Open a transaction on an EVM network.', 'Decode DeFi events.', 'Check the attribution level and its source.', 'Record the finding in a case.'],
-      limits: ['An event signature alone never names a protocol.', 'Mixer deposits and withdrawals are not linked to each other.']},
-    monitor: {name: 'AMLPro Monitor', acc: '#f5b942', app: 'watchlist', tag: 'Watchlists and alerts',
-      lead: 'Watch addresses and Safe multisig wallets on a schedule and get alerts you can turn into cases.',
-      caps: [[A, 'Address watchlists', 'Rules for incoming, outgoing and large transfers and new counterparties.'],
-        [A, 'Alert hub', 'Severity, owner and status filters, assign to a teammate, comment thread, history and case-from-alert.'],
-        [A, 'Alert channels', 'In-app and email, plus Slack, Discord, Telegram and signed webhooks, each with its own severity level.'],
-        [A, 'Safe multisig monitoring', 'Owners, threshold, pending and executed transactions, configuration changes.'],
-        [P, 'Timing', 'Checks run on a schedule (polling). On BNB Smart Chain, Ethereum, Polygon, Arbitrum, Optimism and Avalanche a free new-block feed can start a check sooner (at most every 5 minutes).']],
-      steps: ['Add an address to the watchlist.', 'Choose the alert rules.', 'Review alerts as they arrive.', 'Open a case from an alert.'],
-      limits: ['Monitoring is polling-based, so alerts arrive after the next check, not instantly.', 'AMLPro alerts only; it never blocks or moves funds.']},
-    risk: {name: 'AMLPro Risk & KYT', acc: '#fa7185', app: 'screen', tag: 'Sanctions and risk intelligence',
-      lead: 'Screen blockchain addresses and transactions against official sanctions data, with explainable, sourced risk factors.',
-      caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
-        [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
-        [A, 'Labels with sources', 'Each label shows its source and reliability. Official sources include OFAC, FBI-published theft addresses and exchange-published wallets.'],
-        [A, 'Customer profiles', 'Group a customer\'s addresses across networks, screen them together and see the most serious result.'],
-        [A, 'Custom risk rules', 'Your own rules by counterparty category, direction, minimum amount and asset, with severity; checked on every screening, with templates.'],
-        [A, 'Organisation blacklist and whitelist', 'Your own lists; screening flags listed addresses and counterparties. The whitelist never hides a sanctions match.'],
-        [A, 'Stablecoin freeze status', 'Tether USDT (Ethereum, TRON) and Circle USDC (Ethereum) freeze status, read from the token contracts.'],
-        [P, 'Scam intelligence', 'Public reports stay unverified until reviewed by the Super Admin.']],
-      steps: ['Screen an address or a batch.', 'Read the factors and their evidence.', 'Trace exposure if needed.', 'Export the screening evidence.'],
-      limits: ['Screening covers blockchain addresses and transactions only. There is no person, PEP or adverse-media screening.', '"No match" never means an address is safe.']},
-    cases: {name: 'AMLPro Cases', acc: '#9b7bff', app: 'cases', tag: 'Case management and evidence',
-      lead: 'Turn an investigation into documented, auditable work: findings, evidence, graphs and a hashed report.',
-      caps: [[A, 'Cases and findings', 'Status, assignment, linked wallets, transactions and saved graphs.'],
-        [A, 'Analytics', 'Screening outcomes, searches per day, alerts by severity, time to resolve and cases, with a written summary from the same numbers.'],
-        [A, 'Evidence vault', 'Encrypted files with SHA-256 integrity and retention, legal hold supported.'],
-        [A, 'Reports', 'PDF, CSV and JSON with a content hash and data-source citations.'],
-        [A, 'Audit trail', 'Tamper-evident (hash-chained) log of security and investigation actions.']],
-      steps: ['Open a case.', 'Link wallets, transactions and graphs.', 'Add findings and evidence.', 'Generate the hashed report.'],
-      limits: ['Anyone can request an account; the Super Admin reviews every request before granting access.', 'A case report supports an investigation; it is not a regulatory filing.']},
-    ai: {name: 'AMLPro Assistant', acc: '#3dd598', app: 'wallet', tag: 'Evidence-based investigation leads',
-      lead: 'Rule-based findings on a wallet\'s activity, each with its supporting transactions, confidence, data gaps and alternative explanations.',
-      caps: [[A, 'Investigation leads', 'Token, dust and phishing checks, payout and peel-chain patterns.'],
-        [A, 'Evidence per finding', 'Supporting transactions, confidence basis and what the finding does not prove.'],
-        [A, 'Playbooks', 'Step-by-step guides for approval phishing, rug pulls, bridge laundering and more.'],
-        [A, 'AI case summary (optional)', 'Off by default. With your own provider key it drafts a summary from the case evidence only, cites every sentence and cannot change scores.']],
-      steps: ['Open a wallet.', 'Read the assistant\'s findings and their evidence.', 'Follow the suggested next steps or a playbook.', 'Record your own conclusion.'],
-      limits: ['Findings are leads for an investigator, not conclusions.', 'No investigation data is sent to an AI provider unless the Super Admin turns on AI summaries with the organisation\'s own key.', 'They cover the transactions that were retrieved, not necessarily the full history.']},
-    osint: {name: 'AMLPro OSINT', acc: '#319aab', app: 'osint', tag: 'Off-chain research',
-      lead: 'Research the websites, companies and public records around a wallet, and link them to a case only with a source, a date and a confidence level.',
-      caps: [[A, 'Domain and URL research', 'Registration, DNS, certificates and archived snapshots of a website from public sources, each with its retrieval time.'],
-        [A, 'Company records', 'Company register entries (GLEIF, Wikidata), US SEC releases that name the company and US CFPB complaint counts.'],
-        [A, 'News links', 'Recent headlines from the GDELT Project as links. A headline is a lead to read, not a finding.'],
-        [A, 'Phishing domain list', 'A dated community list of crypto phishing domains, checked inside AMLPro. Not listed does not mean safe.'],
-        [A, 'Wallet, domain and company links', 'Possible links are recorded with source and confidence, and stay possible until an analyst reviews them.'],
-        [P, 'Threat intelligence feeds', 'URLhaus, ThreatFox and Google Safe Browsing answer only where the operator has a free key and the right to use them.'],
-        [N, 'Social media and messaging search', 'Planned only for authorised public channels.']],
-      steps: ['Enter a website, company or wallet.', 'Read each result with its source and date.', 'Record a possible link and its confidence.', 'Add the reviewed link to a case.'],
-      limits: ['There is no search for private individuals, and registrant contact details are not read or stored.', 'Registration and hosting data do not prove who runs a website.']}
+    trace: {name: 'AMLPro Trace', app: 'flow', line: 'Follow the movement of digital assets', lead: 'Visualize fund flows and investigate transaction paths across supported blockchains.',
+      shot: ['The fund flow canvas with a public Bitcoin address from the 2017 WannaCry attack. Incoming transfers are on the left, outgoing on the right.', 1400, 888],
+      caps: [['Fund flow in both directions', 'Follow assets forward to where they went, or backward to where they came from.'], ['Interactive canvas', 'Expand a wallet, open a transfer, add notes and export the graph.'], ['Path to a target', 'Check whether funds from one address reached another.'],
+        ['Cross-chain movement', 'Continue an investigation when funds cross a supported bridge.'], ['Wallet relationships', 'See addresses that may be connected, with the reason for each link.'], ['Visible gaps', 'Unread history is marked on the graph, so nobody mistakes it for an ending.']],
+      helps: 'Tracing by hand means dozens of browser tabs and a spreadsheet. Trace keeps the whole path on one canvas and saves it to the case.',
+      steps: ['Enter an address', 'Choose direction and depth', 'Expand and filter the graph', 'Save it to a case'], uses: ['Stolen funds', 'Investment scams', 'Exchange deposits'],
+      faq: [['Does a path prove who controls the addresses?', 'No. It shows how assets moved. Ownership needs other evidence.'], ['How deep can a trace go?', 'You choose the depth. The result states how much history was read.']],
+      limits: 'Movement between addresses does not prove common ownership. History depth differs by network.'},
+    explorer: {name: 'AMLPro Explorer', app: 'wallet', line: 'Understand wallets, transactions and contracts', lead: 'Understand the activity behind blockchain addresses, transactions and smart contracts.',
+      shot: ['Wallet activity, counterparties and active hours of a public Bitcoin address from the 2017 WannaCry attack.', 1400, 802],
+      caps: [['Wallet intelligence', 'Balances, activity over time, counterparties and labels in one view.'], ['Transaction forensics', 'Who sent what to whom, in plain language and in full detail.'], ['Balance changes', 'See which address gained or lost each asset.'],
+        ['Contract calls and events', 'Decode what a transaction did inside a contract.'], ['Token approvals', 'Find permissions that let someone else move the tokens.'], ['Contract inspection', 'Read the published contract source where it is available.']],
+      helps: 'A block explorer shows raw records. AMLPro Explorer adds labels, context and a summary that a colleague can read.',
+      steps: ['Enter an address or transaction', 'Read the summary', 'Open the details that matter', 'Add the finding to a case'], uses: ['Incident review', 'Wallet due diligence', 'Phishing approvals'],
+      faq: [['Can I look up any wallet?', 'Yes, on the <a href="/coverage">supported networks</a>, within your monthly search limit.'], ['Do I need to connect a wallet?', 'No. AMLPro only reads public data and never asks for keys.']],
+      limits: 'Detailed contract analysis is available on selected Ethereum-compatible networks.'},
+    defi: {name: 'AMLPro DeFi', app: 'transaction', line: 'Investigate protocol activity', lead: 'Investigate decentralized finance activity and protocol interactions.',
+      caps: [['Swaps and liquidity', 'See which assets were exchanged and where.'], ['Lending activity', 'Follow deposits, borrowing and liquidations.'], ['Bridge interactions', 'Recognize when funds move to another network.'], ['Mixer interactions', 'Identify deposits to and withdrawals from known mixer contracts.'], ['Protocol identification', 'A protocol is named only when there is evidence for it.']],
+      helps: 'One DeFi transaction can hide ten transfers. AMLPro DeFi turns it into a short list of actions an investigator can explain.',
+      steps: ['Open a transaction', 'Decode the protocol actions', 'Check the evidence', 'Record the finding'], uses: ['Protocol exploits', 'Laundering through swaps', 'Mixer exposure'],
+      faq: [['Is using a mixer a sanctions match?', 'No. It is a flag for review. A sanctions match is shown separately.'], ['Can a mixer deposit be linked to a withdrawal?', 'AMLPro does not claim such links.']],
+      limits: 'DeFi decoding covers Ethereum-compatible networks and well-known protocols. Unknown contracts are reported as unknown.'},
+    monitor: {name: 'AMLPro Monitor', app: 'watchlist', line: 'Watch addresses and review alerts', lead: 'Monitor blockchain activity and review meaningful changes through configurable alerts.',
+      shot: ['A sample watchlist with one officially sanctioned address and one public address from the 2017 WannaCry attack.', 1400, 635],
+      caps: [['Watchlists', 'Keep the addresses that matter in one list, alone or as a team.'], ['Configurable alerts', 'Choose amounts, directions, assets and new counterparties.'], ['Multisig monitoring', 'Follow owner changes and pending transactions of Safe wallets.'], ['Team review', 'Assign an alert, discuss it and record the outcome.'], ['Alert to case', 'Open a case from an alert with its details attached.'], ['Notifications', 'Receive alerts in AMLPro, by email or in your team chat.']],
+      helps: 'Nobody can refresh fifty wallets a day. Monitor checks them for you and shows only the changes that meet your rules.',
+      steps: ['Add an address', 'Set the rules', 'Review the alert', 'Open a case'], uses: ['Stolen fund alerts', 'Customer wallets', 'Treasury multisigs'],
+      faq: [['Are alerts instant?', 'No. Addresses are checked at intervals, so an alert follows the transfer.'], ['Can AMLPro block a transfer?', 'No. AMLPro only reads and reports.']],
+      limits: 'Monitoring is not in real time, and it never blocks or moves funds.'},
+    risk: {name: 'AMLPro Risk & KYT', app: 'screen', line: 'Assess address and transaction risk', lead: 'Assess blockchain address and transaction risk using explainable intelligence.',
+      shot: ['Screening two public Bitcoin addresses: one on official sanctions lists, one without a match.', 1400, 806],
+      caps: [['Sanctions screening', 'Check addresses against official lists, one at a time or in a batch.'], ['Explainable risk', 'Each score shows the reasons and the evidence behind it.'], ['Counterparty exposure', 'See contact with risky addresses, direct or through other wallets.'], ['Transaction assessment', 'Review a transfer before or after it is accepted.'], ['Your own rules and lists', 'Add policy rules and internal lists for your organization.'], ['Customer profiles', 'Group a customer’s addresses and review them together.']],
+      helps: 'A bare score is hard to defend. AMLPro shows why the score was given and says so when there is not enough data.',
+      steps: ['Enter addresses', 'Read the result and reasons', 'Record a decision', 'Keep the evidence'], uses: ['Customer onboarding', 'Deposit checks', 'Periodic review'],
+      faq: [['Does “no match” mean safe?', 'No. It means that no listed address was found in the data that was checked.'], ['Does AMLPro screen people?', 'No. There is no person, PEP or adverse-media screening. It covers blockchain addresses and transactions.']],
+      limits: 'Scores support a decision and do not replace one. See the <a href="/dashboard/methodology.html">methodology</a>.'},
+    cases: {name: 'AMLPro Cases', app: 'cases', line: 'Organize evidence and report', lead: 'Organize investigations, preserve evidence and prepare reviewable reports.',
+      shot: ['The case board with sample cases.', 1400, 565],
+      caps: [['Case workspace', 'Wallets, transactions, graphs, notes and tasks in one place.'], ['Evidence preservation', 'Files are encrypted and later changes can be detected.'], ['Timeline and findings', 'Write down what happened and link each statement to its evidence.'], ['Collaboration', 'Share a case with colleagues and ask for a second review.'], ['Reports', 'Export a structured report that can be verified later.'], ['Audit trail', 'A record of who did what, and when.']],
+      helps: 'An investigation is only as good as its file. Cases keeps the reasoning and the proof together from the first note to the report.',
+      steps: ['Open a case', 'Link wallets and evidence', 'Write findings', 'Export the report'], uses: ['Fraud investigations', 'Internal reviews', 'Referrals to authorities'],
+      faq: [['Can someone check a report I send?', 'Yes, with <a href="/verify-report">report verification</a>.'], ['Is a report a regulatory filing?', 'No. It supports an investigation. You decide what to file.']],
+      limits: 'AMLPro does not decide whether evidence is admissible in court.'},
+    ai: {name: 'AMLPro Assistant', app: 'wallet', line: 'Get evidence-linked leads', lead: 'Work faster with evidence-linked insights and guided analysis.',
+      caps: [['Investigation leads', 'Patterns worth checking, each with the transactions behind it.'], ['Playbooks', 'Step-by-step guides for common crypto crime cases.'], ['Next steps', 'Suggestions for what to check when evidence is missing.'], ['Plain explanations', 'What a finding means, and what it does not prove.'], ['Case summaries', 'An optional draft written only from the case evidence, with a reference for each sentence.']],
+      helps: 'New analysts often ask what to check next. The Assistant answers with evidence, and leaves the decision to them.',
+      steps: ['Open a wallet or case', 'Read the leads', 'Check the evidence', 'Write your own conclusion'], uses: ['First review', 'Training', 'Second opinion'],
+      faq: [['Is my case sent to an AI provider?', 'No investigation data is sent to an AI provider unless your administrator turns on AI summaries.'], ['Can it change a risk score?', 'No.']],
+      limits: 'Leads cover the transactions that were read and can be wrong. An investigator reviews them.'},
+    osint: {name: 'AMLPro OSINT', app: 'osint', line: 'Research public records', lead: 'Explore public records and off-chain intelligence alongside blockchain evidence.',
+      shot: ['Public registration and DNS records of the reserved domain example.com.', 1400, 742],
+      caps: [['Domain intelligence', 'Registration, certificates and archived pages of a website.'], ['Company research', 'Company records and official releases that name an organization.'], ['Scam and threat checks', 'Compare a website with known phishing reports.'], ['Link analysis', 'Connect a website, company and wallet, and review each link.'], ['Domain watch', 'Learn when a watched website changes.']],
+      helps: 'A scam wallet usually has a website and a company name in front of it. OSINT brings those records into the same case.',
+      steps: ['Enter a website or company', 'Read the records', 'Propose a link', 'Review it and add it to the case'], uses: ['Scam websites', 'Counterparty checks', 'Payment address research'],
+      faq: [['Can I search for a private person?', 'No. OSINT covers websites, organizations and projects.'], ['Does a record prove who runs a website?', 'No. It is a lead that needs review.']],
+      limits: 'Public records can be missing, old or wrong. Each result shows its source and time.'}
   };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const key = location.pathname.replace(/\/+$/, '').split('/').pop();
-  const p = PRODUCTS[key];
-  const nav = document.getElementById('prodNav');
-  nav.innerHTML = Object.entries(PRODUCTS).map(([k, v]) => `<a href="/products/${k}"${k === key ? ' class="on" aria-current="page"' : ''}>${esc(v.name.replace('AMLPro ', ''))}</a>`).join('');
-  nav.insertAdjacentHTML('beforeend', '<a href="/dashboard/public-safety.html" aria-label="Open AMLPro public safety portal">Safety portal</a>');
+  const key = location.pathname.replace(/\/+$/, '').split('/').pop(), p = PRODUCTS[key];
+  document.getElementById('prodNav').innerHTML = Object.entries(PRODUCTS).map(([k, v]) => `<a href="/products/${k}"${k === key ? ' class="on" aria-current="page"' : ''}>${esc(v.name.replace('AMLPro ', ''))}</a>`).join('');
   const main = document.getElementById('prod');
-  if (!p) { main.innerHTML = '<h1>Product not found</h1><p class="muted"><a href="/#modules">See all modules</a></p>'; return; }
-  document.title = p.name + ' — AMLPro';
-  document.documentElement.style.setProperty('--acc', p.acc);
-  const cls = s => s === A ? 'ok' : s === P ? 'part' : 'no';
-  main.innerHTML = `<section class="phero"><span class="kicker">${esc(p.tag)}</span><h1>${esc(p.name)}</h1><p class="lead">${esc(p.lead)}</p>` +
-    `<div class="ctas"><a class="btn" href="/dashboard/#${esc(p.app)}">Open in the workspace →</a><a class="btn ghost" href="/#tour-section">See it in the product tour</a></div></section>` +
-    (window.amlproProductVisual ? window.amlproProductVisual(key) : '') +
-    `<section><h2>What it does</h2><div class="caps">${p.caps.map(c => `<div class="cap"><span class="st ${cls(c[0])}">${esc(c[0])}</span><h3>${esc(c[1])}</h3><p>${esc(c[2])}</p></div>`).join('')}</div></section>` +
-    `<section><h2>How it works</h2><ol class="steps">${p.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></section>` +
-    `<section><h2>Limits we state up front</h2><ul class="limits">${p.limits.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
-})();
+  if (!p) { main.innerHTML = '<h1>Product not found</h1><p class="muted"><a href="/#platform">See all products</a></p>'; return; }
+  if (key === 'trace') {  // the 3D demo is large, so its style and code load on this page only
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/dashboard/ffdemo.css'; document.head.append(css);
+    document.getElementById('traceDemo').hidden = false; import('/dashboard/ffloader.js').catch(() => {});
+  }
+  document.title = `${p.name}: ${p.line}`;
+  const picture = window.amlproProductVisual ? window.amlproProductVisual(key) : '';
+  const shot = p.shot ? `<figure class="pshot"><img src="/dashboard/shots/tool-${key}.jpg" alt="${esc(p.shot[0])}" width="${p.shot[1]}" height="${p.shot[2]}"><figcaption>${esc(p.shot[0])}</figcaption></figure>` : picture;
+  // faq answers and limits may hold links written in this file; nothing here comes from a visitor or an API.
+  main.innerHTML = `<section class="pagehead"><h1>${esc(p.name)}</h1><p class="tag2">${esc(p.line)}</p><p class="lead">${esc(p.lead)}</p><div class="ctas"><a class="btn" href="/dashboard/#signup">Request early access</a><a class="btn ghost" href="/dashboard/#${esc(p.app)}">Open in AMLPro</a></div></section>${shot}` +
+    `<section><h2>Key capabilities</h2><div class="pcaps">${p.caps.map(c => `<div><h3>${esc(c[0])}</h3><p>${esc(c[1])}</p></div>`).join('')}</div></section>` +
+    `<section class="phelp"><h2>How it helps</h2><p>${esc(p.helps)}</p><p class="uses">${p.uses.map(u => `<span>${esc(u)}</span>`).join('')}</p></section>` +
+    `<section><h2>How it works</h2><ol class="flow5 n4">${p.steps.map(s => `<li><h3>${esc(s)}</h3></li>`).join('')}</ol></section>` +
+    (p.shot ? `<section><h2>Example</h2>${picture}</section>` : '') +
+    `<section class="faq"><h2>Questions</h2>${p.faq.map(f => `<details><summary>${esc(f[0])}</summary><p>${f[1]}</p></details>`).join('')}</section>` +
+    `<p class="note plimits"><b>Good to know.</b> ${p.limits} <a href="/coverage">Supported networks</a> · <a href="/dashboard/limitations.html">Limitations</a></p>`;
+}());

@@ -28,6 +28,6 @@ def test_product_content_matches_routes_and_opens_real_workspace_sections():
 
 def test_scope_statements_are_present():
     js = (FRONTEND / "products.js").read_text(encoding="utf-8")
-    assert "There is no person, PEP or adverse-media screening" in js
-    assert "No investigation data is sent to an AI provider unless the Super Admin turns on AI summaries" in js
+    assert "There is no person, PEP or adverse-media screening" in js and "No. OSINT covers websites, organizations and projects." in js
+    assert "No investigation data is sent to an AI provider unless your administrator turns on AI summaries" in js
 

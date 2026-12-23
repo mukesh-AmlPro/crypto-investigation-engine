@@ -18,6 +18,8 @@ YEAR = "public, max-age=31536000, immutable"
 FONTS = "public, max-age=2592000"  # font files are never edited in place
 _TAG = re.compile(r'(<(?:script|link)\b[^>]*?\b(?:src|href)=")([^"?#:]+\.(?:js|css))(")')
 
+_PART = re.compile(r"<!--site:(header|footer)-->")  # one header and one footer for all public pages: frontend/partials/
+
 
 @lru_cache(maxsize=512)
 def _digest(path: str, mtime: int, size: int) -> str:
@@ -45,7 +47,8 @@ def render(page: Path) -> str:
         path = _local(page.parent, match[2])
         mark = fingerprint(path) if path else None
         return f"{match[1]}{match[2]}?v={mark}{match[3]}" if mark else match[0]
-    return _TAG.sub(name, page.read_text(encoding="utf-8"))
+    text = _PART.sub(lambda m: (page.parent / "partials" / f"{m[1]}.html").read_text(encoding="utf-8").strip(), page.read_text(encoding="utf-8"))
+    return _TAG.sub(name, text)
 
 
 def html(page: Path, *, if_none_match: str | None = None, status_code: int = 200) -> Response:

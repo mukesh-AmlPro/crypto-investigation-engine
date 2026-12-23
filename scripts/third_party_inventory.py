@@ -15,7 +15,7 @@ from typing import Any
 VALID_STATUS = {"UNREVIEWED", "PARTIAL", "REVIEWED", "BLOCKED"}
 # Deliberately small set: add an SPDX identifier only after reviewing its official text.
 KNOWN_LICENSE_IDS = {"MIT", "ISC", "OFL-1.1", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "PSF-2.0"}
-EXTRA_ASSETS = {"frontend/navicons.js", "frontend/globe-data.js"}
+EXTRA_ASSETS = {"frontend/navicons.js"}
 
 
 def normalize_name(name: str) -> str:

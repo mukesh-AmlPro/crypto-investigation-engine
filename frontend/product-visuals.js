@@ -64,7 +64,7 @@
   function waterfall() {
     const F = [['Direct exposure to a listed address', 35, R], ['Funds sent to a mixer', 20, V], ['Peel-chain pattern', 12, O], ['Funds passed on within minutes', 5, K]], x = v => 270 + v * 5.2;
     let s = '', sum = 0;
-    [[0, 25, '#4fb98a', 'Low'], [25, 60, '#e6c14f', 'Medium'], [60, 90, '#ee8b4a', 'High'], [90, 100, '#e5505f', 'Critical']].forEach(([a, b, c, n]) => { s += `<rect x="${x(a)}" y="206" width="${x(b) - x(a) - 2}" height="8" fill="${c}"/><path d="M${x(a)} 16V206" stroke="#28313e"/>` + text(x(a), 232, `${n} ${a}+`); });
+    [[0, 25, '#4fb98a', 'Low'], [25, 60, '#e6c14f', 'Medium'], [60, 90, '#ee8b4a', 'High'], [90, 100, '#e5505f', 'Critical']].forEach(([a, b, c, n]) => { s += `<rect x="${x(a)}" y="206" width="${x(b) - x(a) - 2}" height="8" fill="${c}"/><path d="M${x(a)} 16V206" stroke="#28313e"/>` + text(x(a), 232, n); });
     F.forEach(([n, v, c], i) => { const y = 24 + i * 36; s += text(20, y + 15, n) + `<rect x="${x(sum)}" y="${y}" width="${v * 5.2}" height="22" rx="3" fill="${c}"/>` + text(x(sum + v) + 8, y + 16, '+' + v, 'b'); sum += v; });
     s += text(20, 184, 'Score', 'b') + `<rect x="${x(0)}" y="169" width="${sum * 5.2}" height="22" rx="3" fill="${G}"/>` + text(x(sum) + 8, 185, `${sum}, High`, 'b');
     return svg(860, 240, 'Risk score 72, High, built from four factors: 35, 20, 12 and 5 points.', s);

@@ -80,9 +80,25 @@ def _incident(db, row) -> dict:
             "state": row["state"], "started_at": row["started_at"], "resolved_at": row["resolved_at"], "updates": updates}
 
 
+PUBLIC_COMPONENTS = (("website", "Website and sign-in", ("api", "database")), ("investigations", "Blockchain investigations", ("blockchain_data",)),
+                     ("screening", "Sanctions screening", ("sanctions_lists",)), ("cases", "Cases and evidence", ("database", "evidence_storage")))
+
+
+def public_components() -> list[dict]:
+    """Four services a customer knows. Which data source or store is behind a problem stays in the Super Admin's own checks."""
+    from app.chains.base import breaker_state
+    from app.chains.registry import ORDER
+    checks = {c["id"]: c["status"] for c in component_checks()}
+    # One paused source has others behind it, so the service counts as degraded only when many are paused at once.
+    if 4 * sum(1 for s in breaker_state().values() if s["open"]) < len(ORDER):
+        checks["blockchain_data"] = "ok"
+    order = ("ok", "degraded", "down")
+    return [{"id": cid, "name": name, "status": max((checks[p] for p in parts), key=order.index)} for cid, name, parts in PUBLIC_COMPONENTS]
+
+
 @public_router.get("/status")
 def public_status():
-    components = component_checks()
+    components = public_components()
     since = (_now() - timedelta(days=HISTORY_DAYS)).isoformat()
     with connect() as db:
         ensure_schema(db)
@@ -100,7 +116,7 @@ def public_status():
     return {"overall": overall, "checked_at": _now().isoformat(), "components": components,
             "open_incidents": open_, "history": [i for i in incidents if i["state"] == "resolved"],
             "history_days": HISTORY_DAYS,
-            "note": "Component checks run live on this server. Incidents are written by the AMLPro team."}
+            "note": "Status of the AMLPro service. A single blockchain network can be slower for a while; the workspace shows this with each result."}
 
 
 class IncidentIn(BaseModel):

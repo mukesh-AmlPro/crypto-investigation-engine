@@ -12,8 +12,8 @@ import urllib.request
 
 BASE = os.getenv("AMLPRO_PUBLIC_URL", "https://amlpro-intelligence.up.railway.app").rstrip("/")
 # Markers are structural ids or asset names, not marketing copy, so rewording a page does not break the check.
-HOME_MARKER = 'id="searchForm"'
-PAGES = {"/": HOME_MARKER, "/report": 'id="reportForm"', "/legal": 'id="limitations"', "/products/trace": "products.js",
+HOME_MARKER = 'id="heroFlow"'
+PAGES = {"/": HOME_MARKER, "/report": 'id="reportForm"', "/legal": 'id="limitations"', "/products/trace": "products.js", "/coverage": "coverage.js", "/trust": "Trust Center",
          "/dashboard/": "AMLPro", "/dashboard/fundflow3d.bundle.js": "three"}
 
 
@@ -47,13 +47,7 @@ def main() -> int:
                     failures.append("/api/v1/info: persistent_storage is not true (data would be lost on redeploy)")
             if path == "/api/v1/public/networks":
                 items = data.get("items") or []
-                counts = {}
-                for n in items:
-                    counts[n.get("live_status")] = counts.get(n.get("live_status"), 0) + 1
                 report["networks"] = len(items)
-                report["network_status"] = counts
-                report["not_live"] = [{"id": n.get("id"), "status": n.get("live_status"), "checked_at": n.get("checked_at"),
-                                       "limitations": n.get("limitations")} for n in items if n.get("live_status") != "LIVE"]
                 if len(items) < 30:
                     failures.append(f"/api/v1/public/networks: only {len(items)} networks")
         except Exception as exc:

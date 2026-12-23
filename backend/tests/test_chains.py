@@ -1160,11 +1160,11 @@ def test_blockscout_pro_is_not_used_for_chains_it_does_not_index(monkeypatch):
     assert EVMChain("polygon").history_candidates()[0][1] == "https://api.blockscout.com/137/api/v2"
 
 
-def test_disabled_networks_are_listed_as_disabled():
+def test_disabled_networks_are_not_offered_publicly():
     from fastapi.testclient import TestClient
     from app.main import app
     body = TestClient(app).get("/api/v1/public/networks").json()
-    assert {d["id"]: d["live_status"] for d in body["disabled"]} == {"base": "DISABLED", "monero": "DISABLED", "polkadot": "DISABLED"}
+    assert not {"base", "monero", "polkadot"} & {n["id"] for n in body["items"]}
 
 
 def test_keyless_evm_networks_need_no_api_key(monkeypatch):
