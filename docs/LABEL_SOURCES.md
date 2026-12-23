@@ -20,4 +20,18 @@ License: https://github.com/bitcoin-data/mining-pools/blob/0158b59ac47ac1b6f1df2
 - **Evidence handling:** `COMMUNITY LABEL`, low confidence, category `scam`. The list's own comment is kept as the evidence reference. Most reports date from 2017 and 2018.
 - **Rebuild:** `python3 scripts/build_open_scam_lists.py <polkadot-js/phishing clone> <ethereum-lists clone>`.
 
+## US forfeiture complaints and FBI 2023 list
+
+- **`official_us_forfeiture.json`:** 46 addresses from seven civil forfeiture complaints filed by the US government between June 2025 and September 2026. US government works are in the public domain. Each entry links to its complaint.
+- **Evidence handling:** `PUBLICLY REPORTED`, worded as an allegation. Seized wallets are high confidence and direct; other addresses in the money path are medium and indirect.
+- **Left out:** a wallet controlled by the US Marshals Service, and addresses whose role the complaint does not describe.
+- **Checks:** every address passes AMLPro's validator. Addresses printed in lower case have no checksum, so they were read twice and compared.
+- **`official_fbi_dprk_2023.json`:** six Bitcoin addresses from the FBI press release of 22 August 2023, `OFFICIALLY CONFIRMED`.
+
+## Ransomwhere
+
+- **Dataset:** v1.1.0, Jack Cable, [doi:10.5281/zenodo.13999026](https://zenodo.org/records/13999026), CC BY 4.0. Credit is stored with every label.
+- **Import:** Super Admin `POST /api/v1/admin/datasets/ransomwhere/import`. The file must match the publisher's MD5. Only address and family are kept; a re-import replaces earlier rows.
+- **Evidence handling:** crowdsourced, so `COMMUNITY LABEL` with medium confidence.
+
 OFAC SDN address ingestion remains separate and continues to use the current official OFAC export. Other labels are not inferred from names or address behavior.
