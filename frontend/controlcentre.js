@@ -3,8 +3,7 @@
 (function () {
   const e = s => escapeHtml(s);
   const label = k => k.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
-  const ICON = {Investigators: '👥', 'Super Admin MFA': '🔐', 'Open alerts': '🔔', 'Last backup': '💾'};
-  const stat = (name, value, note, warn) => `<div class="card" data-ic="${ICON[name] || '•'}"><div class="statlabel">${e(name)}</div><div class="statvalue" style="${warn ? 'color:var(--amber)' : ''}">${e(value)}</div><div class="statnote">${e(note || '')}</div></div>`;
+  const stat = (name, value, note, warn) => `<div class="card"><div class="statlabel">${e(name)}</div><div class="statvalue" style="${warn ? 'color:var(--amber)' : ''}">${e(value)}</div><div class="statnote">${e(note || '')}</div></div>`;
   const kv = obj => table(['Item', 'Value'], Object.entries(obj).map(([k, v]) => [e(label(k)), e(v === null || v === undefined ? '—' : v)]));
 
   // S11.7.01: free-tier quota exhaustion and paused provider hosts, from AMLPro's own records.

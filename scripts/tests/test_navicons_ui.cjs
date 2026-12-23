@@ -38,3 +38,15 @@ test('workspace guide is English only, expandable and keyboard-accessible', () =
   assert.match(shell, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(shell, /summary:focus-visible/);
 });
+
+test('no stylesheet or script ships a leftover merge marker', () => {
+  const fs2 = require('node:fs'), dir = require('node:path').join(__dirname, '../../frontend');
+  for (const f of fs2.readdirSync(dir).filter(x => /\.(css|js|html)$/.test(x)))
+    assert.doesNotMatch(fs2.readFileSync(require('node:path').join(dir, f), 'utf8'), /^(<{7}|\|{7}|>{7})( |$)/m, f);
+});
+
+test('older buttons without a class are styled more weakly than any component rule', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/enterprise.css'), 'utf8');
+  assert.match(css, /:where\(\.main\) :where\(button:not\(\[class\]\),button\.secondary:not\(\.btn\)\)\{border:1px solid/);
+  assert.match(css, /header\.top>div:not\(\.topright\)\{min-width:0;flex:1 1 0\}/);
+});
