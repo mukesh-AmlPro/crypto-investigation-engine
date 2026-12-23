@@ -23,6 +23,13 @@
     `<p><b>${num(d.total)}</b> complaints about ${e(d.company)}, <b>${num(d.fraud_or_scam)}</b> of them filed as "Fraud or scam".</p>` +
     table(['Received', 'Issue', 'Product', 'Company response'], d.recent.map(c => [e(c.received), e(c.issue), e(c.sub_product || c.product), e(c.company_response)])) +
     none('Complaints are unverified, and larger companies receive more. The regulator no longer publishes the complaint texts.');
+  // Stored counts, shown whether or not the regulator's site answered.
+  const cryptoComplaints = d => '<div class="card mt"><h3>US complaints about crypto</h3>' + (d.companies.length ?
+      table(['Company', 'Complaints', 'Fraud or scam', 'Last 3 years', 'Latest'], d.companies.map(c => [e(c.company), num(c.total), num(c.issues['Fraud or scam']),
+        Object.entries(c.years).slice(-3).map(([y, v]) => `${e(y)}: ${num(v)}`).join(' · '), e(c.last)])) + (d.matched > d.companies.length ? none(`${num(d.matched)} companies match; the largest are shown.`) : '') +
+      none('Complaints are unverified, and larger companies receive more.')
+      : none('No stored crypto complaint names a company like this. The regulator may use its legal name, for example Winklevoss Exchange for Gemini.')) +
+    `<p class="hint">Source: ${link(d.url, 'US CFPB consumer complaint database')} (${e(d.licence)}), stored in AMLPro. Covers ${e(d.covers)}.</p></div>`;
   const news = d => d.articles.length ? '<ul>' + d.articles.map(a => `<li>${link(a.url, a.title)} <span class="hint">${e(a.site)} · ${e(a.seen)}${a.language && a.language !== 'English' ? ' · ' + e(a.language) : ''}</span></li>`).join('') + '</ul>' +
     none('Links found automatically in the last 3 months. A headline that mentions the name is not a finding against it.') : none('No crime-related news links in the last 3 months.');
 
@@ -51,7 +58,7 @@
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
       r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
-      section('US regulator (SEC)', r.filings, filings) + section('US consumer complaints', r.complaints, complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
+      section('US regulator (SEC)', r.filings, filings) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
   }
 
   // Plain-text record of one search for a case. The full answer is not stored anywhere else.
@@ -61,6 +68,8 @@
     lines.push('Company register: ' + (state(r.registry) || r.registry.data.matches.map(m => `${m.legal_name} (LEI ${m.lei}, ${m.jurisdiction || m.country}, ${m.status})`).join('; ') || 'no match'));
     lines.push('Public facts: ' + (state(r.facts) || r.facts.data.matches.map(m => `${m.name} (${m.url})`).join('; ') || 'no match'));
     lines.push('US consumer complaints: ' + (state(r.complaints) || (r.complaints.data.company ? `${r.complaints.data.company}: ${r.complaints.data.total} total, ${r.complaints.data.fraud_or_scam} filed as fraud or scam` : 'no match')));
+    const cc = r.crypto_complaints;
+    lines.push(`US complaints about crypto (stored, ${cc.updated}): ` + (cc.companies.map(c => `${c.company}: ${c.total}, ${c.issues['Fraud or scam'] || 0} filed as fraud or scam`).join('; ') || 'no match'));
     const s = r.filings.data;
     lines.push('US SEC: ' + (state(r.filings) || (s.company ? `${s.company.name} (CIK ${s.company.cik}, ${s.company.url})` : s.company_failed ? 'company filings did not load' : 'no SEC company recorded') + '; ' +
       (s.releases ? (s.releases.matches.map(m => `${m.number} ${m.published || ''} ${m.url}`).join(', ') || `no mention in the ${s.releases.checked} most recent court-action releases`) : 'release list did not load')));

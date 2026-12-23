@@ -9,7 +9,8 @@ One name is looked up in:
                name the organisation (US government data). Releases often name people, so only number, date and link are shown
   AMLPro       attributed wallets (counts only), sanctions entries and look-alike phishing domains
 
-Nothing is stored: each search reads the sources live, and answers are kept in memory for a few hours. People are out of scope
+Virtual-currency complaint counts are also bundled with AMLPro, because the regulator's site does not always answer the server.
+Searches are not stored: each one reads the other sources live, and answers are kept in memory for a few hours. People are out of scope
 (owner decision, S10.3): emails, phone numbers and individuals are refused or left out. No score is computed.
 """
 from __future__ import annotations
@@ -363,6 +364,8 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
         if own:
             await client.aclose()
     result = {"name": name, "retrieved_at": osint.now(), **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
+    # The regulator may know the company under its legal name, so that name is looked up as well.
+    result["crypto_complaints"] = open_lists.crypto_complaints(name, (result["complaints"].get("data") or {}).get("company"))
     result["connections"] = connections(result)
     return result
 

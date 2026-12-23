@@ -1,0 +1,11 @@
+{
+ "name": "US CFPB consumer complaints about virtual currency",
+ "licence": "CC0",
+ "updated": "2026-12-23",
+ "complaints": 23500,
+ "companies": 356,
+ "first_year": "2014",
+ "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/",
+ "sha256": "c297bba850733002181acbe0cdb05e5b452d21ecdf3cd64efd72e1f3629bc69e",
+ "changes": "Counted per company, issue and year; postcode, state, tags and complaint numbers left out."
+}
