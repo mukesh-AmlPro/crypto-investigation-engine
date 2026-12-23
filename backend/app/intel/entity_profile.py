@@ -16,6 +16,7 @@ import asyncio
 import re
 import time
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -37,9 +38,13 @@ CFPB_PAGE = "https://www.consumerfinance.gov/data-research/consumer-complaints/"
 CRIME_WORDS = "(fraud OR scam OR hack OR laundering OR sanctions OR lawsuit OR phishing)"
 LEI = re.compile(r"[A-Z0-9]{18}[0-9]{2}")
 HUMAN = "Q5"
+ARTICLES = {"Q5707594", "Q191067", "Q13442814"}       # news, magazine and scholarly articles about the name
+RETRY_AFTER = 600                      # do not make every search wait for a source that just failed
+TIMEOUTS = {"complaints": 10.0}       # the regulator's site does not answer some hosting networks at all
 NOTE = ("Public records and news leads about a name. Different organisations can share a name, so check each match. Complaint counts "
         "grow with a company's size and are not findings. AMLPro computes no score here, and people are out of scope.")
 _cache: dict[tuple[str, str], tuple[float, dict]] = {}
+_down_until: dict[str, float] = {}
 _gdelt_lock = asyncio.Lock()
 _gdelt_last = 0.0
 
@@ -93,7 +98,7 @@ def parse_wikidata(entities: dict, order: list[str]) -> list[dict]:
     for qid in order:
         e = entities.get(qid) or {}
         kinds = {v.get("id") for v in _claims(e, "P31") if isinstance(v, dict)}
-        if not kinds or HUMAN in kinds:
+        if not kinds or HUMAN in kinds or kinds & ARTICLES:
             continue
         site = next((str(v) for v in _claims(e, "P856") if str(v).startswith(("http://", "https://"))), None)
         lei = next((str(v) for v in _claims(e, "P1278") if LEI.fullmatch(str(v))), None)
@@ -170,13 +175,18 @@ async def _cfpb(client, name: str) -> dict:
 
 async def _gdelt(client, name: str) -> dict:
     global _gdelt_last
+    query = {"query": f'"{name}" {CRIME_WORDS}', "mode": "ArtList", "maxrecords": 25, "timespan": "3m", "sort": "DateDesc", "format": "json"}
     async with _gdelt_lock:
-        await asyncio.sleep(max(0.0, _gdelt_last + GDELT_GAP - time.monotonic()))
-        try:
-            d = await _json(client, "https://api.gdeltproject.org/api/v2/doc/doc",
-                            {"query": f'"{name}" {CRIME_WORDS}', "mode": "ArtList", "maxrecords": 25, "timespan": "3m", "sort": "DateDesc", "format": "json"})
-        finally:
-            _gdelt_last = time.monotonic()
+        for attempt in (1, 2):
+            await asyncio.sleep(max(0.0, _gdelt_last + GDELT_GAP - time.monotonic()))
+            try:
+                d = await _json(client, "https://api.gdeltproject.org/api/v2/doc/doc", query)
+                break
+            except httpx.HTTPStatusError as exc:          # the free service is shared; a second try usually gets through
+                if attempt == 2 or exc.response.status_code != 429:
+                    raise
+            finally:
+                _gdelt_last = time.monotonic()
     return {"articles": parse_gdelt(d)[:15], "window": "last 3 months"}
 
 
@@ -197,9 +207,14 @@ async def _section(key: str, client, name: str) -> dict:
     hit = _cache.get(slot)
     if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
         return hit[1]
+    if key == "complaints":
+        meta["open_url"] = f"{CFPB_PAGE}search/?searchText={quote(name)}"
+        if time.monotonic() < _down_until.get(key, 0.0):
+            return meta | {"status": "unavailable", "data": None, "error": "RecentFailure"}
     try:
-        out = meta | {"status": "ok", "data": await fn(client, name)}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        out = meta | {"status": "ok", "data": await asyncio.wait_for(fn(client, name), TIMEOUTS.get(key, 40.0))}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, TimeoutError) as exc:
+        _down_until[key] = time.monotonic() + RETRY_AFTER
         return meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
     if len(_cache) >= CACHE_ITEMS:
         _cache.pop(next(iter(_cache)))

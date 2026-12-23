@@ -292,3 +292,37 @@ def test_flow_history_is_pruned_and_follows_the_watch():
     _feed(client, [("in2", "tb1-src", W, "3", 5)])
     with connect() as db:
         assert [r[0] for r in db.execute("SELECT tx_hash FROM monitor_recent_flow")] == ["in2"]
+
+
+def _label(address, category, classification="PUBLICLY REPORTED", label="Test Service"):
+    from app.intel.labels import add_label
+    with connect() as db:
+        add_label(db, network="bitcoin", address=address, label=label, category=category, classification=classification,
+                  source="TEST FIXTURE", source_url="https://example.test")
+
+
+def test_funds_sent_to_a_labelled_exchange_or_bridge_raise_one_alert_each():
+    client, _ = _watch()
+    client.post("/api/v1/monitoring/run")
+    _label("tb1-exchange", "exchange")
+    _label("tb1-bridge", "bridge", "OFFICIALLY CONFIRMED", "Test Bridge")
+    _label("tb1-note", "exchange", "USER-ADDED NOTE")
+    FakeChain.rows += [("d1", W, "tb1-exchange", "2"), ("d2", W, "tb1-bridge", "3"), ("d3", "tb1-exchange", W, "1"), ("d4", W, "tb1-note", "1")]
+    client.post("/api/v1/monitoring/run")
+    client.post("/api/v1/monitoring/run")
+    found = {(a["alert_type"], a["tx_hash"], a["severity"], a["details"]["service"]) for a in alerts(client) if a["alert_type"].endswith("_deposit")}
+    assert found == {("exchange_deposit", "d1", "medium", "Test Service"), ("bridge_deposit", "d2", "medium", "Test Bridge")}
+
+
+def test_destination_alerts_can_be_switched_off_and_skip_a_service_watching_itself():
+    client, _ = _watch({"alert_destinations": False})
+    client.post("/api/v1/monitoring/run")
+    _label("tb1-exchange", "exchange")
+    FakeChain.rows.append(("off1", W, "tb1-exchange", "2"))
+    client.post("/api/v1/monitoring/run")
+    assert "exchange_deposit" not in _types(client)
+    client.put(f"/api/v1/monitoring/rules/{_}", json={"alert_destinations": True})
+    _label(W, "exchange", label="Watched exchange hot wallet")
+    FakeChain.rows.append(("own1", W, "tb1-exchange", "2"))
+    client.post("/api/v1/monitoring/run")
+    assert "exchange_deposit" not in _types(client)

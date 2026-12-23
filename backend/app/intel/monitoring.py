@@ -69,6 +69,11 @@ ALERT_TYPES["risk_band_increased"] = "high"
 ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
                     "rapid_pass_through": "medium", "circular_flow": "medium",
                     "correlated_alerts": "high"})
+# S6.14.01 / S6.14.05: funds sent to a labelled exchange or bridge, where the trail changes hands.
+ALERT_TYPES.update({"exchange_deposit": "medium", "bridge_deposit": "medium"})
+DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled exchange address"),
+                "bridge": ("bridge_deposit", "Funds sent to a labelled bridge contract")}
+DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL"}
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})
 # S6.17 crime early warning (app.intel.early_warning).
@@ -295,6 +300,8 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_inflow INTEGER NOT NULL DEFAULT 1")
     if "alert_flagged_hop" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_hop INTEGER NOT NULL DEFAULT 0")
+    if "alert_destinations" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_destinations INTEGER NOT NULL DEFAULT 1")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -323,26 +330,26 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
+            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
             "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,baseline_done,last_checked_at,last_attempt_at,last_success_at,
+                  alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,alert_destinations,baseline_done,last_checked_at,last_attempt_at,last_success_at,
                   last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:baseline_done,:last_checked_at,:last_attempt_at,
+                  :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:alert_destinations,:baseline_done,:last_checked_at,:last_attempt_at,
                   :last_success_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
                   alert_sanctions=excluded.alert_sanctions, alert_pending=excluded.alert_pending,
-                  alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop,
+                  alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop, alert_destinations=excluded.alert_destinations,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
                   last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
-               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, **r, "updated_at": now_iso()})
+               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -538,6 +545,9 @@ async def check_watch(watch_id: str) -> dict:
                 }
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
+        # An exchange or bridge moving funds between its own wallets is not a deposit.
+        own_labels = labels_for(db, watch["network"], [watch["address"]], watch["tenant_id"])
+        own_service = any(l.get("category") in DESTINATIONS for group in own_labels.values() for l in group)
         senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
@@ -597,6 +607,13 @@ async def check_watch(watch_id: str) -> dict:
                                        {**info, "labels": [{"label": l["label"], "category": l["category"],
                                                             "classification": l["classification"], "source": l.get("source")}
                                                            for l in risky]}, t["tx_hash"])
+            if rules.get("alert_destinations", 1) and t["direction"] == "out" and cp and not noise_flags and not own_service:
+                for category, (kind, title) in DESTINATIONS.items():
+                    named = [l for l in labels.get(cp, []) if l.get("category") == category and l.get("classification") in DESTINATION_EVIDENCE]
+                    if named:
+                        raised += _raise_alert(db, watch, kind, title, {**info, "service": named[0].get("entity") or named[0]["label"],
+                                               "labels": [{"label": l["label"], "classification": l["classification"], "source": l.get("source")}
+                                                          for l in named[:5]]}, t["tx_hash"])
             amount = _d(t.get("amount"))
             if threshold is not None and amount is not None and amount >= threshold:
                 raised += _raise_alert(db, watch, "large_transaction",
@@ -985,6 +1002,7 @@ class RulesIn(BaseModel):
     alert_pending: bool = False
     alert_flagged_inflow: bool = True
     alert_flagged_hop: bool = False
+    alert_destinations: bool = True
 
 
 def _own_watch(db, watch_id: str, user: dict):

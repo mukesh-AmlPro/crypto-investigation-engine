@@ -49,6 +49,15 @@ FAMILIES = {
                    "Check whether several small transfers add up to one purpose (possible structuring is only a pattern)."],
         "escalate": "Escalate when the pattern has no business explanation or repeats.",
     },
+    "destination": {
+        "types": {"exchange_deposit", "bridge_deposit"},
+        "why": "Funds left the watched wallet for a labelled exchange or bridge, so the next step is off this chain's public trail.",
+        "verify": ["Check the label's source and date; exchanges rotate deposit addresses.",
+                   "For an exchange, note the deposit transaction, amount and time: the exchange can match them to an account.",
+                   "For a bridge, look for the matching arrival on the destination chain with the cross-chain search."],
+        "escalate": "If the funds are suspected proceeds of crime, act quickly: ask the exchange to preserve records through your "
+                    "legal or law-enforcement channel. AMLPro never sends the request for you.",
+    },
     "control": {
         "types": {"safe_config_changed", "safe_execution_failed", "safe_pending_transaction", "safe_executed",
                   "stablecoin_frozen", "stablecoin_unfrozen"},
