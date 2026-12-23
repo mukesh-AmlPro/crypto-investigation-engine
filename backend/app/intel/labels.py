@@ -211,6 +211,13 @@ def load_official_packs(db) -> dict:
         origin = "pack:" + pack["pack"]
         for e in pack["entries"]:
             addr = norm(e["network"], e["address"])
+            if e.get("previous_label"):      # the source renamed this entry: rename our row instead of adding a second label
+                for old in db.execute("SELECT id FROM address_labels WHERE network=? AND address=? AND origin=? AND label=?",
+                                      (e["network"], addr, origin, e["previous_label"])).fetchall():
+                    db.execute("UPDATE address_labels SET label=?, entity=?, evidence_reference=? WHERE id=?",
+                               (e["label"], e.get("entity", ""), e.get("evidence_reference", ""), old["id"]))
+                    log_review(db, old["id"], "source_renamed", "system:official-pack-loader",
+                               details={"pack": pack["pack"], "previous_label": e["previous_label"], "label": e["label"]})
             existing = db.execute("SELECT id,source_last_verified FROM address_labels "
                                   "WHERE network=? AND address=? AND origin=? AND label=?",
                                   (e["network"], addr, origin, e["label"])).fetchone()

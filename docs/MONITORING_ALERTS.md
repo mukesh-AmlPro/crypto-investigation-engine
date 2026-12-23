@@ -53,3 +53,12 @@ ends one early.
 - High and critical alerts, coverage gaps and domain changes cannot be muted.
 - Muted medium alerts still count towards `correlated_alerts`, which is high and always notifies.
 - Only the owner of the watched wallet or a Super Admin can mute. Both muting and removing a mute are in the audit log.
+
+## Deadlines and escalation
+
+An open critical alert is due within 4 hours and a high alert within 24 (`AMLPRO_ALERT_DUE_CRITICAL_HOURS`, `AMLPRO_ALERT_DUE_HIGH_HOURS`).
+
+- `GET /api/v1/monitoring/alerts` returns `escalation` for each alert and accepts `overdue=true`; `overdue_count` gives the total.
+- After each monitoring cycle, an overdue alert is escalated once. The owner, the assignee and the organisation's Super Admins get one e-mail per run listing their alerts, only if they turned alert e-mail on at that severity. Alerts older than 14 days are marked overdue without an e-mail.
+- `POST /api/v1/monitoring/alerts/{alert_id}/escalate` with a `reason` escalates an alert by hand.
+- Acknowledging an alert stops its deadline. Escalation does not change status, severity or any score.

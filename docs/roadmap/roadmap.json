@@ -4947,9 +4947,9 @@
             {
               "id": "S6.18.01",
               "title": "Alert acknowledgement and escalation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "alert_escalation.py: critical alerts due in 4 hours and high in 24; overdue alerts marked and escalated once with one e-mail per person per run; manual escalation with a reason; audited. tests/test_alert_escalation.py, scripts/tests/test_alert_mutes_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S6.18.02",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 22.53,
+    "subtask_weighted_completion_pct": 22.71,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 106,
+      "CODE COMPLETE": 107,
       "IN PROGRESS": 38,
-      "NOT STARTED": 194,
+      "NOT STARTED": 193,
       "TESTING": 2
     }
   }
