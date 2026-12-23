@@ -40,7 +40,7 @@ def test_profile_build_persists_history_and_factor_level_diff(monkeypatch):
     monkeypatch.setattr(profile, "get_adapter", lambda _network: FixtureAdapter())
     monkeypatch.setattr(profile, "collect_history", empty_history)
     monkeypatch.setattr(profile, "summarise", lambda _items, _address: {
-        "counterparties": [], "last_seen_in_sample": None, "total_received": "0",
+        "counterparties": [], "first_seen_in_sample": None, "last_seen_in_sample": None, "total_received": "0",
         "total_sent": "0", "transaction_count": 0})
     monkeypatch.setattr(profile, "labels_for", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(profile.sanctions, "dataset_available", lambda _db: False)

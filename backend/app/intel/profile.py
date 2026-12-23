@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, exposure_breakdown, funding, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
+from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -215,6 +215,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),
+        "history_notice": history_notice.assess(transfers=len(items), first_seen=summary["first_seen_in_sample"], last_seen=summary["last_seen_in_sample"],
+                                                complete_history=coverage.get("complete_history")),
         "data_freshness": data_freshness,
         "limitations": [coverage["coverage_note"],
                         "Counts, volumes, first/last seen describe the retrieved sample, not necessarily the full history."

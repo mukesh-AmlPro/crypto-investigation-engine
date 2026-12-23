@@ -5827,9 +5827,9 @@
             {
               "id": "S7.15.08",
               "title": "New-wallet uncertainty",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "history_notice.py: new or little-used wallets and wallets of unknown age carry a plain notice beside the score and in the PDF; the score is unchanged. tests/test_history_notice.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.15.09",
@@ -8195,9 +8195,9 @@
             {
               "id": "S11.5.01",
               "title": "Investigator workload",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "team_workload.py: open cases, reviews, tasks and alerts per active user, with unattended and unassigned work; no performance rating. tests/test_team_workload.py",
+              "next": "Owner production check"
             },
             {
               "id": "S11.5.02",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 23.24,
+    "subtask_weighted_completion_pct": 23.59,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 110,
+      "CODE COMPLETE": 112,
       "IN PROGRESS": 38,
-      "NOT STARTED": 190,
+      "NOT STARTED": 188,
       "TESTING": 2
     }
   }
