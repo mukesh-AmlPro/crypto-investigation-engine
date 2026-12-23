@@ -103,7 +103,7 @@ def test_undated_events_cannot_fabricate_a_dormancy_gap_or_daily_spike():
         monitoring.ensure_schema(db)
         events = [({"tx_hash": str(i), "timestamp": stamp}, {})
                   for i, stamp in enumerate([None, "invalid", "2026-03-02T00:00:00"])]
-        assert behaviour.analyse(db, {"id": wid}, events, (NOW - timedelta(days=200)).isoformat(), None) == 0
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, events, (NOW - timedelta(days=200)).isoformat(), None) == 0
         assert db.execute("SELECT COUNT(*) FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchone()[0] == 0
 
 
@@ -114,7 +114,7 @@ def test_velocity_groups_offset_timestamps_by_utc_day():
         monitoring.ensure_schema(db)
         events = [({"timestamp": stamp}, {}) for stamp in
                   ("2026-03-02T01:00:00+05:30", "2026-03-01T21:00:00Z")]
-        behaviour.analyse(db, {"id": wid}, events, None, None)
+        behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, events, None, None)
         rows = db.execute("SELECT day, transfers FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchall()
         assert [tuple(row) for row in rows] == [("2026-03-01", 2)]
 
@@ -141,9 +141,9 @@ def test_structuring_keeps_units_and_contracts_separate(monkeypatch):
         mixed = [event("A"), event("a"), event(None, kind="native"), event("A", "10"),
                  event("A", "7.99"), event("A", direction="out"), event("A", "NaN"),
                  event("A", asset="OTHER")] + [event(None), event("A", kind="nft")] * 3
-        assert behaviour.analyse(db, {"id": wid}, mixed, None, Decimal("10")) == 0
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, mixed, None, Decimal("10")) == 0
         groups = [event("A", tx=str(i)) for i in range(3)] + [event("a", "9.99", tx=str(i)) for i in range(21)]
-        assert behaviour.analyse(db, {"id": wid}, groups, None, Decimal("10")) == 2
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, groups, None, Decimal("10")) == 2
     assert len(captured) == 2
     assert {(d["contract"], d["transfer_count"], len(d["transfers"])) for d in captured.values()} == {
         ("A", 3, 3), ("a", 21, 20)}

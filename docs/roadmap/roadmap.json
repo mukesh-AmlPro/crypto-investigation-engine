@@ -4818,9 +4818,9 @@
             {
               "id": "S6.14.08",
               "title": "Coordinated wallet activity",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py coordinated_wallets: three or more of one investigator's watched wallets using the same unlabelled address within 24 hours. tests/test_coordinated_wallets.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.09",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 27.12,
+    "subtask_weighted_completion_pct": 27.29,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 132,
+      "CODE COMPLETE": 133,
       "IN PROGRESS": 38,
-      "NOT STARTED": 168,
+      "NOT STARTED": 167,
       "TESTING": 2
     }
   }

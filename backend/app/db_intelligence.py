@@ -1,7 +1,8 @@
 """Database Intelligence: live figures read from the production database (Super Admin, owner request 2026-12-19 10:10).
 
 Every number here is computed by SQL against the live database (or the volume) when the page asks, never typed in.
-Heavy counts are cached for CACHE_SECONDS; the page shows when they were computed and can force a recount.
+Heavy counts are refreshed in the background after CACHE_SECONDS (app.count_cache); the page shows when they were computed and can
+force a recount.
 Licence lines are the rights notes recorded with each importer, not counts.
 """
 import shutil
@@ -11,13 +12,13 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 
+from app import count_cache
 from app.auth import require_roles
 from app.db import connect, database_path
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/admin/database-intelligence", tags=["Data transparency"])
 CACHE_SECONDS = 300
-_cache: dict = {}
 _lock = threading.Lock()
 
 LICENCES = {
@@ -123,10 +124,13 @@ def compute() -> dict:
 
 @router.get("")
 def database_intelligence(refresh: bool = Query(default=False), user=Depends(require_roles(SUPER_ADMIN))):
-    with _lock:
-        hit = _cache.get("v")
-        if hit and not refresh and time.time() - hit[0] < CACHE_SECONDS:
-            return hit[1] | {"cached": True}
-        data = compute()
-        _cache["v"] = (time.time(), data)
-    return data | {"cached": False}
+    if refresh:
+        with _lock:
+            return count_cache.store("database", compute()) | {"cached": False}
+    fresh = []
+
+    def count():
+        fresh.append(True)
+        return compute()
+    data = count_cache.cached("database", CACHE_SECONDS, count)
+    return data | {"cached": not (fresh and data is count_cache.memory["database"][1])}
