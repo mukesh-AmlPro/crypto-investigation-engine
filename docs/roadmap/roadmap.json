@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6627,9 +6627,9 @@
             {
               "id": "S8.19.12",
               "title": "Investigation scope and engagement record",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: investigation scope and engagement record. GET/POST /api/v1/cases/{id}/scope and POST .../scope/{version}/acknowledgement (backend/app/case_scope.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each save is a numbered version (V1, V2, ...) holding the engagement type, client/engagement-letter reference, questions to answer, networks (registry only) and period in scope, in-scope and out-of-scope items, agreed deliverables and the limitations told to the client, with a content SHA-256; versions and client acknowledgements cannot be edited or deleted (database triggers), an unchanged save is refused and from V2 a change reason is required and the changed fields are listed. The client acknowledgement date and method (signed letter, email, meeting) is the team's record; AMLPro does not contact the client or collect signatures. Coverage compares the current scope with the case: linked wallets/transactions on networks outside the scope, active loss schedule entries outside the period or networks, and per agreed deliverable whether a matching record exists yet (released report revision, loss entry, exhibit, preservation packet, authority referral, referral document) - prompts, not proof of completion. Case panel 'Scope and engagement' in frontend/case-members.js. Tests: backend/tests/test_case_scope.py (5: versions, acknowledgement, append-only, coverage, 12 rejected inputs, access, pure functions), scripts/tests/test_case_scope_ui.cjs (4). Production check with a real engagement remains open.",
+              "next": "Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16)."
             },
             {
               "id": "S8.19.13",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 27.29,
+    "subtask_weighted_completion_pct": 27.47,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 133,
+      "CODE COMPLETE": 134,
       "IN PROGRESS": 38,
-      "NOT STARTED": 167,
+      "NOT STARTED": 166,
       "TESTING": 2
     }
   }

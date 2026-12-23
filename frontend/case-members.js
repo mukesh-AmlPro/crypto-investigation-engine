@@ -51,6 +51,7 @@
       loadExhibits(id, panel);
       loadPreservation(id, panel);
       loadAuthority(id, panel);
+      loadScope(id, panel);
       loadReferralDocs(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
@@ -796,6 +797,106 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.12: investigation scope and engagement record, versioned, compared with what the case holds.
+  const scopeUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/scope';
+  const SCOPE_ENG = {victim_recovery_support: 'Victim recovery support', exchange_compliance_review: 'Exchange compliance review',
+    law_enforcement_support: 'Law enforcement support', litigation_support: 'Litigation support', internal_review: 'Internal review', other: 'Other'};
+  const SCOPE_DEL = {forensic_report: 'Forensic report', loss_schedule: 'Loss schedule', exhibit_register: 'Exhibit register',
+    preservation_packets: 'Preservation packets', authority_referral: 'Authority referral', referral_documents: 'Referral documents'};
+  const SCOPE_FIELD = {engagement: 'engagement', client_reference: 'client reference', questions: 'questions', networks: 'networks',
+    period_from: 'period start', period_to: 'period end', in_scope: 'in scope', out_of_scope: 'out of scope', deliverables: 'deliverables', limitations: 'limitations'};
+  const SCOPE_WHY = {network: 'network not in scope', before_period: 'before the scope period', after_period: 'after the scope period'};
+  const SCOPE_ACK = {signed_engagement_letter: 'signed engagement letter', email: 'email', meeting: 'meeting', other: 'other'};
+  const lines = arr => (arr || []).map(esc).join('\n');
+  function scopeHtml(d) {
+    const cur = d.current, cov = d.coverage, nets = d.networks_available || [];
+    const list = (title, arr) => (arr || []).length ? `<p><b>${title}</b></p><ul style="margin:2px 0 0 18px">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    let view = '<p class="hint">No scope recorded yet.</p>';
+    if (cur) {
+      const ack = cur.acknowledgement;
+      view = `<p><b>V${esc(cur.version)}</b> · ${esc(SCOPE_ENG[cur.engagement] || cur.engagement)}${cur.client_reference ? ' · ref ' + esc(cur.client_reference) : ''}` +
+        ` · saved ${esc(String(cur.created_at || '').slice(0, 10))} by ${esc(cur.created_by)} · ` +
+        (ack ? `client acknowledged ${esc(ack.acknowledged_on)} (${esc(SCOPE_ACK[ack.method] || ack.method)}, recorded by the team)` : '<b>client acknowledgement not recorded</b>') + '</p>' +
+        `<p>Networks: ${cur.networks.map(esc).join(', ')} · period ${esc(cur.period_from || 'open')} to ${esc(cur.period_to || 'open')}</p>` +
+        list('Questions to answer', cur.questions) + list('In scope', cur.in_scope) + list('Out of scope', cur.out_of_scope) +
+        `<p><b>Limitations</b>: ${esc(cur.limitations)}</p>`;
+      if (cov) {
+        const outL = cov.links_outside_scope || [], outE = cov.losses_outside_scope || [];
+        view += '<p><b>Coverage</b>: ' + (cov.within_scope ? 'every linked wallet, transaction and loss entry is inside the scope' : 'items outside the scope need a wider scope or an explanation') +
+          (cov.links_without_network ? ` · ${esc(cov.links_without_network)} linked item(s) have no network` : '') + '</p>' +
+          (outL.length ? '<ul style="margin:2px 0 0 18px">' + outL.map(l => `<li>${esc(l.kind)} ${esc(l.reference)} on ${esc(l.network)}: network not in scope</li>`).join('') + '</ul>' : '') +
+          (outE.length ? '<ul style="margin:2px 0 0 18px">' + outE.map(e => `<li>Loss ${esc(e.occurred_on)} ${esc(e.asset)}${e.network ? ' on ' + esc(e.network) : ''}: ${e.reasons.map(r => esc(SCOPE_WHY[r] || r)).join(', ')}</li>`).join('') + '</ul>' : '') +
+          '<p><b>Deliverables</b>: ' + (cov.deliverables || []).map(x => `${esc(SCOPE_DEL[x.deliverable] || x.deliverable)} (${x.status === 'record_present' ? esc(x.records) + ' record(s)' : 'no record yet'})`).join(' · ') + '</p>';
+      }
+      if ((d.versions || []).length > 1) {
+        view += '<details><summary>Earlier versions</summary><ul style="margin:2px 0 0 18px">' + d.versions.slice(1).map(v =>
+          `<li>V${esc(v.version)} · ${esc(String(v.created_at || '').slice(0, 10))} by ${esc(v.created_by)}${v.acknowledgement ? ' · acknowledged ' + esc(v.acknowledgement.acknowledged_on) : ''}` +
+          `${v.changed && v.changed.length ? ' · changed ' + v.changed.map(c => esc(SCOPE_FIELD[c] || c)).join(', ') : ''}${v.change_reason ? ' · ' + esc(v.change_reason) : ''}</li>`).join('') + '</ul></details>';
+      }
+      if (cur.version > 1) view += `<p class="hint">V${esc(cur.version)} changed ${cur.changed.map(c => esc(SCOPE_FIELD[c] || c)).join(', ')}: ${esc(cur.change_reason)}</p>`;
+    }
+    const v = cur || {networks: [], deliverables: []};
+    const form = '<form data-role="scope-form" style="display:grid;gap:6px;margin-top:6px">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><select class="field" aria-label="Engagement" data-role="s-eng">' +
+      Object.entries(SCOPE_ENG).map(([k, t]) => `<option value="${k}"${v.engagement === k ? ' selected' : ''}>${t}</option>`).join('') + '</select>' +
+      `<input class="field" maxlength="120" placeholder="Engagement letter or client reference" aria-label="Client reference" data-role="s-ref" value="${esc(v.client_reference || '')}" style="width:240px">` +
+      `<label>From <input class="field" type="date" aria-label="Period start" data-role="s-from" value="${esc(v.period_from || '')}"></label>` +
+      `<label>To <input class="field" type="date" aria-label="Period end" data-role="s-to" value="${esc(v.period_to || '')}"></label></div>` +
+      `<textarea class="field" required rows="3" placeholder="Questions to answer, one per line" aria-label="Questions to answer" data-role="s-questions">${lines(v.questions)}</textarea>` +
+      `<select class="field" multiple required size="5" aria-label="Networks in scope" data-role="s-networks">${nets.map(n => `<option value="${esc(n)}"${v.networks.includes(n) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` +
+      `<textarea class="field" rows="2" placeholder="In scope, one per line" aria-label="In scope" data-role="s-in">${lines(v.in_scope)}</textarea>` +
+      `<textarea class="field" rows="2" placeholder="Out of scope, one per line" aria-label="Out of scope" data-role="s-out">${lines(v.out_of_scope)}</textarea>` +
+      '<fieldset style="display:flex;gap:10px;flex-wrap:wrap"><legend>Deliverables</legend>' + Object.entries(SCOPE_DEL).map(([k, t]) =>
+        `<label><input type="checkbox" data-scope-deliverable="${k}"${v.deliverables.includes(k) ? ' checked' : ''}> ${t}</label>`).join('') + '</fieldset>' +
+      `<textarea class="field" required minlength="10" maxlength="3000" rows="2" placeholder="Limitations told to the client" aria-label="Limitations" data-role="s-limits">${esc(v.limitations || '')}</textarea>` +
+      (cur ? '<input class="field" required minlength="5" maxlength="1000" placeholder="Why the scope changed" aria-label="Why the scope changed" data-role="s-reason">' : '') +
+      `<button type="submit">${cur ? 'Save as V' + esc(cur.version + 1) : 'Save scope V1'}</button></form>`;
+    const ackForm = cur && !cur.acknowledgement ? `<form data-role="scope-ack-form" data-version="${esc(cur.id)}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">` +
+      '<input class="field" type="date" required aria-label="Client acknowledged on" data-role="k-date">' +
+      '<select class="field" aria-label="How acknowledged" data-role="k-method">' + Object.entries(SCOPE_ACK).map(([k, t]) => `<option value="${k}">${t}</option>`).join('') + '</select>' +
+      '<input class="field" maxlength="500" placeholder="Note" aria-label="Acknowledgement note" data-role="k-note" style="flex:1;min-width:160px">' +
+      `<button type="submit">Record client acknowledgement of V${esc(cur.version)}</button></form>` : '';
+    return '<details' + (cur ? ' open' : '') + '><summary>Scope and engagement</summary>' + view + ackForm +
+      `<details${cur ? '' : ' open'}><summary>${cur ? 'Change scope' : 'Record scope'}</summary>${form}</details>` +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="scope-msg"></div></details>`;
+  }
+  function scopeBody(get, picked, deliverables) {
+    const split = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const body = {engagement: get('s-eng'), questions: split(get('s-questions')), networks: picked, deliverables, limitations: get('s-limits'),
+      in_scope: split(get('s-in')), out_of_scope: split(get('s-out'))};
+    if (get('s-ref')) body.client_reference = get('s-ref');
+    if (get('s-from')) body.period_from = get('s-from');
+    if (get('s-to')) body.period_to = get('s-to');
+    if (get('s-reason')) body.change_reason = get('s-reason');
+    return body;
+  }
+  async function loadScope(id, panel) {
+    let box = panel.querySelector('[data-role="scope"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'scope'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = scopeHtml(await api(scopeUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="scope-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="scope-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => { const el = f.querySelector(`[data-role="${r}"]`); return el ? el.value.trim() : ''; };
+        const picked = [...f.querySelector('[data-role="s-networks"]').selectedOptions].map(o => o.value);
+        const dels = [...f.querySelectorAll('[data-scope-deliverable]')].filter(c => c.checked).map(c => c.dataset.scopeDeliverable);
+        try { await api(scopeUrl(id), {method: 'POST', body: JSON.stringify(scopeBody(get, picked, dels))}); loadScope(id, panel); }
+        catch (e) { fail(e); }
+      };
+      const k = box.querySelector('[data-role="scope-ack-form"]');
+      if (k) k.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => k.querySelector(`[data-role="${r}"]`).value.trim();
+        const body = {acknowledged_on: get('k-date'), method: get('k-method')};
+        if (get('k-note')) body.note = get('k-note');
+        try { await api(scopeUrl(id) + '/' + encodeURIComponent(k.dataset.version) + '/acknowledgement', {method: 'POST', body: JSON.stringify(body)}); loadScope(id, panel); }
+        catch (e) { fail(e); }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
   async function loadPursuit(id, panel) {
     let box = panel.querySelector('[data-role="pursuit"]');
@@ -899,7 +1000,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
