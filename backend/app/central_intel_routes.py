@@ -1,4 +1,6 @@
 """Routes for the Central Intelligence Database (Super Admin workspace) and the shared address lookup used by every tool."""
+import logging
+import threading
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -15,11 +17,34 @@ admin = APIRouter(prefix="/api/v1/admin/central-intel", tags=["Central intellige
 shared = APIRouter(prefix="/api/v1/intel/central", tags=["Central intelligence"])
 SA = Depends(require_roles(SUPER_ADMIN))
 _cache: dict = {}
+_refreshing: set = set()
+_lock = threading.Lock()
+MAX_STALE = 24 * 3600
+log = logging.getLogger("amlpro.central_intel")
+
+
+def _refresh(key, fn):
+    try:
+        _cache[key] = (time.time(), fn())
+    except Exception as exc:  # noqa: BLE001  the older value stays, and the next request tries again
+        log.warning("central intelligence count %s failed: %s", key, type(exc).__name__)
+    finally:
+        _refreshing.discard(key)
 
 
 def _cached(key, seconds, fn):
+    """Counting millions of rows is slow when the disk is cold. An expired value is therefore served at once (up to MAX_STALE old) while
+    one background thread counts again; only the first request after a restart, or after a long quiet period, waits."""
     hit = _cache.get(key)
-    if hit and time.time() - hit[0] < seconds:
+    age = time.time() - hit[0] if hit else None
+    if hit and age < seconds:
+        return hit[1]
+    if hit and age < MAX_STALE:
+        with _lock:
+            start = key not in _refreshing
+            _refreshing.add(key)
+        if start:
+            threading.Thread(target=_refresh, args=(key, fn), daemon=True, name="central-counts").start()
         return hit[1]
     v = fn()
     _cache[key] = (time.time(), v)
@@ -63,7 +88,7 @@ def overview(user=SA):
     if snap is None and not ci.recount_running():
         ci.recount_background()
     return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
-            "note": "Consolidated counts come from the latest recount (time shown); record counts are live (refreshed every 2 minutes)."}
+            "note": "Consolidated counts come from the latest recount (time shown); record counts are refreshed in the background when the page is opened."}
 
 
 def _live_counts():
