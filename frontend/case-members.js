@@ -51,6 +51,7 @@
       loadExhibits(id, panel);
       loadPreservation(id, panel);
       loadAuthority(id, panel);
+      loadCounsel(id, panel);
       loadScope(id, panel);
       loadReferralDocs(id, panel);
       loadPursuit(id, panel);
@@ -725,6 +726,106 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.16: referrals to outside counsel, the client's consent, exhibits shared and every update. AMLPro gives no legal advice.
+  const counselUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/counsel-referrals';
+  const COUNSEL_PURPOSE = {civil_recovery: 'Civil recovery', asset_freezing: 'Asset freezing application', criminal_complaint: 'Criminal complaint support',
+    insolvency: 'Insolvency', regulatory: 'Regulatory matter', advice: 'Advice', other: 'Other'};
+  const COUNSEL_CONSENT = {signed_letter: 'Signed letter', email: 'Email', recorded_call: 'Recorded call', in_person: 'In person', other: 'Other'};
+  const COUNSEL_UPDATE = {conflict_check: 'Conflict check', accepted: 'Accepted', information_requested: 'Information requested',
+    information_provided: 'Information provided', advice_received: 'Advice received', action_filed: 'Action filed (as reported by counsel)',
+    follow_up_sent: 'Follow-up sent', declined: 'Declined', closed: 'Closed'};
+  function counselStatus(st) {
+    if (st.status === 'withdrawn') return 'Withdrawn';
+    const label = st.status === 'referred' ? 'Referred' : (COUNSEL_UPDATE[st.status] || st.status);
+    if (!st.open) return label;
+    if (st.waiting_on === 'case_team') return label + ' · reply needed from the case team';
+    return label + ' · follow up ' + (st.overdue_days > 0 ? 'overdue by ' + st.overdue_days + ' day(s)' : 'due ' + st.follow_up_due_on);
+  }
+  function counselHtml(d) {
+    const items = d.items || [], s = d.summary || {}, exhibits = d.exhibits || [];
+    const open = items.filter(r => r.state && r.state.open);
+    const tell = s.tell_counsel_exhibit_withdrawn || [];
+    return '<details' + (items.length ? ' open' : '') + '><summary>Counsel referrals</summary>' +
+      (items.length ? `<p class="hint">${esc(s.open || 0)} open · ${esc(s.closed || 0)} closed` +
+        `${(s.reply_needed || []).length ? ' · <b>' + esc(s.reply_needed.length) + ' waiting on the case team</b>' : ''}` +
+        `${(s.follow_up_overdue || []).length ? ' · <b>' + esc(s.follow_up_overdue.length) + ' follow-up overdue</b>' : ''}</p>` +
+        (tell.length ? '<p class="message error">Tell counsel: ' + tell.map(t => `${esc(t.counsel)} was sent ${t.exhibits.map(esc).join(', ')}, since withdrawn from the register`).join('; ') + '.</p>' : '') +
+        '<ul style="margin:4px 0 0 18px">' + items.map(r => `<li${r.state.status === 'withdrawn' ? ' style="text-decoration:line-through"' : ''}>` +
+          `<b>${esc(r.counsel)}</b> (${esc(COUNSEL_PURPOSE[r.purpose] || r.purpose)}${r.jurisdiction ? ', ' + esc(r.jurisdiction) : ''}) · referred ${esc(r.referred_on)}` +
+          ` · client consent ${esc(r.consent_on)} by ${esc(COUNSEL_CONSENT[r.consent_method] || r.consent_method)}` +
+          `${r.state.references.length ? ' · ref ' + r.state.references.map(esc).join(', ') : ''} · ${esc(counselStatus(r.state))}` +
+          ((r.shared_exhibits || []).length ? '<br><span class="hint">Exhibits shared: ' + r.shared_exhibits.map(x => esc(x.label) + ' ' + esc(x.title) +
+            (x.withdrawn_since_shared ? ' <b>(withdrawn since)</b>' : '')).join('; ') + '</span>' : '') +
+          (r.state.status === 'withdrawn' ? ` <span class="hint">(withdrawn: ${esc(r.withdraw_reason || '')})</span>` : ` <button class="secondary" type="button" data-counsel-withdraw="${esc(r.id)}">Withdraw</button>`) +
+          ((r.updates || []).length ? '<ul style="margin:2px 0 0 18px">' + r.updates.map(u => `<li>${esc(u.occurred_on)} · ${esc(COUNSEL_UPDATE[u.kind] || u.kind)} · ${esc(u.summary)}` +
+            `${u.reference ? ' · ref ' + esc(u.reference) : ''}</li>`).join('') + '</ul>' : '') + '</li>').join('') + '</ul>'
+        : '<p class="hint">No counsel referrals recorded yet.</p>') +
+      '<form data-role="counsel-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<input class="field" required minlength="2" maxlength="160" placeholder="Counsel or firm" aria-label="Counsel or firm" data-role="c-name" style="flex:1;min-width:200px">' +
+      '<select class="field" aria-label="Purpose" data-role="c-purpose">' + Object.entries(COUNSEL_PURPOSE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+      '<label class="hint">Referred <input class="field" type="date" required aria-label="Referred on" data-role="c-date"></label>' +
+      '<label class="hint">Client consent <input class="field" type="date" required aria-label="Client consent date" data-role="c-consent"></label>' +
+      '<select class="field" aria-label="How consent was given" data-role="c-method">' + Object.entries(COUNSEL_CONSENT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+      '<input class="field" pattern="[A-Z]{2}" maxlength="2" placeholder="GB" aria-label="Country code" data-role="c-jur" style="width:60px">' +
+      '<input class="field" maxlength="120" placeholder="Counsel matter reference" aria-label="Counsel reference" data-role="c-ref" style="width:180px">' +
+      '<input class="field" type="number" min="1" max="365" value="21" aria-label="Follow up after days" data-role="c-days" style="width:80px">' +
+      (exhibits.length ? '<select class="field" multiple size="3" aria-label="Exhibits shared with counsel" data-role="c-exhibits" style="min-width:220px">' +
+        exhibits.map(x => `<option value="${esc(x.number)}">${esc(x.label)} ${esc(x.title)}</option>`).join('') + '</select>' : '') +
+      '<button type="submit">Record referral</button></form>' +
+      (open.length ? '<form data-role="counsel-update-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<select class="field" aria-label="Referral" data-role="cu-ref">' + open.map(r => `<option value="${esc(r.id)}">${esc(r.counsel)} (${esc(r.referred_on)})</option>`).join('') + '</select>' +
+        '<input class="field" type="date" required aria-label="Update date" data-role="cu-date">' +
+        '<select class="field" aria-label="Update" data-role="cu-kind">' + Object.entries(COUNSEL_UPDATE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+        '<input class="field" required minlength="3" maxlength="500" placeholder="What happened (not the advice itself)" aria-label="Update summary" data-role="cu-summary" style="flex:1;min-width:220px">' +
+        '<input class="field" maxlength="120" placeholder="Reference, e.g. claim number" aria-label="Update reference" data-role="cu-reference" style="width:180px">' +
+        '<button type="submit">Add update</button></form>' : '') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="counsel-msg"></div></details>`;
+  }
+  function counselBody(get, exhibits) {
+    const body = {counsel: get('c-name'), purpose: get('c-purpose'), referred_on: get('c-date'), consent_on: get('c-consent'),
+      consent_method: get('c-method'), follow_up_days: Number(get('c-days') || 21)};
+    for (const [key, role] of [['jurisdiction', 'c-jur'], ['reference', 'c-ref']]) {
+      const v = get(role);
+      if (v) body[key] = key === 'jurisdiction' ? v.toUpperCase() : v;
+    }
+    if (exhibits && exhibits.length) body.exhibits = exhibits.map(Number);
+    return body;
+  }
+  function counselUpdateBody(get) {
+    const body = {occurred_on: get('cu-date'), kind: get('cu-kind'), summary: get('cu-summary')};
+    if (get('cu-reference')) body.reference = get('cu-reference');
+    return body;
+  }
+  async function loadCounsel(id, panel) {
+    let box = panel.querySelector('[data-role="counsel"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'counsel'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = counselHtml(await api(counselUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="counsel-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="counsel-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const sel = f.querySelector('[data-role="c-exhibits"]');
+        const picked = sel ? Array.from(sel.selectedOptions).map(o => o.value) : [];
+        try { await api(counselUrl(id), {method: 'POST', body: JSON.stringify(counselBody(r => f.querySelector(`[data-role="${r}"]`).value.trim(), picked))}); loadCounsel(id, panel); }
+        catch (e) { fail(e); }
+      };
+      const u = box.querySelector('[data-role="counsel-update-form"]');
+      if (u) u.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => u.querySelector(`[data-role="${r}"]`).value.trim();
+        try { await api(counselUrl(id) + '/' + encodeURIComponent(get('cu-ref')) + '/updates', {method: 'POST', body: JSON.stringify(counselUpdateBody(get))}); loadCounsel(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-counsel-withdraw]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this counsel referral record') : '') || '';
+        if (reason.trim().length < 3) return;
+        try { await api(counselUrl(id) + '/' + encodeURIComponent(b.dataset.counselWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadCounsel(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S8.19.08: police and authority referral documents drafted from the case record. AMLPro drafts; the case team files.
   const referralDocUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/referral-documents';
   function referralDocHtml(d, register, authority) {
@@ -1000,7 +1101,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

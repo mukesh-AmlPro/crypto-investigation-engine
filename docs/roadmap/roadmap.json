@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6655,9 +6655,9 @@
             {
               "id": "S8.19.16",
               "title": "Counsel referral tracker",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: counsel referral tracker. GET/POST /api/v1/cases/{id}/counsel-referrals, POST .../{referral}/updates and .../{referral}/retract (backend/app/case_counsel.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each referral records counsel or firm, purpose (civil recovery, asset freezing, criminal complaint support, insolvency, regulatory, advice, other), country, counsel's reference, referral date, the client's consent date and method (required, not after the referral; recorded by the team, not checked by AMLPro) and the exhibit-register numbers shared (active exhibits of the same case only, title copied at referral). Updates (conflict check, accepted, information requested/provided, advice received, action filed as reported by counsel, follow-up sent, declined, closed) are append-only (database triggers); advice and filings need an earlier acceptance; declined/closed end the referral. Status, references, follow-up due date, overdue days, 'reply needed from the case team' and exhibits withdrawn from the register after being shared ('tell counsel') are computed. Records that advice arrived, not its content; AMLPro gives no legal advice and contacts no one. Case panel 'Counsel referrals' in frontend/case-members.js. Tests: backend/tests/test_case_counsel.py, scripts/tests/test_case_counsel_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: record a real counsel referral; then client intake (S8.19.01)."
             }
           ]
         },
@@ -10407,14 +10407,14 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 58.31,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 27.47,
+    "subtask_weighted_completion_pct": 27.65,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 134,
+      "CODE COMPLETE": 135,
       "IN PROGRESS": 38,
-      "NOT STARTED": 166,
+      "NOT STARTED": 165,
       "TESTING": 2
     }
   }
