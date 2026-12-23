@@ -249,7 +249,7 @@ async function bootAuthenticatedWorkspace(){
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
-   (signedInUser.email_verified_at?' · Email verified':'');
+   (signedInUser.email_verified_at?' · Email verified':'');$('currentUser').title=$('currentUser').textContent;
   if(signedInUser.must_change_password)msg($('toast'),'Your password was reset by the Super Admin. Choose a new password under Security → Change password.','error');
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
