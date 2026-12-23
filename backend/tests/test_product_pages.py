@@ -12,7 +12,7 @@ client = TestClient(app)
 def test_every_product_page_is_served_and_unknown_is_404():
     for name in PRODUCT_PAGES:
         r = client.get(f"/products/{name}")
-        assert r.status_code == 200 and '<script src="/dashboard/products.js" defer></script>' in r.text
+        assert r.status_code == 200 and '<script src="/dashboard/products.js?v=' in r.text
         assert "content-security-policy" in r.headers
     assert client.get("/products/nope", headers={"Accept": "text/html"}).status_code == 404
 
