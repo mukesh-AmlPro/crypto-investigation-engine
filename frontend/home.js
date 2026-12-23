@@ -8,7 +8,7 @@
     tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
     panel.setAttribute('aria-labelledby', tab.id);
     panel.innerHTML = window.amlproProductVisual(tab.dataset.view);
-    if (focus) tab.focus();
+    if (focus) { tab.focus({preventScroll: true}); tab.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'}); }
   }
   tabs.forEach((tab, i) => {
     tab.id = 'exp-' + tab.dataset.view; tab.setAttribute('aria-controls', 'expPanel');

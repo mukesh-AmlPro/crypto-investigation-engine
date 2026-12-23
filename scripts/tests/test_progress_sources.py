@@ -70,7 +70,7 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(report[name]["status"], "Unavailable · GitHub rate limit reached")
 
     def test_production_distinguishes_readiness_from_deployment_metadata(self):
-        bodies = iter([b'<form id="searchForm">', b'{"status":"healthy"}', b'{"status":"not_ready"}'])
+        bodies = iter([b'<div class="hf" id="heroFlow">', b'{"status":"healthy"}', b'{"status":"not_ready"}'])
 
         def read(request, timeout):
             assert request.get_header("Authorization") is None
