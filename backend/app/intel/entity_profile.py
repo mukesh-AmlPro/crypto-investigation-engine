@@ -322,8 +322,11 @@ def own_records(name: str, tenant_id: str) -> dict:
 
 
 def connections(result: dict) -> list[dict]:
-    """Links between sources that rest on a shared identifier, never on a similar name alone."""
+    """Links between sources that rest on a shared identifier or a source that states the link, never on a similar name alone."""
     out = []
+    if known := open_lists.known_names(result["name"]):
+        out.append({"kind": "known_name", "confidence": "high", "url": known["url"],
+                    "text": f"The stored US records also use {'; '.join(known['legal'])} ({known['relation']}). Source: {known['source']}."})
     company = (result["filings"].get("data") or {}).get("company")
     if company:
         fact = next(m for m in result["facts"]["data"]["matches"] if m.get("sec_cik"))
@@ -372,10 +375,11 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
         if own:
             await client.aclose()
     result = {"name": name, "retrieved_at": osint.now(), **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
+    legal = (open_lists.known_names(name) or {}).get("legal", ())
     # The regulator may know the company under its legal name, so that name is looked up as well.
-    result["crypto_complaints"] = open_lists.crypto_complaints(name, (result["complaints"].get("data") or {}).get("company"))
+    result["crypto_complaints"] = open_lists.crypto_complaints(name, (result["complaints"].get("data") or {}).get("company"), *legal)
     company = (result["filings"].get("data") or {}).get("company") or {}
-    result["sec_cases"] = open_lists.sec_cases(name, company.get("name"))
+    result["sec_cases"] = open_lists.sec_cases(name, company.get("name"), *legal)
     result["connections"] = connections(result)
     return result
 

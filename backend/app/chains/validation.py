@@ -7,6 +7,7 @@ without a checksum (Solana keys, NEAR names, raw TON) are validated by format an
 import base64
 import hashlib
 import re
+import zlib
 
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 RIPPLE58 = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz"
@@ -215,15 +216,39 @@ def v_xrp(a: str) -> str:
     return a
 
 
+def _byron_check(raw: bytes) -> None:
+    """A Byron address is CBOR: [tag 24 (payload bytes), CRC-32 of the payload]. Its checksum is the only guard against a typing mistake."""
+    try:
+        if raw[:3] != b"\x82\xd8\x18":
+            raise ValueError
+        if 0x40 <= raw[3] <= 0x57:
+            start, size = 4, raw[3] - 0x40
+        elif raw[3] == 0x58:
+            start, size = 5, raw[4]
+        else:
+            raise ValueError
+        payload, rest = raw[start:start + size], raw[start + size:]
+        width = {0x18: 1, 0x19: 2, 0x1A: 4}.get(rest[0], 0)      # CBOR stores a small number in fewer bytes
+        if len(payload) != size or len(rest) != 1 + width or (not width and rest[0] > 0x17):
+            raise ValueError
+        stored = int.from_bytes(rest[1:], "big") if width else rest[0]
+    except (IndexError, ValueError):
+        raise InvalidAddress("Malformed Cardano Byron address") from None
+    if zlib.crc32(payload) != stored:
+        raise InvalidAddress("Cardano address checksum mismatch")
+
+
 def v_cardano(a: str) -> str:
     if a.startswith("addr1") or a.startswith("stake1"):
-        hrp, _, _ = bech32_decode(a, max_length=130)
-        if hrp not in ("addr", "stake"):
+        hrp, data, variant = bech32_decode(a, max_length=130)
+        raw = convertbits(data, 5, 8)
+        # The header's low four bits are the network: 1 is mainnet (CIP-19).
+        if hrp not in ("addr", "stake") or variant != "bech32" or len(raw) < 29 or raw[0] & 15 != 1:
             raise InvalidAddress("Not a Cardano mainnet address")
         return a.lower()
     if a.startswith(("Ae2", "DdzFF")):
-        b58decode(a)
-        return a  # Byron: CRC32 inside CBOR; format validated only
+        _byron_check(b58decode(a))
+        return a
     raise InvalidAddress("Cardano mainnet addresses start with addr1, stake1, Ae2 or DdzFF")
 
 
@@ -238,6 +263,10 @@ def v_ton(a: str) -> str:
         raise InvalidAddress("Invalid TON address encoding") from exc
     if len(raw) != 36 or crc16_xmodem(raw[:34]) != int.from_bytes(raw[34:], "big"):
         raise InvalidAddress("TON address checksum mismatch")
+    if raw[0] & 0x80:
+        raise InvalidAddress("This is a TON test network address")
+    if raw[0] not in (0x11, 0x51):
+        raise InvalidAddress("Invalid TON address type")
     return a
 
 
@@ -260,8 +289,8 @@ def v_polkadot(a: str) -> str:
 
 
 def v_cosmos(a: str) -> str:
-    hrp, data, _ = bech32_decode(a)
-    if hrp != "cosmos":
+    hrp, data, variant = bech32_decode(a)
+    if hrp != "cosmos" or variant != "bech32":
         raise InvalidAddress("Cosmos Hub addresses start with cosmos1")
     if len(convertbits(data, 5, 8)) not in (20, 32):
         raise InvalidAddress("Invalid Cosmos address length")
@@ -315,6 +344,8 @@ def v_algorand(a: str) -> str:
         raise InvalidAddress("Invalid Algorand address encoding") from exc
     if len(raw) != 36 or hashlib.new("sha512_256", raw[:32]).digest()[-4:] != raw[32:]:
         raise InvalidAddress("Algorand address checksum mismatch")
+    if base64.b32encode(raw).decode().rstrip("=") != a:        # the last character has two spare bits: only one spelling is right
+        raise InvalidAddress("Invalid Algorand address encoding")
     return a
 
 
@@ -379,7 +410,8 @@ from app.chains.evm_config import EVM_CONFIG as _EVM_CONFIG  # noqa: E402
 for _evm in _EVM_CONFIG:
     VALIDATORS[_evm] = v_evm
 
-FORMAT_ONLY: set[str] = set()  # every validator now verifies a checksum or a checksum-free format
+# These address formats define no checksum, so a typing mistake can be another valid address. The API says so.
+FORMAT_ONLY: set[str] = {"solana", "near", "sui", "aptos"}
 
 
 def validate(network: str, address: str) -> str:
