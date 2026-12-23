@@ -4769,37 +4769,37 @@
             {
               "id": "S6.14.01",
               "title": "Exchange endpoint alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py exchange_deposit alert for outgoing transfers to a sourced exchange label; per-watch switch; skipped when the watched address is itself a service. tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.02",
               "title": "Dormant wallet reactivation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py dormant_reactivated (first transfer after AMLPRO_DORMANT_DAYS). tests/test_monitor_behaviour.py: flagged once, recent activity not flagged, undated events ignored",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.03",
               "title": "Risky new counterparty",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py high_risk_counterparty, sanctions_match and flagged_inflow alerts on new transfers. tests/test_monitoring.py, tests/test_flagged_inflow.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.04",
               "title": "Velocity",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py velocity_spike (needs a baseline and a large jump). tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.05",
               "title": "Bridge alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py bridge_deposit alert, same rules as S6.14.01. tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.06",
@@ -4832,9 +4832,9 @@
             {
               "id": "S6.14.10",
               "title": "Transaction structuring indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py possible_structuring (three or more transfers just under the threshold, per asset and direction). tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.11",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 19.71,
+    "subtask_weighted_completion_pct": 20.76,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 90,
+      "CODE COMPLETE": 96,
       "IN PROGRESS": 38,
-      "NOT STARTED": 210,
+      "NOT STARTED": 204,
       "TESTING": 2
     }
   }

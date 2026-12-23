@@ -101,6 +101,11 @@
       case 'circular_flow':
         basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and loops through other addresses need a trace.`;
         break;
+      case 'exchange_deposit':
+      case 'bridge_deposit':
+        basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
+          ? 'Look for the matching arrival on the destination chain.' : 'The exchange can match this deposit to an account if asked through a legal channel.') + ' Labels can be out of date; check the source in Details.';
+        break;
       case 'correlated_alerts':
         basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
           (Array.isArray(d.alert_types) && d.alert_types.length ? d.alert_types.join(', ') : 'unknown') + '. Check whether the same event explains several alerts.';
@@ -528,7 +533,7 @@
       $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('mrPending').checked = !!r.alert_pending;
-      $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop;
+      $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop; $('mrDestinations').checked = r.alert_destinations !== 0 && r.alert_destinations !== false;
       // S6.13: extra on-chain targets, offered only where the network supports them.
       try {
         const t = await api('/api/v1/monitoring/watches/' + encodeURIComponent(id) + '/targets');
@@ -551,7 +556,7 @@
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
-        alert_flagged_hop: $('mrFlaggedHop').checked})});
+        alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
       const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none';
       if (freezeShown || approvalsShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({

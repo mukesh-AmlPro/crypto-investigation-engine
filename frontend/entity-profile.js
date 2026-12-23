@@ -9,7 +9,7 @@
   const EMPTY = {unavailable: 'This source did not answer. Try again later; this does not mean there is nothing to find.', disabled: 'This source is switched off.'};
 
   function section(title, sec, body) {
-    const content = sec.data ? body(sec.data) : `<p class="hint">${e(EMPTY[sec.status] || sec.status)}</p>`;
+    const content = sec.data ? body(sec.data) : `<p class="hint">${e(EMPTY[sec.status] || sec.status)}</p>` + (sec.open_url ? `<p>${link(sec.open_url, 'Search this name on the official site')}</p>` : '');
     return `<div class="card mt"><h3>${e(title)}</h3>${content}<p class="hint">Source: ${link(sec.url, sec.source)} · ${e(String(sec.retrieved_at || '').slice(0, 16).replace('T', ' '))} UTC</p></div>`;
   }
   const none = text => `<p class="hint">${e(text)}</p>`;

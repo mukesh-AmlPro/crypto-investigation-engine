@@ -234,9 +234,17 @@ function renderEnrollQr(uri){
   box.innerHTML=qr.createSvgTag({cellSize:5,margin:2,scalable:false});box.classList.remove('hidden');}
  catch(e){box.classList.add('hidden');}
 }
+// Only the server's own answer decides whether to show the sign-in page. A slow or failed panel must not look like a sign-out.
+async function readSession(){
+ try{return await api('/api/v1/auth/me');}
+ catch(e){if(e.status&&e.status<500)throw e;await new Promise(done=>setTimeout(done,1500));return api('/api/v1/auth/me');}
+}
 async function bootAuthenticatedWorkspace(){
+ let data;
+ try{data=await readSession();}
+ catch(e){showAuth('login');if(!e.status||e.status>=500)msg($('loginMessage'),e.message,'error');return;}
  try{
-  const data=await api('/api/v1/auth/me');signedInUser=data.user;
+  signedInUser=data.user;
   $('planUsage').textContent='Loading your monthly usage…';
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
@@ -249,8 +257,10 @@ async function bootAuthenticatedWorkspace(){
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
   globalThis.workspaceSearchUi?.refreshHome();
-  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
- }catch(e){showAuth('login');}
+  const panels=[initIntel,refreshCases,refreshMfaStatus,refreshSessions,refreshEntitlements,...(isAdmin?[refreshUsers,refreshAudit]:[])];
+  const loaded=await Promise.allSettled(panels.map(async load=>load()));
+  if(signedInUser&&loaded.some(r=>r.status==='rejected'))msg($('toast'),'Part of the workspace could not be loaded. You are still signed in; refresh the page to try again.','error');
+ }catch(e){if(signedInUser)msg($('toast'),'The workspace did not load completely. You are still signed in; refresh the page to try again.','error');}
 }
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginButton').disabled=true;$('loginButton').textContent='Signing in…';

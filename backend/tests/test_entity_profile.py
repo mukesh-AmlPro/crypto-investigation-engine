@@ -35,6 +35,7 @@ ENTITIES = {"Q1": {"labels": {"en": {"value": "Acme Exchange"}}, "descriptions":
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
     ep._cache.clear()
+    ep._down_until.clear()
     monkeypatch.setattr(ep, "GDELT_GAP", 0)
     app.dependency_overrides[get_current_user] = lambda: INV
 
@@ -92,6 +93,27 @@ def test_one_failed_source_is_reported_and_not_cached():
     calls = []
     assert build(calls=calls)["news"]["status"] == "ok"
     assert "www.wikidata.org" not in {h for h, _ in calls}                                    # answered from memory
+
+
+def test_news_retries_a_busy_answer_once_and_complaints_link_out_without_repeated_waiting(monkeypatch):
+    seen = []
+
+    def busy(request):
+        seen.append(request.url.host)
+        if request.url.host == "api.gdeltproject.org" and seen.count("api.gdeltproject.org") == 1:
+            return httpx.Response(429)
+        if request.url.host == "www.consumerfinance.gov":
+            raise httpx.ReadTimeout("TEST FIXTURE")
+        return httpx.Response(200, json={"articles": []})
+    c = httpx.AsyncClient(transport=httpx.MockTransport(busy))
+
+    async def twice():
+        first = [await ep._section(k, c, "A&B Coin") for k in ("news", "complaints")]
+        return first, await ep._section("complaints", c, "Other Coin")
+    (news, complaints), again = asyncio.run(twice())
+    assert news["status"] == "ok" and seen.count("api.gdeltproject.org") == 2
+    assert complaints["status"] == again["status"] == "unavailable" and again["error"] == "RecentFailure"
+    assert seen.count("www.consumerfinance.gov") == 1 and complaints["open_url"].endswith("searchText=A%26B%20Coin")
 
 
 def test_people_are_refused_before_any_other_source_is_asked():
