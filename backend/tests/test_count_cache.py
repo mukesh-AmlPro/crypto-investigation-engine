@@ -59,10 +59,30 @@ def test_the_last_result_survives_a_restart_and_a_version_change_drops_it(monkey
     assert r.cached("k", 60, lambda: {"n": 2}) == {"n": 2}
 
 
-def test_database_page_shows_the_last_figures_and_can_force_a_recount(monkeypatch):
-    values = iter(({"n": 1}, {"n": 2}))
-    monkeypatch.setattr(db_intelligence, "compute", lambda: next(values))
-    assert db_intelligence.database_intelligence(refresh=False, user={}) == {"n": 1, "cached": False}
-    assert db_intelligence.database_intelligence(refresh=False, user={}) == {"n": 1, "cached": True}
-    assert db_intelligence.database_intelligence(refresh=True, user={}) == {"n": 2, "cached": False}
-    assert db_intelligence.database_intelligence(refresh=False, user={}) == {"n": 2, "cached": True}
+def test_the_database_page_never_waits_for_the_count(monkeypatch):
+    gate, calls = threading.Event(), []
+
+    def slow():
+        calls.append(1)
+        gate.wait(5)
+        return {"storage": {}, "n": len(calls)}
+    monkeypatch.setattr(db_intelligence, "compute", slow)
+    page = lambda refresh=False: db_intelligence.database_intelligence(refresh=refresh, user={})  # noqa: E731
+    first = [page(), page(True), page()]
+    assert all(d["counting"] and "storage" not in d for d in first) and len(calls) == 1
+    gate.set()
+    _until(lambda: not page()["counting"])
+    assert page()["n"] == 1
+    gate.clear()
+    assert page(True) == {"storage": {}, "n": 1, "cached": True, "counting": True}          # old figures while the new count runs
+    gate.set()
+    _until(lambda: page()["n"] == 2 and not page()["counting"])
+
+
+def test_a_failed_first_count_is_tried_again(monkeypatch):
+    monkeypatch.setattr(db_intelligence, "compute", lambda: 1 / 0)
+    assert db_intelligence.database_intelligence(refresh=False, user={})["counting"] in (True, False)
+    _until(lambda: "database" not in r.refreshing)
+    monkeypatch.setattr(db_intelligence, "compute", lambda: {"storage": {}})
+    db_intelligence.database_intelligence(refresh=False, user={})
+    _until(lambda: "storage" in db_intelligence.database_intelligence(refresh=False, user={}))
