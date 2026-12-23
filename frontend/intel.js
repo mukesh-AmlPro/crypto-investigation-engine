@@ -15,7 +15,7 @@ function notify(text, type = '') {
   clearTimeout(notify.timer); notify.timer = setTimeout(() => t.classList.add('hidden'), 6000);
 }
 function badgeClass(band) { return 'badge b-' + String(band || 'Insufficient').split(' ')[0]; }
-function sancClass(c) { return 'badge ' + (/Confirmed|Potential/.test(c || '') ? 'b-bad' : /Historical|Insufficient/.test(c || '') ? 'b-warn' : 'b-ok'); }
+function sancClass(c) { return 'badge ' + (/Confirmed|Potential|^Direct exposure/.test(c || '') ? 'b-bad' : /^No (match|direct exposure)/i.test(c || '') ? 'b-ok' : 'b-warn'); }
 function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
 function netName(id) { return (NET_BY[id] || {}).name || id; }
 // Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).

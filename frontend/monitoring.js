@@ -134,6 +134,7 @@
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
+        (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
@@ -365,6 +366,54 @@
       '</select>';
   }
 
+  // Mutes end by themselves, need a reason and never hide the record (S6.9.04).
+  function muteFormHtml(id) {
+    return `<form class="formrow" data-mute-form="${e(id)}"><label>Mute for <select class="field" name="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>` +
+      `<input class="field" name="reason" minlength="5" maxlength="500" required placeholder="Reason, for example: known payroll wallet" aria-label="Reason for the mute" style="flex:1;min-width:220px">` +
+      `<button class="btn secondary" type="submit">Mute</button></form><p class="hint">Applies to this alert type on this wallet only. New alerts are still recorded as resolved, without a notification.</p>`;
+  }
+
+  function mutesHtml(items) {
+    if (!items.length) return '';
+    return `<details><summary>Active mutes (${items.length})</summary><ul>` + items.map(m =>
+      `<li>${e(m.alert_type.replaceAll('_', ' '))} · ${e(m.network)} <span class="mono">${e(m.address)}</span> until ${e(fmtTime(m.muted_until))}. ${e(m.reason)} (${e(m.created_by)}). ${Number(m.muted_alerts) || 0} muted so far. ` +
+      `<button class="btn secondary" type="button" data-unmute="${e(m.watch_id)}" data-unmute-type="${e(m.alert_type)}">Remove mute</button></li>`).join('') + '</ul></details>';
+  }
+
+  async function loadMutes() {
+    let box = $('alMutes');
+    if (!box) {
+      $('alTable').insertAdjacentHTML('beforebegin', '<div id="alMutes"></div>');
+      box = $('alMutes');
+      if (!box) return;
+      box.addEventListener('click', async ev => {
+        const b = ev.target.closest('[data-unmute]');
+        if (!b) return;
+        b.disabled = true;
+        try { await api(`/api/v1/monitoring/mutes/${encodeURIComponent(b.dataset.unmute)}/${encodeURIComponent(b.dataset.unmuteType)}`, {method: 'DELETE'}); notify('Mute removed.', 'success'); }
+        catch (err) { notify(err.message, 'error'); }
+        loadMutes();
+      });
+    }
+    try { box.innerHTML = mutesHtml((await api('/api/v1/monitoring/mutes')).items || []); }
+    catch (err) { box.innerHTML = `<p class="hint">Active mutes could not be loaded: ${e(err.message)}</p>`; }
+  }
+
+  function showMuteForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (box) { box.classList.remove('hidden'); box.innerHTML = muteFormHtml(id); }
+  }
+
+  async function submitMute(form) {
+    const id = form.dataset.muteForm, reason = (form.elements.reason.value || '').trim();
+    if (reason.length < 5) return;
+    try {
+      const m = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/mute`, {method: 'PUT', body: JSON.stringify({days: Number(form.elements.days.value), reason})});
+      form.parentElement.innerHTML = `<p class="hint">Muted until ${e(fmtTime(m.muted_until))}.</p>`;
+      loadMutes();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
   function commentsHtml(id, items) {
     return (items.length ? items.map(c => `<div class="al-comment"><b>${e(c.author)}</b> <span class="hint">${e(fmtTime(c.created_at))}</span><div>${e(c.body)}</div></div>`).join('')
       : '<p class="hint">No comments yet.</p>') +
@@ -442,6 +491,7 @@
 
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
+    if (act === 'mute') return showMuteForm(id);
     if (act === 'triage') {
       const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
       if (!box) return;
@@ -590,6 +640,8 @@
     $('alTable').addEventListener('submit', ev => {
       const override = ev.target.closest && ev.target.closest('[data-priority-override-form]');
       if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
+      const mute = ev.target.closest && ev.target.closest('[data-mute-form]');
+      if (mute && mute.dataset && typeof mute.dataset.muteForm === 'string') { ev.preventDefault(); submitMute(mute); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');
       if (form) { ev.preventDefault(); addComment(form); }
     });
@@ -600,7 +652,7 @@
     $('monRun').addEventListener('click', runNow);
     $('alStatus').addEventListener('change', () => loadAlerts(true));
     $('npForm').addEventListener('submit', savePrefs);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadMutes(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

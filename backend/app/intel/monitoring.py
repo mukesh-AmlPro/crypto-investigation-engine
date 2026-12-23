@@ -34,7 +34,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import finality, flagged_inflow, sanctions
+from app.intel import alert_mutes, finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -314,6 +314,7 @@ def ensure_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS notification_prefs (
         user_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 0,
         min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
+    alert_mutes.ensure_table(db)
 
 
 def _rules(db, watch_id: str) -> dict:
@@ -401,6 +402,9 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
         else:
             details["alert_delay_seconds"] = round(measured_delay, 3)
             details["alert_delay_basis"] = "observed transfer timestamp to AMLPro alert insertion"
+    mute = alert_mutes.active(db, watch["id"], alert_type, severity)
+    if mute:
+        details["muted"] = mute
     alert = {"id": str(uuid.uuid4()), "tenant_id": watch["tenant_id"], "owner_user_id": watch["owner_user_id"],
              "watch_id": watch["id"], "network": watch["network"], "address": watch["address"], "alert_type": alert_type,
              "severity": severity, "title": title, "details_json": json.dumps(details, default=str), "tx_hash": tx_hash or "",
@@ -415,8 +419,12 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
                           WHERE watch_id=?""", (round(measured_delay, 3), created_at, watch["id"]))
         audit.record(db, "monitoring.alert_raised", actor={"email": "system:monitoring"}, tenant_id=watch["tenant_id"],
                      target_type="alert", target_id=alert["id"],
-                     details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash})
-        _notify(db, watch["owner_user_id"], alert)
+                     details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash,
+                              **({"muted_until": mute["muted_until"]} if mute else {})})
+        if mute:
+            db.execute("UPDATE monitor_alerts SET status='resolved', resolved_at=? WHERE id=?", (created_at, alert["id"]))
+        else:
+            _notify(db, watch["owner_user_id"], alert)
     return bool(cur.rowcount)
 
 

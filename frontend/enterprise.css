@@ -155,6 +155,7 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 .xv-edge{stroke:var(--gold-line,#c9a15a);opacity:.7}
 .xv-cp circle{fill:#2a2d33;stroke:#6b6f78;stroke-width:2}.xv-cp.lab circle{fill:rgba(227,178,91,.18);stroke:#e3b25b}.xv-cp.bad circle{fill:rgba(240,106,106,.2);stroke:#f06a6a}
 .xv-centre{fill:var(--gold,#e3b25b)}.xv-lbl{fill:var(--text);font:600 11px Inter,system-ui,sans-serif}.xv-n{fill:var(--text);font:700 10.5px Inter,system-ui,sans-serif}.xv-n.dark{fill:#17120a}
+table.xv-heat,table.xv-mini{min-width:0}#wCoverage{overflow-x:auto}
 .xv-heat{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
 .xv-heat th{font-size:10px;color:var(--muted);font-weight:500;padding:0;background:none;border:0;text-align:center}
 .xv-heat tbody th{text-align:left;width:34px}

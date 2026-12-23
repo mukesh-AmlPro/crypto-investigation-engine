@@ -86,12 +86,13 @@ def _alerts(db, tenant: str, user_id: str | None, since: str, until: str) -> dic
     if user_id:
         scope += " AND (owner_user_id=? OR assigned_user_id=?)"
         params += [user_id, user_id]
-    rows = db.execute(f"SELECT severity, status, network, created_at, resolved_at FROM monitor_alerts WHERE {scope} "
+    rows = db.execute(f"SELECT severity, status, network, created_at, resolved_at, "
+                      f"json_extract(details_json,'$.muted.muted_until') AS muted_until FROM monitor_alerts WHERE {scope} "
                       "AND created_at>=? AND created_at<?", (*params, since, until)).fetchall()
     open_now = db.execute(f"SELECT COUNT(*) FROM monitor_alerts WHERE {scope} AND status!='resolved'", params).fetchone()[0]
     hours = []
     for r in rows:
-        if r["resolved_at"]:
+        if r["resolved_at"] and not r["muted_until"]:   # a muted alert was not resolved by a person
             try:
                 a = datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
                 b = datetime.fromisoformat(r["resolved_at"].replace("Z", "+00:00"))
