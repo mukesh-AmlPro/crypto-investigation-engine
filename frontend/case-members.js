@@ -50,6 +50,7 @@
       loadRecoveries(id, panel);
       loadExhibits(id, panel);
       loadPreservation(id, panel);
+      loadAuthority(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
@@ -628,6 +629,91 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.09: referrals the case team made to authorities outside AMLPro, and every update received or sent.
+  const authorityUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/authority-referrals';
+  const AUTH_KIND = {police: 'Police', cybercrime_unit: 'Cybercrime unit or portal', regulator: 'Regulator', prosecutor: 'Prosecutor', court: 'Court', other: 'Other authority'};
+  const AUTH_UPDATE = {acknowledged: 'Acknowledged', information_requested: 'Information requested', information_provided: 'Information provided',
+    follow_up_sent: 'Follow-up sent', under_investigation: 'Under investigation', declined: 'Declined', closed: 'Closed'};
+  function authorityStatus(st) {
+    if (st.status === 'withdrawn') return 'Withdrawn';
+    const label = st.status === 'submitted' ? 'Submitted' : (AUTH_UPDATE[st.status] || st.status);
+    if (!st.open) return label;
+    if (st.waiting_on === 'case_team') return label + ' · reply needed from the case team';
+    return label + ' · follow up ' + (st.overdue_days > 0 ? 'overdue by ' + st.overdue_days + ' day(s)' : 'due ' + st.follow_up_due_on);
+  }
+  function authorityHtml(d) {
+    const items = d.items || [], s = d.summary || {follow_up_overdue: [], reply_needed: []};
+    const open = items.filter(r => r.state && r.state.open);
+    return '<details' + (items.length ? ' open' : '') + '><summary>Authority referrals</summary>' +
+      (items.length ? `<p class="hint">${esc(s.open || 0)} open · ${esc(s.closed || 0)} closed` +
+        `${(s.reply_needed || []).length ? ' · <b>' + esc(s.reply_needed.length) + ' waiting on the case team</b>' : ''}` +
+        `${(s.follow_up_overdue || []).length ? ' · <b>' + esc(s.follow_up_overdue.length) + ' follow-up overdue</b>' : ''}</p>` +
+        '<ul style="margin:4px 0 0 18px">' + items.map(r => `<li${r.state.status === 'withdrawn' ? ' style="text-decoration:line-through"' : ''}>` +
+          `<b>${esc(r.authority)}</b> (${esc(AUTH_KIND[r.kind] || r.kind)}${r.jurisdiction ? ', ' + esc(r.jurisdiction) : ''}) · submitted ${esc(r.submitted_on)}` +
+          `${r.channel ? ' via ' + esc(r.channel) : ''}${r.state.references.length ? ' · ref ' + r.state.references.map(esc).join(', ') : ''} · ${esc(authorityStatus(r.state))}` +
+          (r.state.status === 'withdrawn' ? ` <span class="hint">(withdrawn: ${esc(r.withdraw_reason || '')})</span>` : ` <button class="secondary" type="button" data-authority-withdraw="${esc(r.id)}">Withdraw</button>`) +
+          ((r.updates || []).length ? '<ul style="margin:2px 0 0 18px">' + r.updates.map(u => `<li>${esc(u.occurred_on)} · ${esc(AUTH_UPDATE[u.kind] || u.kind)} · ${esc(u.summary)}` +
+            `${u.reference ? ' · ref ' + esc(u.reference) : ''}</li>`).join('') + '</ul>' : '') + '</li>').join('') + '</ul>'
+        : '<p class="hint">No referrals recorded yet.</p>') +
+      '<form data-role="authority-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<input class="field" required minlength="2" maxlength="160" placeholder="Authority, e.g. district cyber cell" aria-label="Authority" data-role="a-name" style="flex:1;min-width:200px">' +
+      '<select class="field" aria-label="Kind of authority" data-role="a-kind">' + Object.entries(AUTH_KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+      '<input class="field" type="date" required aria-label="Submitted on" data-role="a-date">' +
+      '<input class="field" pattern="[A-Z]{2}" maxlength="2" placeholder="IN" aria-label="Country code" data-role="a-jur" style="width:60px">' +
+      '<input class="field" maxlength="120" placeholder="Their reference number" aria-label="Authority reference" data-role="a-ref" style="width:180px">' +
+      '<input class="field" maxlength="120" placeholder="How submitted" aria-label="How submitted" data-role="a-channel" style="width:150px">' +
+      '<input class="field" type="number" min="1" max="365" value="30" aria-label="Follow up after days" data-role="a-days" style="width:80px">' +
+      '<button type="submit">Record referral</button></form>' +
+      (open.length ? '<form data-role="authority-update-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<select class="field" aria-label="Referral" data-role="u-ref">' + open.map(r => `<option value="${esc(r.id)}">${esc(r.authority)} (${esc(r.submitted_on)})</option>`).join('') + '</select>' +
+        '<input class="field" type="date" required aria-label="Update date" data-role="u-date">' +
+        '<select class="field" aria-label="Update" data-role="u-kind">' + Object.entries(AUTH_UPDATE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>' +
+        '<input class="field" required minlength="3" maxlength="1000" placeholder="What was received or sent" aria-label="Update summary" data-role="u-summary" style="flex:1;min-width:220px">' +
+        '<input class="field" maxlength="120" placeholder="New reference, e.g. FIR number" aria-label="Update reference" data-role="u-reference" style="width:180px">' +
+        '<button type="submit">Add update</button></form>' : '') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="authority-msg"></div></details>`;
+  }
+  function authorityBody(get) {
+    const body = {authority: get('a-name'), kind: get('a-kind'), submitted_on: get('a-date'), follow_up_days: Number(get('a-days') || 30)};
+    for (const [key, role] of [['jurisdiction', 'a-jur'], ['reference', 'a-ref'], ['channel', 'a-channel']]) {
+      const v = get(role);
+      if (v) body[key] = key === 'jurisdiction' ? v.toUpperCase() : v;
+    }
+    return body;
+  }
+  function authorityUpdateBody(get) {
+    const body = {occurred_on: get('u-date'), kind: get('u-kind'), summary: get('u-summary')};
+    if (get('u-reference')) body.reference = get('u-reference');
+    return body;
+  }
+  async function loadAuthority(id, panel) {
+    let box = panel.querySelector('[data-role="authority"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'authority'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = authorityHtml(await api(authorityUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="authority-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="authority-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(authorityUrl(id), {method: 'POST', body: JSON.stringify(authorityBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadAuthority(id, panel); }
+        catch (e) { fail(e); }
+      };
+      const u = box.querySelector('[data-role="authority-update-form"]');
+      if (u) u.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => u.querySelector(`[data-role="${r}"]`).value.trim();
+        try { await api(authorityUrl(id) + '/' + encodeURIComponent(get('u-ref')) + '/updates', {method: 'POST', body: JSON.stringify(authorityUpdateBody(get))}); loadAuthority(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-authority-withdraw]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this referral record') : '') || '';
+        if (reason.trim().length < 3) return;
+        try { await api(authorityUrl(id) + '/' + encodeURIComponent(b.dataset.authorityWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadAuthority(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
   async function loadPursuit(id, panel) {
     let box = panel.querySelector('[data-role="pursuit"]');
@@ -731,7 +817,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
