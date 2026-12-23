@@ -417,13 +417,13 @@ $('userForm').addEventListener('submit',async e=>{
 var signInOptions={};
 api('/api/v1/auth/options').then(o=>{signInOptions=o||{};$('codeLinkRow').classList.toggle('hidden',!signInOptions.email_code||$('loginForm').classList.contains('hidden'));}).catch(()=>{});
 $('codeLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('codeLinkRow').classList.add('hidden');$('codeForm').classList.remove('hidden');
- $('codeEmail').value=$('loginEmail').value;['codeValue','codeVerify'].forEach(id=>$(id).classList.add('hidden'));$('codeEmail').focus();});
+ $('codeEmail').value=$('loginEmail').value;['codeValueLabel','codeValue','codeVerify'].forEach(id=>$(id).classList.add('hidden'));$('codeEmail').focus();});
 $('codeBack').addEventListener('click',()=>{$('loginMessage').classList.add('hidden');showAuth('login');});
 $('codeSend').addEventListener('click',async()=>{
  if(!$('codeEmail').reportValidity())return;$('codeSend').disabled=true;
  try{const r=await api('/api/v1/auth/login/code/request',{method:'POST',body:JSON.stringify({email:$('codeEmail').value.trim()})});
   msg($('loginMessage'),r.message,r.status==='unavailable'?'error':'success');
-  if(r.status!=='unavailable'){['codeValue','codeVerify'].forEach(id=>$(id).classList.remove('hidden'));$('codeSend').textContent='Send a new code';$('codeValue').focus();}}
+  if(r.status!=='unavailable'){['codeValueLabel','codeValue','codeVerify'].forEach(id=>$(id).classList.remove('hidden'));$('codeSend').textContent='Send a new code';$('codeValue').focus();}}
  catch(err){msg($('loginMessage'),err.message,'error');}
  finally{$('codeSend').disabled=false;}});
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();$('codeVerify').disabled=true;
