@@ -19,7 +19,7 @@ const NODES = [
     evidence: ['Approval granted to an unlabelled spender (log index 211)', 'Outgoing 2.50 ETH within 4 minutes of the approval'] },
   { id: 'drainer', role: 'Drainer', addr: '0x51f0…9b07', chain: 'Ethereum', col: C.red, risk: { score: 72, level: 'HIGH' }, bal: '0.00 ETH', pos: [-4.6, 0.6, -1],
     note: 'Receives from many victims and forwards within minutes: a typical approval-drainer pattern.',
-    factors: [['Direct exposure to an OFAC-listed address', '+35', 'r'], ['Funds sent to a mixer contract', '+20', 'a'], ['Peel-chain pattern over 4 hops', '+12', 'a'], ['No exchange deposit found', '+5', 'b']],
+    factors: [['Direct exposure to an OFAC-listed address', '+35', 'r'], ['Funds sent to a mixer contract', '+20', 'a'], ['Peel-chain pattern over 4 hops', '+12', 'a'], ['Funds passed on within minutes', '+5', 'b']],
     calls: [['CALL', 'Drainer.multicall', '(transferFrom × 3)'], ['CALL', 'WETH.withdraw', '2.48 WETH']] },
   { id: 'mixer', role: 'Mixer · Tornado Cash 0.1 ETH pool', addr: '0x12d6…b8fc', chain: 'Ethereum', col: C.violet, risk: null, bal: 'pool', pos: [-1.8, 5, 1],
     note: 'Official Tornado Cash pool address from the tornado-cli repository. A mixer flag is not a sanctions designation.',

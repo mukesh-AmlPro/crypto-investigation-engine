@@ -100,6 +100,7 @@
   const cls = s => s === A ? 'ok' : s === P ? 'part' : 'no';
   main.innerHTML = `<section class="phero"><span class="kicker">${esc(p.tag)}</span><h1>${esc(p.name)}</h1><p class="lead">${esc(p.lead)}</p>` +
     `<div class="ctas"><a class="btn" href="/dashboard/#${esc(p.app)}">Open in the workspace →</a><a class="btn ghost" href="/#tour-section">See it in the product tour</a></div></section>` +
+    (window.amlproProductVisual ? window.amlproProductVisual(key) : '') +
     `<section><h2>What it does</h2><div class="caps">${p.caps.map(c => `<div class="cap"><span class="st ${cls(c[0])}">${esc(c[0])}</span><h3>${esc(c[1])}</h3><p>${esc(c[2])}</p></div>`).join('')}</div></section>` +
     `<section><h2>How it works</h2><ol class="steps">${p.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></section>` +
     `<section><h2>Limits we state up front</h2><ul class="limits">${p.limits.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
