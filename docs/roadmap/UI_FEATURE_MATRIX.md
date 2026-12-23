@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 23 | 32 | 0.0% | 0 |
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
-| AMLPro Cases | 63 | 29 | 34 | 0.0% | 0 |
+| AMLPro Cases | 63 | 30 | 33 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
 
@@ -332,7 +332,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.03 | Case board | Receipt extraction | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.04 | Case board | On-chain verification | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.05 | Case board | Loss calculation | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases/{id}/losses | 0% |
-| S8.19.06 | Case board | Exhibit register | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.06 | Case board | Exhibit register | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/exhibits | 0% |
 | S8.19.07 | Case board | Exchange preservation packet | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.08 | Case board | Police referral documentation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.09 | Case board | Authority response tracking | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |

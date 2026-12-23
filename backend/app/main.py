@@ -81,6 +81,7 @@ from app.workspace_search import router as workspace_search_router
 from app.case_tasks import router as case_tasks_router, deadlines_router as case_deadlines_router
 from app.case_time import router as case_time_router
 from app.case_losses import router as case_losses_router
+from app.case_exhibits import router as case_exhibits_router
 from app.redaction import router as redaction_router
 from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
@@ -287,6 +288,7 @@ app.include_router(case_tasks_router)
 app.include_router(case_deadlines_router)
 app.include_router(case_time_router)
 app.include_router(case_losses_router)
+app.include_router(case_exhibits_router)
 app.include_router(redaction_router)
 app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
