@@ -49,6 +49,13 @@ FAMILIES = {
                    "Check whether several small transfers add up to one purpose (possible structuring is only a pattern)."],
         "escalate": "Escalate when the pattern has no business explanation or repeats.",
     },
+    "custom": {
+        "types": {"custom_rule"},
+        "why": "A transfer matched a rule you wrote for this wallet.",
+        "verify": ["Read which rule and conditions matched in the alert.",
+                   "Check that the transfer is what the rule was meant to find; adjust the rule if it is not."],
+        "escalate": "Escalate according to why you wrote the rule.",
+    },
     "destination": {
         "types": {"exchange_deposit", "bridge_deposit"},
         "why": "Funds left the watched wallet for a labelled exchange or bridge, so the next step is off this chain's public trail.",

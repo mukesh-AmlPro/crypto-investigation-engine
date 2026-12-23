@@ -11,7 +11,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 31 | 24 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 33 | 22 | 0.0% | 0 |
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
 | AMLPro Cases | 63 | 32 | 31 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
@@ -216,8 +216,8 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.17.03 | Monitor workspace | Early-warning lead time | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.5 | Monitor workspace | Real-time subscriptions beyond BNB Smart Chain | ACCEPTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.16 | Rules | Rule versioning and backtesting | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/risk-rules/backtest, /api/v1/risk-rules/{id}/versions | 0% |
-| S6.16.01 | Rules | Configurable behavioural rule builder | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S6.16.02 | Rules | AND/OR rule combinations | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S6.16.01 | Rules | Configurable behavioural rule builder | CODE COMPLETE | Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; severity filter, status tabs, bulk actions; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts, /api/v1/intel/wallet (defi, balances) | 0% |
+| S6.16.02 | Rules | AND/OR rule combinations | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S6.1 | Watchlist | Watchlists, rules and scheduled polling | ACCEPTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13 | Watchlist | Expanded watch targets | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13.01 | Watchlist | Supported pre-confirmation monitoring | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
