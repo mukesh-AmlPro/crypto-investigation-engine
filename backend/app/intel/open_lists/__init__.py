@@ -4,12 +4,15 @@
   scripts/build_open_scam_lists.py at a pinned commit.
 * solana_liquidity_removed.tsv.gz: Solana tokens from the SolRPDS study (CC BY 4.0) whose pool liquidity was taken out and whose
   trading then stopped, built by scripts/build_solrpds_signals.py. A research signal, never a scam label or part of a score.
+* crypto_complaints.json.gz: complaints about virtual currency per company from the US CFPB database (CC0), counts only, built by
+  scripts/build_crypto_complaints.py.
 * source_register.json: which off-chain sources may be used, on what terms, and which may not.
 """
 from __future__ import annotations
 
 import gzip
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -49,6 +52,29 @@ def solana_token(mint: str) -> dict | None:
             "text": (f"SolRPDS study: at least 95% of the liquidity added to {pools} pool{'' if pools == 1 else 's'} of this token was taken out "
                      f"(last pool activity {last}) and trading had stopped by {m['cutoff']}. This pattern occurs in rug pulls and also when a "
                      "project is abandoned. It is not proof.")}
+
+
+@lru_cache(maxsize=1)
+def complaints_meta() -> dict:
+    return json.loads((HERE / "crypto_complaints_meta.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _complaints() -> dict[str, dict]:
+    return json.loads(gzip.decompress((HERE / "crypto_complaints.json.gz").read_bytes()))
+
+
+def _words(name: str) -> str:
+    return " " + " ".join(re.findall(r"\w+", name.casefold())) + " "
+
+
+def crypto_complaints(*names: str | None) -> dict:
+    """Stored counts for companies whose recorded name contains one of these names as whole words."""
+    wanted = [w for n in names if n and (w := _words(n)).strip()]
+    found = sorted(((c, d) for c, d in _complaints().items() if any(w in _words(c) for w in wanted)), key=lambda x: -x[1]["total"])
+    m = complaints_meta()
+    return {"companies": [{"company": c, **d} for c, d in found[:5]], "matched": len(found), "updated": m["updated"], "licence": m["licence"], "url": m["url"],
+            "covers": f"{m['complaints']:,} complaints about virtual currency, {m['first_year']} to {m['updated']}"}
 
 
 @lru_cache(maxsize=1)

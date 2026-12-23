@@ -244,3 +244,22 @@ def test_hostile_release_xml_is_refused():
     with pytest.raises(Exception) as err:
         ep.parse_releases(b'<!DOCTYPE x [<!ENTITY a "b">]><rss><item><title>&a;</title></item></rss>', "Acme")
     assert "Entities" in type(err.value).__name__
+
+
+def test_stored_crypto_complaints_match_whole_names_and_hold_no_consumer_rows():
+    import gzip
+    import hashlib
+    raw = gzip.decompress((open_lists.HERE / "crypto_complaints.json.gz").read_bytes())
+    m, data = open_lists.complaints_meta(), open_lists._complaints()
+    assert hashlib.sha256(raw).hexdigest() == m["sha256"] and sum(c["total"] for c in data.values()) == m["complaints"] == 23500 and len(data) == m["companies"]
+    assert all(set(c) == {"total", "last", "issues", "years"} and c["total"] == sum(c["issues"].values()) == sum(c["years"].values()) for c in data.values())
+    top = open_lists.crypto_complaints("coinbase")["companies"][0]
+    assert top["company"] == "Coinbase, Inc." and top["total"] == 6713
+    assert open_lists.crypto_complaints("coin")["companies"] == [] or all("coin" in c["company"].lower().split() for c in open_lists.crypto_complaints("coin")["companies"])
+    assert open_lists.crypto_complaints("Gemini", "Winklevoss Exchange LLC")["companies"][0]["company"] == "Winklevoss Exchange LLC"
+    assert open_lists.crypto_complaints("", None)["companies"] == []
+
+
+def test_stored_complaints_are_part_of_the_profile_when_the_regulator_does_not_answer():
+    r = build("Coinbase", fail=("www.consumerfinance.gov",))
+    assert r["complaints"]["status"] == "unavailable" and r["crypto_complaints"]["companies"][0]["total"] == 6713
