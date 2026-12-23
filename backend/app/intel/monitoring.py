@@ -34,7 +34,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import alert_mutes, custom_rules, finality, flagged_inflow, sanctions
+from app.intel import alert_escalation, alert_mutes, custom_rules, finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -324,6 +324,7 @@ def ensure_schema(db):
         min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
     alert_mutes.ensure_table(db)
     custom_rules.ensure_table(db)
+    alert_escalation.ensure_table(db)
 
 
 def _rules(db, watch_id: str) -> dict:
@@ -899,6 +900,10 @@ async def background_loop():
             await asyncio.to_thread(retry_due)
         except Exception as exc:
             log.warning("alert delivery retry failed: %s", type(exc).__name__)
+        try:  # S6.18.01: open critical and high alerts past their deadline
+            await asyncio.to_thread(alert_escalation.escalate_overdue)
+        except Exception as exc:
+            log.warning("alert escalation failed: %s", type(exc).__name__)
         try:  # S6.19.03: once per UTC day, only for investigators who asked for it
             from app.intel import digest
             await asyncio.to_thread(digest.send_due)
@@ -1323,9 +1328,12 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
                 network: str | None = Query(default=None, max_length=40),
                 severity: str | None = Query(default=None, pattern="^(low|medium|high|critical)$"),
                 assigned: str | None = Query(default=None, pattern="^(me|unassigned|any)$"),
-                limit: int = Query(default=100, ge=1, le=500),
+                overdue: bool = False, limit: int = Query(default=100, ge=1, le=500),
                 cursor: str | None = Query(default=None, max_length=512), user=Depends(get_current_user)):
     where, params = _alert_scope(user)
+    late, late_params = alert_escalation.overdue_clause()
+    if overdue:
+        where += f" AND {late}"; params.extend(late_params)
     if status:
         where += " AND status=?"; params.append(status)
     if severity:
@@ -1347,12 +1355,16 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
         counts_where, counts_params = _alert_scope(user)
         counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {counts_where} GROUP BY status",
                                  counts_params).fetchall())
+        overdue_count = db.execute(f"SELECT COUNT(*) FROM monitor_alerts WHERE {counts_where} AND {late}",
+                                       (*counts_params, *late_params)).fetchone()[0]
         has_more = len(rows) > limit
         page = rows[:limit]
+        escalations = alert_escalation.for_alerts(db, [dict(r) for r in page])
         extra = _alert_extras(db, [r["id"] for r in page])
     next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
-    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {})} for r in page],
-            "counts": counts, "next_cursor": next_cursor, "has_more": has_more,
+    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {}),
+                       "escalation": escalations[r["id"]]} for r in page],
+            "counts": counts, "overdue_count": overdue_count, "next_cursor": next_cursor, "has_more": has_more,
             "coverage": coverage_statement()}
 
 
