@@ -27,12 +27,13 @@ for (const b of [fits, withLink, hidden]) assert.ok(!('tabIndex' in b));
 wide.scrollWidth = 300; mark(root);
 assert.ok(!('tabIndex' in wide) && !('role' in wide.attrs) && !('aria-label' in wide.attrs));
 
-// Text colours on the public light pages reach 4.5:1 on their own background.
+// Text colours of the public website theme reach 4.5:1 on their own background.
 const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const css = read('site-light.css');
-for (const [fg, bg] of [['#7a4a06', '#fff8e6'], ['#a4182f', '#fff0f2'], ['#056440', '#ecfdf3'], ['#056440', '#e7f8f0'], ['#7a4a06', '#fff3d6'], ['#475467', '#f2f4f7'], ['#b5470b', '#ffffff'], ['#5d6779', '#ffffff'], ['#ffffff', '#c8480f'], ['#ffffff', '#8a3b0a'], ['#9a3412', '#f6f7f9']]) {
-  for (const c of [fg, bg]) if (c !== '#ffffff') assert.ok(css.includes(c), c);
+const css = read('site.css') + read('home.css');
+for (const [fg, bg] of [['#f4f6fa', '#0b0f15'], ['#b3bdcc', '#161c25'], ['#9aa6b8', '#0b0f15'], ['#a9b4c4', '#161c25'], ['#8794a7', '#10151d'], ['#e3be78', '#161c25'],
+  ['#14100a', '#d0a14c'], ['#14100a', '#d9ad5b'], ['#7fdcb0', '#12281f'], ['#ecc271', '#2a2112'], ['#f7a3ac', '#2d161b'], ['#6fcbd9', '#161c25'], ['#b3bdcc', '#1c2430']]) {
+  for (const c of [fg, bg]) assert.ok(css.includes(c), c);
   assert.ok(ratio(fg, bg) >= 4.5, `${fg} on ${bg}: ${ratio(fg, bg).toFixed(2)}`);
 }
 // Central Intelligence has its own light surfaces, so its text is not dark on black there.

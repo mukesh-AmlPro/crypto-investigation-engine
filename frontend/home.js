@@ -8,11 +8,7 @@
   // ---------------------------------------------------------------- network coverage (real registry + last real check)
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stClass = s => s === 'LIVE' ? 'LIVE' : s === 'PARTIAL' ? 'PARTIAL' : s === 'NOT CHECKED' ? 'NC' : 'BAD';
-  // Layer-2 networks share ETH as their gas symbol; show a short network code instead so each icon is distinct.
-  const L2 = {'arbitrum-one': 'ARB', optimism: 'OP', scroll: 'SCR', 'zksync-era': 'ZK', unichain: 'UNI', ink: 'INK', soneium: 'SON',
-    worldchain: 'WLD', 'manta-pacific': 'MNTA', boba: 'BOBA', shape: 'SHP'};
-  const chainCode = n => L2[n.id] || String(n.symbol || n.name || '').slice(0, 4);
-  let nets = [], contractByNetwork = Object.create(null), contractState = 'loading', networkFilter = '';
+  let nets = [], networkFilter = '', showAll = false;
   function countTo(key, value) {
     document.querySelectorAll(`[data-count="${key}"]`).forEach(el => {
       if (reduced) { el.textContent = value; return; }
@@ -22,53 +18,49 @@
     });
   }
   // Customer-facing status names (the API keeps its technical values).
-  const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Supported'};
+  const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Not checked yet'};
   const statusName = s => STATUS[s] || 'Maintenance';
-  const capabilitySummary = n => window.AMLProNetworkCapabilities
-    ? window.AMLProNetworkCapabilities.cardSummary(n)
-    : (Array.isArray(n.capabilities) ? n.capabilities.join(' · ') : 'Capability metadata unavailable');
-  const contractSummary = n => window.AMLProNetworkCapabilities
-    ? window.AMLProNetworkCapabilities.cardContractSummary(contractByNetwork[n.id], contractState)
-    : 'Structural contract evidence unavailable';
-  function indexContractResult(result) {
-    if (result?.evidence_kind !== 'adapter_contract' || result?.verification !== 'runtime_structural_inspection' ||
-        !Array.isArray(result.networks) || !Number.isInteger(result.registered_network_count)) return null;
-    return Object.fromEntries(result.networks.filter(row => row && typeof row.network === 'string').map(row => [row.network, row]));
+  const FIRST = 10;  // rows shown before "Show all"
+  const day = v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleString([], {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—'; };
+  const checkCell = v => `<td><span class="ck ${v === 'passed' ? 'passed' : v === 'partial' ? 'partial' : !v || v === 'not supported' ? '' : 'fail'}">${esc(v ? v[0].toUpperCase() + v.slice(1) : 'Not checked yet')}</span></td>`;
+  function netRow(n) {
+    const c = n.checks || {};
+    return `<tr><th scope="row">${esc(n.name)}<small>${esc(n.symbol)} · ${esc(n.family || '')}</small></th><td><span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></td>` +
+      checkCell(c.balance) + checkCell(c.history) + `<td>${esc(day(n.checked_at))}</td></tr>`;
   }
   function renderNets(filter) {
     networkFilter = filter || '';
-    const fam = n => String(n.family || '').toUpperCase();
-    const list = nets.filter(n => !filter || (filter === 'NONEVM' ? !['EVM', 'UTXO'].includes(fam(n)) : fam(n) === filter));
-    $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><span class="chainico">${esc(chainCode(n))}</span>` +
-      `<div class="nm"><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
-      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` +
-      `<small class="sym network-capability-summary">Adapter declaration: ${esc(capabilitySummary(n))}</small>` +
-      `<small class="sym network-contract-summary">Adapter contract: ${esc(contractSummary(n))}</small></div>`).join('')
-      : '<div class="muted">No networks in this group right now.</div>';
+    const fam = n => String(n.family || '').toUpperCase(), find = $('netFind').value.trim().toLowerCase();
+    const list = nets.filter(n => (!filter || (filter === 'NONEVM' ? !['EVM', 'UTXO'].includes(fam(n)) : fam(n) === filter)) &&
+      (!find || `${n.name} ${n.symbol} ${n.id}`.toLowerCase().includes(find)));
+    const shown = showAll || find ? list : list.slice(0, FIRST);
+    $('netGrid').innerHTML = list.length ? `<div class="scrollx" tabindex="0" role="region" aria-label="Network coverage, scrollable"><table><thead><tr><th scope="col">Network</th><th scope="col">Source status</th><th scope="col">Balance</th><th scope="col">Wallet history</th><th scope="col">Last check</th></tr></thead><tbody>${shown.map(netRow).join('')}</tbody></table></div>`
+      : '<p class="muted">No network matches.</p>';
+    const more = $('netMore'); more.hidden = !!find || list.length <= FIRST;
+    more.textContent = showAll ? 'Show fewer' : `Show all ${list.length} networks`;
   }
-  fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
+  fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => { if (!r.ok) throw new Error('unavailable'); return r.json(); }).then(d => {
     nets = d.items || [];
     $('netStatement').textContent = d.statement || '';
-    const live = nets.filter(n => n.live_status === 'LIVE').length, partial = nets.filter(n => n.live_status === 'PARTIAL').length;
-    countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
-    countTo('netFamilies', new Set(nets.map(n => String(n.family || '').toUpperCase()).filter(Boolean)).size);
+    countTo('netTotal', nets.length);
     renderNets(networkFilter);
-    const row = $('chainRow');
-    if (row) {
-      const icons = nets.map(n => `<span class="chainico"><b>${esc(chainCode(n))}</b><em>${esc(n.name)}</em></span>`).join('');
-      row.innerHTML = icons + icons.replace(/class="chainico"/g, 'class="chainico" aria-hidden="true"');
-    }
-    fetch('/api/v1/chains/capability-contracts', {credentials: 'omit'})
-      .then(response => { if (!response.ok) throw new Error('Contract endpoint unavailable'); return response.json(); })
-      .then(result => {
-        const indexed = indexContractResult(result);
-        if (!indexed) throw new Error('Contract response unavailable');
-        contractByNetwork = indexed; contractState = 'available'; renderNets(networkFilter);
-      }).catch(() => { contractByNetwork = Object.create(null); contractState = 'unavailable'; renderNets(networkFilter); });
-  }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
+  }).catch(() => { $('netGrid').innerHTML = '<p class="muted">Network status is unavailable right now.</p>'; });
   document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.nf').forEach(x => x.classList.toggle('on', x === b)); renderNets(b.dataset.f);
+    document.querySelectorAll('.nf').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); renderNets(b.dataset.f);
   }));
+  $('netFind').addEventListener('input', () => renderNets(networkFilter));
+  $('netMore').addEventListener('click', () => { showAll = !showAll; renderNets(networkFilter); });
+
+  // ---------------------------------------------------------------- data coverage: stored, asked live and research-only stay separate
+  const num = v => Number.isFinite(v) ? v.toLocaleString() : 'Not available yet';
+  const link = (url, text) => /^https:\/\//.test(url || '') ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
+  const dataRow = r => `<tr><th scope="row">${link(r.url, r.name)}<small>${esc(r.use || r.side)}</small></th><td class="num">${esc(num(r.records))}</td><td>${esc(r.unit)}${Number.isFinite(r.unique_addresses) ? `<small>${num(r.unique_addresses)} different addresses</small>` : ''}</td><td>${esc(r.updated ? new Date(r.updated).toLocaleDateString([], {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}) : r.id === 'labels' ? 'Per record' : '—')}</td><td>${esc(r.licence)}</td></tr>`;
+  const dataTable = (rows, name) => `<div class="scrollx" tabindex="0" role="region" aria-label="${name}, scrollable"><table><thead><tr><th scope="col">Source</th><th scope="col" class="num">Records</th><th scope="col">What is counted</th><th scope="col">Updated</th><th scope="col">Licence</th></tr></thead><tbody>${rows.map(dataRow).join('')}</tbody></table></div>`;
+  fetch('/api/v1/public/data-coverage', {credentials: 'omit'}).then(r => { if (!r.ok) throw new Error('unavailable'); return r.json(); }).then(d => {
+    $('dataCover').innerHTML = `<div class="dc"><div><h3>Stored in AMLPro</h3><p>${esc(d.notes.join(' '))}</p>${dataTable(d.stored, 'Stored records')}</div>` +
+      `<div><h3>Asked at the moment of a search</h3><p>Nothing is imported from these sources in advance.</p><ul class="livelist">${d.live.map(s => `<li>${link(s.terms, s.name)}<span class="${s.status === 'asked live' ? 'on' : ''}">${esc(s.status[0].toUpperCase() + s.status.slice(1))}</span></li>`).join('')}</ul></div>` +
+      `<div><h3>Research only</h3><p>Observations from published studies, kept apart from labels and risk scores.</p>${dataTable(d.research, 'Research records')}</div></div>`;
+  }).catch(() => { $('dataCover').innerHTML = '<p class="muted">Current figures are unavailable. The full source register below is always available.</p>'; });
 
   // ---------------------------------------------------------------- navigation, reveals
   const header = $('top'), navBtn = $('navBtn'), nav = $('mainNav');
@@ -76,6 +68,10 @@
   window.addEventListener('scroll', onScroll, {passive: true});
   navBtn.addEventListener('click', () => { const open = nav.classList.toggle('open'); navBtn.setAttribute('aria-expanded', String(open)); navBtn.textContent = open ? '✕' : '☰'; });
   nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); navBtn.setAttribute('aria-expanded', 'false'); navBtn.textContent = '☰'; } });
+  const mega = $('mega');
+  document.addEventListener('click', e => { if (mega.open && !mega.contains(e.target)) mega.open = false; });
+  mega.addEventListener('click', e => { if (e.target.closest('a')) mega.open = false; });
+  mega.addEventListener('keydown', e => { if (e.key === 'Escape' && mega.open) { mega.open = false; mega.querySelector('summary').focus(); } });
   const reveals = document.querySelectorAll('.reveal');
   if (reduced || !('IntersectionObserver' in window)) reveals.forEach(el => el.classList.add('shown'));
   else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}); reveals.forEach(el => io.observe(el)); }
@@ -87,22 +83,6 @@
     try { sessionStorage.setItem('amlpro_pending_search', q); } catch {}
     location.href = '/dashboard/#overview';
   });
-
-
-  // ---------------------------------------------------------------- 3D tilt cards (desktop pointers only)
-  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.mod, .sols > *, .pillars > *, .fgrid > .card, .rcshot, .netgrid').forEach(el => {
-      if (el.classList.contains('netgrid')) return;
-      el.classList.add('tilt3d');
-      el.addEventListener('pointermove', e => {
-        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        el.style.setProperty('--rx', ((0.5 - y) * 9).toFixed(2) + 'deg');
-        el.style.setProperty('--ry', ((x - 0.5) * 11).toFixed(2) + 'deg');
-        el.style.setProperty('--gx', (x * 100).toFixed(1) + '%'); el.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
-      });
-      el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
-    });
-  }
 })();
 
 // Decorative chains only. Redraw on input or resize, with no idle animation.
@@ -131,7 +111,7 @@
     }
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = '#f2b544';
+    ctx.strokeStyle = '#d9ad5b';
     for (let row = 0; row * 120 < height; row++) {
       let previous;
       for (let i = 0; i * 108 < width + 108; i++) {

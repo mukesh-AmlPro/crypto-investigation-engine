@@ -49,6 +49,19 @@ def _client_hash(request: Request) -> str:
     return hashlib.sha256((salt + "|" + ip).encode()).hexdigest()
 
 
+PUBLIC_CHECKS = ("balance", "history")
+
+
+def _check_word(value) -> str:
+    """The outcome of one capability in the latest check, without any provider detail."""
+    text = str(value).lower()
+    for start, word in (("ok", "passed"), ("partial", "partial"), ("needs key", "needs a key"), ("not supported", "not supported"),
+                        ("rate", "source busy")):
+        if text.startswith(start):
+            return word
+    return "not passed"
+
+
 @public_router.get("/networks")
 def public_networks():
     from app.chains import health
@@ -60,13 +73,15 @@ def public_networks():
         items.append({"id": n, "name": d["name"], "symbol": d["symbol"], "family": d["family"],
                       "implementation": d["implementation_status"], "capabilities": d["capabilities"],
                       "live_status": h.get("status", "NOT CHECKED"), "checked_at": h.get("checked_at"),
+                      "checks": {k: _check_word(v) for k, v in (h.get("checks") or {}).items() if k in PUBLIC_CHECKS},
                       "limitations": d.get("limitations") or (f"Needs an API key for {d['requires_key']['capability']}"
                                                                 if d.get("requires_key") else None)})
     from app.chains.registry import DISABLED
     return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
-            "statement": "Status reflects the latest automated check of each network's data source. Operational: all "
-                                         "features available. Limited: some features need an API key or are limited by design. "
-                                         "Maintenance: the data source is being re-checked."}
+            "statement": "Source status comes from the latest automatic check of each network's public data source. Operational: the source "
+                         "answered every check that was run. Limited: some checks did not pass, need a free key or are limited by design. "
+                         "Maintenance: the source did not answer and will be checked again. A working source does not mean that every AMLPro "
+                         "feature is available on that network."}
 
 
 TERMS_VERSION = "2026-12-11"  # bump when the privacy policy or terms change materially

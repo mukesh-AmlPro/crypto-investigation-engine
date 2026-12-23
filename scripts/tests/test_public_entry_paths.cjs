@@ -26,15 +26,17 @@ test('landing search has a focus ring and a separate submit row on phones', () =
   assert.match(phone, /\.omni \.btn\{grid-column:1\/-1;min-height:44px/);
 });
 
-test('public header keeps the four primary information sections in order', () => {
+test('public header lists the eight tools, then the information sections in order', () => {
   const nav = home.match(/<nav class="main" id="mainNav" aria-label="Main">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'main navigation exists');
   const links = [...nav[1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)]
     .map(match => ({href:match[1], label:match[2]}));
+  assert.match(nav[1], /<details class="mega" id="mega"><summary>Platform<\/summary>/);
+  assert.deepEqual([...nav[1].matchAll(/href="\/products\/([a-z]+)"/g)].map(m => m[1]), ['trace', 'explorer', 'defi', 'monitor', 'risk', 'cases', 'ai', 'osint']);
   assert.deepEqual(links, [
-    {href:'#platform', label:'Platform'},
     {href:'#solutions', label:'Solutions'},
-    {href:'#networks', label:'Networks'},
+    {href:'#intelligence', label:'Intelligence'},
+    {href:'#networks', label:'Coverage'},
     {href:'#resources', label:'Resources'}
   ]);
 });

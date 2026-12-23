@@ -103,7 +103,7 @@ test('homepage has one resources collection and an eight-module tour', () => {
   }
   assert.doesNotMatch(resources, /aria-hidden="true" inert/);
 
-  const modules = ['trace', 'explorer', 'defi', 'monitor', 'risk', 'cases', 'assistant', 'utilities'];
+  const modules = ['trace', 'explorer', 'defi', 'monitor', 'risk', 'cases', 'assistant', 'osint'];
   const tabModules = [...html.matchAll(/<button class="ttab"[^>]*data-module="([^"]+)"/g)].map(match => match[1]);
   const sceneModules = [...html.matchAll(/<div class="scene [^"]+" data-module="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(tabModules, modules);

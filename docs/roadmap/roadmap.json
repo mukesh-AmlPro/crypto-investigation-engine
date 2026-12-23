@@ -9742,18 +9742,18 @@
         {
           "id": "S12.17",
           "title": "Premium global marketing website and clear product storytelling",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Responsive professional landing, honest interactive graph demo, eight-tool tour, KYT/entity subsections, supported-network matrix, customer solution pages, sample verified reports, methodology/trust/help and accessible motion.",
-          "evidence": "—",
+          "next": "Owner approval to merge; then a visual for each product page, current workspace screenshots and brand review.",
+          "evidence": "2026-12-24 (PR open, not merged): homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.17.01",
               "title": "Premium landing",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24 (PR open, not merged): homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px.",
+              "next": "Production check after an approved merge."
             },
             {
               "id": "S12.17.02",
@@ -10410,22 +10410,22 @@
     "updated": "2026-12-23",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.45,
+    "parent_weighted_completion_pct": 58.59,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 42.53,
+    "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 27.65,
+    "subtask_weighted_completion_pct": 27.74,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 49,
+      "IN PROGRESS": 50,
       "TESTING": 4,
-      "NOT STARTED": 23
+      "NOT STARTED": 22
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 134,
-      "IN PROGRESS": 40,
-      "NOT STARTED": 164,
+      "IN PROGRESS": 41,
+      "NOT STARTED": 163,
       "TESTING": 2
     }
   }
