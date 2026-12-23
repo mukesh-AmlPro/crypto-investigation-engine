@@ -6,6 +6,7 @@
   trading then stopped, built by scripts/build_solrpds_signals.py. A research signal, never a scam label or part of a score.
 * crypto_complaints.json.gz: complaints about virtual currency per company from the US CFPB database (CC0), counts only, built by
   scripts/build_crypto_complaints.py.
+* sec_company_cases.tsv.gz: US SEC litigation releases that name a company (US government data), built by scripts/build_sec_cases.py.
 * source_register.json: which off-chain sources may be used, on what terms, and which may not.
 """
 from __future__ import annotations
@@ -75,6 +76,31 @@ def crypto_complaints(*names: str | None) -> dict:
     m = complaints_meta()
     return {"companies": [{"company": c, **d} for c, d in found[:5]], "matched": len(found), "updated": m["updated"], "licence": m["licence"], "url": m["url"],
             "covers": f"{m['complaints']:,} complaints about virtual currency, {m['first_year']} to {m['updated']}"}
+
+
+@lru_cache(maxsize=1)
+def sec_meta() -> dict:
+    return json.loads((HERE / "sec_company_cases.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _sec_cases() -> tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...]:
+    rows = (line.split("\t") for line in gzip.decompress((HERE / "sec_company_cases.tsv.gz").read_bytes()).decode("utf-8").splitlines())
+    return tuple((path, day, tuple((n, _words(n)) for n in names)) for path, day, *names in rows)
+
+
+def sec_cases(*names: str | None) -> dict:
+    """Releases whose recorded company name contains one of these names as whole words, newest first."""
+    wanted = {w for n in names if n and (w := _words(n)).strip()}
+    found = []
+    for path, day, companies in _sec_cases():
+        hit = [n for n, words in companies if any(w in words for w in wanted)]
+        if hit:
+            number = re.search(r"lr-?(\d+(?:-\d+)?[a-z]?)", path, re.I)
+            found.append({"number": f"LR-{number.group(1)}" if number else "Release", "published": day, "companies": hit[:3],
+                          "url": "https://www.sec.gov/" + path.replace("~", "enforcement-litigation/litigation-releases/", 1)})
+    m = sec_meta()
+    return {"cases": found[:10], "matched": len(found), "updated": m["updated"], "since": m["since"], "releases": m["releases"], "url": m["url"]}
 
 
 @lru_cache(maxsize=1)

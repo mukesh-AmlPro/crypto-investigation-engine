@@ -30,6 +30,12 @@
       none('Complaints are unverified, and larger companies receive more.')
       : none('No stored crypto complaint names a company like this. The regulator may use its legal name, for example Winklevoss Exchange for Gemini.')) +
     `<p class="hint">Source: ${link(d.url, 'US CFPB consumer complaint database')} (${e(d.licence)}), stored in AMLPro. Covers ${e(d.covers)}.</p></div>`;
+  const secCases = d => '<div class="card mt"><h3>SEC court cases naming this company</h3>' + (d.cases.length ?
+      table(['Date', 'Release', 'Company in the release'], d.cases.map(c => [e(c.published), link(c.url, c.number), e(c.companies.join('; '))])) +
+      (d.matched > d.cases.length ? none(`${num(d.matched)} releases match; the newest ${d.cases.length} are shown.`) : '') +
+      none('A different company can have a similar name. A case may later have been settled, dismissed or won by the company: read the release and what followed.')
+      : none('No stored release names a company like this. Releases that name only people, or an organisation without Inc, LLC, Ltd or similar, are not in this list.')) +
+    `<p class="hint">Source: ${link(d.url, 'SEC litigation releases')}, stored in AMLPro. ${num(d.releases)} releases naming a company, ${e(d.since)} to ${e(d.updated)}.</p></div>`;
   const news = d => d.articles.length ? '<ul>' + d.articles.map(a => `<li>${link(a.url, a.title)} <span class="hint">${e(a.site)} · ${e(a.seen)}${a.language && a.language !== 'English' ? ' · ' + e(a.language) : ''}</span></li>`).join('') + '</ul>' +
     none('Links found automatically in the last 3 months. A headline that mentions the name is not a finding against it.') : none('No crime-related news links in the last 3 months.');
 
@@ -58,7 +64,7 @@
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
       r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
-      section('US regulator (SEC)', r.filings, filings) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
+      section('US regulator (SEC)', r.filings, filings) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
   }
 
   // Plain-text record of one search for a case. The full answer is not stored anywhere else.
@@ -73,6 +79,7 @@
     const s = r.filings.data;
     lines.push('US SEC: ' + (state(r.filings) || (s.company ? `${s.company.name} (CIK ${s.company.cik}, ${s.company.url})` : s.company_failed ? 'company filings did not load' : 'no SEC company recorded') + '; ' +
       (s.releases ? (s.releases.matches.map(m => `${m.number} ${m.published || ''} ${m.url}`).join(', ') || `no mention in the ${s.releases.checked} most recent court-action releases`) : 'release list did not load')));
+    lines.push(`SEC court cases naming the company (stored, ${r.sec_cases.updated}): ` + (r.sec_cases.cases.map(c => `${c.number} ${c.published} ${c.companies.join('; ')} ${c.url}`).join(', ') || 'no match'));
     lines.push('News links: ' + (state(r.news) || r.news.data.articles.map(a => `${a.title} (${a.url}, ${a.seen})`).join('; ') || 'none'));
     const p = r.amlpro.phishing_domains;
     lines.push(`AMLPro records: ${r.amlpro.sanctions.length} sanctions entries; ${r.amlpro.wallets.map(w => `${w.wallets} ${w.category} wallets on ${w.network} (${w.source})`).join('; ') || 'no attributed wallets'}; ${p.count} reported phishing domains contain the name.`);
