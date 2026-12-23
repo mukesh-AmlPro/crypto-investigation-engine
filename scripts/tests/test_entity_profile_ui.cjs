@@ -10,7 +10,7 @@ vm.runInNewContext(read('entity-profile.js'), ctx);
 const sec = (data, status = 'ok') => ({status, data, source: 'S', url: 'https://s.test', retrieved_at: '2026-12-23T04:00:00'});
 const base = {name: 'Acme<', note: 'n', connections: [{kind: 'same_lei', confidence: 'high', text: 'same id'}],
   registry: sec({matches: [{legal_name: 'ACME <b>', lei: 'L', url: 'https://g.test'}], total: 38}), facts: sec({matches: [{name: 'A', url: 'https://w.test', website: 'javascript:alert(1)'}]}),
-  complaints: sec({company: 'Acme, Inc.', total: 10007, fraud_or_scam: 412, recent: []}), news: sec(null, 'unavailable'),
+  complaints: sec({company: 'Acme, Inc.', total: 10007, fraud_or_scam: 412, recent: []}), filings: sec({company: null, company_known: false, releases: {checked: 25, matches: [{number: 'LR-1<', published: '2026-12-01', url: 'https://www.sec.gov/x'}]}, releases_url: 'https://www.sec.gov/r'}), news: sec(null, 'unavailable'),
   amlpro: {wallets: [{network: 'tron', category: 'scam', wallets: 3, classification: 'c', source: 's'}], sanctions: [], phishing_domains: {count: 1200, examples: ['bad.test'], note: 'x', list_date: 'd'}}};
 
 test('profile shows sourced sections, limits and escaped text', () => {
@@ -45,4 +45,14 @@ test('saved evidence states what each source said, including the ones that did n
   assert.match(b.description, /News links: This source did not answer/);
   assert.match(b.description, /1200 reported phishing domains/);
   assert.ok(b.description.length <= 5000 && b.limitations);
+});
+
+test('SEC section separates a missing company, a failed list and releases that only mention the name', () => {
+  const show = d => ctx.entityProfileUx.profileHtml({...base, filings: sec({releases_url: 'https://www.sec.gov/r', ...d})});
+  const html = ctx.entityProfileUx.profileHtml(base);
+  assert.match(html, /LR-1&lt;/); assert.match(html, /defendant, a victim or only mentioned/); assert.match(html, /No SEC number is recorded/);
+  assert.match(show({company: null, company_failed: true, releases: null}), /filings did not load[\s\S]*release list did not load/);
+  const full = show({company: {name: 'ACME <i>', url: 'https://www.sec.gov/c', tickers: ['ACM'], former_names: ['Old'], filings: [{form: '10-K', filed: '2026-02-01', url: 'https://www.sec.gov/f'}]}, releases: {checked: 25, matches: []}});
+  assert.match(full, /ACME &lt;i>/); assert.match(full, /10-K/); assert.match(full, /None of the 25 most recent releases/);
+  assert.match(ctx.entityProfileUx.evidenceBody({...base, retrieved_at: 'x'}).description, /US SEC: no SEC company recorded; LR-1</);
 });

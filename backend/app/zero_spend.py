@@ -72,7 +72,7 @@ _KEYLESS = {
     "safe-transaction-arbitrum.safe.global", "safe-transaction-avalanche.safe.global",
     "safe-transaction-base.safe.global", "safe-transaction-bsc.safe.global",
     "safe-transaction-mainnet.safe.global", "safe-transaction-optimism.safe.global",
-    "safe-transaction-polygon.safe.global", "archive.ics.uci.edu", "zenodo.org", "api.gleif.org", "www.wikidata.org", "www.consumerfinance.gov", "api.gdeltproject.org", "www.kaggle.com", "storage.googleapis.com", "codeload.github.com", "sanctionslist.fcdo.gov.uk", "sanctionslist.ofac.treas.gov", "www.gov.uk",
+    "safe-transaction-polygon.safe.global", "archive.ics.uci.edu", "zenodo.org", "api.gleif.org", "data.sec.gov", "www.sec.gov", "www.wikidata.org", "www.consumerfinance.gov", "api.gdeltproject.org", "www.kaggle.com", "storage.googleapis.com", "codeload.github.com", "sanctionslist.fcdo.gov.uk", "sanctionslist.ofac.treas.gov", "www.gov.uk",
     "sanctionslistservice.ofac.treas.gov", "scroll-rpc.publicnode.com", "scroll.blockscout.com",
     "shapescan.xyz", "soneium-rpc.publicnode.com", "soneium.blockscout.com", "sonic-rpc.publicnode.com",
     "unichain-rpc.publicnode.com", "unichain.blockscout.com", "web.archive.org",

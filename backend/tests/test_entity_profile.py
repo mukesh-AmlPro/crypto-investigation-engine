@@ -27,9 +27,18 @@ def _lei(lei, name, category="GENERAL"):
 
 
 ENTITIES = {"Q1": {"labels": {"en": {"value": "Acme Exchange"}}, "descriptions": {"en": {"value": "exchange"}},
-                   "claims": {"P31": [_claim({"id": "Q4830453"})], "P856": [_claim("https://www.metamask.baby")], "P1278": [_claim(LEI_B)],
+                   "claims": {"P31": [_claim({"id": "Q4830453"})], "P856": [_claim("https://www.metamask.baby")], "P1278": [_claim(LEI_B)], "P5531": [_claim("1234567")],
                               "P571": [_claim({"time": "+2012-06-00T00:00:00Z"})]}},
             "Q2": {"labels": {"en": {"value": "Jane Person"}}, "claims": {"P31": [_claim({"id": "Q5"})]}}}
+
+
+SUBMISSIONS = {"cik": "1234567", "name": "ACME GLOBAL, INC.", "sicDescription": "Finance Services", "tickers": ["ACM"], "formerNames": [{"name": "OLD ACME"}],
+               "filings": {"recent": {"form": ["4", "8-K", "144", "10-K"], "filingDate": ["2026-12-20", "2026-12-10", "2026-12-09", "2026-02-01"],
+                                      "accessionNumber": [f"0001234567-26-00000{i}" for i in range(4)]}}}
+RELEASES = b"""<?xml version="1.0"?><rss><channel>
+<item><title>Jane Person</title><description>&lt;p&gt;SEC v. Jane Person and Acme Exchange, Ltd.&lt;/p&gt;</description><link>https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26501</link><pubDate>Tue, 15 Dec 2026 10:00:00 -0500</pubDate></item>
+<item><title>Acme Exchangers</title><description>other</description><link>https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26500</link></item>
+<item><title>Acme Exchange</title><description></description><link>https://elsewhere.test/lr-1</link></item></channel></rss>"""
 
 
 @pytest.fixture(autouse=True)
@@ -63,6 +72,11 @@ def client(fail=(), calls=None):
                                "tags": "Older American", "company_response": "In progress", "date_received": "2026-12-19T21:58:08.000Z"}}
             return httpx.Response(200, json={"hits": {"total": {"value": 412 if "issue" in params else 10007}, "hits": [row]},
                                              "_meta": {"license": "CC0", "last_updated": "2026-12-22T12:00:00-05:00", "total_record_count": 20022624}})
+        if host == "data.sec.gov":
+            assert request.url.path == "/submissions/CIK0001234567.json" and "AMLPro" in request.headers["user-agent"]
+            return httpx.Response(200, json=SUBMISSIONS)
+        if host == "www.sec.gov":
+            return httpx.Response(200, content=RELEASES)
         if host == "api.gdeltproject.org":
             a = {"url": "https://news.test/a", "title": "Acme  hack", "seendate": "20261213T030000Z", "domain": "news.test", "language": "English"}
             return httpx.Response(200, json={"articles": [a, {**a, "url": "https://copy.test/a"}, {**a, "url": "javascript:alert(1)", "title": "x"}]})
@@ -83,7 +97,7 @@ def test_profile_combines_the_sources_and_links_them_only_by_identifier():
     assert (c["company"], c["total"], c["fraud_or_scam"], c["updated"]) == ("Acme, Inc.", 10007, 412, "2026-12-22")
     assert "zip_code" not in c["recent"][0] and "tags" not in c["recent"][0]
     assert [(a["title"], a["seen"]) for a in r["news"]["data"]["articles"]] == [("Acme hack", "2026-12-13")]
-    assert [x["kind"] for x in r["connections"]] == ["same_lei", "listed_website"]
+    assert [x["kind"] for x in r["connections"]] == ["same_cik", "same_lei", "listed_website"]
 
 
 def test_one_failed_source_is_reported_and_not_cached():
@@ -198,3 +212,35 @@ def test_freshness_flags_old_missing_and_failed_updates():
     assert [rows[k]["out_of_date"] for k in ("FRESH", "OLD", "NEVER")] == [False, True, True]
     assert rows["OLD"]["last_attempt_failed"] and rows["OLD"]["age_days"] == 2 and rows["NEVER"]["age_days"] is None
     assert all(r["out_of_date"] for r in later)
+
+
+def test_sec_section_uses_the_recorded_number_and_never_shows_a_persons_name():
+    d = build()["filings"]["data"]
+    assert (d["company"]["name"], d["company"]["cik"], d["company"]["former_names"]) == ("ACME GLOBAL, INC.", 1234567, ["OLD ACME"])
+    assert [f["form"] for f in d["company"]["filings"]] == ["8-K", "10-K"]                       # insider forms left out
+    assert d["company"]["filings"][0]["url"].endswith("/1234567/000123456726000001/0001234567-26-000001-index.htm")
+    assert d["releases"] == {"checked": 3, "matches": [{"number": "LR-26501", "published": "2026-12-15",
+                             "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26501"}]}
+    assert "Jane" not in str(d)
+
+
+def test_sec_partial_answers_are_marked_and_asked_again():
+    d = build(fail=("data.sec.gov",))["filings"]
+    assert d["status"] == "ok" and d["data"]["company_failed"] and d["data"]["company"] is None and d["data"]["releases"]["matches"]
+    assert build()["filings"]["data"]["company"]                                                 # the partial answer was not kept
+    ep._cache.clear()
+    r = build(fail=("data.sec.gov", "www.sec.gov"))["filings"]
+    assert r["status"] == "unavailable" and r["open_url"].startswith("https://www.sec.gov/edgar/search/")
+
+
+def test_sec_requests_carry_the_published_contact_when_there_is_one(monkeypatch):
+    monkeypatch.setenv("AMLPRO_CONTACT_EMAIL", "contact@example.test")
+    assert ep.sec_agent() == "AMLPro contact@example.test"
+    monkeypatch.delenv("AMLPRO_CONTACT_EMAIL")
+    assert ep.sec_agent() == ep.AGENT
+
+
+def test_hostile_release_xml_is_refused():
+    with pytest.raises(Exception) as err:
+        ep.parse_releases(b'<!DOCTYPE x [<!ENTITY a "b">]><rss><item><title>&a;</title></item></rss>', "Acme")
+    assert "Entities" in type(err.value).__name__

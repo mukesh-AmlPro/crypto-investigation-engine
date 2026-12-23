@@ -26,6 +26,17 @@
   const news = d => d.articles.length ? '<ul>' + d.articles.map(a => `<li>${link(a.url, a.title)} <span class="hint">${e(a.site)} · ${e(a.seen)}${a.language && a.language !== 'English' ? ' · ' + e(a.language) : ''}</span></li>`).join('') + '</ul>' +
     none('Links found automatically in the last 3 months. A headline that mentions the name is not a finding against it.') : none('No crime-related news links in the last 3 months.');
 
+  function filings(d) {
+    const c = d.company, r = d.releases;
+    return (c ? `<p><b>${link(c.url, c.name)}</b>${c.industry ? ' · ' + e(c.industry) : ''}${c.state ? ' · ' + e(c.state) : ''}${c.tickers.length ? ' · ' + c.tickers.map(e).join(', ') : ''}</p>` +
+        (c.former_names.length ? `<p>Earlier names: ${c.former_names.map(e).join('; ')}</p>` : '') +
+        (c.filings.length ? table(['Filed', 'Form', ''], c.filings.map(f => [e(f.filed), e(f.form), link(f.url, 'Open filing')])) : none('No recent company filings.'))
+      : none(d.company_failed ? 'The company filings did not load. Try again later.' : d.company_known ? 'The recorded SEC number has no company page.' : 'No SEC number is recorded for this name. Most companies outside US markets have none.')) +
+      '<h4>Court-action releases</h4>' + (!r ? none('The release list did not load. Try again later.') : r.matches.length ? '<ul>' + r.matches.map(m => `<li>${link(m.url, m.number)} <span class="hint">${e(m.published)}</span></li>`).join('') + '</ul>' +
+        none('These releases mention the name. The organisation may be the defendant, a victim or only mentioned: read the release.')
+        : none(`None of the ${num(r.checked)} most recent releases mentions this name. Older releases are not covered here.`)) + `<p>${link(d.releases_url, 'All SEC litigation releases')}</p>`;
+  }
+
   function own(d) {
     const p = d.phishing_domains;
     return '<div class="card mt"><h3>AMLPro records</h3>' +
@@ -38,9 +49,9 @@
 
   function profileHtml(r) {
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
-      r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
+      r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
-      section('US consumer complaints', r.complaints, complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
+      section('US regulator (SEC)', r.filings, filings) + section('US consumer complaints', r.complaints, complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
   }
 
   // Plain-text record of one search for a case. The full answer is not stored anywhere else.
@@ -50,11 +61,14 @@
     lines.push('Company register: ' + (state(r.registry) || r.registry.data.matches.map(m => `${m.legal_name} (LEI ${m.lei}, ${m.jurisdiction || m.country}, ${m.status})`).join('; ') || 'no match'));
     lines.push('Public facts: ' + (state(r.facts) || r.facts.data.matches.map(m => `${m.name} (${m.url})`).join('; ') || 'no match'));
     lines.push('US consumer complaints: ' + (state(r.complaints) || (r.complaints.data.company ? `${r.complaints.data.company}: ${r.complaints.data.total} total, ${r.complaints.data.fraud_or_scam} filed as fraud or scam` : 'no match')));
+    const s = r.filings.data;
+    lines.push('US SEC: ' + (state(r.filings) || (s.company ? `${s.company.name} (CIK ${s.company.cik}, ${s.company.url})` : s.company_failed ? 'company filings did not load' : 'no SEC company recorded') + '; ' +
+      (s.releases ? (s.releases.matches.map(m => `${m.number} ${m.published || ''} ${m.url}`).join(', ') || `no mention in the ${s.releases.checked} most recent court-action releases`) : 'release list did not load')));
     lines.push('News links: ' + (state(r.news) || r.news.data.articles.map(a => `${a.title} (${a.url}, ${a.seen})`).join('; ') || 'none'));
     const p = r.amlpro.phishing_domains;
     lines.push(`AMLPro records: ${r.amlpro.sanctions.length} sanctions entries; ${r.amlpro.wallets.map(w => `${w.wallets} ${w.category} wallets on ${w.network} (${w.source})`).join('; ') || 'no attributed wallets'}; ${p.count} reported phishing domains contain the name.`);
     r.connections.forEach(c => lines.push(`Link (${c.confidence} confidence): ${c.text}`));
-    return {evidence_type: 'company_profile', label: `Company profile: ${r.name}`.slice(0, 180), source: 'GLEIF, Wikidata, US CFPB, GDELT, AMLPro records',
+    return {evidence_type: 'company_profile', label: `Company profile: ${r.name}`.slice(0, 180), source: 'GLEIF, Wikidata, US SEC, US CFPB, GDELT, AMLPro records',
       captured_at: r.retrieved_at, description: lines.join('\n').slice(0, 5000), limitations: String(r.note).slice(0, 3000)};
   }
   async function offerSave(r) {
