@@ -48,7 +48,7 @@ test('public research pages resolve and are linked from public and report surfac
   assert.match(css, /:focus-visible/, 'keyboard focus indicator');
   assert.match(css, /@media\(max-width:\d+px\)/, 'small-screen layout');
   const main = fs.readFileSync(path.join(__dirname, '../../backend/app/main.py'), 'utf8');
-  assert.match(main, /app\.mount\(["']\/dashboard["'], StaticFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
+  assert.match(main, /app\.mount\(["']\/dashboard["'], static_pages\.PageFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
   const footer = read('sitefooter.js');
   for (const page of pages) assert.ok(footer.includes('/dashboard/' + page), page);
   assert.match(read('casereport.js'), /\/dashboard\/methodology\.html#how-to-read/);

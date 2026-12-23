@@ -5,10 +5,10 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app import static_pages
 from app.routes import router
 from app.config import settings
 from app.blockchain.routes import router as blockchain_router
@@ -378,7 +378,7 @@ app.include_router(features_router)
 # Serve the first-party dashboard from the same origin as the API.
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 if FRONTEND_DIR.is_dir():
-    app.mount("/dashboard", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
+    app.mount("/dashboard", static_pages.PageFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -387,79 +387,71 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
     page = FRONTEND_DIR / "404.html"
     if (exc.status_code == 404 and not request.url.path.startswith("/api/")
             and "text/html" in request.headers.get("accept", "") and page.is_file()):
-        from fastapi.responses import HTMLResponse
-        return HTMLResponse(page.read_text(encoding="utf-8"), status_code=404)
+        return static_pages.html(page, status_code=404)
     return await http_exception_handler(request, exc)
 
 
+def _page(request: Request, name: str):
+    return static_pages.html(FRONTEND_DIR / name, if_none_match=request.headers.get("if-none-match"))
+
+
 @app.get("/", include_in_schema=False)
-def root():
+def root(request: Request):
     """Public website (master prompt section 6). Falls back to a short JSON note if the page is missing."""
-    from fastapi.responses import FileResponse
     page = FRONTEND_DIR / "home.html"
     if page.is_file():
-        return FileResponse(page, media_type="text/html")
+        return _page(request, "home.html")
     return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/"}
 
 
 @app.get("/legal", include_in_schema=False)
-def legal_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
+def legal_page(request: Request):
+    return _page(request, "legal.html")
 
 
 @app.get("/verify-report", include_in_schema=False)
-def verify_report_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "verify-report.html", media_type="text/html")
+def verify_report_page(request: Request):
+    return _page(request, "verify-report.html")
 
 
 @app.get("/guides", include_in_schema=False)
-def guides_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "guides.html", media_type="text/html")
+def guides_page(request: Request):
+    return _page(request, "guides.html")
 
 
 @app.get("/plans", include_in_schema=False)
-def plans_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "plans.html", media_type="text/html")
+def plans_page(request: Request):
+    return _page(request, "plans.html")
 
 
 @app.get("/quality", include_in_schema=False)
-def quality_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "quality.html", media_type="text/html")
+def quality_page(request: Request):
+    return _page(request, "quality.html")
 
 
 @app.get("/developers", include_in_schema=False)
-def developers_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "developers.html", media_type="text/html")
+def developers_page(request: Request):
+    return _page(request, "developers.html")
 
 
 @app.get("/submit", include_in_schema=False)
-def submit_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "submit.html", media_type="text/html")
+def submit_page(request: Request):
+    return _page(request, "submit.html")
 
 
 @app.get("/status", include_in_schema=False)
-def status_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "status.html", media_type="text/html")
+def status_page(request: Request):
+    return _page(request, "status.html")
 
 
 @app.get("/correction", include_in_schema=False)
-def correction_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "correction.html", media_type="text/html")
+def correction_page(request: Request):
+    return _page(request, "correction.html")
 
 
 @app.get("/report", include_in_schema=False)
-def report_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "report.html", media_type="text/html")
+def report_page(request: Request):
+    return _page(request, "report.html")
 
 
 PRODUCT_PAGES = ("trace", "explorer", "defi", "monitor", "risk", "cases", "ai", "osint")
@@ -473,11 +465,10 @@ def utilities_page():
 
 
 @app.get("/products/{name}", include_in_schema=False)
-def product_page(name: str):
-    from fastapi.responses import FileResponse
+def product_page(name: str, request: Request):
     if name not in PRODUCT_PAGES:
         raise StarletteHTTPException(status_code=404)
-    return FileResponse(FRONTEND_DIR / "products.html", media_type="text/html")
+    return _page(request, "products.html")
 
 
 @app.get("/privacy", include_in_schema=False)
