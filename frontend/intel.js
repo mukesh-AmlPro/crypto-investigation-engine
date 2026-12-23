@@ -217,10 +217,11 @@ function exposureBreakdownHtml(b) {
     `<p class="hint">Transfers without a date are left out of every window (${esc(b.windows[0].undated_transfers_excluded)} here).</p></details>` : '';
   // S7.16.06
   const pct = (s, k) => !s || s[k] === null ? '—' : esc(s[k]) + '%';
-  const cmp = b.in_out_comparison || [];
-  const cmpHtml = cmp.length ? '<details><summary class="hint">Incoming compared with outgoing</summary>' +
-    table(['Asset', 'High-risk in', 'High-risk out', 'Unknown in', 'Unknown out', 'Reading'], cmp.map(c => [esc(c.asset), pct(c.incoming, 'sanctioned_or_high_risk_pct'),
-      pct(c.outgoing, 'sanctioned_or_high_risk_pct'), pct(c.incoming, 'unknown_pct'), pct(c.outgoing, 'unknown_pct'), esc(c.reading)])) +
+  const all = b.in_out_comparison || [], cmp = all.filter(c => c.incoming && c.outgoing), oneWay = all.length - cmp.length;
+  const cmpHtml = all.length ? '<details><summary class="hint">Incoming compared with outgoing</summary>' +
+    (cmp.length ? table(['Asset', 'High-risk in', 'High-risk out', 'Unknown in', 'Unknown out', 'Reading'], cmp.map(c => [esc(c.asset), pct(c.incoming, 'sanctioned_or_high_risk_pct'),
+      pct(c.outgoing, 'sanctioned_or_high_risk_pct'), pct(c.incoming, 'unknown_pct'), pct(c.outgoing, 'unknown_pct'), esc(c.reading)])) : '') +
+    (oneWay ? `<p class="hint">${esc(oneWay)} asset${oneWay === 1 ? '' : 's'} moved in one direction only in this sample, so there is nothing to compare.</p>` : '') +
     '<p class="hint">Share of sampled value sent to or received from sanctioned or high-risk labelled addresses. It shows direction, not intent.</p></details>' : '';
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + cmpHtml + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;

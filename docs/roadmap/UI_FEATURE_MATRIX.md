@@ -11,7 +11,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 36 | 19 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 37 | 18 | 0.0% | 0 |
 | AMLPro Risk | 70 | 50 | 20 | 0.0% | 0 |
 | AMLPro Cases | 63 | 37 | 26 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 22 | 12 | 0.0% | 0 |
@@ -225,7 +225,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.14.02 | Watchlist | Dormant wallet reactivation | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline | date range brush, granularity switch; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts | 0% |
 | S6.14.08 | Watchlist | Coordinated wallet activity | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.15 | Watchlist | Adaptive quota-aware monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.15.01 | Watchlist | Incident-specific temporary monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S6.15.01 | Watchlist | Incident-specific temporary monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.16.03 | Watchlist | Customer-specific monitoring thresholds | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 
 ## AMLPro Risk

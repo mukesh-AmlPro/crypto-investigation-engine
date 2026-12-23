@@ -23,11 +23,11 @@ import logging
 import os
 import uuid
 from urllib.parse import urlsplit
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import audit
 from app.auth import get_current_user
@@ -82,6 +82,7 @@ ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).
 ALERT_TYPES["domain_changed"] = "medium"
+ALERT_TYPES["monitoring_ended"] = "low"   # S6.15.01: a temporary watch passed its last day; checks stopped.
 ALERT_TYPES["domain_disappeared"] = "high"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
@@ -304,6 +305,8 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_hop INTEGER NOT NULL DEFAULT 0")
     if "alert_destinations" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_destinations INTEGER NOT NULL DEFAULT 1")
+    if "ends_on" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN ends_on TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -335,16 +338,16 @@ def _rules(db, watch_id: str) -> dict:
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
             "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
-            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None}
+            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None, "ends_on": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
                   alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,alert_destinations,baseline_done,last_checked_at,last_attempt_at,last_success_at,
-                  last_error,updated_at)
+                  last_error,ends_on,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
                   :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:alert_destinations,:baseline_done,:last_checked_at,:last_attempt_at,
-                  :last_success_at,:last_error,:updated_at)
+                  :last_success_at,:last_error,:ends_on,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
@@ -352,8 +355,9 @@ def _save_rules(db, r: dict):
                   alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop, alert_destinations=excluded.alert_destinations,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
-                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
-               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, **r, "updated_at": now_iso()})
+                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, ends_on=excluded.ends_on,
+                  updated_at=excluded.updated_at""",
+               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -738,6 +742,18 @@ async def _pending_alerts(watch, rules: dict) -> dict:
     return {"status": "checked", "transactions": snapshot.get("transaction_count", 0), "alerts": raised}
 
 
+def end_expired(db, today: str | None = None) -> int:
+    """S6.15.01: switch off temporary watches whose last day (UTC) has passed and tell the owner, so the stop is never silent."""
+    today = today or datetime.now(timezone.utc).date().isoformat()
+    rows = db.execute("""SELECT w.*, r.ends_on FROM watchlist w JOIN monitor_rules r ON r.watch_id=w.id
+                         WHERE w.kind='watch' AND r.enabled=1 AND r.ends_on IS NOT NULL AND r.ends_on<?""", (today,)).fetchall()
+    for w in rows:
+        db.execute("UPDATE monitor_rules SET enabled=0, updated_at=? WHERE watch_id=?", (now_iso(), w["id"]))
+        _raise_alert(db, w, "monitoring_ended", f"Temporary monitoring ended after {w['ends_on']}",
+                     {"last_day": w["ends_on"], "note": "This wallet is no longer checked. Set a new last day, or clear it, to continue."}, f"ended:{w['ends_on']}")
+    return len(rows)
+
+
 async def run_monitoring(owner_user_id: str | None = None, network_id: str | None = None) -> dict:
     full_cycle = owner_user_id is None and network_id is None
     if full_cycle:
@@ -745,6 +761,7 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
     try:
         with connect() as db:
             ensure_schema(db)
+            end_expired(db)
             sql = """SELECT w.id FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
                      WHERE w.kind='watch' AND COALESCE(r.enabled,1)=1"""
             params = []
@@ -1018,6 +1035,14 @@ class RulesIn(BaseModel):
     alert_flagged_inflow: bool = True
     alert_flagged_hop: bool = False
     alert_destinations: bool = True
+    ends_on: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")   # last day of temporary monitoring (UTC)
+
+    @field_validator("ends_on")
+    @classmethod
+    def real_date(cls, value):
+        if value:
+            date.fromisoformat(value)
+        return value
 
 
 def _own_watch(db, watch_id: str, user: dict):
@@ -1272,8 +1297,12 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         ensure_schema(db)
         _own_watch(db, watch_id, user)
         r = _rules(db, watch_id)
+        kept_end = r.get("ends_on")
         r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
         r["large_threshold"] = payload.large_threshold or None
+        r["ends_on"] = (payload.ends_on or None) if "ends_on" in payload.model_fields_set else kept_end
+        if r["enabled"] and r["ends_on"] and r["ends_on"] < datetime.now(timezone.utc).date().isoformat():
+            raise HTTPException(status_code=422, detail="The last day has passed. Choose a later day or clear it")
         _save_rules(db, r)
         audit.record(db, "monitoring.rules_updated", actor=user, target_type="watchlist", target_id=watch_id,
                      details=payload.model_dump())
