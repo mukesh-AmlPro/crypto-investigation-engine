@@ -1,0 +1,27 @@
+{
+ "reviewed": "2026-12-23",
+ "note": "Our reading of each publisher's own licence or terms on the review date. It is not legal advice; check again before a commercial launch.",
+ "states": {"in_use": "In use", "ready": "Free to add", "ask_first": "Needs checking or permission", "blocked": "Do not collect"},
+ "sources": [
+  {"name": "OFAC and UK sanctions lists", "gives": "Sanctioned wallets", "state": "in_use", "terms": "US public domain; UK Open Government Licence", "url": "https://ofac.treasury.gov/sanctions-list-service"},
+  {"name": "FBI and IC3 announcements", "gives": "Wallets named in major thefts", "state": "in_use", "terms": "US government work", "url": "https://www.ic3.gov/PSA/2025/PSA250226"},
+  {"name": "GraphSense TagPacks", "gives": "Attributed wallets", "state": "in_use", "terms": "MIT", "url": "https://github.com/graphsense/graphsense-tagpacks"},
+  {"name": "polkadot-js phishing list", "gives": "Crypto phishing domains", "state": "in_use", "terms": "Apache-2.0", "url": "https://github.com/polkadot-js/phishing"},
+  {"name": "MyEtherWallet darklist", "gives": "Community-reported Ethereum scam wallets", "state": "in_use", "terms": "MIT", "url": "https://github.com/MyEtherWallet/ethereum-lists"},
+  {"name": "US Justice Department releases and court filings", "gives": "Seized and forfeited wallets, scam campaigns", "state": "ready", "terms": "Public domain unless marked otherwise", "url": "https://www.justice.gov/legalpolicies"},
+  {"name": "SEC releases and EDGAR", "gives": "Fraud cases, company filings", "state": "ready", "terms": "Free to reuse; at most 10 requests a second", "url": "https://www.sec.gov/about/webmaster-frequently-asked-questions"},
+  {"name": "Ransomwhere", "gives": "Ransomware payment wallets", "state": "ready", "terms": "CC BY 4.0, credit required", "url": "https://zenodo.org/records/13999026"},
+  {"name": "GDELT", "gives": "Links to crime news worldwide", "state": "ready", "terms": "Commercial use allowed with credit; covers GDELT data, not the articles", "url": "https://www.gdeltproject.org/about.html"},
+  {"name": "GLEIF legal entity data", "gives": "Company identities", "state": "ask_first", "terms": "Free download; read the terms of use before import", "url": "https://www.gleif.org/en/lei-data/global-lei-index/"},
+  {"name": "ScamSniffer", "gives": "Phishing domains", "state": "ask_first", "terms": "GPL-3.0: sharing it brings source-sharing duties", "url": "https://github.com/scamsniffer/scam-database"},
+  {"name": "MetaMask phishing list", "gives": "Phishing domains", "state": "ask_first", "terms": "Informal licence that objects to reselling the list unchanged", "url": "https://github.com/MetaMask/eth-phishing-detect"},
+  {"name": "Forta labelled datasets", "gives": "Malicious Ethereum contracts", "state": "ask_first", "terms": "MIT on the repository, but the labels come from Etherscan", "url": "https://github.com/forta-network/labelled-datasets"},
+  {"name": "UK FCA warning list", "gives": "Unauthorised firms", "state": "ask_first", "terms": "Written permission needed to store it in another system", "url": "https://www.fca.org.uk/legal"},
+  {"name": "URLhaus and ThreatFox", "gives": "Malware sites and indicators", "state": "ask_first", "terms": "In use while AMLPro is non-commercial; companies may need a paid plan", "url": "https://threatfox.abuse.ch/faq/"},
+  {"name": "Google Safe Browsing", "gives": "Unsafe site check", "state": "ask_first", "terms": "In use while AMLPro is non-commercial; not for commercial use", "url": "https://developers.google.com/safe-browsing/terms"},
+  {"name": "MBAL address labels", "gives": "Unverified wallet labels", "state": "ask_first", "terms": "In use while AMLPro is non-commercial; no licence published", "url": "https://www.kaggle.com/datasets/yidongchaintoolai/mbal-10m-crypto-address-label-dataset"},
+  {"name": "OpenSanctions", "gives": "Combined sanctions and crime lists", "state": "ask_first", "terms": "Free for non-commercial use; businesses need a licence", "url": "https://www.opensanctions.org/datasets/ransomwhere"},
+  {"name": "Telegram message collection", "gives": "Scam group messages", "state": "blocked", "terms": "Terms prohibit scraping and AI use", "url": "https://telegram.org/tos/content-licensing"},
+  {"name": "Breach databases and stealer logs", "gives": "Stolen personal data", "state": "blocked", "terms": "Stolen data: never collected", "url": ""}
+ ]
+}

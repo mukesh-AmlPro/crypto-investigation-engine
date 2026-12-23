@@ -7099,7 +7099,7 @@
       "functional_status": "IN PROGRESS",
       "visualisation": "Relationship map with entity grouping; Domain change timeline and infrastructure map",
       "controls": "group by entity, expand node, filter by label; event filter, snapshot compare",
-      "data_source": "/api/v1/intel/attribution-packs, /api/v1/osint/domain-watches/{id}/timeline",
+      "data_source": "/api/v1/intel/attribution-packs, /api/v1/osint/domain-watches/{id}/timeline, /api/v1/osint/source-register",
       "visual_completion_pct": 0,
       "visual_evidence": "",
       "applicable": true,
