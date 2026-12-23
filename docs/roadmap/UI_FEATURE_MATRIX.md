@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 38 | 17 | 0.0% | 0 |
 | AMLPro Risk | 70 | 51 | 19 | 0.0% | 0 |
-| AMLPro Cases | 63 | 41 | 22 | 0.0% | 0 |
+| AMLPro Cases | 63 | 42 | 21 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 22 | 12 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
@@ -342,7 +342,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
 | S8.19.14 | Case board | Public report authenticity checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/public/report-verify-document | 0% |
 | S8.19.15 | Case board | Exchange preservation priority queue | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.19.16 | Case board | Counsel referral tracker | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.16 | Case board | Counsel referral tracker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases/{id}/counsel-referrals | 0% |
 | S8.5 | Case board | STR/SAR draft facts sheet from a case | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.7 | Case board | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.7.01 | Case board | Customer monitoring case timeline | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts, /api/v1/cases | 0% |
