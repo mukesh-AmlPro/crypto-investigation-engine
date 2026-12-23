@@ -43,7 +43,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 213 | 58.31% | 61 | 4 | 76 | 48 | 0 | 24 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 154 | 42.34% | 2 | 4 | 76 | 48 | 0 | 24 |
-| Subtasks | 340 | 22.71% | 0 | 2 | 107 | 38 | 0 | 193 |
+| Subtasks | 340 | 22.88% | 0 | 2 | 108 | 38 | 0 | 192 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|

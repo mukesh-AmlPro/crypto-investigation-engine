@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 22.71,
+    "subtask_weighted_completion_pct": 22.88,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 107,
+      "CODE COMPLETE": 108,
       "IN PROGRESS": 38,
-      "NOT STARTED": 193,
+      "NOT STARTED": 192,
       "TESTING": 2
     }
   }
