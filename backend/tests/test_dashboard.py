@@ -41,7 +41,7 @@ def test_dashboard_script_supports_all_implemented_wallet_networks():
 
 def test_dashboard_serves_fund_flow_canvas():
     html = client.get("/dashboard/").text
-    assert 'data-page="flow"' in html and 'src="flow.js"' in html and "onclick" not in html
+    assert 'data-page="flow"' in html and 'src="flow.js?v=' in html and "onclick" not in html
     script = client.get("/dashboard/flow.js").text
     for marker in ("/api/v1/intel/flow/", "fcExpand", "fcUndo", "kind: 'canvas'", "/api/v1/workspace/investigations",
                    "/api/v1/intel/trace", "/api/v1/intel/tx/", "fcRenderTimeline", "fcCanvasPath", "fcOptFilter"):
