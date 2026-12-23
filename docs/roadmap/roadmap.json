@@ -5931,9 +5931,9 @@
             {
               "id": "S7.18.02",
               "title": "Risk-score sensitivity analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "risk.sensitivity: says whether one factor or a minimum rule decides the band, without changing the score; tests/test_risk_sensitivity.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.18.03",
@@ -6648,9 +6648,9 @@
             {
               "id": "S8.19.15",
               "title": "Exchange preservation priority queue",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "case_preservation_queue.py: exchange and custodian wallets of a case in a stated order of work; tests/test_preservation_queue.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.16",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 26.41,
+    "subtask_weighted_completion_pct": 26.76,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 128,
+      "CODE COMPLETE": 130,
       "IN PROGRESS": 38,
-      "NOT STARTED": 172,
+      "NOT STARTED": 170,
       "TESTING": 2
     }
   }

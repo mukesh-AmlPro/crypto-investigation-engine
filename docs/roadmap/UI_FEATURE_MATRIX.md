@@ -12,8 +12,8 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 37 | 18 | 0.0% | 0 |
-| AMLPro Risk | 70 | 50 | 20 | 0.0% | 0 |
-| AMLPro Cases | 63 | 37 | 26 | 0.0% | 0 |
+| AMLPro Risk | 70 | 51 | 19 | 0.0% | 0 |
+| AMLPro Cases | 63 | 38 | 25 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 22 | 12 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
@@ -257,7 +257,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.11 | Risk models | Risk-change history: why and when a score changed | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18 | Risk models | Explainable anomaly models and calibration | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.01 | Risk models | Concept drift monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S7.18.02 | Risk models | Risk-score sensitivity analysis | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.18.02 | Risk models | Risk-score sensitivity analysis | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.03 | Risk models | Behaviour deviation score | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.04 | Risk models | Risk policy impact simulator | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.23 | Risk models | AWRM and ATRM: versioned wallet and transaction risk models | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/risk-models, /api/v1/risk-models/awrm/replay, /api/v1/risk-models/decisions | 0% |
@@ -341,7 +341,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.12 | Case board | Investigation scope and engagement record | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
 | S8.19.14 | Case board | Public report authenticity checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/public/report-verify-document | 0% |
-| S8.19.15 | Case board | Exchange preservation priority queue | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.15 | Case board | Exchange preservation priority queue | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.16 | Case board | Counsel referral tracker | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.5 | Case board | STR/SAR draft facts sheet from a case | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.7 | Case board | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts, /api/v1/cases | 0% |

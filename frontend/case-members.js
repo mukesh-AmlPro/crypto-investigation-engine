@@ -567,14 +567,21 @@
     return (register.items || []).filter(x => !x.withdrawn_at && x.available &&
       ['intact', 'not_applicable', 'not_verified_since_upload'].includes(x.integrity));
   }
-  function preservationHtml(d, register) {
+  // S8.19.15: which labelled services to ask first. An order of work; the investigator confirms the service.
+  function queueHtml(q) {
+    if (!q || !(q.items || []).length) return '';
+    return '<h4 style="margin:8px 0 4px">Ask these services first</h4><ol style="margin:0 0 0 18px">' + q.items.map(x =>
+      `<li><b>${esc(x.service)}</b> <span class="mono">${esc(x.network)} ${esc(x.reference)}</span>${x.exhibit ? ' · ' + esc(x.exhibit) : ''}<br><span class="hint">${esc(x.reasons.join('; '))}. Label: ${esc(x.label_classification)}. ${esc(x.next_step)}.</span></li>`).join('') +
+      `</ol><p class="hint">${esc(q.note)}</p>`;
+  }
+  function preservationHtml(d, register, queue) {
     const items = d.items || [];
     const usable = citable(register || {});
     const hasSubject = usable.some(x => x.kind !== 'file');
     const kinds = d.recipient_kinds || {};
     const records = d.record_options || {};
     const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
-    return '<details' + (items.length ? ' open' : '') + '><summary>Preservation requests</summary>' +
+    return '<details' + (items.length ? ' open' : '') + '><summary>Preservation requests</summary>' + queueHtml(queue) +
       (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Recipient</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
         items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.recipient)}<br><span class="hint">${esc(kinds[p.recipient_kind] || p.recipient_kind)}</span></td>` +
           `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
@@ -610,8 +617,8 @@
     let box = panel.querySelector('[data-role="preservation"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'preservation'; box.style.marginTop = '12px'; panel.append(box); }
     try {
-      const [d, register] = await Promise.all([api(preservationUrl(id)), api(exhibitUrl(id))]);
-      box.innerHTML = preservationHtml(d, register);
+      const [d, register, queue] = await Promise.all([api(preservationUrl(id)), api(exhibitUrl(id)), api(preservationUrl(id).replace(/packets$/, 'queue')).catch(() => null)]);
+      box.innerHTML = preservationHtml(d, register, queue);
       const fail = e => { const m = box.querySelector('[data-role="packet-msg"]'); m.className = 'message error'; m.textContent = e.message; };
       const f = box.querySelector('[data-role="packet-form"]');
       if (f) f.onsubmit = async ev => {
@@ -819,7 +826,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
