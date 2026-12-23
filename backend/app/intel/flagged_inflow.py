@@ -5,7 +5,8 @@
 * reported in an accepted, reviewed public incident report (public_scam_reports, status 'accepted');
 * the subject address of an open case in the same organisation (an address under investigation).
 
-Two checks, both on incoming transfers only:
+Funds the watched address sends to a flagged address raise "flagged_outflow" (high, S7.16.05), under the same switch as the
+direct check; address-poisoning transfers that moved nothing are ignored. Two checks cover incoming transfers:
 * direct (default on): the sender of a new incoming transfer is flagged → "flagged_inflow" (high);
 * one hop back (opt-in, costs one history page per sender, at most MAX_HOP_SENDERS senders per check): the sender
   itself recently received from a flagged address → "flagged_inflow_indirect" (medium). This shows that the sender

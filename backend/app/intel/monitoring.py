@@ -9,7 +9,7 @@ How it works (disclosed to users in the dashboard and at /monitoring/status):
   NOT real-time monitoring.
 * The first check of an address records a baseline and raises no activity
   alerts for existing history.
-* Incoming funds from a flagged address (organisation blacklist, accepted incident report, open case subject) raise
+* Funds from or to a flagged address (organisation blacklist, accepted incident report, open case subject) raise
   an alert; optionally also one hop back (app.intel.flagged_inflow).
 Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
@@ -61,6 +61,7 @@ ALERT_TYPES["pending_transaction"] = "medium"
 # Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.
 ALERT_TYPES["flagged_inflow"] = "high"
 ALERT_TYPES["flagged_inflow_indirect"] = "medium"
+ALERT_TYPES["flagged_outflow"] = "high"   # S7.16.05: the watched wallet sent funds to a flagged address.
 # KYT rescreening (S6.19.01): a counterparty of a watched wallet appears in a new sanctions designation.
 ALERT_TYPES["counterparty_designated"] = "critical"
 # S6.11: a new assessment moved a watched wallet into a higher risk band.
@@ -552,8 +553,7 @@ async def check_watch(watch_id: str) -> dict:
         own_labels = labels_for(db, watch["network"], [watch["address"]], watch["tenant_id"])
         own_service = any(l.get("category") in DESTINATIONS for group in own_labels.values() for l in group)
         own_rules = custom_rules.load(db, watch_id)
-        senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
-        flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
+        flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], [cp for cp in cps if cp], watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates = []
         behaviour_events = []
@@ -606,6 +606,9 @@ async def check_watch(watch_id: str) -> dict:
                                            {**info, "matches": s["confirmed"]}, t["tx_hash"])
             if t["direction"] == "in" and cp in flags:
                 raised += _raise_alert(db, watch, "flagged_inflow", "Incoming funds from a flagged address",
+                                       {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
+            elif t["direction"] == "out" and cp in flags and not noise_flags:  # a spoofed zero-value "outgoing" transfer sent nothing
+                raised += _raise_alert(db, watch, "flagged_outflow", "Funds sent to a flagged address",
                                        {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
             elif t["direction"] == "in" and cp and rules.get("alert_flagged_hop"):
                 hop_candidates.append((t, cp, info))

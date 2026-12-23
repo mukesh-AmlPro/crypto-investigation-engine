@@ -33,6 +33,7 @@ from app.intel.alert_outcomes import router as alert_outcomes_router, admin_rout
 from app.intel.alert_escalation import router as alert_escalation_router
 from app.intel.alert_mutes import router as alert_mutes_router
 from app.intel.custom_rules import router as custom_rules_router
+from app.intel.alert_cases import router as alert_cases_router
 from app.intel.shared_watches import router as shared_watches_router
 from app.intel.monitoring_groups import router as monitoring_groups_router
 from app.intel.alert_channels import router as alert_channels_router
@@ -249,6 +250,7 @@ app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, depende
 app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_escalation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(custom_rules_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_cases_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(shared_watches_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("alert_channels")])
 app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("analytics")])
