@@ -1,0 +1,3080 @@
+{
+ "pack": "community-mew-darklist",
+ "version": "2026-07-15",
+ "classification": "COMMUNITY LABEL",
+ "confidence": "low",
+ "category": "scam",
+ "relationship": "direct",
+ "license": "MIT",
+ "source_commit": "8f86cba9b58db79608ece8fa784775b3c41e2e26",
+ "source": "MyEtherWallet/ethereum-lists addresses-darklist",
+ "last_verified": "2026-07-15",
+ "source_url": "https://github.com/MyEtherWallet/ethereum-lists/blob/8f86cba9b58db79608ece8fa784775b3c41e2e26/src/addresses/addresses-darklist.json",
+ "description": "Ethereum addresses reported by the MyEtherWallet community. 229 entries without a stated reason were left out.",
+ "analyst_notes": "A community report, mostly from 2017 and 2018, not an official finding. The report does not prove who controls the address; confirm with other evidence.",
+ "entries": [
+  {
+   "network": "ethereum",
+   "address": "0x09750ad360fdb7a2ee23669c4503c974d86d8694",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) this wallet collects funds from malicious wallets",
+   "publication_date": "2020-11-17"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc915ec7f4cfd1c0a8aba090f03bfaab588aef9b4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xecb6ffac05d8b4660b99b475b359fe454c77d153",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7f85a82a2da50540412f6e526f1d00a0690a77b8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbc8b85b1515e45fb2d74333310a1d37b879732c0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbbf84f9b823c42896c9723c0be4d5f5ede257b52",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd5ce086a9d4987adf088889a520de98299e10bb5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6b5c35d525d2d94c68ab5c5af9729092fc8771dd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4541c7745c82df8c10bd4a58e28161534b353064",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0a00fb2e074ffaaf6c561164c6458b5c448120fc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3a3999e6501e2a36dd3c0b8fc2bd165fc4a22e54",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x39f3e7fa18d342de467ad9d7065a46c8385589f7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x439cb5628e64677c540a8635c86e41d83c1170d5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x22764de8f82f2d2a90e0ccca4556a2a5114b6461",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc28f50625cfe028ab1a3458c7cebcf9657ff1438",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x14130d36b36887620c37a404f859d11e293ec06a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2f77f4523a13138b472ac6faef624cce68da2c46",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2315314c5cadb895c2c9982b847fd6f6a32d6129",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8651e8e218597e781e9a6d8ceb53ec5a236ae75b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2f80a6700e4bea478ac027f019f04a78a7538d06",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+   "publication_date": "2020-11-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x90a16ebcf1bc0da0347134f707da93c40bb8a4c5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake BITCAR platform token",
+   "publication_date": "2019-03-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x983bda798a24720bb4fe3dba287ec352e7b440fc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake BITCAR platform token",
+   "publication_date": "2019-03-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x45029af827c652f47b1f678456b2cd009647c8ad",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake BITCAR platform token",
+   "publication_date": "2019-03-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf193a9afb00715aacf7ca9ebffafe02c77517c2e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake copy of ROCK2PAY token",
+   "publication_date": "2018-11-06"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcc02b920ae227f1be7d01fc241c27e5f74d40436",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake copy of ROCK2 token",
+   "publication_date": "2018-10-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa153a6ef80fb5d60de18688bdc82684d48fc8de1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake copy of ROCK2 token",
+   "publication_date": "2018-10-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x19fb7020381fe9197bf841d5034d5467fe5a3c93",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake copy of ROCK2 token",
+   "publication_date": "2018-10-27"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8abe0a9b8a1c8a003354e61f3ed8befdeb7d2cec",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake copy of ROCK2 token",
+   "publication_date": "2018-09-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfb6e71e0800bccc0db8a9cf326fe3213ca1a0ea0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Scam lottery contract that takes advantage of odd struct memory management",
+   "publication_date": "2018-06-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb4c9d8a5812a024bdb177991af256da144776033",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Electrominer ICO fake admin",
+   "publication_date": "2018-08-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5ddd20ac4bacff3f148af4c8c24194a1c102cfe5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Electrominer ICO fake admin",
+   "publication_date": "2018-08-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x03f034fb47965123ea4148e3147e2cfdc5b1f7a5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Electrominer ICO fake admin",
+   "publication_date": "2018-08-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3b5744c7f340e0d2dcf7a072a4c963b9a43c982b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Buzcoin ICO scam (buzovacoin.io)",
+   "publication_date": "2018-08-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeef2a09be2a136bba76f04cf056e36947dbf0b0c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Buzcoin ICO scam (buz-coin.io)",
+   "publication_date": "2018-08-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x86ddf5b305b9081fb5208e903edeb013510997cd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Buzcoin ICO scam (buzcoinio.com)",
+   "publication_date": "2018-08-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x181c71726f12ce2514e8b93019eb22645a79f966",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2056d2e97cc9ad78cf527b382495a8b9704ce011",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-06-02"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x259efb559a5d9ed64ccf44bd5188b325dc4738c8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x42a777e0f24390e7ed461a7af325526e53ac57d9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-29"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4e790c545478029d20816a7212c46adde058d63e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5d840db230c397acc22ab28053d1a1ff7f14583e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-06-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6cf481c7090d88ca6f1fa3c9ffd0911ef5359808",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-29"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x73bb594368ddb778972c6f30b41437c897419c37",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-29"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7613a475b7fe61775f579bc148300c8171eccae9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbc83d48dd0cd9c3f47bab6436defeb334b563f4c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-26"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbca6294a6c80ee0f20173547b8d85d4948a0cb39",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-06-02"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbeebe66b6a511dd2accbff7f258554dbe97f1294",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-06-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xea7380369af53598a55b4622909cd9633e0ae7fa",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-05-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfe9b7db8d9d57e9ad9341bcf51b110ba5d27b48b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Whalesburg ICO support",
+   "publication_date": "2018-06-02"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x08389b19ad52f0d983609ab785b3a43a0e90355f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Scam address for various fake twitter accounts and fake giveaways",
+   "publication_date": "2018-05-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4114fb8b1879f61b18f7d2e623569a847a03e15a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake 'Atonomis' presale",
+   "publication_date": "2018-04-27"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3c3b85b2ae785a8cc16c3d4df12cb27c6983dff5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ICO support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x35ad1cb9a39de486cebcce3cf51661fd6c848193",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Photochain support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x15f4a5d5bbc071fc20bd60b9b7d81aaa8a1142ab",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Betrium admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa2a6ceadcb7db611f618ebabfe6de5763953b7c7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Adsigma support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe4faeef4002c200d9d4f1d381ccb5fb679d1c437",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Starflow admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x68a91eba9c82b475091077e16357bb2dded479f4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake StasyQ admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x64c5971dd27ff063ee4bc5e4c231febd9fc228cd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Omnitude support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x484aa220812a5ed3d1162686bc8592eb39276348",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3810bd434103f1d0618b909ba14e4d2d707d79f7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6834d3096793d0731348f1581ae1b20c9b79e26a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0dac7a548551dd2e0f7293005f14f9261d7e0196",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x55c4dfc965b911afee18a7d2d94a245b867395b6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ICO support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0e04298d9eaffaf538fe04b4cd525b6d1b64c3ca",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfllery admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb5879bf4a37c6ed9d86a6f2d8aab7939b21687cd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4e556877e96fdf3bef67c81ef72e20ab29a9aebf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE Telegram giveaway",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc8ce1c3ac9549d479a90a6a89155b9b94e54d9ba",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE Telegram giveaway",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe344e4b209e8eabaa2a6ddd1b0aa120b7599af25",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE Telegram giveaway",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0a4392f623faf54de72cbf6f567e1a7808251cd3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PlayHall support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfb990112f51931a2834fcf574a860b7419ecd76f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Origami Network and Crypto Cashback Rebate support",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x86d38dbde80fe6a947565967f41cf958cc271548",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Topia admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa46311dc4d3bc52b66d45e74682042bb143a9aa3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfllery admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x18ec1d727320cbed7c0c63cd655ade997b292c5e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfllery admin",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdf967ff95cd5ff35a27786dbd906fbb9ded116af",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x300d4fbdb7ef38488eb9338982686e04ba426715",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x15a99893dc47bfae5b06e9b4c8941aaca60f8af5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8c38a4e5104a2925d9e23d5f269afd1c2e09b8f9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x43f030a549f780d1af59a782eaadce4dec7ba183",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2903e9f1d81fac8ccc313b5b496f2db7db6750b6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x72b59c7ff61130f4923e2da6af27d562dd64191c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Amazix, Selfllery and Swapy suppor",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5bc989f38ec9b913b0fbd8b702858214d428a1bd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Mosaic ICO and others",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdb21509547c82b69e714bf3a761e6d64f0f91cd0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x101c55c14bbde713d4c718b67256133bac8126c6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x56f0e244ea07e894170731285daf8cf4864e368e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5e0f56a3e977318b69303c12369b2a797dfa2b0b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake admin in Selfllery ICO",
+   "publication_date": "2018-04-08"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2268751eafc860781074d25f4bd10ded480310b9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: fake ICO site w/ fake address. Mirrored from district0x.io/ by HTTrack Website Copier/3.x [XR&CO''2014], Fri, 14 Jul 2017 08:59:16 GMT",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x379ce20c018fb6301c1872c429ec7270ffa4dc5b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: malicious - same as ethereumchest",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2b065809f6ec6df32878bcd26711a0e2bcf59c26",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: slackbot / reddit dms. did not 404.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcdd1c19dcc3f473eaef6edb0a28e1e796d6e1767",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: slackbot / reddit dms slackbot / reddit dms",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xba83e9ce38b10522e3d6061a12779b7526839eda",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: scambot phishers. did not 404.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf73ef0650415656b51be39bd5d37cf5ce03f4033",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: scambot phishers. did not 404.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xedf202629bb7e9f72d4c62c325d198513fa7a3d3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: scambot phishers. did not 404.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1de23f02e185fdc4f6bacc98d6c6419370e38538",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Etherscan site for a fake Monetha ICO address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x29e225d888cf11c5e67613bffd30bcf071eb3d4a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake airdrop site, asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7f85d875eaf39525004e8ac2bc1e83786d7dfd77",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4bf722014e54aeab05fcf1519e6e4c0c3f742e43",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Raiden Network airdrop site - asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x504f1e10da987490db4f0d92931497f635e240e8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x24c00035b050bec633287c2babfbb9f4fe3c8a83",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake simpletoken.org crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6e3e57e536aab05950774945d9cdbf506865c52f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake spectre.ai site crowd sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2804e8b4c04c655376d18ada84d46fc345240e0a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake datum.network crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa0d67bf1ae91b6b705abd4f695cc13edaacd0d02",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake tzero crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe54659243f8542d6abfd15bbff69f62465786756",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake tzero crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x51dcd13361c5d921d2c4818e419011301e7be34e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake tzero crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x784205acd9423a2044d09e41642a71e087162861",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake auctus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd912289c9f079b0655737a55fd5d745501ecefc7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake dmarket crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1494403137159bb0dc545d11963fdf797ea1ecab",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake wax crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x43ac6aae3c5dd21855c3aabe3cadb7dfdcf2e5be",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake spectre.ai site crowd sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x738a4daae8d4a640172fac4f45b41707bd2197be",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake UTRUST crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xea6e18fd3c301e4300bc99b6db792fcff376abb4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Blockstack crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc31fb4c352cb68c847715d46d97c1fa2aa2d0f00",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Oracles crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1447b1cb205158d98fdbd312b37ed9dd1481fb62",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Oracles crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x55456cbd1f11298b80a53c896f4b1dc9bc16c731",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gladius token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x57dcf20135b0cb9d167e8ebfe13b84bfd67645ed",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wabi token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa2a3a8e4a1877da1c913df7591ac0d72f27d4510",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gizer token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1cea7999fdafe5d156952ebf1816e8aa67a5485e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wabi token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xab1c30cd2d9964b3b845ef744e2e4043739430e5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake BitClave crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9d0b8447f16d6bc1de2b52d63e9c487bd778a91d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gameflip token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeb8b629df028f5353649460f1c06bf394de8641f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Qlink token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa5797ea738abf85db7b3f2e04a4a40a5180044a8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Mobius token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfcdd417b449c982fc9b6d7b117e417682e81b627",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PROPSProject token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x72a66bba491f0c696c4c4e3154d07b241d371944",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake PROPSProject token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeaceb8e777dc8b1c11b8730904d13fbda070846f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0a78fa6dab70385dd46fbdd20da5d868eb43f904",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeed48722238b98317d849fa591d96b7efbe9b06f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0d502f90c0a740b9c069ddec1c436d483ed7ab8e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb37722e14fcfc78a56312a9a746c5474822002f2",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0387cfc283ffcf25a4a6a61e832545bbeb7c8fda",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa7a020ae798a0a026c57ed6cbe48b21d3dbbec5b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8c9d299cc3c2111499416cf4e3677328486cfac2",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4c191dca6cecfa1e55caa3cf178eea52728b13e7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Changelly site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x514e9ca5406f112aba902b0cba87395b914d861e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2da8703d18afed53b303119e4ff06cf035a9fadb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Tron airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6d0b90ea2951ca5ad3abdb606e4146e9765f1ee4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Tron airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x64f3502c4b6b7e7f106e7ab1f175a4e2c2fde45f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Tron airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x660d30d1fbafdc88a1951370cbe2b3094dbf224b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Tron airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2bcc8aefa2fc9d8e52dad098778bb0a8d08a4aa3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake SirinLabs token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7f2b4801c338a7b3cc322bfaf151afea8708e8e0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Singularity crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdbe6dba965afc52f5b3d51e4b15e372f45d4106a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9441a81fb67f44ce7b31c311317e136e7067f8ca",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Envion token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdaa29859836d97c810c7f9d350d4a1b3e8cafc9a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gatcoin token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3853ba76ec6ae97818e2d0e0839c9eda6c396690",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Shapeshift",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe10270bfb1ed82e120bfc392efb3c94a1604ded6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake EtherDelta",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8444173280e5fdc0525494638123b014cffcc521",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Giveway site asking to pay miner fees",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xec2d5cc008ba6d2237d33ca9cf74b684737fcae8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Cashaa crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xac82537fae701b2046f62bb718c4857787b0b647",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluezelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf962933e44b1dfc771738a034c80d87bdcd96ecc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x52005b77fbebf53cfd9527a388f58d0431aaaa3e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfkey token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc94a6e7776bade5da316cf6fd8c751fb0d5c3c5e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dai secret sale",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x58a166f9a6ff996e2349eea90d42cc198529a037",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake airdrop site redirecting to a fake MEW xn--myeherwalet-ns8exy.com",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0059b14e35dab1b4eee1e2926c7a5660da66f747",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfa1f0b67b9b48b2e87467d72f09722e19ed601bd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x119240ef17333e8dcb19a0dd4f5fc848981b0ff4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0310c4385311d225cbcaca26fefc9ab45d3eba3e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6af114154a8850b1c54d48bd9103bdcdb420611b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Sether crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0b7f284d74f549731499c44aed2a10adcc9e9cc0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf33068d5e798f6519349ce32669d1ec940db1193",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Etherzero chain split but need to send coins to this address to buy the new coins - does not add up.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb2ac8e363ea34201df532a01522a006fcaa389ee",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfkey token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x02673ebfbfaed5891f6b14248b0e2753a8758fbf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfkey token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb37da5c9179345341fe50d37cfc961ba47c01f9a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gatcoin token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5d1bcbde56db05bead0ff7c87c9dc85baf98ab32",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gatcoin token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc1dd8ac971129c8c08333924f58ff40a50b8bb9a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Etherzero wallet site asking for ETH to be sent to an address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb23fb6cc17026d1ce9cd543cb69a023569503e4c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Selfkey token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x91619a3456fdbac90bd93f51f2917981f0ed3097",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake blender, does not send to your destination address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf4c87c851d772b0f9e72cca0690327f2bc505015",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake tron web-wallet",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc0fed35b43f59c2bfb1eb544bd8921bfb18140c2",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ETH web-wallet",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc169a0e826f22fc7d37a48aaa346ffb4521c35cd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xac3800002e45ed2e1a55dedfa2aca137f6dba61e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Etherzero domain, but nothing supporting it being the legit domain. Also hosted on a server used before to host other phishing campaigns. Asking for your chain code.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1c39d6e0278d1a28ce21dbd73826559b010224e5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Sether crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb2a3fcf38979898e695c88947e3373bf1c2e9b37",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x33bf8bde242216da572d6486d641ae0a18137306",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0ef2724a6d8be9f72f3d35b62e1e8a37ceaf721e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf747726200c7fc14ef4ce267b1f070128c2260dd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0c8b0b3e963becf16cda410fe1eb4b5d64022c94",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake zeepln.io phishing for login details and fake crowdsale address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xce686d019e6f692af646a8df3bfe789da97a484f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6d64486a5c99139b53239297e0b653d196d05777",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wanchain crowdsale site and phishing for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcc66ea7ef61a67df02afb18706c68a5f30b22300",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake INT airdrop phishing for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2789b7b3557f39643198433daebf6b43512be65b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb9cfb36060785f6800b1ab9ccc9b4f341d097399",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x75dbe6e21e38a05a82ad64281a9e28a627619273",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake OmiseGo airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x93574d7c405717d80520944ee1cb72d327b01df5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd5edb088b7382b397238f5010d14cf10dd395007",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bluzelle crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xac513396ee50091972ee6fc07d120b6ad360b233",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Pundi crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x94d55b6f8b53903026399ab45294140eafbfbf44",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Ink crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8202b590eca4662446102b3a97e3536aac8ab941",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x26f7eb488661c33c43089ad61944f3231222b32f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf394d807795ff57373f1fe903046596cb0f69acc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dimensions crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcae77a05ab518492144944fb50572ebfa3595870",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbbdef8b12babd3ab6018566bc17ec3aa302b8348",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wachain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd362c189cb0056159d2fe22bd8203e26579f620d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Cobinhood crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6122ee683dbee50fd432fe5bdd8ac055aa3d42b1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdf3e77cd5e563f93fc7eca905d3302e95f9bb150",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wanchain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd9d25dce4c3765855c76f3d2baccc0755c4d0bc5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wanchain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9b521529d04329c2b0a9f9b7db18ed775c6ca8fc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wanchain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x545f5e5c54d8ac72af1c7de8c070387b73841a24",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Cindicator airdrop site asking for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe0b13c073e8173b06062c69a160ebb54e2af86c3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Beetoken crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb76a4770587f76d6c644deec275a2c76069b5f14",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Wanchain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0d9786138578fcdcce04435592545ef08422d755",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dadi crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbb53be0690ae7256833099a1f01125eb33445692",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake EtherDelta Andriod app, phishing for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbe11d0d38ef4857224032afc9c96647492f726ce",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dadi crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd0ac32ab01d9d3ec145ef63f73bf4e222dbcc0fb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dadi crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdafc2a2d4e070f863cfcb5887bc2516e05e18877",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake MyEtherWallet",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xac1a4f4d49715e31f54cb8e0bf867bb9170c10cb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5d82db63cf0c54d47006d416bdc7dab09ea2f3f1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa82c7c0ef05080463e4ac55db8b8531007f3a66c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdcd2fb1c1b103c5a591e76798704cfaa27baf6b9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5efb7d2ab258b18c8166b0c74fc4117716e52515",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x414bca672494b8f078112c52ae258f9e8de1a4a0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3dfe9f7af8864df0b7cc2a20430006fd1af8da1a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5b6d3d66e18dfd31ed9a753c406963c401f356c0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc8c3234aea55a5f746b2ae585a849ba0bfa57785",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x774148e22f021972bfe082e1548e5d9dc6e1d76e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeecc46a74cea6133a12672bd62d5167877b4d521",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe5b913f91f2b90c5cd04d711e1eb3214c56dba98",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd9cd7461f960e56364a294f124aac77b25e2b784",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Data Token airdrop site phishing for private keys",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf5c86c5ba5291da78a2b4119dd7aef99e3508362",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Bee token crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb2172027cb233198a3945a2c864f1ec5b7e3b3da",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram token crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x94763846b1fcb75fccfcb51a9636ddc26af281b1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Sparc token crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7bb386c33486fe345168d0af94bef03897e16022",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust trading 0.1ETH for 2ETH",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x25f8b4acd2c37d7ebae0066fdf9f13f327c0c4eb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Medicalchain crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3cf71871d2f56a6af21bf17ca2652cbc12e8ba1f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fusion crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x94b40ecc7b38f5a9316b03dac4fc663e4d10cd15",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Republic crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd1bdd067f5f1cbd358e2dde444f8d9f41de8ae76",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Arcblock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfa956f10da5e16f120eb299df963c1f7563bf66b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Republic crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9eb041af96d44583110565abec79aedf22eb60b5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus airdrop using Google forms",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc9a08162b95915edf6570f0439757e1f655de576",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Datawallet crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7eb28833082eb28fd423ab30df20afde98c47dbf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fintrux crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8f0bca6b1b2b522082d46f3eec31340f113b029a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x636e5292882e2342aaf82d651322aea09a3e5392",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Refereum crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe276c66af8853cdd91c1a25608b4e8b599f4da0e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Refereum crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe350160e3c8a07e92ec58ddcb8df81a73aedc6f9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fusion crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf021428381172ef96988b31f241f4000259488f7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fusion crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdefb014b9e2f3bd81cdb084821f99b681cfca695",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake news site publishing ICOs with fake contribution addresses",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x74104e8c7f546c7398d198f6678310ce9d1b8814",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Adhive crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4c569022016eba68ea10dee702670dc82d2749af",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Origin crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x16b9c4333559256ca7d87b28c6fb2e8415b4711f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Globitex crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x89e5124b5162a0ceec512e8ba97cd5e6f065fd13",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9e009c57b36ac7e3382697b4c9d3e7092a1cdb42",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Earn crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0af16719353eddc122eaf834638406c499197860",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x602026bd56bf9ca9d86926669e4353035aca2a88",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x629b2aa7fdda8f7527d6f8ea742c1d5774e567ea",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gonetwork crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4bde78ead56a30055d33bf84f52e420b0f6070ba",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gonetwork crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x76c88cd1ec2442c4f929b0f87280be006d7ba725",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fundrequest crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x169b6c7ed548e45ba9d87b2d32ff27e2d00051ef",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Rightmesh crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe41031233301370491d47477e1171dab212d5352",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Remme crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9546748f47a77408dfbff0dc22505b2e9a75fda4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9cdfc5b0aca4527a0916412e9dbd6ad85556a494",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8a6fcf189437928a6a07f6899b675d11f3d3f778",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb0dba64e6a353a74cc78e8a98914c4dff517ba7d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xccdf72de615b5158bb37931bbce645aa69221520",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Fintrux crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4bb1c210e3921e0f051ed00e898b9605c902114e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Seele crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4899f3371fb9f8e68a0b639bf1fd75220a089c42",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Seele crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe88379631857c0d8174efefdf8dca25b29610f08",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polyswarm crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7ba85e2e55c7598378fe927ad2aef2dac6c45218",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7dcfd020ad161fbd4c45894ab352582018ea9197",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polyswarm crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0b591a58137f154f59aea1284166d6a7b49821fd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Seele crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7dc66f5b59b34df403b96fec7e749703c157ebf8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Blocklancer crowdsale site. suspected address;",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcb142defc16c9b409272447d87c74b722b767f1f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Blocklancer crowdsale site. suspected address;",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe61df1f5b8dd4e4e2a874157c2c97daf7314b795",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Blocklancer crowdsale site. suspected address;",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xec970bbf167beee6fb536f1839418f3d19ce2a69",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dock crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x247733af8b2bb8e63e3a2a419761c0fd71d40499",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polyswarm crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x570ac27d1048dcba1a4c58fe80109b9cf9b0e2ef",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polyswarm crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf4710562c804087af20b7396ce7cba38b43fb61f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dfinity crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x71b7767a9464ea1ad82db434f06d9330d34a9fe5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ElectrifyAsia crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x79a9e902cfbe87fa5065905293992c15de7f6095",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Orchid crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe977419ef28e71ed541ff6318cea9a6392709a48",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Petro crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd3d26c61401924939bee67dffdb7aa7a0138844c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb113a2c20471ff1efdf2735206c630707263f41c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa1b70dc70fb74767cd380985cf93c4fb132fc4f7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven token sale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8645ec394f7af95316639dce6f99c01476b0d888",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Akasha pre-sale site - https://twitter.com/AkashaProject/status/967856820579717121",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa8eb559eeb38c6cb6a8bc6c39badd86b113cd875",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Gonetwork presale",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x52b34625687d6266a3b98fd5d214828f0670d7ed",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-trading site (the twitter giveaway ones - cannot source the tweet)",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x717d2041c516573a0e27f552cdb6c5c3ec7b4e09",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcc49d1f23f01decd4e18b6aaacccb038c9648e30",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcb89576d5e1627f4a0c64c2bb4d51798e92e8b8f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dfinity crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x175f6dbf87215a6da7107977b4680bc3db31b2de",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x362291375bd3fc2ff0f928184bd6f373f92dea57",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc8ac47854a3fed2b444beb83f4c95ba092a3a735",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x86e00684ea92cb87f40d74c5ebde97ef9a17753e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc4625787be3fccff6ac2971945806acc167c8cbd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Adhive crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb8689c29bdc7c84f33706ff0f96eafc222ba6d86",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Ipsx crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe74b02131ed2184eb94fd357b4f303e6935367f5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dfinity crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x18f3489d959fd0e3fac366646e08f9aeabea4d75",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1e12436889e2459202437077549e35b56f1299cb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x878cce43a3b9d8a872a33d2d6ccd561e033707f4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Tomo crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x24aa18952e80707dad3ab4c9c97e787f2af337ca",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-trading scam site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2f141d0cd81011436df8fa04bdac01cb6cf51a65",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Metronome crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4fafc9291a0112a0ee0928361c02848ff2fdf6bd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfb1a7ccf5bcd436dcc0acb49ba1fb9f57bb4d064",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbc66e774ce25000950786241b8c5ee3275311bd7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Nucleus airdrop site phishing for private keys. suspected address 0xBc66E774CE25000950786241b8c5EE3275311Bd7",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbc210ec2efada9df4897dc9b23c58e96c01ef711",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd77b95800f67deb52e0e0988dbf01a311a3ccd80",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x39d7c7acec5bb282a4fb6e998d3d0099ff7780cf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Havven crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc5f6690f7b60fe739908e02aec46ae07718cec5f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Dfinity crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3715b1ed9bbd5e165af97619b5c5e13e39f55504",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x63cfa80bbbee233a4257857dcdc9d78cbc8efe37",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polymath airdrop phishing for private keys. Suspected address.",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb177fc9a7caaa9c50d82c5d2533750f1d72aac86",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Abyss crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf2dcfa51f83e41c0e988477f939c7a5e5b9a6905",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Docai crowdsale site - see https://github.com/MetaMask/eth-phishing-detect/issues/1078",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2b3f15a55a68c4c81ae8331c2fe8e90008993f51",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Policypal crowdsale site - suspected address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1363077895b20ae90f80794ce4e575559517d033",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf23f9dda63ed0628609272dc0544c7a2f7189f51",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x38b7ca3b78c51364095bc56146d25f55aee0af21",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake tomocoin crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb82bfd79d5a8c0cc0d4c045633288b48a2beddcb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd79eb898431ea62636f08f738d10eb00446403de",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3007a0db9caad557cf4589cfd550c21ce9399b15",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam (looks like a fake ICO - send ETH and have a 92% chance of winning 100ETH - no contract address)",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfddbfa1b0b93612b95e3296690b63b74d019370c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0755e59d505c9b473aec50b476df3ea2045739aa",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1ccc9b2769741ab0e1620721df7cf8ff1d70716b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x915c95415d3449212fd0991ccf5eb42864118ec9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd43f2111e4055120196285ec094aa6e96998668b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0dea8a35f4e39cdf65d3cc11f10612e9e0278b60",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2b5268fde5041f6b1afd77166de4e9ea5d9e967a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd0b473271e9d38dfd11925d62ef8c0a2cf033a9c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x508e1101755a4a6ae228b0e18002a816ce3418ce",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfe821f5509fdea3f72362d001697ad8c11f0c111",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site - suspected address",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0a9f58ee19a7131ed031ea66a032c05c7efe965a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5f58fe612db5b3e97faf4a2e8f38b4ae295288aa",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1e3c07ce10973fcaebc81468af1d3f390d2a4c71",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xaf313b5cf52d7a2ad7785d008660ab68421db2d1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x693d47204555361d4d51311f97102a1507559802",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ETH generator asking for funds to gas to send x eth to whatever address you want",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc7308d5a7220dc021ccf417445cb28cbb8fece66",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Polyswarm crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb65db9f684f3bfa45ad3fb4cdc4120618ad81f00",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd33441a44da0c1dcee596abb7ebdcdba77c7ddbd",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd868a76a1dcc34854903376e734e3cfe461dd08c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa7ce02b8195fe8e3116a7e1248f2725eaac86fec",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Trust-Trading scam",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0153775362c3071c1860e8dbfd53ccc82fa226f5",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6642cec9d02e4e669103a3ed4f3505f437b8fe73",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Telegram crowdsale site",
+   "publication_date": "2018-03-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd1091f9c7bb48651edb17d255b2824de0ebd2074",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake address used in Ocean Protocol Pre-launch",
+   "publication_date": "2018-03-07"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x62e8aaffb7568cec94b0e15e7b4d859302d65ee9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake Dadi token email blast giving out a fake crowdsale address",
+   "publication_date": "2018-02-01"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdf1ec2e44a8b1774b068ecfc5ef1c937a86baf3e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake Beetoken email blast after Beetoken email directory was hacked.",
+   "publication_date": "2018-01-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2a6d8021861f27ab992572d8689017b7a83c989d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake Beetoken email blast after Beetoken email directory was hacked.",
+   "publication_date": "2018-01-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x88436c2a2f427f2aa641dfd8c6763facf2bad7bf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake telegram pre ICO - ico-telegram.io/tokensale/index.html",
+   "publication_date": "2018-01-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf855fee50a8915634a105385cb6cb9e442d15457",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake singularitynet token sale",
+   "publication_date": "2017-12-25"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfe68de56a07cd3af0ec40c22b0193115ecdd0501",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake singularitynet token sale",
+   "publication_date": "2017-12-25"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xcda5dd8e13fdae006b270769b1a18fa6c5524ce0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Fake ETHLend tokensales",
+   "publication_date": "2017-11-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x16112015d50fac2d084e096feea0863800517f94",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Flixxo copycat",
+   "publication_date": "2017-10-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x394f59e83d88469d3ca3b8da15f31b73f27eada7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Phishing - Flixxo copycat",
+   "publication_date": "2017-10-30"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6721b09f4fb6fe69a14add6d1f2c1b94562e7801",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MEW Phishing - xn--metherwallet-c06f.com",
+   "publication_date": "2017-10-26"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x85704b506e10b10d714ead28cde947baa58f0ea4",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Ripio crowdsale - ripiocreditnetwork.co",
+   "publication_date": "2017-10-27"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x619f18aec5f8eef483fbfe654a269f1186dda915",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Raiden crowdsale - riaden.network",
+   "publication_date": "2017-10-27"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x501577cd4865d7d50664a1519a79f1c0e7069154",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Ripio crowdsale - ripiocredit.net",
+   "publication_date": "2017-10-24"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x897757cba67eadb66d40e45c6748e27d0e67b52a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake raiden crowdsale - raidens.network",
+   "publication_date": "2017-10-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb9ae74beafe4025cc0fcfb5e190169f2d7f0b563",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake artoken crowdsale - artoken.co",
+   "publication_date": "2017-10-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe10c24ca7bf18640fcb35e059919348891922a3b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake storm crowdsale - stormtoken.site",
+   "publication_date": "2017-10-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xab215957873deadd9512fbde29e6c12bea1dd1a1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Blockv crowdsale - block-v.io",
+   "publication_date": "2017-10-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x09faf25e57abd0a401bb5a2341d7f926c389f8d1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Ripio crowdsale - ripiocerdit.network",
+   "publication_date": "2017-10-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x49311a81f5f5df6c109599ed5d7413d85b8bca18",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Request crowdsale - request-network.net",
+   "publication_date": "2017-10-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8374aa52bf36eabca06e33c4163a081f53e39aa3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Request crowdsale - requestnetwork.live",
+   "publication_date": "2017-10-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x434e9f6a1ac134fda3e7ceb3fd67c3d9b3518737",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Chronobank crowdsale - Slack dm by phisher",
+   "publication_date": "2017-09-24"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x17bd6f815fb71a77dc20e12177c4d763a3f67632",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake cindicator.com crowdsale site - cindicator.pro",
+   "publication_date": "2017-09-24"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3de08b35c0e7f255f37a5dace9bd8eb78e99e985",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Aragon crowdsale - Slack dm by phisher",
+   "publication_date": "2017-09-24"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd92559e1f1d2e84f4964f45256693d03833d7d44",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Protos.tokenhub.com crowdsale site - on a fake site",
+   "publication_date": "2017-09-23"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x560644f0980300b31dcde7b5f78d0d53e375371f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Chronobank.io crowdsale site - Slack dm by phisher",
+   "publication_date": "2017-09-21"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x37d0909cc7ec38f2d966092ea3607f77bc6bc008",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake eventchain.io crowdsale site - eventchain.co",
+   "publication_date": "2017-09-21"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x854b62b692ac8411c3a45463c44cbdabac2d6913",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake kin.kik.com crowdsale site - kinkik.in",
+   "publication_date": "2017-09-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb116d83c919d6661dc20246d312b702f0cdf297c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake real.markets crowdsale site - reall.markets",
+   "publication_date": "2017-09-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x62ee4a3c690c9660762c52bf1a232365c86c879b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake cobinhood.com crowdsale site - cobinhood.org",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfc74fb0d5df08ec546a3da18ccc7fbcbe031f5d8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake icon.foundation crowdsale site - iconn.foundation",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xfad17c9da2bebf758e3bc0c99d1abe8af7e96ed1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake centra.tech crowdsale site - centra.vip",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xabc490af011c8e354b7d2112648883fe9e511695",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake smartcontract.com crowdsale site - smartcontract.live",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xca4da1753336aa8340710e0e1a8c0bee2bfbf56c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake icon.foundation crowdsale site - icon.community",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe9aa3a74e3d62274f221eca42736cadc14ccffaf",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake airtoken.com crowdsale site - HTTrack fingerprint",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9aa722c9b6e63325797e1b2f8ff6873e44dd17c1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake ChronoBank Token Last-Sale",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xaff9e40f9b245b15a1d1bb45516ca213e682fa81",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake centra tech crowdsale site, paid google ad - centra.credit",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc0ded1d24c071ca13a905ec5e54a6ffdd0c4df68",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake smartcontract crowdsale address - matchpool.co reopened last sale",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x05e5061133f752ea565f40f1e755d9604c313bc9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake smartcontract crowdsale address - matchpool.co reopened last sale",
+   "publication_date": "2017-09-19"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1c50139c266559b29d7cb27635e0da13bef76a09",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake smartcontract crowdsale address - smartcontractlink.com",
+   "publication_date": "2017-09-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7098c7113c2ecaf48baad07e598c74c2689a5795",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Scam (GNT, DNT, etc)",
+   "publication_date": "2017-09-16"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe7cc576611c2df800862db667140a90cf9ec4b72",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: change bank dot org site",
+   "publication_date": "2017-09-15"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8ee2ba41ef59b5773e5909451e0b8bad4e59a81b",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake change bank crowdsale site",
+   "publication_date": "2017-09-16"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x34743ffa1f93e745668725e44efeb3c50a237796",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake change bank crowdsale site",
+   "publication_date": "2017-09-16"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4da9608f15c504a2b5c46491d9ccf257c5e2ff71",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake chainlink crowdsale site",
+   "publication_date": "2017-09-16"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x008f3db10374099a11ec263415cb88c952abeedc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Kyber crowdsale site kybernet.network",
+   "publication_date": "2017-09-15"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8b3b831d767fad1ab0ad52a38777acb98630f8a7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake KIN crowdsale site kin.kikpro.co",
+   "publication_date": "2017-09-15"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5e5d6f6706420f932d796c0f28a83b26dabcfd8d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake kyber crowdsale site - contract address auto-sending funds out",
+   "publication_date": "2017-09-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1e75f03ff928bca6c1692179679afc0223d7824f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake change-bank.com crowdsale site",
+   "publication_date": "2017-09-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x395b53a4ef9736d698e86607047267f7f640fe34",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Pretending to be Bittrex support, giving advice on where to send funds on etherscan disqus (user: [contact removed]",
+   "publication_date": "2017-09-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6ddfef85ecf643628254e5af7064e05b3c6b221e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Pretending to be Bittrex support, giving advice on where to send funds on etherscan disqus (user: [contact removed]",
+   "publication_date": "2017-09-14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2d4498a2cf71f5b0946f0ebcfff97ca9d0cd5d04",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake Engima token sale (engima-tokens.co)",
+   "publication_date": "2017-09-13"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x48d0a447b1d7b9a89112578db4536032d3047b2e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Pretending to be Poloniex support on Etherscan Disqus (username: [contact removed] - asking for ETH to speed up support queries",
+   "publication_date": "2017-09-13"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x40b942240fec55473388cbf7dbcc5482e64b4367",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Pretending to be Coinbase support on Etherscan Disqus (username: [contact removed] - asking for ETH to speed up support queries",
+   "publication_date": "2017-09-13"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7fbf068316c5806a62d549441ae82b00fdb10de1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake nexus social crowdsale site",
+   "publication_date": "2017-09-13"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x052f585fa599bfb4bed290ff30c057627ccd8059",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake RedPulse crowdsale site (from coin.red-pulse.tech)",
+   "publication_date": "2017-09-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xad0c88f3313abbce2185597e87a15f764e948a46",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Fake KIN crowdsale site - kin-crowdsale.com",
+   "publication_date": "2017-09-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3fcb2d173389b7cd8079ef8b439dbd92e7e0ae28",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Atlant phishing - atlant.solutions",
+   "publication_date": "2017-09-06"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc5d65deff5d1373f8b19aa8be528e9c3599013ba",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: KICKICO phishing - kickico.co",
+   "publication_date": "2017-08-29"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc38d14bf89e0001260bb349a006d7e491e5f43ad",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Cloned decentraland site, phishing for ETH post ICO. - decentraland.pro",
+   "publication_date": "2017-08-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3b0009071a0a9983e9aab537fd8c9ad478310aeb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Cloned decentraland site, phishing for ETH post ICO. - decentraland.pro",
+   "publication_date": "2017-08-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x15577e328dd6e17b7721c9ca4d00610d3ce3762f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: fake ICO address for 0x via Slack Bot / DM. Linked to 0x15577E328Dd6E17b7721c9ca4d00610D3Ce3762F / 0xtoken.com",
+   "publication_date": "2017-07-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd0cc2b24980cbcca47ef755da88b220a82291407",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: myelherwallel.com wallet",
+   "publication_date": "2017-07-31"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xf0a924661b0263e5ce12756d07f45b8668c53380",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Ziber.io is now offline, this was their 'contract' address after their original one was suicide",
+   "publication_date": "2017-07-28"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xb3764761e297d6f121e79c32a65829cd1ddb4d32",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xef0683bef79b7ad85573415c781edfde8bec65b1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_a",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4de76b3dfd38292ba71cf2465ca3a1d526dcb567",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_b",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2d146aa23645950fdefbb23f636a5d1674fe1047",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_c",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5167052b83f36952d1a9901e0de2b2038c3dd1a3",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_d",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0b21fd643aaaf5af800af67e14ebf4886be20164",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_e",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6a14e385fff2f21abe425a07ce29842b7037a80d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_f",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x18345118bd04c405b4d74941563a21b5a2bf06b7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_g",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x474aa9c6f46dc6379c638690fd8f5ade22df5205",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: MultiSigExploit-Hacker_main_2_g-??",
+   "publication_date": "2017-07-20"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x25dc5894db8ef7f7ff7096ea73b890c1a188d549",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Coindash_1",
+   "publication_date": "2017-07-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7da6955457b72fdd0e80709d704520ff85d79e39",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Coindash_2",
+   "publication_date": "2017-07-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x6a164122d5cf7c840d26e829b46dcc4ed6c0ae48",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Coindash_3",
+   "publication_date": "2017-07-18"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x41dfc5797c8043a2f4f7e7abf71291064e091fc6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc57f1148855e67763a694f7f2c0e68230adc686e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x42c5459911ae51d1d005cbe39749bd8d8e533c22",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_3"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5b67a30108e1a5f3d5a809d57e76cd16fdfde7a7",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_4"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xaca33c43bd8deac8e1d144baa51fe9c7dd7b010f",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_6"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa4fcbc4a0508b11d5ef34d41d72020a5def1c712",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_7"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x22eb0b23e5ad7ef827aff13b2e40ed63e277844e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_8"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7822b7b190604eaeb4dcaabd2dd5e1daafcb9d46",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_9"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x07425527076b4f73b5616716dda54fb14cf1219e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_10"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x8e6be4cc78557cf3087b15963bf7139b0154e0e0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_11"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xed2d26eed06ecfbfd796d1ec551d2a649a31e576",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1d60606d8a09b5015d773a80b0c660bb8d91809c",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_13"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x858457daa7e087ad74cdeeceab8419079bc2ca03",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_14"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x00e01a648ff41346cdeb873182383333d2184dd1",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_15 (Phishing2)"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x66817272d39da7fd4c552f430fc0b694e357c157",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: PHISH_Scambots_16"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x240e125c20a4cc84bd6e7f8d1fd07aff4c06d43d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_district0x_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xadf5b0c2103598fb66a61714152f1d1717d49fe0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Status_4 (contribute-status[.]im)"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x93d8d5bb1f1e4822f3c614d9a09e7c5e3fabc13a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_district0x_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0c9d1b3ca852c67bbeabeeb51e9482a845d56868",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_FundYourself"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0d979f9ffdd579d67c29531cccba568d2172d0b0",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x122c7f492c51c247e293b0f996fa63de61474959",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_StarbaseCrowdsale"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x199eee5b6ca1aaf030c77f0b5c50e39908fd2072",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_3"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x285cfe87f4ad22228a625dcd1f64b2bc6b27ecff",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_5"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3018a3eab048a0a1c15003b383a181f089a039cc",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Status_3"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x905475cbca398e8fee6e35bcb2f530a3474b78ce",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_OmiseGo_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x9327cb34984c3992ec1ea0eae98ccf80a74f95b9",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Status_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x944a3f5641d6faf7a6abde4ec31e40d0929955ed",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_DaoCasinoCrowdsale"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa8454096f4a18e0252b411f670b3dd9d21465e75",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Status_4"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xaf70168cdac454fa9ff94e5458d450ae7eeb7ae8",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbc85a12364c9e375801c00aad17b893fc4c8f5b6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc9f32ce1127e44c51cbd182d6364f3d707fd0d47",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Status_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xee2c2c2dcd952429147b62fd4dcd7f565313e419",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_AKASHA"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xce52d38539e1e557f184f1073a59f69c9ba95f28",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Santiment_1"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xdb82af76f9ccddfe9e8f7996492f4c5bd5f9d53d",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Santiment_2"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe112784753273ebede055968ecb78dcad8ff6da2",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_6"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xeab1d82e96541718e645fdef4a5ee9df78605b76",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_7"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xed44fc770eaa76db9ade24d86ce3b409f4aed009",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_TenX_4"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x36db23fd8e0fabb300ba95bfdf4a0f20b05eebfb",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: FAKE_Tezos"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd821dfb705333d2c16e0c0c0be75ce360cca566a",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: BitJob token sale scam site.",
+   "publication_date": "2017-09-12"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x21918461c6aeca5eaec825b4746d64a0d4028df6",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Scam address of phishing email sent to leaked Everex investor database",
+   "publication_date": "2017-09-05"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xddd6854a002a6fbcdf695385cd5ed630c9e27c3e",
+   "label": "Reported scam address (MyEtherWallet community list)",
+   "evidence_reference": "List comment: Scam address contacted Trust Wallet users in Telegram group depicting admin image and username",
+   "publication_date": "2018-10-25"
+  }
+ ]
+}

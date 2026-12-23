@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
+from app.intel import open_lists
 from app.intel.company_dossier import router as company_dossier_router
 
 router = APIRouter(prefix="/osint", tags=["OSINT"])
@@ -47,7 +48,13 @@ SOURCES = [
      "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
     {"id": "threatfox", "name": "ThreatFox (abuse.ch): indicators of compromise", "url": "https://threatfox-api.abuse.ch/api/v1/",
      "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
+    {"id": "openphishlist", "name": "Crypto phishing list (polkadot-js, Apache-2.0)", "url": "https://github.com/polkadot-js/phishing",
+     "terms": "https://github.com/polkadot-js/phishing/blob/master/LICENSE", "personal_data": "None (checked inside AMLPro; nothing is sent)."},
 ]
+# Free only for non-commercial use, or commercial rights not confirmed: withheld once AMLPRO_COMMERCIAL_USE=1, unless the
+# owner records that the rights were obtained.
+RIGHTS_FLAGS = {"safebrowsing": "AMLPRO_SAFE_BROWSING_RIGHTS_VERIFIED", "urlhaus": "AMLPRO_ABUSECH_RIGHTS_VERIFIED",
+                "threatfox": "AMLPRO_ABUSECH_RIGHTS_VERIFIED"}
 SB_ADVISORY = "https://developers.google.com/safe-browsing/v4/advisory"
 SB_NOTE = ("Advisory provided by Google. Safe Browsing is not perfect: a listed site is only suspected to be unsafe, "
            "and a site that is not listed may still be unsafe. AMLPro uses the free API for non-commercial purposes only.")
@@ -59,7 +66,10 @@ NOTE = ("Public-source leads about a domain, each with its source and retrieval 
 
 
 def disabled_sources() -> set[str]:
-    return {s.strip() for s in os.getenv("AMLPRO_OSINT_DISABLED_SOURCES", "").split(",") if s.strip()}
+    off = {s.strip() for s in os.getenv("AMLPRO_OSINT_DISABLED_SOURCES", "").split(",") if s.strip()}
+    if os.getenv("AMLPRO_COMMERCIAL_USE") == "1":
+        off |= {source for source, flag in RIGHTS_FLAGS.items() if os.getenv(flag) != "1"}
+    return off
 
 
 def now() -> str:
@@ -162,6 +172,10 @@ def parse_safebrowsing(d: dict) -> dict:
 
 def flags(result: dict) -> list[str]:
     out = []
+    listed = ((result.get("phishing_list") or {}).get("data") or {})
+    if listed.get("listed"):
+        out.append(f"Reported as a crypto phishing site: {listed['matched']} is on the polkadot-js community list "
+                   f"({listed['list_date']}). A lead to check, not proof.")
     sb = ((result.get("safebrowsing") or {}).get("data") or {})
     if sb.get("listed"):
         out.append("Google Safe Browsing: this site is suspected to be " + " and ".join(sb["described"]) +
@@ -212,6 +226,9 @@ async def lookup(domain: str, client: httpx.AsyncClient | None = None) -> dict:
                                          headers={"User-Agent": "AMLPro-OSINT/1"}, event_hooks={"request": [_guard_request]})
     off = disabled_sources()
     result: dict = {"domain": domain, "retrieved_at": now(), "note": NOTE}
+    result["phishing_list"] = {"source": "Crypto phishing list (polkadot-js, Apache-2.0)", "url": "https://github.com/polkadot-js/phishing",
+                               "retrieved_at": now()} | ({"status": "disabled", "data": None} if "openphishlist" in off
+                                                         else {"status": "ok", "data": open_lists.check(domain)})
 
     async def section(source_id: str, url: str, fn, params=None, headers=None):
         meta = {"source": next(s["name"] for s in SOURCES if s["id"] == source_id), "url": url, "retrieved_at": now()}
@@ -318,6 +335,12 @@ def osint_sources(user=Depends(get_current_user)):
             "scope": "Domain and URL lookups, plus analyst-supplied public corporate dossiers. Person identifiers (names, emails, phones) are not supported."}
 
 
+@router.get("/source-register")
+def source_register(user=Depends(get_current_user)):
+    """Off-chain sources reviewed for AMLPro: what each gives, its terms and whether it may be used."""
+    return open_lists.register()
+
+
 @router.get("/domain")
 async def osint_domain(q: str, user=Depends(get_current_user)):
     try:
@@ -327,7 +350,7 @@ async def osint_domain(q: str, user=Depends(get_current_user)):
     _check_rate(user)
     result = await lookup(domain)
     audit.record_standalone("osint.domain_lookup", actor=user, target_type="domain", target_id=domain,
-                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "safebrowsing", "urlhaus", "threatfox")})
+                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "safebrowsing", "urlhaus", "threatfox", "phishing_list")})
     return result
 
 

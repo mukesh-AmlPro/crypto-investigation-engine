@@ -55,6 +55,20 @@
       : '<p class="hint">Google Safe Browsing: not on Google\'s lists of unsafe sites.</p>') +
       `<p class="hint">${e(d.note)}</p>` + src(sec);
   }
+  function phishListHtml(sec) {
+    if (!sec) return '';
+    if (!sec.data) return `<p class="hint">${e(sec.source)}: ${e(STATE[sec.status] ? STATE[sec.status][1] : sec.status)}</p>`;
+    const d = sec.data;
+    return (d.listed ? `<div class="ind on">⚠ Crypto phishing list: ${e(d.matched)} is reported.</div>`
+      : `<p class="hint">Crypto phishing list: not among ${e(Number(d.domains_in_list).toLocaleString('en-US'))} reported domains.</p>`) +
+      `<p class="hint">List date ${e(d.list_date)}. ${e(d.note)}</p>` + src(sec);
+  }
+  function registerHtml(r) {
+    const tone = {in_use: 'b-ok', ready: 'b-ok', ask_first: 'b-warn', blocked: 'b-bad'};
+    return `<p class="hint">Reviewed ${e(r.reviewed)}. ${e(r.note)}</p><div style="overflow-x:auto"><table><tr><th>Source</th><th>Gives</th><th>Status</th><th>Terms</th></tr>` +
+      r.sources.map(s => `<tr><td>${/^https:\/\//.test(s.url) ? `<a href="${e(s.url)}" target="_blank" rel="noopener noreferrer">${e(s.name)}</a>` : e(s.name)}</td><td>${e(s.gives)}</td>` +
+        `<td><span class="badge ${tone[s.state] || ''}">${e(r.states[s.state] || s.state)}</span></td><td>${e(s.terms)}</td></tr>`).join('') + '</table></div>';
+  }
   function threatHtml(uh, tf) {
     const part = (sec, body) => {
       if (!sec) return '';
@@ -85,7 +99,7 @@
     el('osDns').innerHTML = dnsHtml(r.dns); badge('osDnsState', r.dns);
     el('osCerts').innerHTML = certHtml(r.certificates); badge('osCertState', r.certificates);
     el('osWb').innerHTML = wbHtml(r.wayback); badge('osWbState', r.wayback);
-    if (el('osThreat')) { el('osThreat').innerHTML = sbHtml(r.safebrowsing) + threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.safebrowsing); }
+    if (el('osThreat')) { el('osThreat').innerHTML = phishListHtml(r.phishing_list) + sbHtml(r.safebrowsing) + threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.safebrowsing); }
     el('osNote').textContent = r.note || '';
   }
 
@@ -223,6 +237,13 @@
         offer.value = '';
       });
     }
+    const register = el('osRegister');
+    if (register) register.addEventListener('toggle', async () => {
+      const body = el('osRegisterBody');
+      if (!register.open || body.innerHTML) return;
+      try { body.innerHTML = registerHtml(await api('/api/v1/osint/source-register')); }
+      catch (err) { body.textContent = ''; notify(err.message, 'error'); }
+    });
     if (!el('osForm')) return;
     el('osForm').addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -238,5 +259,5 @@
       finally { b.disabled = false; b.textContent = 'Look up'; }
     });
   });
-  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml, ipHtml, isIp, iocHtml, isWallet, campaignTimeline};
+  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml, ipHtml, isIp, iocHtml, isWallet, campaignTimeline, phishListHtml, registerHtml};
 }());

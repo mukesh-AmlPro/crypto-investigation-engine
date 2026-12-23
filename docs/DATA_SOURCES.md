@@ -120,6 +120,11 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 | Google Safe Browsing Lookup API v4 | Google's lists of phishing and malware sites | https://safebrowsing.googleapis.com/v4/threatMatches:find | https://developers.google.com/safe-browsing/terms | OSINT: domains. Free key `AMLPRO_GOOGLE_SAFE_BROWSING_KEY`. **Non-commercial use only** (owner decision 2026-12-12: AMLPro runs non-commercially; switch to Google Web Risk if that changes). Results are never cached, warnings say "suspected" and carry Google's advisory link, as the terms require. |
 | URLhaus (abuse.ch) | malware-URL database | https://urlhaus-api.abuse.ch/v1/host/ | https://abuse.ch/terms-of-use/ | Host lookup in OSINT: domains. Needs a free `AMLPRO_ABUSECH_AUTH_KEY` (mandatory since 2025). Free under fair use; for-profit use may need abuse.ch's commercial API. |
 | ThreatFox (abuse.ch) | IOC database | https://threatfox-api.abuse.ch/api/v1/ | https://abuse.ch/terms-of-use/ | `search_ioc` for the domain. Same key and terms. |
+| polkadot-js phishing list | bundled community list, no network call | https://github.com/polkadot-js/phishing | Apache-2.0 | 54,023 crypto phishing domains at commit `4f85185881f24c14eacfdecdf32c0b038b6d0f03` (2026-09-23), in `backend/app/intel/open_lists`. Checked on every OSINT domain lookup, including parent domains; shared hosting domains are excluded. A match is a lead, not proof. |
+
+With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are withheld until `AMLPRO_SAFE_BROWSING_RIGHTS_VERIFIED=1` or `AMLPRO_ABUSECH_RIGHTS_VERIFIED=1` records that commercial rights were obtained.
+
+The reviewed off-chain sources, including those that need permission or must not be collected, are in `backend/app/intel/open_lists/source_register.json` (`GET /api/v1/osint/source-register`).
 
 ## Exchange wallets (labels)
 
