@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6599,9 +6599,9 @@
             {
               "id": "S8.19.08",
               "title": "Police referral documentation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: police and authority referral documents drafted from the case record. GET/POST /api/v1/cases/{id}/referral-documents (backend/app/case_referral_docs.py; case editors draft, viewers and reviewers read; other users and other cases get 404). The investigator names the authority (police, cybercrime unit, regulator, prosecutor, court, other) and country, types the complainant's statement (victim, representative or investigator; paragraphs kept, labelled as not verified by AMLPro), ticks the exhibits to cite (at least one wallet or transaction) and can mark the document as a supplement to a referral recorded in the authority tracker (S8.19.09), which adds the authority's reference. The draft carries a dated timeline of every active loss schedule entry with its basis, per-asset totals (confirmed, estimated and unknown never added; client-reported fiat kept as the client's figures), the open reconciliation points (duplicates, unlinked or unscheduled transactions, unknown amounts), the exhibits by EX-number with vault SHA-256 for files, the preservation requests already drafted (recipient, version, SHA-256; stated as drafts) and limitations. Withdrawn, unavailable or integrity-failed exhibits and withdrawn or other-case referrals are refused. Each draft is a numbered version stored with the SHA-256 of its text and audited on the case timeline (referral_document_drafted); nothing is filed and no authority is contacted. Case panel 'Referral documents' in frontend/case-members.js (download as .txt). Tests: backend/tests/test_case_referral_docs.py, scripts/tests/test_case_referral_docs_ui.cjs (synthetic data).",
+              "next": "Owner/production: draft one referral document on a real case and review the text before any manual filing; then report revisions (S8.19.10)."
             },
             {
               "id": "S8.19.09",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 26.76,
+    "subtask_weighted_completion_pct": 26.94,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 130,
+      "CODE COMPLETE": 131,
       "IN PROGRESS": 38,
-      "NOT STARTED": 170,
+      "NOT STARTED": 169,
       "TESTING": 2
     }
   }
