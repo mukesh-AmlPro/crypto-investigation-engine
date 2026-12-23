@@ -541,7 +541,7 @@
               "id": "S2.7.01",
               "title": "Cross-network address format and checksum validation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24 (PR open): one wrong character is refused on every registered network whose format has a checksum. Cardano Byron CRC-32, Cardano network id, TON test-network and type flags and one spelling per Algorand address are now checked. Solana, NEAR, Sui and Aptos define no checksum and are reported as format only. Test: backend/tests/test_address_one_character_mistakes.py",
+              "evidence": "2026-12-24, merged in #755 with owner approval: one wrong character is refused on every registered network whose format has a checksum. Cardano Byron CRC-32, Cardano network id, TON test-network and type flags and one spelling per Algorand address are now checked. Solana, NEAR, Sui and Aptos define no checksum and are reported as format only. Test: backend/tests/test_address_one_character_mistakes.py",
               "next": "Owner-approved merge, then a production check"
             }
           ],
@@ -9745,14 +9745,14 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner approval to merge; then a visual for each product page, current workspace screenshots and brand review.",
-          "evidence": "2026-12-24 (PR open, not merged): homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
+          "next": "Current workspace screenshots, brand review and a manual screen-reader pass",
+          "evidence": "2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.17.01",
               "title": "Premium landing",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-24 (PR open, not merged): homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px.",
+              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px.",
               "next": "Production check after an approved merge."
             },
             {

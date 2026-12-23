@@ -80,6 +80,7 @@ def public_networks():
     return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
             "statement": "Source status comes from the latest automatic check of each network's public data source. Operational: the source "
                          "answered every check that was run. Limited: some checks did not pass, need a free key or are limited by design. "
+                         "Degraded: a check failed or the source was busy; other checks may have passed. "
                          "Maintenance: the source did not answer and will be checked again. A working source does not mean that every AMLPro "
                          "feature is available on that network."}
 
