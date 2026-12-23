@@ -101,6 +101,9 @@
       case 'circular_flow':
         basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and loops through other addresses need a trace.`;
         break;
+      case 'custom_rule':
+        basis = (Array.isArray(d.rules) ? d.rules.map(r => `${r.name}: ${(r.matched || []).join(' and ')}`).join('. ') : 'Rule details were not recorded') + '. You wrote this rule for the wallet; it is not an AMLPro finding.';
+        break;
       case 'exchange_deposit':
       case 'bridge_deposit':
         basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
@@ -541,6 +544,7 @@
         $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
       } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; }
+      if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
       $('monRulesCard').scrollIntoView({behavior: 'smooth'});

@@ -34,7 +34,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import alert_mutes, finality, flagged_inflow, sanctions
+from app.intel import alert_mutes, custom_rules, finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -74,6 +74,7 @@ ALERT_TYPES.update({"exchange_deposit": "medium", "bridge_deposit": "medium"})
 DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled exchange address"),
                 "bridge": ("bridge_deposit", "Funds sent to a labelled bridge contract")}
 DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL"}
+ALERT_TYPES["custom_rule"] = "medium"     # S6.16: a rule the investigator wrote (app.intel.custom_rules)
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})
 # S6.17 crime early warning (app.intel.early_warning).
@@ -322,6 +323,7 @@ def ensure_schema(db):
         user_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 0,
         min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
     alert_mutes.ensure_table(db)
+    custom_rules.ensure_table(db)
 
 
 def _rules(db, watch_id: str) -> dict:
@@ -548,6 +550,7 @@ async def check_watch(watch_id: str) -> dict:
         # An exchange or bridge moving funds between its own wallets is not a deposit.
         own_labels = labels_for(db, watch["network"], [watch["address"]], watch["tenant_id"])
         own_service = any(l.get("category") in DESTINATIONS for group in own_labels.values() for l in group)
+        own_rules = custom_rules.load(db, watch_id)
         senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
@@ -591,6 +594,10 @@ async def check_watch(watch_id: str) -> dict:
                 if isinstance(raw_noise_flags, (list, tuple, set)) else []
             if not noise_flags:
                 behaviour_events.append((t, info))
+                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp)
+                if matched:
+                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
+                                           {**info, "rules": matched}, t["tx_hash"])
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":

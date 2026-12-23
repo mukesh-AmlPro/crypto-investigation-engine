@@ -4883,16 +4883,16 @@
             {
               "id": "S6.16.01",
               "title": "Configurable behavioural rule builder",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "custom_rules.py and monitor-custom-rules.js: up to 10 investigator-written rules per watched wallet over direction, amount, asset, sourced label and new counterparty; one custom_rule alert lists every match; saved as a set and audited. tests/test_custom_rules.py, scripts/tests/test_custom_rules_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S6.16.02",
               "title": "AND/OR rule combinations",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "custom_rules.py: AND within a group, OR between groups; missing amounts never match. tests/test_custom_rules.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.16.03",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 22.18,
+    "subtask_weighted_completion_pct": 22.53,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 104,
+      "CODE COMPLETE": 106,
       "IN PROGRESS": 38,
-      "NOT STARTED": 196,
+      "NOT STARTED": 194,
       "TESTING": 2
     }
   }
