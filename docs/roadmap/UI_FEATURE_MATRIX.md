@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 34 | 21 | 0.0% | 0 |
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
-| AMLPro Cases | 63 | 33 | 30 | 0.0% | 0 |
+| AMLPro Cases | 63 | 35 | 28 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
@@ -337,7 +337,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.19.08 | Case board | Police referral documentation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.09 | Case board | Authority response tracking | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/authority-referrals | 0% |
 | S8.19.10 | Case board | Report revisions | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.19.11 | Case board | Investigation report comparison | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.19.11 | Case board | Investigation report comparison | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.12 | Case board | Investigation scope and engagement record | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.19.13 | Case board | Confirmed estimated and unknown loss reconciliation | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
 | S8.19.14 | Case board | Public report authenticity checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/public/report-verify-document | 0% |
@@ -360,7 +360,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.13 | Evidence | Reproducible evidence dependency graph | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence-graph | 0% |
 | S8.13.01 | Evidence | Independent report reproduction package | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14 | Evidence | Evidence manifest and selective disclosure | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.14.01 | Evidence | Evidence tampering and manifest verification | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.14.01 | Evidence | Evidence tampering and manifest verification | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.20 | Evidence | Authorised message and screenshot evidence extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/cases | 0% |
 | S8.20.01 | Evidence | Authorised message importer | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.20.02 | Evidence | Screenshot extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |

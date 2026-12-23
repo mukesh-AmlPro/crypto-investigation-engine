@@ -6403,9 +6403,9 @@
             {
               "id": "S8.14.01",
               "title": "Evidence tampering and manifest verification",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "evidence_manifest.py signs a manifest of intact files; report_signing.verify_document detects altered content or a foreign signature block. tests/test_evidence_manifest.py, tests/test_report_signing.py",
+              "next": "Owner production check"
             }
           ],
           "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads.",
@@ -6620,9 +6620,9 @@
             {
               "id": "S8.19.11",
               "title": "Investigation report comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "report_compare.py: two JSON exports checked for authenticity, then compared by entry identifier; altered files refused; nothing stored. tests/test_report_compare.py, scripts/tests/test_report_compare_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.12",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 22.88,
+    "subtask_weighted_completion_pct": 23.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 108,
+      "CODE COMPLETE": 110,
       "IN PROGRESS": 38,
-      "NOT STARTED": 192,
+      "NOT STARTED": 190,
       "TESTING": 2
     }
   }
