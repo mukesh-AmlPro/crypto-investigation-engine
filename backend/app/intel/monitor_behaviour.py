@@ -12,6 +12,8 @@ patterns across transfers and alerts, using only transfers monitoring already re
   circular_flow         90% to 110% of an outgoing transfer returns from the same address, same asset, within 24 hours
                         (direct round trips only; loops through other addresses need a trace)
                         Both flow rules need a watch that covers both directions and the asset.
+  coordinated_wallets   3 or more wallets the same investigator watches sent to, or received from, one address within 24 hours
+                        (labelled services and the investigator's own watched wallets are left out)
   correlated_alerts     3 or more different medium-or-higher alert types on the wallet within one hour
 
 Each is labelled a lead, never a finding. Transfers flagged as address-poisoning noise are ignored. Day buckets are
@@ -143,6 +145,55 @@ def _flow_alerts(db, watch, dated, now) -> int:
     return raised
 
 
+COORDINATED_WALLETS, COORDINATED_WINDOW = 3, timedelta(hours=24)
+
+
+def _coordinated_alerts(db, watch, dated) -> int:
+    """S6.14.08: several watched wallets using one address at about the same time. Only the same owner's watches are compared."""
+    from app.intel.labels import labels_for, norm
+    from app.intel.monitoring import _raise_alert
+    from app.intel.risk import SERVICE_CATEGORIES
+    network, raised = watch["network"], 0
+    fresh = {(r["direction"], norm(network, r["counterparty"])): r for stamp, t, _ in dated if (r := _flow_row(stamp, t)) and r["counterparty"]}
+    if not fresh:
+        return 0
+    peers = {w["id"]: w["address"] for w in db.execute("SELECT id, address FROM watchlist WHERE kind='watch' AND owner_user_id=? AND tenant_id=? AND network=?",
+                                                       (watch["owner_user_id"], watch["tenant_id"], network))}
+    if len(peers) < COORDINATED_WALLETS:
+        return 0
+    own = {norm(network, a) for a in peers.values()}
+    seen: dict[tuple, list] = {}
+    marks = ",".join("?" * len(peers))
+    for r in db.execute(f"SELECT * FROM monitor_recent_flow WHERE watch_id IN ({marks})", tuple(peers)):
+        key = (r["direction"], norm(network, one_form_text(r["counterparty"])))
+        at = _stamp(r["happened_at"])
+        if key in fresh and at and abs(at - fresh[key]["at"]) <= COORDINATED_WINDOW:
+            seen.setdefault(key, []).append((at, r["watch_id"], r["tx_hash"]))
+    for (direction, other), rows in seen.items():
+        # The busiest 24-hour window that contains this check's transfer.
+        now_at = fresh[(direction, other)]["at"]
+        best = max(([x for x in rows if start <= x[0] <= start + COORDINATED_WINDOW] for start in {x[0] for x in rows}
+                    if start <= now_at <= start + COORDINATED_WINDOW), key=lambda g: len({x[1] for x in g}), default=[])
+        wallets = sorted({peers[x[1]] for x in best})
+        if len(wallets) < COORDINATED_WALLETS or other in own:
+            continue
+        address = fresh[(direction, other)]["counterparty"]
+        if any(l.get("category") in SERVICE_CATEGORIES for l in labels_for(db, network, [address], watch["tenant_id"]).get(address, [])):
+            continue
+        # One alert for the group a day, whichever of its wallets is checked last.
+        marker = f"coord:{direction}:{other}:{now_at.date().isoformat()}"
+        if db.execute("SELECT 1 FROM monitor_alerts WHERE owner_user_id=? AND tenant_id=? AND network=? AND alert_type='coordinated_wallets' AND tx_hash=?",
+                      (watch["owner_user_id"], watch["tenant_id"], network, marker)).fetchone():
+            continue
+        times = [x[0] for x in best]
+        raised += _raise_alert(db, watch, "coordinated_wallets",
+                               f"{len(wallets)} of your watched wallets {'sent to' if direction == 'out' else 'received from'} one address within 24 hours",
+                               {"direction": direction, "counterparty": address, "wallets": wallets[:20], "wallet_count": len(wallets),
+                                "first_at": min(times).isoformat(), "last_at": max(times).isoformat(), "transfers": sorted({x[2] for x in best})[:20],
+                                "note": NOTE}, marker)
+    return raised
+
+
 def dormant_days() -> int:
     try:
         return max(7, int(os.getenv("AMLPRO_DORMANT_DAYS", "90")))
@@ -243,6 +294,7 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
                                     "threshold": str(threshold), "band": "80% inclusive to 100% exclusive", "note": NOTE},
                                    f"struct:{direction}:{kind}:{asset}:{contract or ''}:{hashes[0]}")
     raised += _flow_alerts(db, watch, dated, now)
+    raised += _coordinated_alerts(db, watch, dated)
     hour_ago = (now - timedelta(hours=1)).isoformat()
     # Low-severity alerts (activity, new counterparty) are routine and never count towards a correlation.
     types = [r[0] for r in db.execute(

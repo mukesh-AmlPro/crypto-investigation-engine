@@ -110,6 +110,10 @@
         basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
           ? 'Look for the matching arrival on the destination chain.' : 'The exchange can match this deposit to an account if asked through a legal channel.') + ' Labels can be out of date; check the source in Details.';
         break;
+      case 'coordinated_wallets':
+        basis = `${n(d.wallet_count)} wallets you watch ${d.direction === 'out' ? 'sent to' : 'received from'} ${d.counterparty || 'an unknown address'} between ${d.first_at || 'unknown'} and ${d.last_at || 'unknown'}: ${Array.isArray(d.wallets) ? d.wallets.join(', ') : 'unknown'}. ` +
+          'The address may be a popular service that AMLPro has no label for. Identify it before treating the wallets as connected.';
+        break;
       case 'correlated_alerts':
         basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
           (Array.isArray(d.alert_types) && d.alert_types.length ? d.alert_types.join(', ') : 'unknown') + '. Check whether the same event explains several alerts.';
@@ -121,7 +125,7 @@
   }
 
   function alertTransaction(a) {
-    if (['velocity_spike', 'possible_structuring', 'correlated_alerts'].includes(a.alert_type)) return '—';
+    if (['velocity_spike', 'possible_structuring', 'coordinated_wallets', 'correlated_alerts'].includes(a.alert_type)) return '—';
     if (String(a.tx_hash || '').startsWith('pending-nonce:')) return '—';
     const hash = String(a.tx_hash || '').replace(/^pending:/, '');
     return hash && hash !== 'self' ? txLink(a.network, hash) : '—';

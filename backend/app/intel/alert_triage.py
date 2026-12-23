@@ -42,7 +42,7 @@ FAMILIES = {
     },
     "behaviour": {
         "types": {"large_transaction", "dormant_reactivated", "velocity_spike", "possible_structuring", "pending_transaction",
-                  "rapid_pass_through", "circular_flow"},
+                  "rapid_pass_through", "circular_flow", "coordinated_wallets"},
         "why": "The wallet's activity changed pattern: size, speed, timing or splitting of amounts.",
         "verify": ["Compare with the customer's expected activity and any explanation already on file.",
                    "For pending transfers, wait for confirmation: they can be replaced or dropped.",

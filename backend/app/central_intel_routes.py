@@ -1,11 +1,9 @@
 """Routes for the Central Intelligence Database (Super Admin workspace) and the shared address lookup used by every tool."""
-import logging
-import threading
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from app import central_intel as ci
+from app import central_intel as ci, count_cache
 from app.auth import get_current_user, require_roles
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
@@ -16,39 +14,7 @@ from app.roles import SUPER_ADMIN
 admin = APIRouter(prefix="/api/v1/admin/central-intel", tags=["Central intelligence"])
 shared = APIRouter(prefix="/api/v1/intel/central", tags=["Central intelligence"])
 SA = Depends(require_roles(SUPER_ADMIN))
-_cache: dict = {}
-_refreshing: set = set()
-_lock = threading.Lock()
-MAX_STALE = 24 * 3600
-log = logging.getLogger("amlpro.central_intel")
-
-
-def _refresh(key, fn):
-    try:
-        _cache[key] = (time.time(), fn())
-    except Exception as exc:  # noqa: BLE001  the older value stays, and the next request tries again
-        log.warning("central intelligence count %s failed: %s", key, type(exc).__name__)
-    finally:
-        _refreshing.discard(key)
-
-
-def _cached(key, seconds, fn):
-    """Counting millions of rows is slow when the disk is cold. An expired value is therefore served at once (up to MAX_STALE old) while
-    one background thread counts again; only the first request after a restart, or after a long quiet period, waits."""
-    hit = _cache.get(key)
-    age = time.time() - hit[0] if hit else None
-    if hit and age < seconds:
-        return hit[1]
-    if hit and age < MAX_STALE:
-        with _lock:
-            start = key not in _refreshing
-            _refreshing.add(key)
-        if start:
-            threading.Thread(target=_refresh, args=(key, fn), daemon=True, name="central-counts").start()
-        return hit[1]
-    v = fn()
-    _cache[key] = (time.time(), v)
-    return v
+_cache = count_cache.memory
 
 
 def _tables(db):
@@ -84,7 +50,7 @@ def central_summaries(addresses: list[str], network: str = Path(..., max_length=
 def overview(user=SA):
     with connect() as db:
         snap = ci.latest(db)
-    quick = _cached("live", 120, _live_counts)
+    quick = count_cache.cached("central:live", 120, _live_counts)
     if snap is None and not ci.recount_running():
         ci.recount_background()
     return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
@@ -179,7 +145,7 @@ def categories(user=SA):
         rows.sort(key=lambda r: -(r["attributed_addresses"] + r["unverified_mbal_records"]))
         return {"categories": rows, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "note": "risk_weight is set only for categories that raise the AMLPro risk score; MBAL categories never do."}
-    return _cached("categories", 600, build)
+    return count_cache.cached("central:categories", 600, build)
 
 
 @admin.get("/sanctions")
@@ -238,7 +204,7 @@ def sources(user=SA):
         return {"datasets": items, "bundled": bundled, "freshness": fresh, "licence_policy": licence_policy.policy()["classes"],
                 "register": open_lists.register(), "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
                                             "reports and STIX sharing."}
-    return _cached("sources", 300, build)
+    return count_cache.cached("central:sources", 300, build)
 
 
 @admin.get("/imports")
@@ -304,7 +270,7 @@ def quality(user=SA):
             integ = db.execute("PRAGMA quick_check").fetchone()[0]
             add("Database integrity (quick check)", integ, integ == "ok", "SQLite structural check of the live database.")
         return {"checks": checks, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    return _cached("quality", 600, build)
+    return count_cache.cached("central:quality", 600, build)
 
 
 @admin.get("/backup")

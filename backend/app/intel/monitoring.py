@@ -69,7 +69,7 @@ ALERT_TYPES["risk_band_increased"] = "high"
 # S6.14 behavioural and multi-event detection (app.intel.behaviour).
 ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
                     "rapid_pass_through": "medium", "circular_flow": "medium",
-                    "correlated_alerts": "high"})
+                    "correlated_alerts": "high", "coordinated_wallets": "medium"})
 # S6.14.01 / S6.14.05: funds sent to a labelled exchange or bridge, where the trail changes hands.
 ALERT_TYPES.update({"exchange_deposit": "medium", "bridge_deposit": "medium"})
 DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled exchange address"),

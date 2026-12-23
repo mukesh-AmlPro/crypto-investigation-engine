@@ -310,7 +310,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.14.05 | v2 | P1 | ↳ Bridge alerts | **CODE COMPLETE** | monitoring.py bridge_deposit alert, same rules as S6.14.01. tests/test_monitor_behaviour.py | Owner production check | — |
 | S6.14.06 | v2 | P1 | ↳ Privileged role alerts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S6.14.07 | v2 | P1 | ↳ Privilege-change correlation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S6.14.08 | v2 | P1 | ↳ Coordinated wallet activity | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
+| S6.14.08 | v2 | P1 | ↳ Coordinated wallet activity | **CODE COMPLETE** | monitor_behaviour.py coordinated_wallets: three or more of one investigator's watched wallets using the same unlabelled address within 24 hours. tests/test_coordinated_wallets.py | Owner production check | — |
 | S6.14.09 | v2 | P1 | ↳ Rolling transaction-window analysis | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S6.14.10 | v2 | P1 | ↳ Transaction structuring indicators | **CODE COMPLETE** | monitor_behaviour.py possible_structuring (three or more transfers just under the threshold, per asset and direction). tests/test_monitor_behaviour.py | Owner production check | — |
 | S6.14.11 | v2 | P1 | ↳ Rapid pass-through indicators | **IN PROGRESS** | — 2026-12-22: rapid_pass_through alert when 90% to 110% of an incoming transfer leaves in the same asset within 60 minutes, including across checks. Busy windows are skipped. Tests: backend/tests/test_monitor_behaviour.py, scripts/tests/test_monitor_behaviour_ui.cjs. Fixtures only; thresholds are not calibrated. | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 27.12%
+Tracked subfeatures: 340 · verification progress: 27.29%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
