@@ -4947,9 +4947,9 @@
             {
               "id": "S6.18.01",
               "title": "Alert acknowledgement and escalation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "alert_escalation.py: critical alerts due in 4 hours and high in 24; overdue alerts marked and escalated once with one e-mail per person per run; manual escalation with a reason; audited. tests/test_alert_escalation.py, scripts/tests/test_alert_mutes_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S6.18.02",

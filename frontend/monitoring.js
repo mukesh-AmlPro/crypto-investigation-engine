@@ -126,13 +126,19 @@
     return hash && hash !== 'self' ? txLink(a.network, hash) : '—';
   }
 
+  function escalationBadge(a) {
+    const x = a.escalation || {};
+    return (x.overdue ? `<br><span class="badge b-bad">Overdue since ${e(fmtTime(x.due_at))}</span>` : '') +
+      (x.escalated_at ? `<br><span class="badge b-warn" title="${e(x.reason)}">Escalated${x.kind === 'manual' ? ' by ' + e(x.by) : ''}</span>` : '');
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
       `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
-      e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+      e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
       assigneeSelect(a),
       `<div class="formrow">` +
         `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> Select</label>` +
@@ -142,6 +148,7 @@
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
+        (a.status !== 'resolved' && (a.escalation || {}).kind !== 'manual' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="escalate">Escalate</button>` : '') +
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
@@ -336,7 +343,7 @@
       if (reset) { alertCursor = null; alertCursorStack = []; }
       const st = $('alStatus').value;
       const params = new URLSearchParams({limit: '50'});
-      if (st) params.set('status', st);
+      if (st === 'overdue') params.set('overdue', 'true'); else if (st) params.set('status', st);
       if ($('alSeverity').value) params.set('severity', $('alSeverity').value);
       if ($('alAssigned').value) params.set('assigned', $('alAssigned').value);
       if (!assignees) {
@@ -405,6 +412,20 @@
     }
     try { box.innerHTML = mutesHtml((await api('/api/v1/monitoring/mutes')).items || []); }
     catch (err) { box.innerHTML = `<p class="hint">Active mutes could not be loaded: ${e(err.message)}</p>`; }
+  }
+
+  function showEscalateForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (!box) return;
+    box.classList.remove('hidden');
+    box.innerHTML = `<form class="formrow" data-escalate-form="${e(id)}"><input class="field" name="reason" minlength="5" maxlength="300" required placeholder="Why this needs attention now" aria-label="Reason for escalating" style="flex:1;min-width:220px"><button class="btn secondary" type="submit">Escalate</button></form><p class="hint">Marks the alert for the Super Admin and the people working on it. It does not change the alert or any score.</p>`;
+  }
+
+  async function submitEscalation(form) {
+    try {
+      await api(`/api/v1/monitoring/alerts/${encodeURIComponent(form.dataset.escalateForm)}/escalate`, {method: 'POST', body: JSON.stringify({reason: form.elements.reason.value.trim()})});
+      notify('Alert escalated.', 'success'); loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
   }
 
   function showMuteForm(id) {
@@ -500,6 +521,7 @@
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
     if (act === 'mute') return showMuteForm(id);
+    if (act === 'escalate') return showEscalateForm(id);
     if (act === 'triage') {
       const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
       if (!box) return;
@@ -649,6 +671,8 @@
     $('alTable').addEventListener('submit', ev => {
       const override = ev.target.closest && ev.target.closest('[data-priority-override-form]');
       if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
+      const up = ev.target.closest && ev.target.closest('[data-escalate-form]');
+      if (up && up.dataset && typeof up.dataset.escalateForm === 'string') { ev.preventDefault(); submitEscalation(up); return; }
       const mute = ev.target.closest && ev.target.closest('[data-mute-form]');
       if (mute && mute.dataset && typeof mute.dataset.muteForm === 'string') { ev.preventDefault(); submitMute(mute); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');

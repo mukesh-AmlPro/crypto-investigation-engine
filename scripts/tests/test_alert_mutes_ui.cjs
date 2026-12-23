@@ -7,7 +7,7 @@ const source = read('monitoring.js');
 const esc = value => String(value).replaceAll('<', '&lt;');
 const ctx = {e: esc, fmtTime: value => 'T' + value, sevClass: () => '', addrLink: () => '', assigneeSelect: () => '',
   flaggedSummary: () => '', behaviourExplanation: () => '', confirmationSummary: () => '', alertTransaction: () => ''};
-vm.runInNewContext(source.slice(source.indexOf('function alertRow'), source.indexOf('}', source.indexOf('Create case</button>`) +'))) + '}', ctx);
+vm.runInNewContext(source.slice(source.indexOf('function escalationBadge'), source.indexOf('}', source.indexOf('Create case</button>`) +'))) + '}', ctx);
 vm.runInNewContext(source.slice(source.indexOf('function muteFormHtml'), source.indexOf('async function loadMutes')), ctx);
 
 test('only low and medium wallet alerts offer a mute', () => {
@@ -37,4 +37,13 @@ test('sanctions badges are green only for a real negative result', () => {
 
 test('wide coverage tables scroll inside their box', () => {
   assert.match(read('enterprise.css'), /table\.xv-heat,table\.xv-mini\{min-width:0\}#wCoverage\{overflow-x:auto\}/);
+});
+
+test('overdue and escalated alerts are marked, and escalation is offered once', () => {
+  const row = (escalation, status = 'open') => ctx.alertRow({id: 'a', severity: 'high', alert_type: 'flagged_inflow', status, title: 't', escalation}).join('');
+  assert.match(row({overdue: true, due_at: '5'}), /Overdue since T5/);
+  assert.match(row({escalated_at: 'x', kind: 'manual', by: '<b>', reason: 'r'}), /Escalated by &lt;b>/);
+  assert.match(row({escalated_at: 'x', kind: 'overdue'}), /data-act="escalate"/);
+  assert.doesNotMatch(row({escalated_at: 'x', kind: 'manual', by: 'm'}), /data-act="escalate"/);
+  assert.doesNotMatch(row({}, 'resolved'), /data-act="escalate"/);
 });
