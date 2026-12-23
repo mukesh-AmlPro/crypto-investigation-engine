@@ -27,6 +27,30 @@ def band(score: float) -> str:
     return next(name for threshold, name in BANDS if score >= threshold)
 
 
+def sensitivity(factors: list[dict], score: float | None, result_band: str, overrides: list[str]) -> dict | None:
+    """S7.18.02: does the band rest on one factor? Each scoring factor is set to zero in turn and the band read again. When a minimum-score
+    rule decided the result, that is said instead, because changing one factor would then mislead. Explanation only; the score is unchanged."""
+    if score is None or result_band == "Insufficient data":
+        return None
+    used = [f for f in factors if f["available"]]
+    total = sum(f["weight"] for f in used)
+    average = sum(f["contribution"] for f in used) * 100 / total
+    if overrides:
+        return {"decided_by": "minimum_rule", "weighted_average": round(average, 1), "weighted_band": band(average), "single_factors": [],
+                "text": f"A minimum-score rule decides this result. The factors alone would average {round(average, 1)} ({band(average)})."}
+    single = []
+    for f in used:
+        if f["contribution"] > 0:
+            without = average - f["contribution"] * 100 / total
+            if band(without) != result_band:
+                single.append({"factor": f["factor"], "score_without": round(without, 1), "band_without": band(without)})
+    above = [(limit, name) for limit, name in BANDS if limit > average]
+    margin = f" It is {round(above[-1][0] - average, 1)} points below {above[-1][1]}." if above else ""
+    text = ("No single factor decides the band." if not single else
+            "The band depends on one factor: " + "; ".join(f"without {x['factor'].replace('_', ' ')} it would be {x['band_without']} ({x['score_without']})" for x in single) + ".")
+    return {"decided_by": "weighted_average", "weighted_average": round(average, 1), "weighted_band": band(average), "single_factors": single, "text": text + margin}
+
+
 def _label_floor(base: float, reliability: float) -> int:
     """Minimum score set by one label on the address itself: strong categories (>= 80) from reliable sources reach High."""
     if base >= 80:
@@ -247,6 +271,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     insufficient = (available_weight < 50 or not sanctions_known) and not overrides
     result_band = "Insufficient data" if insufficient or score is None else band(score)
     return {"score": None if result_band == "Insufficient data" else round(score, 1), "band": result_band,
+            "sensitivity": sensitivity(factors, score, result_band, overrides),
             "methodology_version": METHODOLOGY_VERSION, "weights": WEIGHTS, "factors": factors, "overrides": overrides,
             "data_coverage_weight": available_weight, "disclaimer": DISCLAIMER}
 

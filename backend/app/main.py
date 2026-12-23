@@ -92,6 +92,7 @@ from app.case_losses import router as case_losses_router
 from app.case_recoveries import router as case_recoveries_router
 from app.case_exhibits import router as case_exhibits_router
 from app.case_preservation import router as case_preservation_router
+from app.case_preservation_queue import router as preservation_queue_router
 from app.case_referral_docs import router as case_referral_docs_router
 from app.case_authority import router as case_authority_router
 from app.redaction import router as redaction_router
@@ -312,6 +313,7 @@ app.include_router(case_losses_router)
 app.include_router(case_recoveries_router)
 app.include_router(case_exhibits_router)
 app.include_router(case_preservation_router)
+app.include_router(preservation_queue_router)
 app.include_router(case_referral_docs_router)
 app.include_router(case_authority_router)
 app.include_router(redaction_router)
