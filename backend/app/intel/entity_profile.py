@@ -1,0 +1,295 @@
+"""Company, exchange or project profile from licensed public records and AMLPro's own data (roadmap S10.6, S10.15).
+
+One name is looked up in:
+  GLEIF        legal entity register (CC0)
+  Wikidata     general facts about the organisation (CC0)
+  CFPB         US consumer complaints: counts, issues and dates (CC0). The regulator stopped publishing complaint texts in 2026
+  GDELT        links to recent news that mentions the name with a crime word (free with credit; links and titles only)
+  AMLPro       attributed wallets (counts only), sanctions entries and look-alike phishing domains
+
+Nothing is stored: each search reads the sources live, and answers are kept in memory for a few hours. People are out of scope
+(owner decision, S10.3): emails, phone numbers and individuals are refused or left out. No score is computed.
+"""
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app import audit
+from app.auth import get_current_user
+from app.db import connect
+from app.intel import open_lists, osint
+from app.intel.labels import CURRENT_LABEL, ensure_schema as ensure_label_schema
+from app.intel.sanctions import ensure_schema as ensure_sanctions_schema
+
+router = APIRouter(prefix="/osint", tags=["OSINT"])
+HOURLY_LIMIT = 30
+CACHE_SECONDS, CACHE_ITEMS = 6 * 3600, 200
+GDELT_GAP = 5.5                      # GDELT asks for at most one request every five seconds
+AGENT = "AMLPro-OSINT/1 (https://amlpro-intelligence.up.railway.app)"
+CFPB = "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/"
+CFPB_PAGE = "https://www.consumerfinance.gov/data-research/consumer-complaints/"
+CRIME_WORDS = "(fraud OR scam OR hack OR laundering OR sanctions OR lawsuit OR phishing)"
+LEI = re.compile(r"[A-Z0-9]{18}[0-9]{2}")
+HUMAN = "Q5"
+NOTE = ("Public records and news leads about a name. Different organisations can share a name, so check each match. Complaint counts "
+        "grow with a company's size and are not findings. AMLPro computes no score here, and people are out of scope.")
+_cache: dict[tuple[str, str], tuple[float, dict]] = {}
+_gdelt_lock = asyncio.Lock()
+_gdelt_last = 0.0
+
+
+class PersonSearch(ValueError):
+    pass
+
+
+def clean_name(value: str) -> str:
+    name = " ".join((value or "").split())
+    if not 3 <= len(name) <= 80 or not re.search(r"[^\W\d_]{2}", name):
+        raise ValueError("Enter a company, exchange or project name (3 to 80 characters)")
+    if "@" in name or len(re.sub(r"\D", "", name)) >= 7:
+        raise ValueError("Emails, phone numbers and other personal identifiers are not supported")
+    if re.search(r"[\"\\<>{}|]", name):
+        raise ValueError("Remove quotes and symbols from the name")
+    return name
+
+
+def _date(value) -> str | None:
+    m = re.match(r"[+]?(\d{4}-\d{2}-\d{2})", str(value or ""))
+    return m.group(1).replace("-00", "-01") if m else None
+
+
+def parse_gleif(body: dict) -> list[dict]:
+    out = []
+    for row in (body or {}).get("data") or []:
+        a = row.get("attributes") or {}
+        e, reg = a.get("entity") or {}, a.get("registration") or {}
+        if e.get("category") == "SOLE_PROPRIETOR":      # a person trading in their own name
+            continue
+        out.append({"lei": a.get("lei"), "legal_name": (e.get("legalName") or {}).get("name"), "status": e.get("status"),
+                    "jurisdiction": e.get("jurisdiction"), "country": (e.get("legalAddress") or {}).get("country"),
+                    "registry_number": e.get("registeredAs"), "created": _date(e.get("creationDate")),
+                    "registration_status": reg.get("status"), "updated": _date(reg.get("lastUpdateDate")),
+                    "url": f"https://search.gleif.org/#/record/{a.get('lei')}"})
+    return out
+
+
+def _claims(entity: dict, prop: str) -> list:
+    out = []
+    for c in (entity.get("claims") or {}).get(prop) or []:
+        value = ((c.get("mainsnak") or {}).get("datavalue") or {}).get("value")
+        if value is not None and c.get("rank") != "deprecated":
+            out.append(value)
+    return out
+
+
+def parse_wikidata(entities: dict, order: list[str]) -> list[dict]:
+    out = []
+    for qid in order:
+        e = entities.get(qid) or {}
+        kinds = {v.get("id") for v in _claims(e, "P31") if isinstance(v, dict)}
+        if not kinds or HUMAN in kinds:
+            continue
+        site = next((str(v) for v in _claims(e, "P856") if str(v).startswith(("http://", "https://"))), None)
+        lei = next((str(v) for v in _claims(e, "P1278") if LEI.fullmatch(str(v))), None)
+        text = lambda field: ((e.get(field) or {}).get("en") or {}).get("value")  # noqa: E731
+        out.append({"id": qid, "name": text("labels"), "description": text("descriptions"), "website": site, "lei": lei,
+                    "founded": next((_date(v.get("time")) for v in _claims(e, "P571") if isinstance(v, dict)), None),
+                    "sec_cik": next((str(v) for v in _claims(e, "P5531")), None), "url": f"https://www.wikidata.org/wiki/{qid}"})
+    return out
+
+
+def is_person(entities: dict, name: str) -> bool:
+    """True when Wikidata knows this exact name as a person and not also as an organisation."""
+    kinds = [{v.get("id") for v in _claims(e, "P31") if isinstance(v, dict)} for e in entities.values()
+             if (((e.get("labels") or {}).get("en") or {}).get("value") or "").casefold() == name.casefold()]
+    return any(HUMAN in k for k in kinds) and not any(k and HUMAN not in k for k in kinds)
+
+
+def parse_cfpb(body: dict) -> dict:
+    hits, meta = (body or {}).get("hits") or {}, (body or {}).get("_meta") or {}
+    total = hits.get("total")
+    keep = ("complaint_id", "product", "sub_product", "issue", "company_response")     # postcode and personal tags are not read
+    return {"total": int(total.get("value") or 0) if isinstance(total, dict) else int(total or 0),
+            "updated": _date(meta.get("last_updated")), "database_records": meta.get("total_record_count"),
+            "recent": [{k: (h.get("_source") or {}).get(k) for k in keep} | {"received": _date((h.get("_source") or {}).get("date_received"))}
+                       for h in hits.get("hits") or []]}
+
+
+def parse_gdelt(body: dict) -> list[dict]:
+    out, seen = [], set()
+    for a in (body or {}).get("articles") or []:
+        url, title = str(a.get("url") or ""), " ".join(str(a.get("title") or "").split())
+        if not url.startswith(("https://", "http://")) or not title or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        d = str(a.get("seendate") or "")
+        out.append({"title": title[:300], "url": url, "site": a.get("domain"), "language": a.get("language"),
+                    "seen": f"{d[:4]}-{d[4:6]}-{d[6:8]}" if re.match(r"\d{8}", d) else None})
+    return out
+
+
+async def _json(client: httpx.AsyncClient, url: str, params: dict | None = None):
+    r = await client.get(url, params=params, headers={"Accept": "application/json"})
+    r.raise_for_status()
+    return r.json()
+
+
+async def _gleif(client, name: str) -> dict:
+    d = await _json(client, "https://api.gleif.org/api/v1/lei-records", {"filter[entity.legalName]": name, "page[size]": 5})
+    return {"matches": parse_gleif(d), "total": ((d.get("meta") or {}).get("pagination") or {}).get("total")}
+
+
+async def _wikidata(client, name: str) -> dict:
+    api = "https://www.wikidata.org/w/api.php"
+    found = await _json(client, api, {"action": "wbsearchentities", "search": name, "language": "en", "limit": 5, "format": "json"})
+    ids = [x["id"] for x in found.get("search") or [] if re.fullmatch(r"Q\d+", str(x.get("id")))]
+    if not ids:
+        return {"matches": []}
+    d = await _json(client, api, {"action": "wbgetentities", "ids": "|".join(ids), "props": "claims|labels|descriptions",
+                                  "languages": "en", "format": "json"})
+    entities = d.get("entities") or {}
+    return {"matches": parse_wikidata(entities, ids), "person": is_person(entities, name)}
+
+
+async def _cfpb(client, name: str) -> dict:
+    names = await _json(client, CFPB + "_suggest_company/", {"text": name})
+    names = [n for n in names if isinstance(n, str)][:5] if isinstance(names, list) else []
+    if not names:
+        return {"company": None, "other_names": [], "total": 0, "fraud_or_scam": 0, "recent": []}
+    query = {"company": names[0], "no_aggs": "true", "sort": "created_date_desc"}
+    everything, fraud = await asyncio.gather(_json(client, CFPB, query | {"size": 5}),
+                                             _json(client, CFPB, query | {"size": 1, "issue": "Fraud or scam"}))
+    return {"company": names[0], "other_names": names[1:], **parse_cfpb(everything), "fraud_or_scam": parse_cfpb(fraud)["total"]}
+
+
+async def _gdelt(client, name: str) -> dict:
+    global _gdelt_last
+    async with _gdelt_lock:
+        await asyncio.sleep(max(0.0, _gdelt_last + GDELT_GAP - time.monotonic()))
+        try:
+            d = await _json(client, "https://api.gdeltproject.org/api/v2/doc/doc",
+                            {"query": f'"{name}" {CRIME_WORDS}', "mode": "ArtList", "maxrecords": 25, "timespan": "3m", "sort": "DateDesc", "format": "json"})
+        finally:
+            _gdelt_last = time.monotonic()
+    return {"articles": parse_gdelt(d)[:15], "window": "last 3 months"}
+
+
+SECTIONS = {
+    "registry": ("gleif", "GLEIF legal entity register (CC0)", "https://www.gleif.org/en/meta/lei-data-terms-of-use", _gleif),
+    "facts": ("wikidata", "Wikidata (CC0)", "https://www.wikidata.org/wiki/Wikidata:Licensing", _wikidata),
+    "complaints": ("cfpb", "US CFPB consumer complaint database (CC0)", CFPB_PAGE, _cfpb),
+    "news": ("gdelt", "GDELT Project, news links", "https://www.gdeltproject.org/", _gdelt),
+}
+
+
+async def _section(key: str, client, name: str) -> dict:
+    source_id, source, url, fn = SECTIONS[key]
+    meta = {"source": source, "url": url, "retrieved_at": osint.now()}
+    if source_id in osint.disabled_sources():
+        return meta | {"status": "disabled", "data": None}
+    slot = (key, name.casefold())
+    hit = _cache.get(slot)
+    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    try:
+        out = meta | {"status": "ok", "data": await fn(client, name)}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+    if len(_cache) >= CACHE_ITEMS:
+        _cache.pop(next(iter(_cache)))
+    _cache[slot] = (time.monotonic(), out)
+    return out
+
+
+def own_records(name: str, tenant_id: str) -> dict:
+    """Counts only: an investigator sees a wallet by searching its exact address, not by listing a name's wallets."""
+    like = "%" + re.sub(r"([\\%_])", r"\\\1", name) + "%"
+    with connect() as db:
+        ensure_label_schema(db)
+        ensure_sanctions_schema(db)
+        wallets = [dict(r) for r in db.execute(
+            f"""SELECT network, category, source, classification, COUNT(DISTINCT address) AS wallets FROM address_labels
+                WHERE {CURRENT_LABEL} AND review_status='approved' AND (tenant_id IS NULL OR tenant_id=?)
+                AND (entity LIKE ? ESCAPE '\\' OR label LIKE ? ESCAPE '\\')
+                GROUP BY network, category, source, classification ORDER BY wallets DESC LIMIT 30""", (tenant_id, like, like))]
+        sanctioned = [dict(r) for r in db.execute(
+            """SELECT source, entity_name AS name, programs, COUNT(DISTINCT address_key) AS wallets FROM sanctions_addresses
+               WHERE active=1 AND entity_name LIKE ? ESCAPE '\\' AND lower(COALESCE(entity_type,''))='entity'
+               GROUP BY source, entity_name, programs ORDER BY wallets DESC LIMIT 10""", (like,))]
+        untyped = db.execute("""SELECT COUNT(DISTINCT source || ':' || address_key) FROM sanctions_addresses WHERE active=1
+                                AND entity_name LIKE ? ESCAPE '\\' AND COALESCE(entity_type,'')=''""", (like,)).fetchone()[0]
+    token = re.sub(r"[^a-z0-9]", "", name.casefold())
+    alike = sorted(d for d in open_lists.domains() if token in d.replace("-", "")) if len(token) >= 5 else []
+    return {"wallets": wallets, "sanctions": sanctioned, "sanctions_type_not_recorded": untyped,
+            "phishing_domains": {"count": len(alike), "examples": alike[:10], "list_date": open_lists.meta()["date"],
+                                 "note": "Reported phishing domains that contain this name. They usually imitate the real company."}}
+
+
+def connections(result: dict) -> list[dict]:
+    """Links between sources that rest on a shared identifier, never on a similar name alone."""
+    out = []
+    registry = {m["lei"]: m for m in ((result["registry"].get("data") or {}).get("matches") or []) if m.get("lei")}
+    for fact in (result["facts"].get("data") or {}).get("matches") or []:
+        if fact.get("lei") in registry:
+            out.append({"kind": "same_lei", "confidence": "high",
+                        "text": f"{fact['name']} (Wikidata) and {registry[fact['lei']]['legal_name']} (GLEIF) share the identifier {fact['lei']}."})
+        host = httpx.URL(fact["website"]).host.removeprefix("www.") if fact.get("website") else ""
+        if host and open_lists.check(host)["listed"]:
+            out.append({"kind": "listed_website", "confidence": "medium",
+                        "text": f"The website recorded for {fact['name']}, {host}, is on the phishing list. Check both records before relying on this."})
+    return out
+
+
+async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = None) -> dict:
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=20, follow_redirects=True, max_redirects=3, headers={"User-Agent": AGENT},
+                                         event_hooks={"request": [osint._guard_request]})
+    try:
+        facts = await _section("facts", client, name)
+        if (facts.get("data") or {}).get("person"):          # checked before anything else is searched
+            raise PersonSearch("This name belongs to a person. Company profiles cover organisations and projects only.")
+        others = [k for k in SECTIONS if k != "facts"]
+        found = {"facts": facts} | dict(zip(others, await asyncio.gather(*(_section(k, client, name) for k in others))))
+        # Wikidata may name the exact register entry; read it when the name search did not already return it.
+        matches = (found["registry"].get("data") or {}).get("matches")
+        lei = next((m["lei"] for m in (found["facts"].get("data") or {}).get("matches") or [] if m.get("lei")), None)
+        if matches is not None and lei and lei not in {m["lei"] for m in matches}:
+            try:
+                extra = parse_gleif({"data": [(await _json(client, f"https://api.gleif.org/api/v1/lei-records/{lei}")).get("data") or {}]})
+                found["registry"] = found["registry"] | {"data": found["registry"]["data"] | {"matches": extra + matches}}
+            except (httpx.HTTPError, ValueError, AttributeError):
+                pass
+    finally:
+        if own:
+            await client.aclose()
+    result = {"name": name, "retrieved_at": osint.now(), **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
+    result["connections"] = connections(result)
+    return result
+
+
+@router.get("/entity-profile")
+async def entity_profile(q: str = Query(max_length=200), user=Depends(get_current_user)):
+    try:
+        name = clean_name(q)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    with connect() as db:
+        audit.ensure_audit_schema(db)
+        used = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action='osint.entity_profile' AND created_at>=?",
+                          (user["id"], since)).fetchone()[0]
+    if used >= HOURLY_LIMIT:
+        raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} company searches per hour")
+    try:
+        result = await build(name, user.get("tenant_id", "default"))
+    except PersonSearch as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    audit.record_standalone("osint.entity_profile", actor=user, target_type="entity", target_id=name,
+                            details={k: result[k]["status"] for k in SECTIONS})
+    return result

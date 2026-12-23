@@ -7870,10 +7870,11 @@
         {
           "id": "S10.6",
           "title": "Company registry and adverse media from public sources (dated, with corrections)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
+          "evidence": "2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs",
           "wave": "v2",
           "priority": "P2",
-          "next": "Choose lawful sources; separate allegation, charge, conviction",
+          "next": "Separate allegation, charge and conviction in news and filings; save a profile to a case",
           "subtasks": [
             {
               "id": "S10.6.01",
@@ -8075,8 +8076,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Crypto-crime news links (GDELT); more US court filings; S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check",
-          "evidence": "2026-12-23: 46 addresses from seven US forfeiture complaints and 6 from the FBI 2023 release as sourced label packs; Ransomwhere (CC BY 4.0) importer app/intel/ransomwhere.py. Tests: backend/tests/test_official_offchain_sources.py; 2026-12-23: app/intel/open_lists: 54,023 crypto phishing domains (polkadot-js, Apache-2.0) checked offline in OSINT domain lookups; 443 community-reported Ethereum scam addresses (MyEtherWallet, MIT) as low-confidence labels; off-chain source register with terms (GET /api/v1/osint/source-register); Safe Browsing and abuse.ch withheld when AMLPRO_COMMERCIAL_USE=1 until rights are recorded. Tests: backend/tests/test_open_lists.py, scripts/tests/test_open_lists_ui.cjs; 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
+          "next": "Scam campaign view linking filings, domains and wallets; more US court filings; S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check",
+          "evidence": "2026-12-23: licence classes A/B/C (app/intel/licence_policy.py) with a repository test; Central Intelligence shows class, shipped lists and the source register; 2026-12-23: 46 addresses from seven US forfeiture complaints and 6 from the FBI 2023 release as sourced label packs; Ransomwhere (CC BY 4.0) importer app/intel/ransomwhere.py. Tests: backend/tests/test_official_offchain_sources.py; 2026-12-23: app/intel/open_lists: 54,023 crypto phishing domains (polkadot-js, Apache-2.0) checked offline in OSINT domain lookups; 443 community-reported Ethereum scam addresses (MyEtherWallet, MIT) as low-confidence labels; off-chain source register with terms (GET /api/v1/osint/source-register); Safe Browsing and abuse.ch withheld when AMLPRO_COMMERCIAL_USE=1 until rights are recorded. Tests: backend/tests/test_open_lists.py, scripts/tests/test_open_lists_ui.cjs; 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
           "subtasks": [
             {
               "id": "S10.15.01",
@@ -10409,17 +10410,17 @@
     "updated": "2026-12-23",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.17,
+    "parent_weighted_completion_pct": 58.31,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 42.14,
+    "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
     "subtask_weighted_completion_pct": 19.53,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 47,
+      "IN PROGRESS": 48,
       "TESTING": 4,
-      "NOT STARTED": 25
+      "NOT STARTED": 24
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 89,

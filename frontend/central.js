@@ -11,6 +11,14 @@
   const bars = obj => { const ent = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(x => x[1]));
     return ent.map(([k, v]) => `<div class="ci-bar"><span>${e(k)}</span><i style="width:${Math.max(0.5, 100 * v / max)}%"></i><em>${n(v)}</em></div>`).join('') || '<p class="hint">No data yet.</p>'; };
   const pill = s => `<span class="ci-pill ${s === 'ok' || s === true ? 'ok' : 'warn'}">${e(s === true ? 'yes' : s === false ? 'no' : s)}</span>`;
+  // Licence policy, bundled lists and reviewed off-chain sources (S13.7).
+  function licenceHtml(d) {
+    const safe = (url, text) => /^https:\/\//.test(url || '') ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : e(text);
+    const reg = d.register || {sources: [], states: {}};
+    return '<div class="ci-card mt"><h3>Licence policy</h3>' + tbl(['Class', 'Meaning', 'Rule'], (d.licence_policy || []).map(c => [e(c.class), e(c.name), e(c.rule)])) + '</div>' +
+      '<div class="ci-card mt"><h3>Lists shipped with AMLPro</h3>' + tbl(['List', 'Class', 'Licence', 'Records', 'Unique', 'Checked', 'Changes made'], (d.bundled || []).map(b => [safe(b.url, b.dataset), e(b.class), e(b.licence), n(b.records), n(b.unique), e(b.version), e(b.changes)])) + '</div>' +
+      `<div class="ci-card mt"><h3>Off-chain source register</h3><p class="hint">Reviewed ${e(reg.reviewed)}. ${e(reg.note)}</p>` + tbl(['Source', 'Gives', 'Class', 'Status', 'Terms'], reg.sources.map(x => [safe(x.url, x.name), e(x.gives), e(x.class), e(reg.states[x.state] || x.state), e(x.terms)])) + '</div>';
+  }
   let current = 'overview';
 
   function kpis(o) {
@@ -79,8 +87,9 @@
     },
     async sources() {
       const d = await api(`${B}/sources`);
-      return tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Investigator search', 'Export', 'Commercial use', 'Licence'], d.datasets.map(x => [e(x.dataset), e(x.layer.replace(/_/g, ' ')),
-        n(x.records), n(x.unique_addresses), e(x.investigator_search), pill(x.export), e(x.commercial_use), e(x.licence)])) + `<p class="hint">${e(d.note)}</p>`;
+      return tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Investigator search', 'Export', 'Class', 'Commercial use', 'Licence'], d.datasets.map(x => [e(x.dataset), e(x.layer.replace(/_/g, ' ')),
+        n(x.records), n(x.unique_addresses), e(x.investigator_search), pill(x.export), e(x.class), e(x.commercial_use), e(x.licence)])) + `<p class="hint">${e(d.note)}</p>` +
+        licenceHtml(d);
     },
     async imports() {
       const d = await api(`${B}/imports`), m = d.mbal || {}, v = m.verification || {};
@@ -211,5 +220,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.centralUx = {RENDER};
+  globalThis.centralUx = {RENDER, licenceHtml};
 })();

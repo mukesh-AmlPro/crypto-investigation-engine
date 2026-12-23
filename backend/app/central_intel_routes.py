@@ -8,6 +8,7 @@ from app.auth import get_current_user, require_roles
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.intel import licence_policy, open_lists
 from app.roles import SUPER_ADMIN
 
 admin = APIRouter(prefix="/api/v1/admin/central-intel", tags=["Central intelligence"])
@@ -203,8 +204,12 @@ def sources(user=SA):
                        sum(v[1] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")))
             else:
                 rec = counts.get(name, (0, 0))
-            items.append({"dataset": name, **pol, "records": rec[0], "unique_addresses": rec[1]})
-        return {"datasets": items, "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
+            items.append({"dataset": name, **pol, "class": licence_policy.classify(f"{pol['licence']} {pol['commercial_use']}"),
+                          "records": rec[0], "unique_addresses": rec[1]})
+        with connect() as db:
+            bundled = licence_policy.bundled(db)
+        return {"datasets": items, "bundled": bundled, "licence_policy": licence_policy.policy()["classes"],
+                "register": open_lists.register(), "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
                                             "reports and STIX sharing."}
     return _cached("sources", 300, build)
 

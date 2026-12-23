@@ -166,6 +166,9 @@
 <textarea class="field" id="osOffer" maxlength="4000" autocomplete="off" spellcheck="false"></textarea>
 <button class="btn" type="button" id="osReview">Check locally</button>
 <p id="osReviewResult" role="status"></p></details>
+<div class="card mt" id="epCard"><div class="sectionhead"><div><h2>Company or project profile</h2><small>One search across the company register, public facts, US consumer complaints, recent crime news, and AMLPro's own wallets, sanctions and phishing lists. Organisations and projects only, not people.</small></div></div>
+<form id="epForm" class="formrow" autocomplete="off"><input class="field" id="epName" minlength="3" maxlength="80" required placeholder="Exchange, company or project, for example Coinbase" aria-label="Company, exchange or project name" style="flex:1;min-width:260px"><button class="btn" type="submit" id="epGo">Search</button></form>
+<div id="epMsg" class="message hidden" role="status"></div><div id="epOut" class="mt" aria-live="polite"></div></div>
 <details id="osRegister" class="mt"><summary>Off-chain data sources and their terms</summary><div id="osRegisterBody"></div></details>
 <div id="osResult" class="hidden"><div class="card mt"><div class="sectionhead"><div><h2 id="osTitle"></h2><small id="osWhen"></small></div></div><div id="osFlags"></div></div>
 <div class="two mt"><div class="card"><div class="sectionhead"><h2>Registration (RDAP)</h2><span class="badge" id="osRdapState"></span></div><div id="osRdap"></div></div>
@@ -250,6 +253,7 @@
 <script src="dbintel.js" defer></script>
 <script src="central.js" defer></script>
 <script src="osint.js" defer></script>
+<script src="entity-profile.js" defer></script>
 <script src="backupadmin.js" defer></script>
 <script src="features.js" defer></script>
 <script src="examples.js" defer></script>

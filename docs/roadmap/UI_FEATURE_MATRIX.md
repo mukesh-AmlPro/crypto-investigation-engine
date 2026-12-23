@@ -15,7 +15,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
 | AMLPro Cases | 63 | 30 | 33 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 14 | 23 | 0.0% | 0 |
+| AMLPro OSINT | 37 | 15 | 22 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -447,7 +447,7 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.11.02 | OSINT workspace | Campaign infrastructure timeline | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S10.12 | OSINT workspace | Intelligence Commons moderation | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | direction toggle, asset selector, window selector; drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/intel/wallet (exposure_breakdown), /api/v1/cases, /api/v1/intel/central | 0% |
 | S10.5 | OSINT workspace | IP and ASN context (public, rate-limited) | CODE COMPLETE | Relationship map with entity grouping; Domain change timeline and infrastructure map | group by entity, expand node, filter by label; event filter, snapshot compare | /api/v1/osint/ip | 0% |
-| S10.6 | OSINT workspace | Company registry and adverse media from public sources (dated, with corrections) | NOT STARTED | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
+| S10.6 | OSINT workspace | Company registry and adverse media from public sources (dated, with corrections) | IN PROGRESS | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/osint/entity-profile | 0% |
 | S10.6.01 | OSINT workspace | Public company due-diligence dossier | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.6.02 | OSINT workspace | Crypto business licence evidence register | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S10.6.03 | OSINT workspace | Counterparty compliance-policy dossier | NOT STARTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |

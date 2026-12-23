@@ -78,6 +78,7 @@ from app.intel.uk_sanctions import router as uk_sanctions_router
 from app.intel.bitcoinheist import router as bitcoinheist_router
 from app.intel.graphsense import router as graphsense_router
 from app.intel.ransomwhere import router as ransomwhere_router
+from app.intel.entity_profile import router as entity_profile_router
 from app.case_hypotheses import router as case_hypotheses_router
 from app.workspace_search import router as workspace_search_router
 from app.case_tasks import router as case_tasks_router, deadlines_router as case_deadlines_router
@@ -243,6 +244,7 @@ app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("risk_rules")])
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
+app.include_router(entity_profile_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(llm_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
