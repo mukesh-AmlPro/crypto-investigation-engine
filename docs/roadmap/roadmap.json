@@ -4750,9 +4750,9 @@
             {
               "id": "S6.13.04",
               "title": "Shared team watchlists",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "shared_watches.py: view-only sharing of watched wallets with named teammates of the same workspace; notes, rules and alert details are not shared; audited. tests/test_shared_watches.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: opt-in watch targets (backend/app/intel/watch_targets.py): stablecoin issuer freeze (USDT/USDC on Ethereum and TRON, read-only contract calls; critical stablecoin_frozen and informational stablecoin_unfrozen alerts; unknown reads keep state) and approvals (EVM; high new_risky_approval for new unlimited approvals or approvals to high-risk-labelled spenders after a silent baseline), checked at most every 6 hours, owner-only API and watch-rules checkboxes. Tests: backend/tests/test_watch_targets.py, scripts/tests/test_digest_ui.cjs"
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 23.94,
+    "subtask_weighted_completion_pct": 24.12,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 114,
+      "CODE COMPLETE": 115,
       "IN PROGRESS": 38,
-      "NOT STARTED": 186,
+      "NOT STARTED": 185,
       "TESTING": 2
     }
   }
