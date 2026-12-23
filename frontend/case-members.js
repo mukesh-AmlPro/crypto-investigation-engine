@@ -48,6 +48,7 @@
       loadIncident(id, panel);
       loadLosses(id, panel);
       loadExhibits(id, panel);
+      loadPreservation(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
@@ -491,14 +492,84 @@
       const f = box.querySelector('[data-role="exhibit-form"]');
       if (f) f.onsubmit = async ev => {
         ev.preventDefault();
-        try { await api(exhibitUrl(id), {method: 'POST', body: JSON.stringify(exhibitBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadExhibits(id, panel); }
+        try { await api(exhibitUrl(id), {method: 'POST', body: JSON.stringify(exhibitBody(r => f.querySelector(`[data-role="${r}"]`).value.trim()))}); loadExhibits(id, panel); loadPreservation(id, panel); }
         catch (e) { fail(e); }
       };
       box.querySelectorAll('[data-exhibit-withdraw]').forEach(b => b.addEventListener('click', async () => {
         const reason = (typeof prompt === 'function' ? prompt('Reason for withdrawing this exhibit (its number is kept)') : '') || '';
         if (reason.trim().length < 3) return;
-        try { await api(exhibitUrl(id) + '/' + encodeURIComponent(b.dataset.exhibitWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadExhibits(id, panel); }
+        try { await api(exhibitUrl(id) + '/' + encodeURIComponent(b.dataset.exhibitWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadExhibits(id, panel); loadPreservation(id, panel); }
         catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  // S8.19.07: exchange preservation packets drafted from the exhibit register. AMLPro drafts; the case team sends.
+  const preservationUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/preservation-packets';
+  function citable(register) {
+    return (register.items || []).filter(x => !x.withdrawn_at && x.available &&
+      ['intact', 'not_applicable', 'not_verified_since_upload'].includes(x.integrity));
+  }
+  function preservationHtml(d, register) {
+    const items = d.items || [];
+    const usable = citable(register || {});
+    const hasSubject = usable.some(x => x.kind !== 'file');
+    const kinds = d.recipient_kinds || {};
+    const records = d.record_options || {};
+    const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
+    return '<details' + (items.length ? ' open' : '') + '><summary>Preservation requests</summary>' +
+      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Recipient</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
+        items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.recipient)}<br><span class="hint">${esc(kinds[p.recipient_kind] || p.recipient_kind)}</span></td>` +
+          `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
+          `<td class="mono">${esc(String(p.sha256 || '').slice(0, 16))}…</td>` +
+          `<td><button class="secondary" type="button" data-packet-download="${esc(p.id)}">Download draft</button></td></tr>` +
+          `<tr><td colspan="6"><details><summary class="hint">Show text</summary><pre style="white-space:pre-wrap">${esc(p.body_text)}</pre></details></td></tr>`).join('') +
+        '</tbody></table>' : '<p class="hint">No preservation requests drafted yet.</p>') +
+      (hasSubject ? '<form data-role="packet-form" style="margin-top:6px">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<input class="field" required minlength="2" maxlength="120" placeholder="Service name, as you will address it" aria-label="Recipient service" data-role="p-recipient" style="flex:1;min-width:220px">' +
+        '<select class="field" aria-label="Type of service" data-role="p-kind">' + Object.entries(kinds).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('') + '</select>' +
+        '<input class="field" maxlength="200" placeholder="Police or requester reference (optional)" aria-label="Requester reference" data-role="p-ref" style="flex:1;min-width:200px"></div>' +
+        '<fieldset style="margin-top:6px"><legend>Exhibits to cite</legend>' +
+        usable.map(x => `<label style="display:block"><input type="checkbox" data-packet-exhibit="${esc(x.id)}"${x.kind !== 'file' ? ' checked' : ''}> ${esc(x.label)} ${esc(x.kind)}: ${ref(x)} <span class="hint">${esc(x.title)}</span></label>`).join('') +
+        '</fieldset><fieldset style="margin-top:6px"><legend>Records to preserve</legend>' +
+        Object.entries(records).map(([k, v]) => `<label style="display:block"><input type="checkbox" checked data-packet-record="${esc(k)}"> ${esc(v)}</label>`).join('') +
+        '</fieldset><button type="submit" style="margin-top:6px">Draft preservation request</button></form>'
+        : '<p class="hint">Register the deposit wallets or transactions as exhibits first; a request cites them by exhibit number.</p>') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="packet-msg"></div></details>`;
+  }
+  function preservationBody(form) {
+    const val = r => form.querySelector(`[data-role="${r}"]`).value.trim();
+    const body = {recipient: val('p-recipient'), recipient_kind: val('p-kind'),
+      exhibit_ids: [...form.querySelectorAll('[data-packet-exhibit]')].filter(c => c.checked).map(c => c.dataset.packetExhibit),
+      records: [...form.querySelectorAll('[data-packet-record]')].filter(c => c.checked).map(c => c.dataset.packetRecord)};
+    if (val('p-ref')) body.requester_reference = val('p-ref');
+    return body;
+  }
+  function packetFileName(p) {
+    return 'preservation-request-v' + String(p.version) + '-' + String(p.recipient || 'service').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '.txt';
+  }
+  async function loadPreservation(id, panel) {
+    let box = panel.querySelector('[data-role="preservation"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'preservation'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      const [d, register] = await Promise.all([api(preservationUrl(id)), api(exhibitUrl(id))]);
+      box.innerHTML = preservationHtml(d, register);
+      const fail = e => { const m = box.querySelector('[data-role="packet-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="packet-form"]');
+      if (f) f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(preservationUrl(id), {method: 'POST', body: JSON.stringify(preservationBody(f))}); loadPreservation(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-packet-download]').forEach(b => b.addEventListener('click', () => {
+        const p = (d.items || []).find(x => x.id === b.dataset.packetDownload);
+        if (!p) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([p.body_text], {type: 'text/plain;charset=utf-8'}));
+        a.download = packetFileName(p);
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       }));
     } catch (e) { box.innerHTML = ''; }
   }
@@ -606,7 +677,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, exhibitHtml, exhibitBody, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
