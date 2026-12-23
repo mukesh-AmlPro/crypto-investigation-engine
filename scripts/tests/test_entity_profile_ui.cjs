@@ -71,3 +71,15 @@ test('stored SEC cases say what a match does and does not mean', () => {
   assert.match(ctx.entityProfileUx.profileHtml({...base, sec_cases: {...base.sec_cases, cases: [], matched: 0}}), /name only people/);
   assert.match(ctx.entityProfileUx.evidenceBody({...base, retrieved_at: 'x'}).description, /LR-9 2023-06-06/);
 });
+
+test('news follows the profile and a failed answer is not shown as no news', async () => {
+  const waiting = {...base, news: sec(null, 'loading')};
+  assert.match(ctx.entityProfileUx.profileHtml(waiting), /id="epNews"[\s\S]*Not loaded yet/);
+  assert.match(ctx.entityProfileUx.evidenceBody({...waiting, retrieved_at: 'x'}).description, /News links: Not loaded yet/);
+  ctx.api = async url => { assert.match(url, /entity-profile\/news\?q=Acme/); return sec({articles: []}); };
+  await ctx.entityProfileUx.loadNews(waiting);
+  assert.equal(waiting.news.status, 'ok');
+  ctx.api = async () => { throw new Error('x'); };
+  await ctx.entityProfileUx.loadNews(waiting);
+  assert.equal(waiting.news.status, 'unavailable');
+});
