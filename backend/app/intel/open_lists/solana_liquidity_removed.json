@@ -1,0 +1,19 @@
+{
+ "name": "SolRPDS",
+ "licence": "CC BY 4.0",
+ "revision": "d07588475389d866ac2a7504c23dce58f5e54c88",
+ "cutoff": "2024-11-01",
+ "tokens": 15141,
+ "source_rows": 116304,
+ "url": "https://huggingface.co/datasets/DeFiLab/SolRPDS/tree/d07588475389d866ac2a7504c23dce58f5e54c88",
+ "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+ "credit": "Alhaidari, Kalal, Palanisamy and Sural (2025), SolRPDS: A Dataset for Analyzing Rug Pulls in Solana Decentralized Finance, ACM CODASPY '25, https://doi.org/10.1145/3714393.3726487",
+ "sha256": "39598336a244f2216be7f93eb516a0119c5e568f75aa18fd888425baa4d227f9",
+ "source_sha256": {
+  "2021.csv": "cb4f1a9d97f0ca17ca42af57061adb6cd9e063d20c9016a7f11c646679cc03e5",
+  "2022.csv": "5ae3095420a344fc9517c5e463a95aae79662521201f3618e7ac317bab0dad6a",
+  "2023.csv": "405473213c41e23e9aa000e3b13948a9d7cba9adc92774b3db456ac39b52a97a",
+  "Jan_2024-Nov_2024.csv": "0e034bf1bc6f3e63bdba4ec5cccf1264e53abbdcc657e29b4562ea06fc0d201c"
+ },
+ "changes": "Reduced to tokens never marked active whose pool lost at least 95% of its added liquidity; pool count and dates kept."
+}

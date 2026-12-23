@@ -61,7 +61,7 @@
         layer('official', 'Official sanctions matches', r.official_sanctions, x => `${e(x.classification)} · ${e(x.list)} · ${e(x.entity || '')}`) +
         layer('attributed', 'Attributed labels', r.attributed_labels, x => `${e(x.label)} · ${e(x.category)} · ${e(x.classification)} · confidence ${pill(x.confidence)} · ${e(x.source)}${x.exportable ? '' : ' · <span class="ci-pill warn">not exportable</span>'}`) +
         layer('unverified', 'Unverified intelligence', r.unverified_intelligence, x => `${e(x.categories.join(', '))}${x.entity ? ' · ' + e(x.entity) : ''} · ${e(x.dataset)}${x.sanctions_note ? ' · <span class="ci-pill warn">not an official sanctions match</span>' : ''}`) +
-        layer('research', 'Research observations', r.research_observations, x => `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
+        layer('research', 'Research observations', r.research_observations, x => x.text ? `${e(x.text)} <a href="${e(x.reference)}" target="_blank" rel="noopener noreferrer">Source</a> · ${e(x.licence)}` : `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
         (Object.keys(r.same_address_on_other_evm_networks || {}).length ? '<p><b>Same address on other EVM networks:</b> ' + Object.entries(r.same_address_on_other_evm_networks).map(([k, v]) =>
           `${e(k)} (${n(v.attributed_labels)} labels, ${n(v.unverified_labels)} unverified${v.official_sanctions_match ? ', sanctions' : ''})`).join('; ') + '</p>' : '') +
         `<p class="hint">${e(r.note)}</p></div>`;
@@ -177,7 +177,7 @@
       const request = revision;
       status.textContent = 'Checking central intelligence…';
       try {
-        const {summary: s} = await api('/api/v1/intel/central/' + encodeURIComponent(network.value) + '/' + encodeURIComponent(key));
+        const {summary: s, research_observations: seen} = await api('/api/v1/intel/central/' + encodeURIComponent(network.value) + '/' + encodeURIComponent(key));
         if (request !== revision || user !== signedInUser) return;
         if (typeof s?.official_sanctions_match !== 'boolean') throw new Error('Missing sanctions result');
         status.textContent = [
@@ -185,6 +185,7 @@
           'Attributed labels ' + s.attributed_labels,
           'Unverified leads ' + s.unverified_labels,
           'Research observations ' + s.research_observations,
+          ...(seen || []).map(x => x.text).filter(Boolean),
           'Leads are not proof. No match does not mean safe.'
         ].join(' · ');
       } catch {

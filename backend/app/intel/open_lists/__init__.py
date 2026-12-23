@@ -2,6 +2,8 @@
 
 * phishing_domains.txt.gz: crypto phishing domains from polkadot-js/phishing (Apache-2.0), built by
   scripts/build_open_scam_lists.py at a pinned commit.
+* solana_liquidity_removed.tsv.gz: Solana tokens from the SolRPDS study (CC BY 4.0) whose pool liquidity was taken out and whose
+  trading then stopped, built by scripts/build_solrpds_signals.py. A research signal, never a scam label or part of a score.
 * source_register.json: which off-chain sources may be used, on what terms, and which may not.
 """
 from __future__ import annotations
@@ -23,6 +25,30 @@ def meta() -> dict:
 @lru_cache(maxsize=1)
 def domains() -> frozenset[str]:
     return frozenset(gzip.decompress((HERE / "phishing_domains.txt.gz").read_bytes()).decode("ascii").split())
+
+
+@lru_cache(maxsize=1)
+def solana_meta() -> dict:
+    return json.loads((HERE / "solana_liquidity_removed.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _solana_tokens() -> dict[str, tuple[int, str, str]]:
+    rows = (line.split("\t") for line in gzip.decompress((HERE / "solana_liquidity_removed.tsv.gz").read_bytes()).decode("ascii").splitlines())
+    return {mint: (int(pools), first, last) for mint, pools, first, last in rows}
+
+
+def solana_token(mint: str) -> dict | None:
+    """What the study observed about one token. Solana addresses are case-sensitive."""
+    found = _solana_tokens().get(mint)
+    if not found:
+        return None
+    m, (pools, first, last) = solana_meta(), found
+    return {"dataset": "SolRPDS study", "pools": pools, "first_day": first, "last_day": last, "cutoff": m["cutoff"], "licence": m["licence"],
+            "reference": m["url"], "credit": m["credit"],
+            "text": (f"SolRPDS study: at least 95% of the liquidity added to {pools} pool{'' if pools == 1 else 's'} of this token was taken out "
+                     f"(last pool activity {last}) and trading had stopped by {m['cutoff']}. This pattern occurs in rug pulls and also when a "
+                     "project is abandoned. It is not proof.")}
 
 
 @lru_cache(maxsize=1)

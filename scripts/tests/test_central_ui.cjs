@@ -86,3 +86,9 @@ test('signed-out and invalid address lookups send no requests', async () => {
   await f.submit();
   assert.equal(calls, 0);
 });
+
+test('a research observation is shown to the investigator in words', async () => {
+  const f = lookupFixture(async () => ({...lead, research_observations: [{text: 'Study: liquidity taken out. It is not proof.'}, {dataset: 'no text'}]}));
+  await f.submit();
+  assert.match(f.p.textContent, /Study: liquidity taken out\. It is not proof\. · Leads are not proof/);
+});

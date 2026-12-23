@@ -223,6 +223,8 @@ def sources(user=SA):
                 rec = (mbal, None)
             elif name == "BitcoinHeist observations":
                 rec = (obs, obs)
+            elif name == "SolRPDS study":
+                rec = (open_lists.solana_meta()["tokens"],) * 2
             elif name == "Analyst and curated labels":
                 known = set(ci.POLICY)
                 rec = (sum(v[0] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")),
