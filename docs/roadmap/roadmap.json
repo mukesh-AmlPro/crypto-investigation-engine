@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6571,9 +6571,9 @@
             {
               "id": "S8.19.04",
               "title": "On-chain verification",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: on-chain verification of loss schedule entries. POST /api/v1/cases/{id}/losses/{entry}/verify (case editors; one transaction lookup from the user's plan) reads the cited transaction from the network's public source through the existing chain adapter and compares it with the entry: found, executed (success vs failed/reverted), UTC date against the loss date (one day either side shown as a time-zone difference), a transfer of the scheduled asset by symbol, and the amount (one transfer exactly, or all transfers of that asset together). Outcome consistent, inconsistent, partial, not_found or unavailable (source error or rate limit: nothing concluded, provider error text not stored). Each check is stored append-only (database triggers) with source, source URL and read time; GET /api/v1/cases/{id}/loss-verifications lists the history (viewers and reviewers read; other users get 404). The loss schedule shows the latest check per entry, and an inconsistent or not-found check becomes a reconciliation issue. The entry's basis is never changed automatically; a consistent check does not show who controlled the wallet or that the payment was a fraud. backend/app/case_loss_verification.py; UI 'Check on-chain' in the loss schedule (frontend/case-members.js). Tests: backend/tests/test_case_loss_verification.py (synthetic transactions, no network), scripts/tests/test_case_loss_verification_ui.cjs. Production check with a real case transaction remains open.",
+              "next": "Owner/production: check one real loss entry's transaction on Ethereum or TRON; then client intake (S8.19.01)."
             },
             {
               "id": "S8.19.05",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 28.09,
+    "subtask_weighted_completion_pct": 28.26,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 22
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 136,
+      "CODE COMPLETE": 137,
       "IN PROGRESS": 41,
-      "NOT STARTED": 161,
+      "NOT STARTED": 160,
       "TESTING": 2
     }
   }

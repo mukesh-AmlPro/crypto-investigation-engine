@@ -119,8 +119,10 @@ def _fmt(d: Decimal) -> str:
     return format(d.normalize(), "f") if d else "0"
 
 
-def reconcile(entries: list[dict], loss_links: list[dict]) -> dict:
-    """Per-asset totals by basis, reported values by currency, and the gaps an analyst should close. Pure function."""
+def reconcile(entries: list[dict], loss_links: list[dict], verifications: dict | None = None) -> dict:
+    """Per-asset totals by basis, reported values by currency, and the gaps an analyst should close. Pure function.
+
+    ``verifications`` maps entry id to its latest on-chain check (S8.19.04); a check that disagrees is an issue."""
     active = [e for e in entries if not e.get("withdrawn_at")]
     groups: dict[tuple, dict] = {}
     for e in active:
@@ -155,6 +157,10 @@ def reconcile(entries: list[dict], loss_links: list[dict]) -> dict:
     for net, tx in sorted(linked - set(seen)):
         issues.append({"kind": "linked_transaction_not_scheduled", "network": net, "tx_hash": tx, "entry_ids": [],
                        "detail": "Victim loss transaction linked to the case has no loss schedule entry"})
+    disagree = [e for e in active if e["tx_hash"] and ((verifications or {}).get(e["id"]) or {}).get("outcome") in ("inconsistent", "not_found")]
+    for e in disagree:
+        issues.append({"kind": "onchain_check_disagrees", "network": e["network"], "tx_hash": e["tx_hash"], "entry_ids": [e["id"]],
+                       "detail": "The latest on-chain check does not match this entry (" + verifications[e["id"]]["outcome"].replace("_", " ") + ")"})
     unknown = [e["id"] for e in active if e["basis"] == "unknown"]
     if unknown:
         issues.append({"kind": "unknown_amount", "network": "", "tx_hash": "", "entry_ids": unknown,
@@ -189,7 +195,12 @@ def list_losses(case_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         ensure_case(db, case_id, user, allow_reviewer=True)
         entries, links = _load(db, case_id)
-    return {"items": entries, "reconciliation": reconcile(entries, links), "note": NOTE}
+        from app.case_loss_verification import latest_by_entry
+        latest = latest_by_entry(db, case_id)
+    for e in entries:
+        v = latest.get(e["id"])
+        e["verification"] = None if v is None else {k: v[k] for k in ("id", "outcome", "checks", "source", "retrieved_at", "created_by")}
+    return {"items": entries, "reconciliation": reconcile(entries, links, latest), "note": NOTE}
 
 
 @router.post("/{case_id}/losses", status_code=201)
