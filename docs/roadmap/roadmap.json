@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6592,9 +6592,9 @@
             {
               "id": "S8.19.07",
               "title": "Exchange preservation packet",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: exchange preservation packets drafted from the exhibit register. GET/POST /api/v1/cases/{id}/preservation-packets (backend/app/case_preservation.py; case editors draft, viewers and reviewers read; other users and other cases get 404). The investigator names the service (exchange, custodial wallet provider, stablecoin issuer or other), ticks the wallet/transaction exhibits to cite (at least one) and any supporting file exhibits, and the record types to preserve (identity/KYC, access logs, transaction history, linked accounts, payment methods). The draft cites each item by its EX-number with network and reference, files by name and vault SHA-256, and the loss schedule's per-asset confirmed/estimated totals with unknown-amount counts (never added together), plus limitations (platform attribution is the case team's assessment; voluntary request, not a court order or freeze; AMLPro did not send it). Withdrawn, unavailable or integrity-failed exhibits are refused. Each draft is a new numbered version stored with the SHA-256 of its text and audited on the case timeline (preservation_packet_drafted); drafts are never edited. Nothing is sent, no service is contacted. Case panel in frontend/case-members.js (download as .txt). Tests: backend/tests/test_case_preservation.py, scripts/tests/test_case_preservation_ui.cjs (synthetic data).",
+              "next": "Owner/production: draft one packet on a real case and review the text before any manual sending; then police referral documentation (S8.19.08) and authority response tracking (S8.19.09)."
             },
             {
               "id": "S8.19.08",
@@ -10413,7 +10413,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 19.53,
+    "subtask_weighted_completion_pct": 19.71,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
       "NOT STARTED": 25
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 89,
+      "CODE COMPLETE": 90,
       "IN PROGRESS": 38,
-      "NOT STARTED": 211,
+      "NOT STARTED": 210,
       "TESTING": 2
     }
   }
