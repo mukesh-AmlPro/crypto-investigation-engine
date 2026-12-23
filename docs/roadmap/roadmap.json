@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6606,9 +6606,9 @@
             {
               "id": "S8.19.09",
               "title": "Authority response tracking",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: authority referral and response tracker. GET/POST /api/v1/cases/{id}/authority-referrals, POST .../{referral}/updates and .../{referral}/retract (backend/app/case_authority.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each referral records the authority, kind (police, cybercrime unit, regulator, prosecutor, court, other), country, the authority's reference, submission date and channel, and a follow-up interval. Updates (acknowledged, information requested/provided, follow-up sent, under investigation, declined, closed) are append-only (database triggers block edit and delete); declined/closed end the referral. Status, all references, follow-up due date, days overdue and 'reply needed from the case team' are computed from the updates. AMLPro never files or contacts an authority; every record and update is a case event. Case panel 'Authority referrals' in frontend/case-members.js. Tests: backend/tests/test_case_authority.py (synthetic data), scripts/tests/test_case_authority_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: record a real referral and its updates; then police referral documentation (S8.19.08)."
             },
             {
               "id": "S8.19.10",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 23.06,
+    "subtask_weighted_completion_pct": 23.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 109,
+      "CODE COMPLETE": 110,
       "IN PROGRESS": 38,
-      "NOT STARTED": 191,
+      "NOT STARTED": 190,
       "TESTING": 2
     }
   }
