@@ -50,6 +50,14 @@ SOURCES = [
      "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
     {"id": "openphishlist", "name": "Crypto phishing list (polkadot-js, Apache-2.0)", "url": "https://github.com/polkadot-js/phishing",
      "terms": "https://github.com/polkadot-js/phishing/blob/master/LICENSE", "personal_data": "None (checked inside AMLPro; nothing is sent)."},
+    {"id": "gleif", "name": "GLEIF legal entity register", "url": "https://api.gleif.org/api/v1/lei-records",
+     "terms": "https://www.gleif.org/en/meta/lei-data-terms-of-use", "personal_data": "None: sole proprietors are left out."},
+    {"id": "wikidata", "name": "Wikidata", "url": "https://www.wikidata.org/w/api.php",
+     "terms": "https://www.wikidata.org/wiki/Wikidata:Licensing", "personal_data": "None: people are left out."},
+    {"id": "cfpb", "name": "US CFPB consumer complaint database", "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/",
+     "terms": "https://www.consumerfinance.gov/data-research/consumer-complaints/", "personal_data": "None: postcode and personal tags are not read."},
+    {"id": "gdelt", "name": "GDELT Project (news links)", "url": "https://api.gdeltproject.org/api/v2/doc/doc",
+     "terms": "https://www.gdeltproject.org/about.html", "personal_data": "Headlines can name people; only the title and link are shown."},
 ]
 # Free only for non-commercial use, or commercial rights not confirmed: withheld once AMLPRO_COMMERCIAL_USE=1, unless the
 # owner records that the rights were obtained.

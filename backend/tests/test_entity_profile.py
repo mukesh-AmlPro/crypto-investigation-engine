@@ -1,0 +1,163 @@
+"""Company profile and licence policy. Source answers are TEST FIXTURES in the publishers' real shapes; no network access."""
+import asyncio
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.auth import get_current_user
+from app.db import connect
+from app.intel import entity_profile as ep, licence_policy, open_lists
+from app.intel.labels import add_label
+from app.main import app
+
+INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+SUPER = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default", "is_active": True}
+LEI_A, LEI_B = "549300QHD76EP6ZKTT48", "5493004G3J2SC154DU06"
+
+
+def _claim(value, rank="normal"):
+    return {"rank": rank, "mainsnak": {"datavalue": {"value": value}}}
+
+
+def _lei(lei, name, category="GENERAL"):
+    return {"attributes": {"lei": lei, "entity": {"legalName": {"name": name}, "status": "ACTIVE", "jurisdiction": "US-DE", "category": category,
+                                                  "legalAddress": {"country": "US"}, "registeredAs": "1", "creationDate": "2012-05-14T00:00:00Z"},
+                           "registration": {"status": "ISSUED", "lastUpdateDate": "2026-02-07T23:51:00Z"}}}
+
+
+ENTITIES = {"Q1": {"labels": {"en": {"value": "Acme Exchange"}}, "descriptions": {"en": {"value": "exchange"}},
+                   "claims": {"P31": [_claim({"id": "Q4830453"})], "P856": [_claim("https://www.metamask.baby")], "P1278": [_claim(LEI_B)],
+                              "P571": [_claim({"time": "+2012-06-00T00:00:00Z"})]}},
+            "Q2": {"labels": {"en": {"value": "Jane Person"}}, "claims": {"P31": [_claim({"id": "Q5"})]}}}
+
+
+@pytest.fixture(autouse=True)
+def clean(monkeypatch):
+    ep._cache.clear()
+    monkeypatch.setattr(ep, "GDELT_GAP", 0)
+    app.dependency_overrides[get_current_user] = lambda: INV
+
+
+def client(fail=(), calls=None):
+    def handler(request):
+        host, params = request.url.host, request.url.params
+        if calls is not None:
+            calls.append((host, dict(params)))
+        if host in fail:
+            return httpx.Response(429, text="Please limit requests to one every 5 seconds")
+        if host == "api.gleif.org":
+            if request.url.path.endswith(LEI_B):
+                return httpx.Response(200, json={"data": _lei(LEI_B, "ACME GLOBAL, INC.")})
+            return httpx.Response(200, json={"meta": {"pagination": {"total": 38}}, "data": [_lei(LEI_A, "ACME, INC."), _lei("X" * 20, "JANE DOE", "SOLE_PROPRIETOR")]})
+        if host == "www.wikidata.org":
+            if params["action"] == "wbsearchentities":
+                return httpx.Response(200, json={"search": [{"id": "Q2"}] if "Jane" in params["search"] else [{"id": "Q1"}, {"id": "Q2"}]})
+            return httpx.Response(200, json={"entities": {k: v for k, v in ENTITIES.items() if k in params["ids"].split("|")}})
+        if host == "www.consumerfinance.gov":
+            if "_suggest_company" in request.url.path:
+                return httpx.Response(200, json=["Acme, Inc.", "Acme Bank"])
+            assert params["company"] == "Acme, Inc."
+            row = {"_source": {"complaint_id": "7", "issue": "Fraud or scam", "product": "P", "sub_product": "Virtual currency", "zip_code": "85233",
+                               "tags": "Older American", "company_response": "In progress", "date_received": "2026-12-19T21:58:08.000Z"}}
+            return httpx.Response(200, json={"hits": {"total": {"value": 412 if "issue" in params else 10007}, "hits": [row]},
+                                             "_meta": {"license": "CC0", "last_updated": "2026-12-22T12:00:00-05:00", "total_record_count": 20022624}})
+        if host == "api.gdeltproject.org":
+            a = {"url": "https://news.test/a", "title": "Acme  hack", "seendate": "20261213T030000Z", "domain": "news.test", "language": "English"}
+            return httpx.Response(200, json={"articles": [a, {**a, "url": "https://copy.test/a"}, {**a, "url": "javascript:alert(1)", "title": "x"}]})
+        return httpx.Response(404)
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+def build(name="Acme Exchange", **kw):
+    return asyncio.run(ep.build(name, "default", client(**kw)))
+
+
+def test_profile_combines_the_sources_and_links_them_only_by_identifier():
+    r = build()
+    assert [m["lei"] for m in r["registry"]["data"]["matches"]] == [LEI_B, LEI_A]           # sole proprietor left out
+    assert [m["id"] for m in r["facts"]["data"]["matches"]] == ["Q1"]                        # person left out
+    assert r["facts"]["data"]["matches"][0]["founded"] == "2012-06-01"
+    c = r["complaints"]["data"]
+    assert (c["company"], c["total"], c["fraud_or_scam"], c["updated"]) == ("Acme, Inc.", 10007, 412, "2026-12-22")
+    assert "zip_code" not in c["recent"][0] and "tags" not in c["recent"][0]
+    assert [(a["title"], a["seen"]) for a in r["news"]["data"]["articles"]] == [("Acme hack", "2026-12-13")]
+    assert [x["kind"] for x in r["connections"]] == ["same_lei", "listed_website"]
+
+
+def test_one_failed_source_is_reported_and_not_cached():
+    r = build(fail=("api.gdeltproject.org", "www.consumerfinance.gov"))
+    assert r["news"]["status"] == r["complaints"]["status"] == "unavailable" and r["news"]["data"] is None
+    assert r["registry"]["status"] == "ok"
+    calls = []
+    assert build(calls=calls)["news"]["status"] == "ok"
+    assert "www.wikidata.org" not in {h for h, _ in calls}                                    # answered from memory
+
+
+def test_people_are_refused_before_any_other_source_is_asked():
+    calls = []
+    with pytest.raises(ep.PersonSearch):
+        build("Jane Person", calls=calls)
+    assert {h for h, _ in calls} == {"www.wikidata.org"}
+
+
+@pytest.mark.parametrize("value", ["", "ab", "a@b.com", "+91 98765 43210", "12345", 'x" OR "y', "a" * 81])
+def test_personal_identifiers_and_query_syntax_are_refused(value):
+    with pytest.raises(ValueError):
+        ep.clean_name(value)
+
+
+def test_own_records_give_counts_without_addresses_and_respect_the_organisation():
+    address = "0x" + "ab" * 20
+    with connect() as db:
+        for tenant, addr in (("default", address), ("other", "0x" + "cd" * 20)):
+            add_label(db, network="ethereum", address=addr, label="Zorblax 100% hot wallet", category="exchange", classification="PUBLICLY REPORTED",
+                      source="TEST FIXTURE", tenant_id=tenant)
+    r = ep.own_records("Zorblax", "default")
+    assert [w["wallets"] for w in r["wallets"]] == [1] and address not in str(r)
+    assert ep.own_records("Zorblax 100_ hot", "default")["wallets"] == []                     # wildcard characters are literal
+    with connect() as db:                 # the UK list does not say whether an entry is a person, so only a count is shown
+        for i, kind in enumerate((None, "Individual", "Entity")):
+            db.execute("""INSERT INTO sanctions_addresses (id,source,address,address_key,currency_code,networks,entity_name,entity_type,programs,
+                          first_version,last_version) VALUES (?,?,?,?,'X','[]',?,?,'[]','v','v')""", (f"z{i}", "TEST", f"k{i}", f"k{i}", "Zorblax Group", kind))
+    r = ep.own_records("Zorblax", "default")
+    assert len(r["sanctions"]) == 1 and r["sanctions_type_not_recorded"] == 1
+    alike = ep.own_records("MetaMask", "default")["phishing_domains"]
+    assert alike["count"] > 100 and len(alike["examples"]) == 10
+
+
+def test_route_validates_audits_and_limits(monkeypatch):
+    async def fake(name, tenant, client=None):
+        return {"name": name, **{k: {"status": "ok"} for k in ep.SECTIONS}}
+    monkeypatch.setattr(ep, "build", fake)
+    monkeypatch.setattr(ep, "HOURLY_LIMIT", 1)
+    c = TestClient(app)
+    assert c.get("/api/v1/osint/entity-profile", params={"q": "a@b.com"}).status_code == 422
+    assert c.get("/api/v1/osint/entity-profile", params={"q": " Acme   Exchange "}).json()["name"] == "Acme Exchange"
+    assert c.get("/api/v1/osint/entity-profile", params={"q": "Acme"}).status_code == 429
+
+
+@pytest.mark.parametrize("licence,expected", [
+    ("CC0 1.0", "A"), ("CC BY 4.0", "A"), ("MIT", "A"), ("Apache-2.0", "A"), ("BSD-3-Clause", "A"), ("ODC-BY", "A"), ("Open Government Licence v3.0", "A"),
+    ("CC BY-SA 4.0", "B"), ("CC BY-ND 4.0", "B"), ("GPL-3.0", "B"), ("AGPL-3.0", "B"), ("LGPL-2.1", "B"), ("ODbL", "B"), ("OpenRAIL", "B"),
+    ("CC BY-NC 4.0", "C"), ("CC BY-NC-SA 4.0", "C"), ("Research only", "C"), ("Not stated by the publisher", "C"), ("", "C"), (None, "C"),
+    ("Some new licence", "C"), ("MIT, commercial rights pending", "C")])
+def test_licence_classes(licence, expected):
+    assert licence_policy.classify(licence) == expected
+
+
+def test_everything_shipped_in_the_repository_is_class_a_or_official():
+    with connect() as db:
+        rows = licence_policy.bundled(db)
+    assert len(rows) >= 10 and {r["class"] for r in rows} <= {"A", "official"}
+    assert all(r["url"].startswith("https://") for r in rows), [r["dataset"] for r in rows if not r["url"].startswith("https://")]
+
+
+def test_register_uses_only_class_a_for_sources_marked_in_use_and_the_admin_sees_it():
+    for s in open_lists.register()["sources"]:
+        assert s["class"] == "A" if s["state"] in ("in_use", "ready") else s["class"] in ("B", "C"), s["name"]
+    app.dependency_overrides[get_current_user] = lambda: SUPER
+    from app import central_intel_routes
+    central_intel_routes._cache.clear()
+    d = TestClient(app).get("/api/v1/admin/central-intel/sources").json()
+    assert {x["dataset"]: x["class"] for x in d["datasets"]}["MBAL"] == "C" and len(d["licence_policy"]) == 3 and d["bundled"]

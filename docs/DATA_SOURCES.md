@@ -126,6 +126,23 @@ With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are 
 
 `zenodo.org` is contacted only when the Super Admin imports Ransomwhere (CC BY 4.0, free, no key); see docs/LABEL_SOURCES.md.
 
+### Company or project profile (live, nothing stored)
+
+`GET /api/v1/osint/entity-profile?q=<name>`; at most 30 searches an hour per user; answers kept in memory for six hours.
+
+| Source | URL | Terms | Notes |
+|---|---|---|---|
+| GLEIF legal entity register | https://api.gleif.org/api/v1/lei-records | CC0, https://www.gleif.org/en/meta/lei-data-terms-of-use | Sole proprietors left out |
+| Wikidata | https://www.wikidata.org/w/api.php | CC0, https://www.wikidata.org/wiki/Wikidata:Licensing | People left out; an exact match with a person stops the search |
+| US CFPB complaint database | https://www.consumerfinance.gov/data-research/consumer-complaints/ | CC0 (stated in the API answer) | Counts, issue, product and date. Postcode and personal tags are not read. Complaint texts are no longer published |
+| GDELT DOC 2.0 | https://api.gdeltproject.org/api/v2/doc/doc | Free with credit, https://www.gdeltproject.org/about.html | Titles and links for the last 3 months; one request every five seconds |
+
+`www.gdeltproject.org`, `www.gleif.org` and `search.gleif.org` are shown as links only.
+
+### Licence classes
+
+`backend/app/intel/licence_policy.py` sorts every licence text into A (preferred), B (review first) or C (not for commercial use). Text it does not recognise is C. A test fails if a list shipped in the repository is not class A or an official publication. The classes appear in Central Intelligence, Data sources.
+
 The reviewed off-chain sources, including those that need permission or must not be collected, are in `backend/app/intel/open_lists/source_register.json` (`GET /api/v1/osint/source-register`).
 
 ## Exchange wallets (labels)
