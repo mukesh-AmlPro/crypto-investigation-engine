@@ -263,3 +263,29 @@ def test_stored_crypto_complaints_match_whole_names_and_hold_no_consumer_rows():
 def test_stored_complaints_are_part_of_the_profile_when_the_regulator_does_not_answer():
     r = build("Coinbase", fail=("www.consumerfinance.gov",))
     assert r["complaints"]["status"] == "unavailable" and r["crypto_complaints"]["companies"][0]["total"] == 6713
+
+
+def test_sec_company_index_keeps_companies_and_drops_people():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("build_sec_cases", Path(__file__).parents[2] / "scripts/build_sec_cases.py")
+    build_cases = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_cases)
+    c = build_cases.companies
+    assert c("Jane Roe, John Doe, Jr., Acme Coin, Inc., and Beta Trading LLC, et al.") == ["Acme Coin Inc", "Beta Trading LLC"]
+    assert c("John Doe d/b/a Doe Mining LLC (a/k/a Gamma Pool Ltd.)") == ["Doe Mining LLC", "Gamma Pool Ltd"]
+    assert c("Jane Roe in the Matter of Delta Bank Corp") == ["Delta Bank Corp"]
+    assert c("Jane Roe and John Doe") == c("Unknown Purchasers of Options of Acme Inc") == c("Inc") == []
+
+
+def test_stored_sec_cases_match_whole_names_and_link_to_the_regulator():
+    import gzip
+    import hashlib
+    raw = gzip.decompress((open_lists.HERE / "sec_company_cases.tsv.gz").read_bytes())
+    m = open_lists.sec_meta()
+    assert hashlib.sha256(raw).hexdigest() == m["sha256"] and len(open_lists._sec_cases()) == m["releases"] > 4000 and m["since"] == "1995"
+    r = open_lists.sec_cases("binance")
+    assert r["cases"] and all(x["url"].startswith("https://www.sec.gov/") and x["number"].startswith("LR-") for x in r["cases"])
+    assert any("Binance Holdings Limited" in x["companies"] for x in r["cases"])
+    assert open_lists.sec_cases("binan")["matched"] == open_lists.sec_cases("", None)["matched"] == 0
+    assert build("Ripple")["sec_cases"]["matched"] >= 2

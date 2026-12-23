@@ -1,0 +1,12 @@
+{
+ "name": "US SEC litigation releases naming a company",
+ "licence": "US government work",
+ "updated": "2026-12-22",
+ "since": "1995",
+ "releases_read": 12055,
+ "releases": 4858,
+ "companies": 4669,
+ "url": "https://www.sec.gov/enforcement-litigation/litigation-releases",
+ "sha256": "c7fc16895bb56361ae29bdb57fc8581227d707516b6c3b7e416041db6b20cfb1",
+ "changes": "Only company names, release identifiers and dates kept; names of people left out."
+}

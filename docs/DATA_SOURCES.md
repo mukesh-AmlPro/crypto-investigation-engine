@@ -139,6 +139,7 @@ With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are 
 | US CFPB complaints about virtual currency | bundled counts, no network call; https://www.consumerfinance.gov/data-research/consumer-complaints/ | CC0 | 23,500 complaints, 356 companies, 2014 to 2026-12-23, per company, issue and year. No row about a consumer is kept. Rebuild with `scripts/build_crypto_complaints.py` |
 | US SEC company filings | https://data.sec.gov/submissions/ | US government data, at most 10 requests a second, https://www.sec.gov/about/webmaster-frequently-asked-questions | Read only through the SEC number Wikidata records; insider filings (3, 4, 5, 144) left out. The request names AMLPro and the published contact address |
 | US SEC litigation releases | https://www.sec.gov/enforcement-litigation/litigation-releases/rss | As above | Recent releases only; number, date and link shown, because titles often name people |
+| US SEC litigation releases naming a company | bundled index, no network call; https://www.sec.gov/enforcement-litigation/litigation-releases | US government work | Releases from 1995 to 2026-12-22 whose caption names a company: number, date, link and company name. Names of people are left out. Rebuild with `scripts/build_sec_cases.py` |
 | GDELT DOC 2.0 | https://api.gdeltproject.org/api/v2/doc/doc | Free with credit, https://www.gdeltproject.org/about.html | Titles and links for the last 3 months; one request every five seconds |
 
 `www.gdeltproject.org`, `www.gleif.org` and `search.gleif.org` are shown as links only.

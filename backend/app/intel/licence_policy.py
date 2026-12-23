@@ -81,6 +81,9 @@ def bundled(db) -> list[dict]:
     c = open_lists.complaints_meta()
     rows.append({"dataset": c["name"] + " (counts per company)", "licence": c["licence"], "url": c["url"], "version": c["updated"],
                  "records": c["complaints"], "unique": c["companies"], "changes": c["changes"]})
+    s = open_lists.sec_meta()
+    rows.append({"dataset": s["name"], "licence": "Official: " + s["licence"], "url": s["url"], "version": s["updated"], "records": s["releases"], "unique": s["companies"],
+                 "changes": s["changes"]})
     for path in sorted(Path(PACK_DIR).glob("*.json")):
         pack = json.loads(path.read_text(encoding="utf-8"))
         records, unique = counts.get("pack:" + pack["pack"], (0, 0))

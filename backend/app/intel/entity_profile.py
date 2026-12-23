@@ -366,6 +366,8 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
     result = {"name": name, "retrieved_at": osint.now(), **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
     # The regulator may know the company under its legal name, so that name is looked up as well.
     result["crypto_complaints"] = open_lists.crypto_complaints(name, (result["complaints"].get("data") or {}).get("company"))
+    company = (result["filings"].get("data") or {}).get("company") or {}
+    result["sec_cases"] = open_lists.sec_cases(name, company.get("name"))
     result["connections"] = connections(result)
     return result
 
