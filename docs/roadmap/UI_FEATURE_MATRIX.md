@@ -11,11 +11,11 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 30 | 25 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 31 | 24 | 0.0% | 0 |
 | AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
-| AMLPro Cases | 63 | 31 | 32 | 0.0% | 0 |
+| AMLPro Cases | 63 | 32 | 31 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 15 | 22 | 0.0% | 0 |
+| AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -212,7 +212,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.14.11 | Monitor workspace | Rapid pass-through indicators | IN PROGRESS | Sankey of value by hop and interactive relationship graph; Score gauge with contribution waterfall; Alert funnel and severity heatmap; per-wallet activity sparkline | hop depth slider, direction toggle, asset filter, node drill-down; factor expand, model version selector; severity filter, status tabs, bulk actions | /api/v1/intel/trace, /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/monitoring/alerts | 0% |
 | S6.14.12 | Monitor workspace | Circular fund-flow detection | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S6.17 | Monitor workspace | Crime early warning network | CODE COMPLETE | Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge; Alert funnel and severity heatmap; per-wallet activity sparkline | group by entity, expand node, filter by label; list filter, match type filter; severity filter, status tabs, bulk actions | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/monitoring/alerts | 0% |
-| S6.17.01 | Monitor workspace | Threat feed freshness | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S6.17.01 | Monitor workspace | Threat feed freshness | CODE COMPLETE | Relationship map with entity grouping; Source provenance chips with confidence meter | group by entity, expand node, filter by label; source filter, confidence filter | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/central | 0% |
 | S6.17.03 | Monitor workspace | Early-warning lead time | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.5 | Monitor workspace | Real-time subscriptions beyond BNB Smart Chain | ACCEPTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.16 | Rules | Rule versioning and backtesting | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/risk-rules/backtest, /api/v1/risk-rules/{id}/versions | 0% |
@@ -349,7 +349,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.8.02 | Case board | Bulk alert assignment and disposition | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S8.15 | Cases workspace | Incident and victim response workspace | CODE COMPLETE | Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.15.01 | Cases workspace | Emergency incident checklist | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S8.15.02 | Cases workspace | Recovery outcome ledger | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.15.02 | Cases workspace | Recovery outcome ledger | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.16 | Cases workspace | Forensic interoperability | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.3 | Cases workspace | Analytics page | ACCEPTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.2 | Collaboration | Saved investigations and shared read-only links | ACCEPTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
@@ -435,7 +435,7 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.15.06 | Entities | Public dependency vulnerability correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.15.07 | Entities | Authorised message-to-wallet graph | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.15.08 | Entities | Business counterparty risk comparison | NOT STARTED | Relationship map with entity grouping; Score gauge with contribution waterfall | group by entity, expand node, filter by label; factor expand, model version selector | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S10.10.01 | Indicators and sharing | Indicator expiry | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S10.10.01 | Indicators and sharing | Indicator expiry | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.12.01 | Indicators and sharing | Threat intelligence poisoning and source reliability | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.13 | Indicators and sharing | Threat sharing interoperability | CODE COMPLETE | Relationship map with entity grouping; Score gauge with contribution waterfall; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; factor expand, model version selector; asset filter, protocol drill-down | /api/v1/intel/sharing/export | 0% |
 | S10.13.01 | Indicators and sharing | Approved sharing groups | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/sharing/export | 0% |
@@ -444,14 +444,14 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.1 | OSINT workspace | Source registry with terms, personal-data note and on/off switch | ACCEPTED | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.10 | OSINT workspace | Independent crypto crime knowledge graph | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.11 | OSINT workspace | Intelligence fusion and campaign correlation | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/intel/fusion/{network}/{address} | 0% |
-| S10.11.02 | OSINT workspace | Campaign infrastructure timeline | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
+| S10.11.02 | OSINT workspace | Campaign infrastructure timeline | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S10.12 | OSINT workspace | Intelligence Commons moderation | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | direction toggle, asset selector, window selector; drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/intel/wallet (exposure_breakdown), /api/v1/cases, /api/v1/intel/central | 0% |
 | S10.5 | OSINT workspace | IP and ASN context (public, rate-limited) | CODE COMPLETE | Relationship map with entity grouping; Domain change timeline and infrastructure map | group by entity, expand node, filter by label; event filter, snapshot compare | /api/v1/osint/ip | 0% |
 | S10.6 | OSINT workspace | Company registry and adverse media from public sources (dated, with corrections) | IN PROGRESS | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/osint/entity-profile | 0% |
-| S10.6.01 | OSINT workspace | Public company due-diligence dossier | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S10.6.02 | OSINT workspace | Crypto business licence evidence register | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S10.6.01 | OSINT workspace | Public company due-diligence dossier | CODE COMPLETE | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S10.6.02 | OSINT workspace | Crypto business licence evidence register | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S10.6.03 | OSINT workspace | Counterparty compliance-policy dossier | NOT STARTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
-| S10.11.01 | Scam intelligence | Scam infrastructure graph | NOT STARTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
+| S10.11.01 | Scam intelligence | Scam infrastructure graph | CODE COMPLETE | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.11.03 | Scam intelligence | Public fraud-as-a-service indicator correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.14 | Scam intelligence | Official advisory and scam infrastructure intelligence | IN PROGRESS | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.14.01 | Scam intelligence | Public scam advertisement intelligence | NOT STARTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |

@@ -43,6 +43,32 @@
       section('US consumer complaints', r.complaints, complaints) + section('Crime-related news', r.news, news) + `<p class="hint mt">${e(r.note)}</p>`;
   }
 
+  // Plain-text record of one search for a case. The full answer is not stored anywhere else.
+  function evidenceBody(r) {
+    const state = s => s.data ? null : (EMPTY[s.status] || s.status);
+    const lines = [`Company profile search for "${r.name}" at ${r.retrieved_at}.`];
+    lines.push('Company register: ' + (state(r.registry) || r.registry.data.matches.map(m => `${m.legal_name} (LEI ${m.lei}, ${m.jurisdiction || m.country}, ${m.status})`).join('; ') || 'no match'));
+    lines.push('Public facts: ' + (state(r.facts) || r.facts.data.matches.map(m => `${m.name} (${m.url})`).join('; ') || 'no match'));
+    lines.push('US consumer complaints: ' + (state(r.complaints) || (r.complaints.data.company ? `${r.complaints.data.company}: ${r.complaints.data.total} total, ${r.complaints.data.fraud_or_scam} filed as fraud or scam` : 'no match')));
+    lines.push('News links: ' + (state(r.news) || r.news.data.articles.map(a => `${a.title} (${a.url}, ${a.seen})`).join('; ') || 'none'));
+    const p = r.amlpro.phishing_domains;
+    lines.push(`AMLPro records: ${r.amlpro.sanctions.length} sanctions entries; ${r.amlpro.wallets.map(w => `${w.wallets} ${w.category} wallets on ${w.network} (${w.source})`).join('; ') || 'no attributed wallets'}; ${p.count} reported phishing domains contain the name.`);
+    r.connections.forEach(c => lines.push(`Link (${c.confidence} confidence): ${c.text}`));
+    return {evidence_type: 'company_profile', label: `Company profile: ${r.name}`.slice(0, 180), source: 'GLEIF, Wikidata, US CFPB, GDELT, AMLPro records',
+      captured_at: r.retrieved_at, description: lines.join('\n').slice(0, 5000), limitations: String(r.note).slice(0, 3000)};
+  }
+  async function offerSave(r) {
+    const cases = await api('/api/v1/cases').then(d => Array.isArray(d) ? d : d.items || []).catch(() => []);
+    if (!cases.length) return;
+    el('epOut').insertAdjacentHTML('beforeend', `<form id="epSave" class="formrow mt"><select class="field" id="epCase" aria-label="Case">${cases.slice(0, 200).map(c => `<option value="${e(c.id)}">${e(c.title)}</option>`).join('')}</select><button class="btn secondary" type="submit">Save to case</button><span class="hint" id="epSaved" role="status"></span></form>`);
+    el('epSave').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const b = ev.target.querySelector('button'); b.disabled = true;
+      try { await api('/api/v1/cases/' + encodeURIComponent(el('epCase').value) + '/evidence', {method: 'POST', body: JSON.stringify(evidenceBody(r))}); el('epSaved').textContent = 'Saved as evidence.'; }
+      catch (err) { el('epSaved').textContent = err.message; b.disabled = false; }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const form = el('epForm');
     if (!form) return;
@@ -50,10 +76,10 @@
       ev.preventDefault();
       const m = el('epMsg'), b = el('epGo');
       b.disabled = true; b.textContent = 'Searching…'; m.className = 'message hidden'; el('epOut').innerHTML = '';
-      try { el('epOut').innerHTML = profileHtml(await api('/api/v1/osint/entity-profile?q=' + encodeURIComponent(el('epName').value.trim()))); }
+      try { const r = await api('/api/v1/osint/entity-profile?q=' + encodeURIComponent(el('epName').value.trim())); el('epOut').innerHTML = profileHtml(r); offerSave(r); }
       catch (err) { m.textContent = err.message; m.className = 'message error'; }
       finally { b.disabled = false; b.textContent = 'Search'; }
     });
   });
-  globalThis.entityProfileUx = {profileHtml};
+  globalThis.entityProfileUx = {profileHtml, evidenceBody};
 }());

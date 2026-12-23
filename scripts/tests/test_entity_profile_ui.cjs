@@ -37,3 +37,12 @@ test('licence view lists the policy, shipped lists and the register', () => {
   assert.match(html, /Preferred/); assert.match(html, /443/); assert.match(html, /Do not collect/);
   assert.match(ctx.centralUx.licenceHtml({}), /Licence policy/);
 });
+
+test('saved evidence states what each source said, including the ones that did not answer', () => {
+  const b = ctx.entityProfileUx.evidenceBody({...base, name: 'Acme', retrieved_at: '2026-12-23T04:00:00+00:00'});
+  assert.equal(b.evidence_type, 'company_profile');
+  assert.match(b.description, /10007 total, 412 filed as fraud or scam/);
+  assert.match(b.description, /News links: This source did not answer/);
+  assert.match(b.description, /1200 reported phishing domains/);
+  assert.ok(b.description.length <= 5000 && b.limitations);
+});

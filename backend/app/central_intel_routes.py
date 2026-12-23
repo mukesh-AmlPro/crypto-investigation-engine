@@ -207,8 +207,8 @@ def sources(user=SA):
             items.append({"dataset": name, **pol, "class": licence_policy.classify(f"{pol['licence']} {pol['commercial_use']}"),
                           "records": rec[0], "unique_addresses": rec[1]})
         with connect() as db:
-            bundled = licence_policy.bundled(db)
-        return {"datasets": items, "bundled": bundled, "licence_policy": licence_policy.policy()["classes"],
+            bundled, fresh = licence_policy.bundled(db), licence_policy.freshness(db)
+        return {"datasets": items, "bundled": bundled, "freshness": fresh, "licence_policy": licence_policy.policy()["classes"],
                 "register": open_lists.register(), "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
                                             "reports and STIX sharing."}
     return _cached("sources", 300, build)
