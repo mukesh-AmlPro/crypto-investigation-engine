@@ -21,6 +21,7 @@ _cache: dict = {}
 _lock = threading.Lock()
 
 LICENCES = {
+    "Ransomwhere": "CC BY 4.0 (Jack Cable, doi:10.5281/zenodo.13999026)",
     "GraphSense TagPacks": "MIT licence (Iknaio Cryptoasset Analytics GmbH)",
     "BitcoinHeist (UCI, Akcora et al.)": "Montreal labels CC BY 4.0; Padua and Princeton labels: licence not confirmed, permission requested",
     "OFAC SDN List": "Public domain (U.S. Government work)",

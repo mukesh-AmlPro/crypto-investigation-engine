@@ -124,6 +124,8 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 
 With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are withheld until `AMLPRO_SAFE_BROWSING_RIGHTS_VERIFIED=1` or `AMLPRO_ABUSECH_RIGHTS_VERIFIED=1` records that commercial rights were obtained.
 
+`zenodo.org` is contacted only when the Super Admin imports Ransomwhere (CC BY 4.0, free, no key); see docs/LABEL_SOURCES.md.
+
 The reviewed off-chain sources, including those that need permission or must not be collected, are in `backend/app/intel/open_lists/source_register.json` (`GET /api/v1/osint/source-register`).
 
 ## Exchange wallets (labels)

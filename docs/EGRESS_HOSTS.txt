@@ -180,4 +180,5 @@ www.trongrid.io
 xmrchain.net
 xrpl.ws
 xrplcluster.com
+zenodo.org
 zksync.blockscout.com
