@@ -685,7 +685,7 @@
     $('monRun').addEventListener('click', runNow);
     $('alStatus').addEventListener('change', () => loadAlerts(true));
     $('npForm').addEventListener('submit', savePrefs);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadMutes(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadMutes(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); if (window.sharedWatchesUi) window.sharedWatchesUi.load(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

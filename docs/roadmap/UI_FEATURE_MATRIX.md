@@ -11,7 +11,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 34 | 21 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 35 | 20 | 0.0% | 0 |
 | AMLPro Risk | 70 | 48 | 22 | 0.0% | 0 |
 | AMLPro Cases | 63 | 36 | 27 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
@@ -221,7 +221,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.1 | Watchlist | Watchlists, rules and scheduled polling | ACCEPTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13 | Watchlist | Expanded watch targets | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.13.01 | Watchlist | Supported pre-confirmation monitoring | IN PROGRESS | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.13.04 | Watchlist | Shared team watchlists | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S6.13.04 | Watchlist | Shared team watchlists | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.14.02 | Watchlist | Dormant wallet reactivation | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline | date range brush, granularity switch; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts | 0% |
 | S6.14.08 | Watchlist | Coordinated wallet activity | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.15 | Watchlist | Adaptive quota-aware monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
