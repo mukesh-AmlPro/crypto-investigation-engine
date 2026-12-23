@@ -63,7 +63,9 @@ def _clean(text: str) -> str:
     return " ".join(CONTROL_RE.sub(" ", text).split())
 
 
-def choose_exhibits(register: dict, wanted: list[str]) -> tuple[list[dict], list[dict]]:
+def choose_exhibits(register: dict, wanted: list[str], *,
+                    missing_subject: str = "Cite at least one wallet or transaction exhibit for the service to preserve"
+                    ) -> tuple[list[dict], list[dict]]:
     """Split the chosen exhibits into subjects (wallets, transactions) and supporting files; reject unusable ones."""
     by_id = {x["id"]: x for x in register["items"]}
     subjects, files, seen = [], [], set()
@@ -82,7 +84,7 @@ def choose_exhibits(register: dict, wanted: list[str]) -> tuple[list[dict], list
             raise HTTPException(status_code=409, detail=f"{x['label']} failed its last integrity check; resolve it first")
         (files if x["kind"] == "file" else subjects).append(x)
     if not subjects:
-        raise HTTPException(status_code=422, detail="Cite at least one wallet or transaction exhibit for the service to preserve")
+        raise HTTPException(status_code=422, detail=missing_subject)
     if len(subjects) > MAX_SUBJECTS:
         raise HTTPException(status_code=422, detail=f"A packet cites at most {MAX_SUBJECTS} wallets or transactions")
     key = lambda x: x["number"]
