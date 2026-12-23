@@ -300,6 +300,8 @@ function renderTraceExposure(network, trace) {
       '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
     '</section>';
 }
+// S7.15.08: a low score on a new or barely read wallet is missing information, not reassurance.
+function historyNotice(h) { return h && h.text ? `<div class="notice"><b>Limited history.</b> ${esc(h.text)}</div>` : ''; }
 function walletRiskNotice(sanctions) {
   if (sanctions?.classification === 'Insufficient data' || sanctions?.dataset_available === false) {
     return '<p class="notice">Sanctions coverage is incomplete. A risk score can still reflect other evidence. Review the list status before making a decision.</p>';
@@ -324,7 +326,7 @@ function renderWallet(p) {
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
   const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
-  $('wRisk').innerHTML = walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
+  $('wRisk').innerHTML = historyNotice(p.history_notice) + walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
     r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
   // Sanctions & exposure

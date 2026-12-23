@@ -108,6 +108,20 @@
     } catch (err) { $('ccStats').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  // S11.5.01: who holds open work now. Not a performance rating.
+  function workloadHtml(d) {
+    const cols = [['Open cases', 'open_cases'], ['Waiting for review', 'pending_review'], ['High priority', 'high_priority_cases'], ['Open tasks', 'open_tasks'], ['Overdue tasks', 'overdue_tasks'], ['Open alerts', 'open_alerts'], ['Overdue alerts', 'overdue_alerts']];
+    const cells = p => cols.map(([, k]) => (k.startsWith('overdue') && p[k] ? `<b>${e(p[k])}</b>` : e(p[k])));
+    return table(['Person', ...cols.map(c => c[0])], d.people.map(p => [e(p.name || p.email), ...cells(p)]).concat(d.unassigned ? [['<i>No current holder</i>', ...cells(d.unassigned)]] : [])) +
+      (d.unattended.length ? `<div class="message error">Open work is held by ${e(d.unattended.length)} account(s) that can no longer sign in: ${d.unattended.map(p => e(p.name || p.email)).join(', ')}. Reassign it.</div>` : '') + `<p class="hint">${e(d.note)}</p>`;
+  }
+  async function loadWorkload() {
+    const box = $('ccWorkload');
+    if (!box) return;
+    try { box.innerHTML = workloadHtml(await api('/api/v1/admin/workload')); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
   async function loadPlans() {
     try {
       const [d, users] = await Promise.all([
@@ -212,8 +226,9 @@
     $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); } } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
+  globalThis.controlCentreUx = {workloadHtml};
 })();

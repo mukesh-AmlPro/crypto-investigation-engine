@@ -12,7 +12,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 34 | 21 | 0.0% | 0 |
-| AMLPro Risk | 70 | 46 | 24 | 0.0% | 0 |
+| AMLPro Risk | 70 | 47 | 23 | 0.0% | 0 |
 | AMLPro Cases | 63 | 35 | 28 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 18 | 16 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
@@ -299,7 +299,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.15.05 | Typologies | Stablecoin-specific risk | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.15.06 | Typologies | P2P behavioural indicators | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S7.15.07 | Typologies | Campaign Financial Crime DNA | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S7.15.08 | Typologies | New-wallet uncertainty | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S7.15.08 | Typologies | New-wallet uncertainty | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.15.09 | Typologies | Behavioural baseline profiling | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S7.17 | Typologies | Expanded crime typology tests | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Domain change timeline and infrastructure map | list filter, match type filter; event filter, snapshot compare | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/osint | 0% |
 | S7.20.01 | Typologies | Token impersonation | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
