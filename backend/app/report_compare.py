@@ -106,7 +106,7 @@ class _Diff:
             return [json.dumps(x, sort_keys=True, default=str) for x in items]
         ta, tb = tokens(a), tokens(b)
         gone, came = Counter(ta) - Counter(tb), Counter(tb) - Counter(ta)
-        if not gone and not came:
+        if ta != tb and not gone and not came:
             self.add(path, "reordered", f"{len(a)} entries", f"{len(b)} entries in another order")
         for t in gone.elements():
             self.add(path, "removed", json.loads(t))

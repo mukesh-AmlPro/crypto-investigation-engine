@@ -47,6 +47,11 @@ def test_same_content_is_identical_even_with_new_report_ids_and_export_events():
     assert d["identical"] and d["changes"] == []
 
 
+def test_only_a_real_change_of_order_is_reported_as_reordered():
+    d = rc.compare(_report(), _later(limitations=["two", "one"]))
+    assert [(c["section"], c["change"]) for c in d["changes"]] == [("limitations", "reordered")]
+
+
 def test_edited_files_different_documents_and_non_reports_are_refused():
     edited = _later()
     edited["wallets"][0]["score"] = 0
