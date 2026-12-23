@@ -17,21 +17,21 @@ const NODES = [
   { id: 'victim', role: 'Victim wallet', addr: '0x8a3f…41c2', chain: 'Ethereum', col: C.cyan, risk: null, bal: '0.04 ETH', pos: [-9, 0, 0],
     note: 'Granted an unlimited token approval to a look-alike contract, then lost 2.50 ETH.',
     evidence: ['Approval granted to an unlabelled spender (log index 211)', 'Outgoing 2.50 ETH within 4 minutes of the approval'] },
-  { id: 'drainer', role: 'Drainer', addr: '0x51f0…9b07', chain: 'Ethereum', col: C.red, risk: { score: 72, level: 'HIGH' }, bal: '0.00 ETH', pos: [-4.5, 1.2, -1],
+  { id: 'drainer', role: 'Drainer', addr: '0x51f0…9b07', chain: 'Ethereum', col: C.red, risk: { score: 72, level: 'HIGH' }, bal: '0.00 ETH', pos: [-4.6, 0.6, -1],
     note: 'Receives from many victims and forwards within minutes: a typical approval-drainer pattern.',
     factors: [['Direct exposure to an OFAC-listed address', '+35', 'r'], ['Funds sent to a mixer contract', '+20', 'a'], ['Peel-chain pattern over 4 hops', '+12', 'a'], ['No exchange deposit found', '+5', 'b']],
     calls: [['CALL', 'Drainer.multicall', '(transferFrom × 3)'], ['CALL', 'WETH.withdraw', '2.48 WETH']] },
-  { id: 'mixer', role: 'Mixer · Tornado Cash 0.1 ETH pool', addr: '0x12d6…b8fc', chain: 'Ethereum', col: C.violet, risk: null, bal: 'pool', pos: [-4.5, 4.2, 2.5],
+  { id: 'mixer', role: 'Mixer · Tornado Cash 0.1 ETH pool', addr: '0x12d6…b8fc', chain: 'Ethereum', col: C.violet, risk: null, bal: 'pool', pos: [-1.8, 5, 1],
     note: 'Official Tornado Cash pool address from the tornado-cli repository. A mixer flag is not a sanctions designation.',
     calls: [['CALL', 'TornadoCash.deposit', '(commitment)']], attribution: 'OFFICIAL CONTRACT' },
-  { id: 'peel', role: 'Intermediate · peel chain', addr: '0xc70e…2e18', chain: 'Ethereum', col: C.white, risk: null, bal: '0.01 ETH', pos: [0, -0.6, 0.8],
+  { id: 'peel', role: 'Intermediate · peel chain', addr: '0xc70e…2e18', chain: 'Ethereum', col: C.white, risk: null, bal: '0.01 ETH', pos: [0.2, -1.2, 0.8],
     note: 'Splits the balance into a large hop and a small change output, repeated four times.',
     calls: [['CALL', 'UniversalRouter.execute', '(V3_SWAP_EXACT_IN)'], ['CALL', 'UniswapV3Pool.swap', 'factory verified on-chain']] },
-  { id: 'bridge', role: 'Bridge · Ethereum → Arbitrum', addr: '0x8315…ef1a', chain: 'Ethereum ⇄ Arbitrum', col: C.amber, risk: null, bal: '—', pos: [4.5, 0.4, -0.6], bridge: true,
+  { id: 'bridge', role: 'Bridge · Ethereum → Arbitrum', addr: '0x8315…ef1a', chain: 'Ethereum ⇄ Arbitrum', col: C.amber, risk: null, bal: '—', pos: [4.6, 1.6, -0.6], bridge: true,
     note: 'Deposit on Ethereum and the matching withdrawal on Arbitrum are linked only with contract evidence on both sides.' },
-  { id: 'gap', role: 'Unresolved', addr: '0x2d91…a7f3', chain: 'Ethereum', col: C.amber, risk: null, bal: 'unknown', pos: [3.5, -4, 2.5], gap: true,
+  { id: 'gap', role: 'Unresolved', addr: '0x2d91…a7f3', chain: 'Ethereum', col: C.amber, risk: null, bal: 'unknown', pos: [3.8, -3.6, 1], gap: true,
     note: 'History beyond this address could not be read from the public source. The gap is listed, not guessed.' },
-  { id: 'exchange', role: 'Exchange deposit', addr: '0x3f7a…c055', chain: 'Arbitrum', col: C.cyan, risk: null, bal: '1.80 ETH', pos: [9, -2.2, -1.4], layer: 1,
+  { id: 'exchange', role: 'Exchange deposit', addr: '0x3f7a…c055', chain: 'Arbitrum', col: C.cyan, risk: null, bal: '1.80 ETH', pos: [9, -1.4, -1.4], layer: 1,
     note: 'Labelled exchange deposit address; the label shows its source and reliability in the app.' },
 ];
 const EDGES = [
@@ -134,7 +134,7 @@ export function mount(root) {
     scene.add(pts);
     const pill = document.createElement('button');
     pill.type = 'button'; pill.className = 'ff-pill'; pill.style.setProperty('--c', HEX(col));
-    pill.textContent = `#${i + 1} · ${e.label} · ${e.time}`;
+    pill.textContent = `#${i + 1} · ${e.label}`;
     pill.addEventListener('click', () => openEdge(e, i));
     labelHost.appendChild(pill);
     return { e, curve, obj, pts, count, pill, col, phase: i * 0.13 };
@@ -164,7 +164,7 @@ export function mount(root) {
   const camGoal = { pos: null, target: new Vector3() };
   root.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
     view = b.dataset.view; root.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
-    if (view === '2d') { camGoal.pos = new Vector3(0, homeDist * 1.25, 0.01); controls.enableRotate = false; controls.autoRotate = false; }
+    if (view === '2d') { camGoal.pos = new Vector3(0, 0, homeDist * 1.08); controls.enableRotate = false; controls.autoRotate = false; }
     else { camGoal.pos = new Vector3(0, 7 * homeDist / 21, homeDist); controls.enableRotate = true; controls.autoRotate = !reduced && view === '3d'; }
     if (view === '4d') { T = 0; setPlay(true); }
   }));

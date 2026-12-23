@@ -34,7 +34,7 @@ function addrLink(net, a, label) { return a ? `<span class="link mono" data-inve
 function txLink(net, h) { return h ? `<span class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</span>` : '—'; }
 function table(headers, rows) {
   if (!rows.length) return '<div class="empty">No records</div>';
-  return '<table><thead><tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+  return '<table><thead><tr>' + headers.map(h => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
 }
 function fillNetworkSelect(id, includeDetect) {
