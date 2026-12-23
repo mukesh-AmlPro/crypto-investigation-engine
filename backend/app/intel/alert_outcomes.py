@@ -78,7 +78,8 @@ def register(db, tenant_id: str, days: int = 90) -> dict:
         judged.setdefault(r[0], {k: 0 for k in OUTCOMES})[r[1]] = r[2]
     resolve_hours: dict[str, list] = {}
     for r in db.execute("SELECT alert_type, created_at, resolved_at FROM monitor_alerts WHERE tenant_id=? AND created_at>=? "
-                        "AND status='resolved' AND resolved_at IS NOT NULL", (tenant_id, since)):
+                        "AND status='resolved' AND resolved_at IS NOT NULL "
+                        "AND json_extract(details_json,'$.muted.muted_until') IS NULL", (tenant_id, since)):
         try:
             h = (datetime.fromisoformat(r[2]) - datetime.fromisoformat(r[1])).total_seconds() / 3600
         except (TypeError, ValueError):

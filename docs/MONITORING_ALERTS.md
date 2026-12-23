@@ -40,3 +40,16 @@ AMLPro opens one keyless PublicNode `newHeads` WebSocket for each of these netwo
 - Choose networks with `AMLPRO_MONITOR_SUBSCRIPTION_NETWORKS` (comma-separated; the default is all six). `AMLPRO_MONITOR_BSC_SUBSCRIPTIONS=false` still switches BNB off.
 - Override a feed with `AMLPRO_SOURCE_<NETWORK>_WS_URL`, for example `AMLPRO_SOURCE_ETHEREUM_WS_URL`.
 - `GET /api/v1/monitoring/status` reports each feed in `event_subscriptions`.
+
+## Muting a noisy alert type
+
+`PUT /api/v1/monitoring/alerts/{alert_id}/mute` with `days` (1 to 30) and a `reason` mutes that alert's type on that
+watched wallet. `GET /api/v1/monitoring/mutes` lists active mutes and `DELETE /api/v1/monitoring/mutes/{watch_id}/{alert_type}`
+ends one early.
+
+- A mute ends by itself at `muted_until`. There is no permanent mute.
+- A muted alert is still recorded, as resolved with the mute in its details. It sends no notification and is left out of the
+  median time to resolve.
+- High and critical alerts, coverage gaps and domain changes cannot be muted.
+- Muted medium alerts still count towards `correlated_alerts`, which is high and always notifies.
+- Only the owner of the watched wallet or a Super Admin can mute. Both muting and removing a mute are in the audit log.

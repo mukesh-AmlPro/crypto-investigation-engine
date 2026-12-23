@@ -4479,8 +4479,8 @@
             {
               "id": "S6.9.04",
               "title": "Alert suppression and exception expiry",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "CODE COMPLETE",
+              "evidence": "app/intel/alert_mutes.py; tests/test_alert_mutes.py; scripts/tests/test_alert_mutes_ui.cjs: mute per wallet and alert type, required reason, 1 to 30 day expiry, never for high/critical/coverage gaps, audited, history kept",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
@@ -10413,7 +10413,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.14,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 19.35,
+    "subtask_weighted_completion_pct": 19.53,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
       "NOT STARTED": 25
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 88,
+      "CODE COMPLETE": 89,
       "IN PROGRESS": 38,
-      "NOT STARTED": 212,
+      "NOT STARTED": 211,
       "TESTING": 2
     }
   }
