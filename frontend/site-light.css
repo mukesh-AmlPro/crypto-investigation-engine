@@ -55,10 +55,10 @@ html .ff p,html .screen p{color:#c2d0e2}
 
 /* Footer */
 html footer{background:#ffffff;border-top:1px solid #eceef2;color:#667085}
-html .fgrid h5{color:#98a2b3}
+html .fgrid h5{color:#5d6779}
 html .fgrid a{color:#475467}
 html .fgrid a:hover{color:#101828}
-html .fbase{border-top-color:#f2f4f7;color:#98a2b3}
+html .fbase{border-top-color:#f2f4f7;color:#5d6779}
 
 /* Mobile menu */
 @media (max-width:900px){html nav.main{background:#fffffff5;border-bottom:1px solid #eceef2}}
@@ -76,3 +76,28 @@ html .draft{background:#fffaeb;color:#7a4a06;border-left-color:#f79009}
 html #prodNav a{color:#475467}html #prodNav a.on{color:#c2410c;border-color:#fdba74;background:#fff4ec}
 
 html body{font-feature-settings:"cv11","ss01"}
+
+/* Readable text on the light sections: each pair is at least 4.5:1 (December 2026 audit). */
+html .st.PARTIAL,html .st.NC{color:#7a4a06;border-color:#f3cf8f;background:#fff8e6}
+html .st.BAD{color:#a4182f;border-color:#f6b8c1;background:#fff0f2}
+html .st.LIVE{color:#056440}
+html .lp{background:#fff;border-color:#e4e7ec;color:#344054}html .lp i{color:#b5470b}
+html .lp.f{background:#8a3b0a;color:#fff;border-color:transparent}html .lp.f i{color:#ffd9b0}
+html .scn .ic,html .sol .ic,html .mod:after{color:#b5470b}
+html .sfoot .pill.ok{color:#056440;border-color:#abefc6}html .sfoot .pill.warn{color:#7a4a06;border-color:#f3cf8f}
+html .nf.on{background:#8a3b0a;border-color:#8a3b0a;color:#fff}
+html .hero2 h1,html .gold-h{background:linear-gradient(110deg,#c2410c,#9a3412);-webkit-background-clip:text;background-clip:text}
+html .gold-h .g{background:none;-webkit-text-fill-color:currentColor;color:#9a3412}
+html .btn:not(.ghost):not(.light):not(.primary),html .ctag{background:linear-gradient(135deg,#c8480f,#a83a0a);color:#fff}
+html .h3sec .btn:not(.ghost):not(.primary){background:linear-gradient(135deg,#c8480f,#a83a0a)}
+html .fx{background:#fff8f1;border-color:#f6dcc3}html .fxl path,html .fxl1{stroke:#c98a3a}html .fxt{fill:#7a4a06}html .fxp{fill:#8a3b0a}
+html .resources-grid .card,html .cardmarq .card{background:#fff;border-color:#eceef2}
+html .h3sec h1{background:none;-webkit-text-fill-color:currentColor;color:#fff3e0}
+html .site-op{color:#5d6779}html .site-op a{color:#b03a0a}
+html .kicker{color:#b5470b}
+html .net .sym{display:block;margin-top:6px;overflow-wrap:break-word}
+/* The first screen stays dark, so its cards use light text. */
+html .h3sec .entry-path{border-color:#ffffff2e;background:#1b120a}html .h3sec .entry-path b{color:#fff3e0}html .h3sec .entry-path span{color:#d3c2ac}
+html .ff-node em.vi{background:#6d3fe0}
+html .st.ok{color:#056440;background:#e7f8f0}html .st.part{color:#7a4a06;background:#fff3d6}html .st.no{color:#475467;background:#f2f4f7}
+html footer a,html footer+* a{display:inline-block;min-height:24px;line-height:24px}

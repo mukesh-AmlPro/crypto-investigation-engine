@@ -258,12 +258,12 @@ header.top .pill,header.top .btn{white-space:nowrap;flex:none}
 /* The title gives way first, so the account controls stay on screen. */
 header.top>div:not(.topright){min-width:0;flex:1 1 0}
 @media(min-width:1151px){
-  header.top>div:not(.topright){min-width:190px}
+  header.top>div:not(.topright){flex:1 0 auto!important;max-width:44%}
   header.top>.topright{min-width:0;flex:0 1 auto;flex-wrap:nowrap}
   header.top #globalSearch{flex:0 1 300px;min-width:110px}
   header.top #globalQ{min-width:0;width:100%}
 }
-@media(min-width:1151px) and (max-width:1300px){#currentUser{max-width:120px}}
+@media(min-width:1151px) and (max-width:1460px){#currentUser{max-width:130px}header.top .h1{font-size:23px}}
 @media(min-width:951px) and (max-width:1150px){
   header.top{flex-wrap:wrap!important}
   header.top>div:not(.topright){flex:1 1 calc(100% - 70px)!important}
@@ -282,7 +282,7 @@ details.ci-lookup>summary{padding:9px 14px}
 .subbrand{letter-spacing:.2px;text-transform:none;font-size:12px}
 .ov-kpis .card .statlabel{letter-spacing:0;font-size:12px}
 /* A state is one word or phrase: never split it over two lines. */
-.badge,.tag,.pill,.ci-pill{white-space:nowrap}
+.badge,.tag,.ci-pill,header.top .pill{white-space:nowrap}
 /* Figures lead by size, not by extra weight. */
 body .h1{font-weight:650}
 body .statvalue,.ds-kpi-value,.xv-score{font-weight:650}
@@ -308,3 +308,14 @@ body:not(.light) .empty{color:var(--muted)}
 :where(.main) :where(button:not([class]),button.secondary:not(.btn)):where(:hover){border-color:var(--gold-line,#f2b544)}
 :where(.main) :where(button:not([class]),button.secondary:not(.btn)):where(:disabled){opacity:.55;cursor:not-allowed}
 :where(body:not(.light) .main) :where(a:not([class])){color:var(--gold,#f2b544);text-underline-offset:3px}
+/* Tables: words stay whole and the table scrolls inside its box; only addresses and hashes may break. */
+.main td{overflow-wrap:break-word}
+.main td :is(.mono,.link){overflow-wrap:anywhere}
+.main td:has(>:is(a.link,button.link)){min-width:140px}
+.main :is(td,th) :is(button,.btn){white-space:nowrap}
+.main div:has(>table){overflow-x:auto;max-width:100%}
+.ci-card table{min-width:0}
+/* Small links in dense lists keep a 24 px target. */
+.modlinks a,.main td a.link{display:inline-block;min-height:24px;line-height:24px}
+.main summary{min-height:24px}
+[data-scroll-stop]:focus-visible{outline:2px solid var(--gold,#f2b544);outline-offset:2px}

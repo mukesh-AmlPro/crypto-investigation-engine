@@ -167,9 +167,9 @@
     panel.setAttribute('aria-labelledby', 'sourceDivergenceHeading');
     panel.innerHTML = '<div class="sectionhead"><div><h2 id="sourceDivergenceHeading">Compare stored label sources</h2>' +
       '<small>Authenticated, tenant-scoped comparison of approved stored labels; no provider calls.</small></div></div>' +
-      '<form class="grid" data-source-divergence-form style="gap:8px">' +
-      '<label for="sourceDivergenceNetwork">Network</label><input class="field" id="sourceDivergenceNetwork" name="network" minlength="2" maxlength="40" pattern="[a-z0-9-]+" required>' +
-      '<label for="sourceDivergenceAddress">Address</label><input class="field" id="sourceDivergenceAddress" name="address" minlength="2" maxlength="130" required>' +
+      '<form class="formrow" data-source-divergence-form>' +
+      '<label for="sourceDivergenceNetwork">Network</label><input style="flex:1 1 140px" class="field" id="sourceDivergenceNetwork" name="network" minlength="2" maxlength="40" pattern="[a-z0-9-]+" required>' +
+      '<label for="sourceDivergenceAddress">Address</label><input style="flex:3 1 260px" class="field" id="sourceDivergenceAddress" name="address" minlength="2" maxlength="130" required>' +
       '<button class="btn secondary" type="submit">Compare stored sources</button></form>' +
       '<p class="hint" data-source-divergence-status role="status" aria-live="polite">Enter a network and address to compare stored source records.</p>' +
       '<div data-source-divergence-result aria-live="polite"></div>';

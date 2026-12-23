@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 58.31% ▓▓▓▓▓▓░░░░
+## Overall: 58.45% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 76 · IN PROGRESS: 48 · BLOCKED: 0 · NOT STARTED: 24 · total items: 213
+ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 76 · IN PROGRESS: 49 · BLOCKED: 0 · NOT STARTED: 23 · total items: 213
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 42.34% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 42.53% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -38,7 +38,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 57.86% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 50.83% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 3 | 0 | 1 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
-| [S12 Website, design and legal](#s12) | 54.74% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.67% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 6 | 6 | 0 | 2 |
+| [S12 Website, design and legal](#s12) | 56.32% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 44.67% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 6 | 7 | 0 | 1 |
 | [S13 Knowledge and research programme](#s13) | 27.69% ▓▓▓░░░░░░░ | — | 27.69% ▓▓▓░░░░░░░ | Started | 0 | 0 | 3 | 6 | 0 | 4 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -592,7 +592,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.9.05 | v2 | P1 | ↳ Agency productivity analytics | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 54.74% · v1 100.00% · v2 42.67% (Building)
+## S12 Website, design and legal: 56.32% · v1 100.00% · v2 44.67% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -626,11 +626,11 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.17.05 | v2 | P1 | ↳ Customer solution pages | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Customer-specific investigation workflow pages. | — |
 | S12.17.06 | v2 | P1 | ↳ Sample report library | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.17.07 | v2 | P1 | ↳ Trust centre | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S12.18 | v2 | P0 | Professional frontend design system and investigation UX | **NOT STARTED** | — | Unified accessible dark/light tokens, typography, responsive dashboard, keyboard navigation, contextual panels, case hand-offs, 2D default/optional 3D fallback, loading/degraded/empty states and graph performance. | — |
-| S12.18.01 | v2 | P0 | ↳ Dark light themes | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S12.18 | v2 | P0 | Professional frontend design system and investigation UX | **IN PROGRESS** | 2026-12-24 (PR open, not merged): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs. | Owner approval to merge; then flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass. | — |
+| S12.18.01 | v2 | P0 | ↳ Dark light themes | **IN PROGRESS** | Light theme audited on 15 workspace pages; Central Intelligence had dark boxes with unreadable text in light mode and now uses light surfaces. | Automated check of the remaining 12 workspace pages in light mode; production check after merge. | — |
 | S12.18.02 | v2 | P0 | ↳ Automatic system theme | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.03 | v2 | P0 | ↳ Typography | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S12.18.04 | v2 | P0 | ↳ Colour system | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S12.18.04 | v2 | P0 | ↳ Colour system | **IN PROGRESS** | Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. | Move the remaining single-use colours in page styles to shared tokens. | — |
 | S12.18.05 | v2 | P0 | ↳ 2D optional 3D | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.06 | v2 | P0 | ↳ Empty error states | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.07 | v2 | P0 | ↳ Keyboard shortcuts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 27.47%
+Tracked subfeatures: 340 · verification progress: 27.65%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

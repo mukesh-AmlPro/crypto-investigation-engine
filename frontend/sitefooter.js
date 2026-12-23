@@ -20,7 +20,7 @@
       if (f.querySelector('.site-op')) return;
       const box = document.createElement('div');
       box.className = 'site-op';
-      box.style.cssText = 'max-width:1240px;margin:10px auto 0;padding:0 28px 18px;box-sizing:border-box;font-size:12.5px;opacity:.85;line-height:1.6';
+      box.style.cssText = 'max-width:1240px;margin:10px auto 0;padding:0 28px 18px;box-sizing:border-box;font-size:12.5px;line-height:1.6';
       [
         ['/dashboard/methodology.html', 'Methodology'],
         ['/dashboard/data-sources.html', 'Data sources'],

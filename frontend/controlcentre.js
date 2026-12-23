@@ -135,8 +135,8 @@
         table(['Plan', 'Active seats', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
           d.plans.map(p => [e(p.plan.toUpperCase()),
             active.filter(u => planFor(u) === p.plan).length,
-            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
-            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" aria-label="Wallet searches a month, ' + e(p.plan) + ' plan" value="' + e(p.wallet_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" aria-label="Transaction searches a month, ' + e(p.plan) + ' plan" value="' + e(p.transaction_searches) + '">',
             '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
         '<h3>Investigator plan assignments</h3>' +
         table(['Investigator', 'Seat', 'Current plan / assign', 'Action'],

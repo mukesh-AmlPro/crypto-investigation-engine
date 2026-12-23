@@ -9802,18 +9802,18 @@
         {
           "id": "S12.18",
           "title": "Professional frontend design system and investigation UX",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Unified accessible dark/light tokens, typography, responsive dashboard, keyboard navigation, contextual panels, case hand-offs, 2D default/optional 3D fallback, loading/degraded/empty states and graph performance.",
-          "evidence": "—",
+          "next": "Owner approval to merge; then flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass.",
+          "evidence": "2026-12-24 (PR open, not merged): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.18.01",
               "title": "Dark light themes",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Light theme audited on 15 workspace pages; Central Intelligence had dark boxes with unreadable text in light mode and now uses light surfaces.",
+              "next": "Automated check of the remaining 12 workspace pages in light mode; production check after merge."
             },
             {
               "id": "S12.18.02",
@@ -9832,9 +9832,9 @@
             {
               "id": "S12.18.04",
               "title": "Colour system",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs.",
+              "next": "Move the remaining single-use colours in page styles to shared tokens."
             },
             {
               "id": "S12.18.05",
@@ -10410,22 +10410,22 @@
     "updated": "2026-12-23",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.31,
+    "parent_weighted_completion_pct": 58.45,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 42.34,
+    "v2_parent_weighted_completion_pct": 42.53,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 27.47,
+    "subtask_weighted_completion_pct": 27.65,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 48,
+      "IN PROGRESS": 49,
       "TESTING": 4,
-      "NOT STARTED": 24
+      "NOT STARTED": 23
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 134,
-      "IN PROGRESS": 38,
-      "NOT STARTED": 166,
+      "IN PROGRESS": 40,
+      "NOT STARTED": 164,
       "TESTING": 2
     }
   }
