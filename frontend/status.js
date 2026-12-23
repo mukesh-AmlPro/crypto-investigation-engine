@@ -12,7 +12,8 @@
   fetch('/api/v1/public/status', {credentials: 'omit'}).then(r => r.json()).then(d => {
     $('stOverall').innerHTML = `<b>${esc(OVERALL[d.overall] || d.overall)}</b> <span class="muted">· checked ${esc((d.checked_at || '').slice(0, 19).replace('T', ' '))} UTC</span>`;
     $('stComponents').innerHTML = (d.components || []).map(c => `<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line,#ddd)">
-      <span>${esc(c.name)}<br><span class="muted" style="font-size:13px">${esc(c.detail)}</span></span><b>${esc(STATUS[c.status] || c.status)}</b></div>`).join('');
+      <span>${esc(c.name)}</span><b>${esc(STATUS[c.status] || c.status)}</b></div>`).join('');
+    $('stNote').textContent = d.note || '';
     $('stOpen').innerHTML = (d.open_incidents || []).length ? d.open_incidents.map(incident).join('') : '<p class="muted">No open incidents.</p>';
     $('stHistory').innerHTML = (d.history || []).length ? d.history.map(incident).join('') : `<p class="muted">No incidents in the last ${esc(d.history_days)} days.</p>`;
   }).catch(() => { $('stOverall').textContent = 'The status service could not be reached. If this continues, AMLPro may be unavailable.'; });

@@ -32,12 +32,12 @@ test('capability summaries stay plain text and matrices never inject unknown met
   assert.doesNotMatch(html, /script/);
 });
 
-test('the public table shows check results; the investigator network centre uses the matrix helper', () => {
+test('the public table shows products only; the investigator network centre uses the matrix helper', () => {
   const home = fs.readFileSync(path.join(__dirname, '../../frontend/home.js'), 'utf8');
   const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
   const publicHtml = fs.readFileSync(path.join(__dirname, '../../frontend/home.html'), 'utf8');
   const appHtml = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
-  assert.match(home, /n\.checks/);
+  assert.doesNotMatch(home + fs.readFileSync(path.join(__dirname, '../../frontend/coverage.js'), 'utf8'), /live_status|checked_at|checks/);
   assert.match(intel, /AMLProNetworkCapabilities\.matrixHtml/);
   assert.doesNotMatch(publicHtml, /network-capabilities\.js|Adapter contract/);
   assert.match(appHtml, /network-capabilities\.js[\s\S]*intel\.js/);

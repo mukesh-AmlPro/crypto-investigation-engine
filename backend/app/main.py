@@ -107,7 +107,6 @@ from app.interop_export import router as interop_export_router
 from app.evidence_graph import router as evidence_graph_router
 from app.case_exports import router as case_exports_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
-from app.public_data import router as public_data_router
 from app.public_quality import router as public_quality_router
 from app.membership import public_router as plans_router, router as onboarding_router
 from app.narrative_draft import router as narrative_draft_router
@@ -334,7 +333,6 @@ app.include_router(evidence_graph_router)
 app.include_router(case_exports_router)
 app.include_router(sanctions_asof_router)
 app.include_router(public_quality_router)
-app.include_router(public_data_router)
 app.include_router(plans_router)
 app.include_router(onboarding_router)
 app.include_router(narrative_draft_router)
@@ -404,6 +402,15 @@ def root(request: Request):
     if page.is_file():
         return _page(request, "home.html")
     return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/"}
+
+
+@app.get("/solutions", include_in_schema=False)
+@app.get("/about", include_in_schema=False)
+@app.get("/trust", include_in_schema=False)
+@app.get("/coverage", include_in_schema=False)
+@app.get("/help", include_in_schema=False)
+def site_page(request: Request):
+    return _page(request, request.url.path.strip("/") + ".html")
 
 
 @app.get("/legal", include_in_schema=False)

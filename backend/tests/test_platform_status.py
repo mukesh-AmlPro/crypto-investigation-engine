@@ -11,7 +11,7 @@ from app.main import app
 def test_status_reports_components_without_internal_details():
     d = TestClient(app).get("/api/v1/public/status").json()
     ids = {c["id"] for c in d["components"]}
-    assert {"api", "database", "evidence_storage", "blockchain_data", "sanctions_lists"} <= ids
+    assert ids == {"website", "investigations", "screening", "cases"}
     assert d["overall"] in ("operational", "degraded") and d["open_incidents"] == []
     assert "http" not in str(d["components"]).lower()
 
@@ -36,3 +36,11 @@ def test_incident_lifecycle_and_append_only_history():
 def test_status_page_is_served():
     r = TestClient(app).get("/status")
     assert r.status_code == 200 and "Platform status" in r.text
+
+
+def test_one_paused_source_is_not_a_service_problem_but_many_are(monkeypatch):
+    from app import platform_status
+    from app.chains import base
+    for paused, expected in ((1, "ok"), (20, "degraded")):
+        monkeypatch.setattr(base, "breaker_state", lambda n=paused: {f"s{i}": {"open": True} for i in range(n)})
+        assert {c["id"]: c["status"] for c in platform_status.public_components()}["investigations"] == expected

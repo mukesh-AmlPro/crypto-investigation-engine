@@ -5,18 +5,16 @@
 <meta name="description" content="Known blockchain coverage, attribution, sanctions, scoring and provider limitations for AMLPro investigations.">
 <title>AMLPro | Data and Investigation Limitations</title>
 <link rel="stylesheet" href="/dashboard/methodology.css">
+<link rel="stylesheet" href="/dashboard/site.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><nav aria-label="Public research pages">
-<a href="/">AMLPro</a><a href="/dashboard/methodology.html">Methodology</a>
-<a href="/dashboard/data-sources.html">Data sources</a><a href="/dashboard/limitations.html" aria-current="page">Limitations</a>
-</nav></header>
-<main id="main">
+<!--site:header-->
+<main id="main"><nav class="docnav" aria-label="Trust Center pages"><a href="/trust">Trust Center</a><a href="/dashboard/methodology.html">Methodology</a><a href="/dashboard/data-sources.html">Data sources</a><a href="/dashboard/limitations.html" aria-current="page">Limitations</a></nav>
 <p class="eyebrow">Coverage and uncertainty</p>
 <h1>Known limitations</h1>
 <p class="lead">Blockchain evidence is public but provider access and historical coverage vary. Treat missing, partial or stale data as uncertainty, not as evidence that activity did not occur.</p>
-<p class="muted">Reviewed 12 December 2026 against repository source, network-coverage and risk-methodology documentation. Per-result status and coverage notes take precedence over this summary.</p>
+<p class="muted">Reviewed 24 December 2026. The notes shown with a result take precedence over this summary.</p>
 <section class="grid">
 <article class="panel"><h2>History and providers</h2><p>Explorers and RPC providers may rate-limit, prune, delay or omit data. Some paths use bounded history pages or scanned block ranges. A blank result or exhausted query is not proof of no transfers.</p></article>
 <article class="panel"><h2>Balances and valuation</h2><p>Displayed balances are current observations, not historical balances. Raw token units may lack verified decimals or price data. Do not infer USD value where the application does not provide sourced valuation.</p></article>
@@ -30,6 +28,6 @@
 </section>
 <p>For source details, see <a href="/dashboard/data-sources.html">Data sources</a>. For evidence classification, see <a href="/dashboard/methodology.html#how-to-read">How to read AMLPro findings</a>.</p>
 </main>
-<footer>Coverage varies by network and source. Read the specific result’s provider and limitations.</footer>
+<!--site:footer-->
 <script src="/dashboard/sitefooter.js" defer></script>
 </body></html>

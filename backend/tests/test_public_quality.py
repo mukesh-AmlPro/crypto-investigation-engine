@@ -13,7 +13,7 @@ from app.main import app
 def test_withheld_then_published():
     c = TestClient(app)
     d = c.get("/api/v1/public/quality").json()
-    assert d["figures"]["alert_delay_seconds"]["status"] == "not enough data"
+    assert "alert_delay_seconds" not in d["figures"]
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         monitoring.ensure_schema(db)

@@ -23,7 +23,7 @@ def test_case_study_is_linked_from_public_products_page():
 
     assert response.status_code == 200
     assert 'href="/dashboard/bybit-case-study-2025.html"' in response.text
-    assert "Public-source walkthrough" in response.text
+    assert "Case studies" in response.text
 
 
 def test_case_study_preserves_source_attribution_and_evidence_boundaries():

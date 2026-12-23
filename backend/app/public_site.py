@@ -1,7 +1,7 @@
 """Public website backend (master prompt section 6): network status and public scam reports.
 
-* `GET /api/v1/public/networks`: the 23 roadmap networks with their implementation status and the
-  result of the last real source check. Nothing else (no usage figures).
+* `GET /api/v1/public/networks`: the supported networks and which product works on each. No provider
+  names, health checks, record counts or usage figures.
 * `POST /api/v1/public/scam-reports`: anyone can report a scam. Reports are stored as UNVERIFIED and
   are never used for risk, screening or monitoring until the Super Admin reviews them. Accepting a
   report can create an intelligence record, which itself starts as a normal reviewed record.
@@ -49,40 +49,24 @@ def _client_hash(request: Request) -> str:
     return hashlib.sha256((salt + "|" + ip).encode()).hexdigest()
 
 
-PUBLIC_CHECKS = ("balance", "history")
+# History on this network needs a source AMLPro does not have on every address, so tracing and monitoring can be incomplete.
+LIMITED_HISTORY = {"bnb-smart-chain"}
 
 
-def _check_word(value) -> str:
-    """The outcome of one capability in the latest check, without any provider detail."""
-    text = str(value).lower()
-    for start, word in (("ok", "passed"), ("partial", "partial"), ("needs key", "needs a key"), ("not supported", "not supported"),
-                        ("rate", "source busy")):
-        if text.startswith(start):
-            return word
-    return "not passed"
+def _products(network: str, family: str) -> dict:
+    """Which AMLPro product works on a network: yes, limited or no."""
+    history = "limited" if network in LIMITED_HISTORY else "yes"
+    return {"explorer": history, "trace": history, "defi": "yes" if family == "EVM" else "no", "monitor": history, "risk": "yes", "cases": "yes"}
 
 
 @public_router.get("/networks")
 def public_networks():
-    from app.chains import health
-    checks = health.load()
+    """Names and supported products. Provider names, health checks and settings are for signed-in users and the Super Admin."""
     items = []
     for n in ORDER:
         d = describe(n)
-        h = checks.get(n) or {}
-        items.append({"id": n, "name": d["name"], "symbol": d["symbol"], "family": d["family"],
-                      "implementation": d["implementation_status"], "capabilities": d["capabilities"],
-                      "live_status": h.get("status", "NOT CHECKED"), "checked_at": h.get("checked_at"),
-                      "checks": {k: _check_word(v) for k, v in (h.get("checks") or {}).items() if k in PUBLIC_CHECKS},
-                      "limitations": d.get("limitations") or (f"Needs an API key for {d['requires_key']['capability']}"
-                                                                if d.get("requires_key") else None)})
-    from app.chains.registry import DISABLED
-    return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
-            "statement": "Source status comes from the latest automatic check of each network's public data source. Operational: the source "
-                         "answered every check that was run. Limited: some checks did not pass, need a free key or are limited by design. "
-                         "Degraded: a check failed or the source was busy; other checks may have passed. "
-                         "Maintenance: the source did not answer and will be checked again. A working source does not mean that every AMLPro "
-                         "feature is available on that network."}
+        items.append({"id": n, "name": d["name"], "symbol": d["symbol"], "family": d["family"], "products": _products(n, d["family"])})
+    return {"items": items}
 
 
 TERMS_VERSION = "2026-12-11"  # bump when the privacy policy or terms change materially

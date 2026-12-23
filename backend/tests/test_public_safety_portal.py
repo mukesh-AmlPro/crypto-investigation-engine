@@ -18,9 +18,7 @@ def test_public_safety_portal_is_served_and_discoverable_from_product_navigation
     assert "Public safety portal" in page.text
     assert products.status_code == 200
     assert "/dashboard/products.js" in products.text
-    script = (FRONTEND / "products.js").read_text(encoding="utf-8")
-    assert 'href="/dashboard/public-safety.html"' in script
-    assert "Safety portal" in script
+    assert 'href="/dashboard/public-safety.html"' in products.text and "Crypto crime awareness" in products.text
 
 
 def test_public_safety_entry_points_use_existing_workspace_routes():
@@ -54,7 +52,7 @@ def test_public_safety_portal_does_not_embed_example_wallets_or_transaction_hash
 
     assert not re.search(r"0x[a-fA-F0-9]{40}", page)
     assert not re.search(r"0x[a-fA-F0-9]{64}", page)
-    assert "<script" not in page
+    assert re.findall(r"<script[^>]*>", page) == ['<script src="/dashboard/sitefooter.js" defer>']
 
 
 def test_keyboard_skip_link_reaches_safety_guidance_before_tool_choices():

@@ -18,10 +18,11 @@
     const boxes = [];
     document.querySelectorAll('footer').forEach(f => {
       if (f.querySelector('.site-op')) return;
+      const listed = !!f.querySelector('.fgrid');  // the public footer has its own links; only the operator line is added
       const box = document.createElement('div');
       box.className = 'site-op';
       box.style.cssText = 'max-width:1240px;margin:10px auto 0;padding:0 28px 18px;box-sizing:border-box;font-size:12.5px;line-height:1.6';
-      [
+      (listed ? [] : [
         ['/dashboard/methodology.html', 'Methodology'],
         ['/dashboard/data-sources.html', 'Data sources'],
         ['/dashboard/limitations.html', 'Limitations'],
@@ -30,14 +31,14 @@
         ['/legal#refunds', 'Refunds'],
         ['/legal#cookies', 'Cookies'],
         ['/legal#grievance', 'Grievance officer']
-      ].forEach(([href, label], i) => {
+      ]).forEach(([href, label], i) => {
         if (i) box.appendChild(document.createTextNode(' · '));
         const a = text('a', label);
         a.href = href;
         box.appendChild(a);
       });
       f.appendChild(box);
-      boxes.push(box);
+      boxes.push([box, listed]);
     });
     return boxes;
   }
@@ -69,7 +70,7 @@
     fetch('/api/v1/public/site-info', {credentials: 'omit', headers: {Accept: 'application/json'}})
       .then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(info => {
         const op = operatorLine(info || {});
-        if (op) boxes.forEach(box => box.prepend(text('span', op), document.createTextNode(' \u00b7 ')));
+        if (op) boxes.forEach(([box, listed]) => box.prepend(text('span', op), document.createTextNode(listed ? '' : ' \u00b7 ')));
       });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
