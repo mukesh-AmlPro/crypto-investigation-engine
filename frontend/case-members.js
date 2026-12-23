@@ -51,6 +51,7 @@
       loadExhibits(id, panel);
       loadPreservation(id, panel);
       loadAuthority(id, panel);
+      loadReferralDocs(id, panel);
       loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
@@ -716,6 +717,78 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.08: police and authority referral documents drafted from the case record. AMLPro drafts; the case team files.
+  const referralDocUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/referral-documents';
+  function referralDocHtml(d, register, authority) {
+    const items = d.items || [];
+    const usable = citable(register || {});
+    const hasSubject = usable.some(x => x.kind !== 'file');
+    const kinds = d.authority_kinds || {};
+    const by = d.statement_by || {};
+    const refs = ((authority || {}).items || []).filter(r => !r.withdrawn_at && (!r.state || r.state.status !== 'withdrawn'));
+    const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
+    return '<details' + (items.length ? ' open' : '') + '><summary>Referral documents</summary>' +
+      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Authority</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
+        items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.authority)}<br><span class="hint">${esc(kinds[p.authority_kind] || p.authority_kind)}${p.jurisdiction ? ', ' + esc(p.jurisdiction) : ''}</span></td>` +
+          `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
+          `<td class="mono">${esc(String(p.sha256 || '').slice(0, 16))}…</td>` +
+          `<td><button class="secondary" type="button" data-refdoc-download="${esc(p.id)}">Download draft</button></td></tr>` +
+          `<tr><td colspan="6"><details><summary class="hint">Show text</summary><pre style="white-space:pre-wrap">${esc(p.body_text)}</pre></details></td></tr>`).join('') +
+        '</tbody></table>' : '<p class="hint">No referral documents drafted yet.</p>') +
+      (hasSubject ? '<form data-role="refdoc-form" style="margin-top:6px">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<input class="field" required minlength="2" maxlength="160" placeholder="Authority, e.g. district cyber cell" aria-label="Authority" data-role="r-authority" style="flex:1;min-width:220px">' +
+        '<select class="field" aria-label="Kind of authority" data-role="r-kind">' + Object.entries(kinds).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('') + '</select>' +
+        '<input class="field" pattern="[A-Z]{2}" maxlength="2" placeholder="IN" aria-label="Country code" data-role="r-jur" style="width:60px">' +
+        '<select class="field" aria-label="Statement written by" data-role="r-by">' + Object.entries(by).map(([k, v]) => `<option value="${esc(k)}">Statement by ${esc(v)}</option>`).join('') + '</select>' +
+        (refs.length ? '<select class="field" aria-label="Supplements an earlier referral" data-role="r-referral"><option value="">New referral (not a supplement)</option>' +
+          refs.map(r => `<option value="${esc(r.id)}">Supplements ${esc(r.authority)} (${esc(r.submitted_on)})</option>`).join('') + '</select>' : '') +
+        '</div><textarea class="field" required minlength="20" maxlength="6000" rows="5" style="width:100%;margin-top:6px" placeholder="What happened, in the complainant\'s own words" aria-label="Statement" data-role="r-statement"></textarea>' +
+        '<fieldset style="margin-top:6px"><legend>Exhibits to cite</legend>' +
+        usable.map(x => `<label style="display:block"><input type="checkbox" data-refdoc-exhibit="${esc(x.id)}" checked> ${esc(x.label)} ${esc(x.kind)}: ${ref(x)} <span class="hint">${esc(x.title)}</span></label>`).join('') +
+        '</fieldset><label style="display:block;margin-top:6px"><input type="checkbox" checked data-role="r-preservation"> List the preservation requests drafted for this case</label>' +
+        '<button type="submit" style="margin-top:6px">Draft referral document</button></form>'
+        : '<p class="hint">Register the loss transactions or receiving wallets as exhibits first; the document cites them by exhibit number.</p>') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="refdoc-msg"></div></details>`;
+  }
+  function referralDocBody(form) {
+    const el = r => form.querySelector(`[data-role="${r}"]`);
+    const val = r => (el(r) ? el(r).value.trim() : '');
+    const body = {authority: val('r-authority'), authority_kind: val('r-kind'), statement: el('r-statement').value,
+      statement_by: val('r-by'), exhibit_ids: [...form.querySelectorAll('[data-refdoc-exhibit]')].filter(c => c.checked).map(c => c.dataset.refdocExhibit),
+      include_preservation: !!el('r-preservation').checked};
+    if (val('r-jur')) body.jurisdiction = val('r-jur').toUpperCase();
+    if (val('r-referral')) body.referral_id = val('r-referral');
+    return body;
+  }
+  function referralDocFileName(p) {
+    return 'referral-document-v' + String(p.version) + '-' + String(p.authority || 'authority').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '.txt';
+  }
+  async function loadReferralDocs(id, panel) {
+    let box = panel.querySelector('[data-role="referral-docs"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'referral-docs'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      const [d, register, authority] = await Promise.all([api(referralDocUrl(id)), api(exhibitUrl(id)), api(authorityUrl(id)).catch(() => ({items: []}))]);
+      box.innerHTML = referralDocHtml(d, register, authority);
+      const fail = e => { const m = box.querySelector('[data-role="refdoc-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="refdoc-form"]');
+      if (f) f.onsubmit = async ev => {
+        ev.preventDefault();
+        try { await api(referralDocUrl(id), {method: 'POST', body: JSON.stringify(referralDocBody(f))}); loadReferralDocs(id, panel); }
+        catch (e) { fail(e); }
+      };
+      box.querySelectorAll('[data-refdoc-download]').forEach(b => b.addEventListener('click', () => {
+        const p = (d.items || []).find(x => x.id === b.dataset.refdocDownload);
+        if (!p) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([p.body_text], {type: 'text/plain;charset=utf-8'}));
+        a.download = referralDocFileName(p);
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
   async function loadPursuit(id, panel) {
     let box = panel.querySelector('[data-role="pursuit"]');
@@ -819,7 +892,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
