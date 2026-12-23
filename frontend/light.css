@@ -15,7 +15,7 @@ body.light ::selection{background:#fed7aa}
 
 /* Shell: sidebar and top bar */
 body.light .side{background:#ffffffe6;backdrop-filter:blur(12px);border-right:1px solid #eceef2}
-body.light .navlabel{color:#98a2b3}
+body.light .navlabel{color:#5d6779}
 body.light .nav a{color:#344054}
 body.light .nav a:hover{background:#f9fafb;border-color:#eceef2;color:#101828}
 body.light .nav a.active{background:var(--soft);border-color:var(--soft-line);color:var(--ink);box-shadow:none}
@@ -25,7 +25,7 @@ body.light .top{background:#ffffffcc;backdrop-filter:blur(16px);border-bottom:1p
 body.light .h1,body.light #pageTitle{color:#101828}
 body.light .eyebrow{color:var(--ink)}
 body.light .pill{background:#fff;border-color:#e4e7ec;color:#475467}
-body.light .footer{color:#98a2b3}
+body.light .footer{color:#5d6779}
 
 /* Surfaces */
 body.light .card{background:#ffffff;border:1px solid #eceef2;box-shadow:0 1px 2px #1018280a,0 8px 24px #1018280a}
@@ -37,11 +37,11 @@ body.light .message.success{background:#ecfdf3;border-color:#abefc6;color:#06764
 body.light .kv div,body.light .network,body.light .ind{background:#fafbfc;border-color:#eceef2}
 body.light .ind.on{background:#fff6ed;border-color:#fdba74}
 body.light .ind p,body.light .hint,body.light small{color:#667085}
-body.light .empty{color:#98a2b3}
+body.light .empty{color:#5d6779}
 
 /* Controls */
 body.light .field{background:#ffffff;color:#101828;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}
-body.light .field::placeholder{color:#98a2b3}
+body.light .field::placeholder{color:#5d6779}
 body.light .field:focus{border-color:#fb923c;box-shadow:0 0 0 4px #fed7aa80;outline:none}
 body.light .btn{background:linear-gradient(135deg,#ff8a3d,#f26b1d);color:#fff;box-shadow:0 1px 2px #1018280d,0 6px 16px #f26b1d33}
 body.light .btn:hover{filter:brightness(1.04)}
@@ -112,3 +112,12 @@ body.light .auth-help{color:#667085}
 body.light #fcPanel,body.light #txDrawer,body.light #nodePanel{background:#fffffff5;color:#101828;border-color:#eceef2}
 body.light .fc-item{border-bottom-color:#f2f4f7}
 body.light .wstab{background:#fff;border-color:#eceef2}
+
+/* Central Intelligence uses the light surfaces too. */
+body.light .ci{--ci-gold:#c2410c;--ci-gold-2:#9a3412;--ci-panel:#ffffff;--ci-panel-2:#ffffff;--ci-line:#e4e7ec;--ci-mute:#5d6779}
+body.light .ci-bar i,body.light .ci-meter i{background:linear-gradient(90deg,#f0a45d,#c2410c)}body.light .ci-meter{background:#f2f4f7}
+body.light .ci-pill.ok{color:#056440}body.light .ci-pill.bad{color:#a4182f}
+body.light .statnote{color:#5d6779;opacity:1}
+/* Selected chart tab and main buttons: text at least 4.5:1. */
+body.light [data-tv][aria-selected="true"]{background:#9a3412;color:#fff}
+body.light .btn:not(.secondary):not(.ghost):not(.danger):not(.link){background:linear-gradient(135deg,#c8480f,#a83a0a);color:#fff}

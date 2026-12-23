@@ -58,7 +58,7 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/auth/password/recovery/request", "POST /api/v1/auth/password/recovery/complete",
     # Self sign-up (email verification, then Super Admin approval; throttled and audited).
     "POST /api/v1/auth/signup", "POST /api/v1/auth/signup/verify", "POST /api/v1/auth/signup/resend",
-    "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports", "POST /api/v1/public/attribution-corrections", "GET /api/v1/public/status", "GET /api/v1/public/victim-guidance", "GET /api/v1/public/report-keys", "GET /api/v1/public/quality", "GET /api/v1/public/plans", "GET /api/v1/public/guides", "GET /api/v1/public/guides/{slug}", "POST /api/v1/public/report-verify", "GET /api/v1/public/evidence-submissions", "POST /api/v1/public/evidence-submissions",
+    "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports", "POST /api/v1/public/attribution-corrections", "GET /api/v1/public/status", "GET /api/v1/public/victim-guidance", "GET /api/v1/public/report-keys", "GET /api/v1/public/quality", "GET /api/v1/public/data-coverage", "GET /api/v1/public/plans", "GET /api/v1/public/guides", "GET /api/v1/public/guides/{slug}", "POST /api/v1/public/report-verify", "GET /api/v1/public/evidence-submissions", "POST /api/v1/public/evidence-submissions",
     # S8.19.14 report authenticity checker: stateless, recomputes a posted export's hash; stores nothing (5 MB cap).
     "POST /api/v1/public/report-verify-document",
     # Report page totals: two counts of accepted contributions, no report content or contact details.

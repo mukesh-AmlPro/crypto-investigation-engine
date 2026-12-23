@@ -106,6 +106,7 @@ from app.interop_export import router as interop_export_router
 from app.evidence_graph import router as evidence_graph_router
 from app.case_exports import router as case_exports_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
+from app.public_data import router as public_data_router
 from app.public_quality import router as public_quality_router
 from app.membership import public_router as plans_router, router as onboarding_router
 from app.narrative_draft import router as narrative_draft_router
@@ -331,6 +332,7 @@ app.include_router(evidence_graph_router)
 app.include_router(case_exports_router)
 app.include_router(sanctions_asof_router)
 app.include_router(public_quality_router)
+app.include_router(public_data_router)
 app.include_router(plans_router)
 app.include_router(onboarding_router)
 app.include_router(narrative_draft_router)
@@ -460,7 +462,14 @@ def report_page():
     return FileResponse(FRONTEND_DIR / "report.html", media_type="text/html")
 
 
-PRODUCT_PAGES = ("trace", "explorer", "monitor", "defi", "ai", "suite", "risk", "cases")
+PRODUCT_PAGES = ("trace", "explorer", "defi", "monitor", "risk", "cases", "ai", "osint")
+
+
+@app.get("/products/suite", include_in_schema=False)
+def utilities_page():
+    """The utilities (decoder, approvals, contract inspection) are part of AMLPro Explorer; old links keep working."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/products/explorer", status_code=308)
 
 
 @app.get("/products/{name}", include_in_schema=False)

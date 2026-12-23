@@ -3,7 +3,7 @@
 .ci-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .ci-head h2{margin:0;font-size:22px;letter-spacing:.2px}
 .ci-search{display:flex;gap:8px;flex-wrap:wrap}.ci-search .address{min-width:320px}
-.ci-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.ci-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .ci-kpi{background:linear-gradient(160deg,var(--ci-panel-2),var(--ci-panel));border:1px solid var(--ci-line);border-radius:14px;padding:14px 16px}
 .ci-kpi b{display:block;font-size:26px;color:var(--ci-gold-2);font-variant-numeric:tabular-nums;line-height:1.15}
 .ci-kpi span{font-size:13px;color:var(--ci-mute)}
