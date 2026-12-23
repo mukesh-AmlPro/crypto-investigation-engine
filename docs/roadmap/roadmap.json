@@ -4865,9 +4865,9 @@
             {
               "id": "S6.15.01",
               "title": "Incident-specific temporary monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py ends_on and end_expired: a watch can have a last day; when it passes, checks stop and the owner gets an alert. tests/test_temporary_monitoring.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: scheduled monitoring cycles are planned by backend/app/intel/monitor_scheduler.py: watches with open critical/high alerts first, then failing, then recently active; quiet wallets (no activity for 30 days) checked at most every 6 hours; watches on a network whose provider is paused by the circuit breaker deferred; at most 50 checks per network per cycle (all configurable). Deferrals are reported with reasons in the run summary; manual and block-event runs check everything. Existing checkpoints, BNB block-event feed with polling fallback and missed-transfer reconciliation (S6.19.02) complete the scope. Tests: backend/tests/test_monitor_scheduler.py"
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 26.24,
+    "subtask_weighted_completion_pct": 26.41,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 127,
+      "CODE COMPLETE": 128,
       "IN PROGRESS": 38,
-      "NOT STARTED": 173,
+      "NOT STARTED": 172,
       "TESTING": 2
     }
   }

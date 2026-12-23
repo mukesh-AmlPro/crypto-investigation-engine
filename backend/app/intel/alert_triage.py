@@ -80,6 +80,13 @@ FAMILIES = {
         "verify": ["Use 'Read missed transfers' to fill the window.", "Check the wallet on an explorer for the missing period."],
         "escalate": "Escalate only if the gap persists or covers a period you must report on.",
     },
+    "ended": {
+        "types": {"monitoring_ended"},
+        "why": "This watch had a last day and that day has passed, so AMLPro no longer checks the wallet.",
+        "verify": ["Decide whether the incident still needs monitoring; if so, set a new last day or clear it in the wallet's rules.",
+                   "Transfers made while checks were off are not in the alerts; check that period on the wallet page."],
+        "escalate": "No escalation is needed for the end itself.",
+    },
     "osint": {
         "types": {"domain_changed", "domain_disappeared"},
         "why": "Public registration, DNS or certificate data for a watched domain changed.",
