@@ -7,6 +7,7 @@
 * crypto_complaints.json.gz: complaints about virtual currency per company from the US CFPB database (CC0), counts only, built by
   scripts/build_crypto_complaints.py.
 * sec_company_cases.tsv.gz: US SEC litigation releases that name a company (US government data), built by scripts/build_sec_cases.py.
+* company_names.json: legal names behind a few brands, each with the source that states the link.
 * source_register.json: which off-chain sources may be used, on what terms, and which may not.
 """
 from __future__ import annotations
@@ -76,6 +77,17 @@ def crypto_complaints(*names: str | None) -> dict:
     m = complaints_meta()
     return {"companies": [{"company": c, **d} for c, d in found[:5]], "matched": len(found), "updated": m["updated"], "licence": m["licence"], "url": m["url"],
             "covers": f"{m['complaints']:,} complaints about virtual currency, {m['first_year']} to {m['updated']}"}
+
+
+@lru_cache(maxsize=1)
+def _company_names() -> dict:
+    return json.loads((HERE / "company_names.json").read_text(encoding="utf-8"))
+
+
+def known_names(name: str) -> dict | None:
+    """The legal names behind a brand, where a named source states the link. Only the full brand name matches."""
+    wanted = _words(name)
+    return next((n for n in _company_names()["names"] if wanted.strip() and any(_words(b) == wanted for b in n["brand"])), None)
 
 
 @lru_cache(maxsize=1)

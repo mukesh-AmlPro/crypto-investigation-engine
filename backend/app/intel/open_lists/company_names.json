@@ -1,0 +1,11 @@
+{
+ "reviewed": "2026-12-24",
+ "note": "Brand names and the legal names used in the stored US records. Each link needs a source that states it. Not listed: names believed to be linked without such a source.",
+ "names": [
+  {"brand": ["Binance", "Binance.US"], "legal": ["BAM Trading Services Inc", "BAM Management US Holdings Inc"], "relation": "operator of Binance.US and its parent", "source": "US SEC press release 2023-103", "url": "https://www.sec.gov/newsroom/press-releases/2023-103-sec-seeks-emergency-relief-ensure-binanceus-customers-assets-are-protected"},
+  {"brand": ["Kraken"], "legal": ["Payward Ventures Inc", "Payward Inc", "Payward Trading Ltd"], "relation": "companies behind Kraken", "source": "US CFPB complaint record: Payward Ventures Inc. dba Kraken", "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/"},
+  {"brand": ["Cash App", "CashApp"], "legal": ["Block, Inc."], "relation": "operator of Cash App", "source": "US CFPB enforcement action against Block, Inc.", "url": "https://www.consumerfinance.gov/enforcement/actions/block-inc/"},
+  {"brand": ["Crypto.com"], "legal": ["Foris DAX, Inc."], "relation": "US company behind Crypto.com", "source": "Crypto.com US legal page", "url": "https://crypto.com/us/legal"},
+  {"brand": ["Trust Wallet"], "legal": ["DApps Platform, Inc."], "relation": "owner of the Trust Wallet trademark", "source": "US trademark record 88157492", "url": "https://trademarks.justia.com/owners/dapps-platform-inc-3954605"}
+ ]
+}

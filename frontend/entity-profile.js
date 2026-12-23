@@ -73,7 +73,7 @@
 
   function profileHtml(r) {
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
-      r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}</p>`).join('') + '</div>' : '') +
+      r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' || c.kind === 'known_name' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}${c.url ? ' ' + link(c.url, 'Open source') : ''}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
       section('US regulator (SEC)', r.filings, filings) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + '<div id="epNews">' + newsHtml(r.news) + `</div><p class="hint mt">${e(r.note)}</p>`;
   }

@@ -306,3 +306,20 @@ def test_the_profile_does_not_wait_for_news_and_news_refuses_people(monkeypatch)
     assert c.get("/api/v1/osint/entity-profile/news", params={"q": "a@b.com"}).status_code == 422
     c.get("/api/v1/osint/entity-profile/news", params={"q": "Acme Exchange"})
     assert c.get("/api/v1/osint/entity-profile/news", params={"q": "Acme Exchange"}).status_code == 429
+
+
+def test_a_brand_finds_the_records_kept_under_its_legal_names():
+    r = build("Binance")
+    assert "BAM Management US Holdings Inc." in [c["company"] for c in r["crypto_complaints"]["companies"]]
+    link = next(c for c in r["connections"] if c["kind"] == "known_name")
+    assert "BAM Trading Services Inc" in link["text"] and link["url"].startswith("https://www.sec.gov/")
+    assert build("Kraken")["sec_cases"]["matched"] >= 3
+    assert open_lists.crypto_complaints("Crypto.com", *open_lists.known_names("crypto.com")["legal"])["companies"][0]["company"] == "Foris DAX, Inc."
+
+
+def test_known_names_need_the_full_brand_a_source_and_a_stored_record():
+    for other in ("Bin", "Binance Kitchen Supplies", "Cash", "", "Gemini"):
+        assert open_lists.known_names(other) is None
+    for n in open_lists._company_names()["names"]:
+        assert n["url"].startswith("https://") and n["source"] and n["relation"]
+        assert all(open_lists.crypto_complaints(x)["companies"] or open_lists.sec_cases(x)["matched"] for x in n["legal"]), n["brand"]
