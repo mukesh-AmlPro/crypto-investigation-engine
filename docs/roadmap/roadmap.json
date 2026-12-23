@@ -6545,7 +6545,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, referral packets, revisions) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6613,9 +6613,9 @@
             {
               "id": "S8.19.10",
               "title": "Report revisions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: released case reports kept as numbered revisions. POST /api/v1/cases/{id}/report/release (case owner or Super Admin; existing reviewed-hash and sensitive-content gates unchanged) now records R1, R2, ... in case_report_revisions (backend/app/case_report_revisions.py): report ID, content SHA-256, the SHA-256 of the revision it supersedes, who released it and when, and a SHA-256 per report section, so the register names the sections that changed without keeping a copy of the report. From R2 a change summary (5-1,000 characters, written by the person releasing, not checked by AMLPro) is required; when only earlier release events were added to the timeline the release is recorded as a re-issue and needs none. Refused releases (stale hash, high-severity sensitive text, assignee, other tenant) record no revision. GET /api/v1/cases/{id}/report/revisions (case editors, reviewers and viewers; others 404). The released PDF header names the revision, changed sections, superseded hash and summary; response header X-AMLPro-Report-Revision. The content hash rule and public authenticity checker are unchanged. Case report preview now has the release form and the revision register (frontend/casereport.js). Nothing is sent to anyone. Tests: backend/tests/test_case_report_revisions.py, scripts/tests/test_case_report_revisions_ui.cjs.",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.11",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.34,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 26.94,
+    "subtask_weighted_completion_pct": 27.12,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 24
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 131,
+      "CODE COMPLETE": 132,
       "IN PROGRESS": 38,
-      "NOT STARTED": 169,
+      "NOT STARTED": 168,
       "TESTING": 2
     }
   }
