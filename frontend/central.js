@@ -41,7 +41,7 @@
         return `<svg width="120" height="120" role="img" aria-label="Volume ${pct}% used"><circle r="46" cx="60" cy="60" fill="none" stroke="#2a2d33" stroke-width="14"></circle>` +
           `<circle r="46" cx="60" cy="60" fill="none" stroke="#e3b25b" stroke-width="14" stroke-dasharray="${l} ${C - l}" transform="rotate(-90 60 60)"></circle>` +
           `<text x="60" y="58" text-anchor="middle" class="xv-big">${e(pct)}%</text><text x="60" y="76" text-anchor="middle" class="xv-ax">volume used</text></svg>`; };
-      const extra = '<div class="ci-grid mt">' +
+      const extra = (dbi && dbi.counting && !st ? `<p class="hint mt">Storage figures: ${e(dbi.note)}</p>` : '') + '<div class="ci-grid mt">' +
         (src ? '<div class="ci-card"><h3>Dataset inventory</h3>' + tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Commercial use'], src.datasets.map(x =>
           [e(x.dataset), e(x.layer.replace(/_/g, ' ')), n(x.records), n(x.unique_addresses), e(x.commercial_use)])) + '<p class="hint">Rights and export rules per dataset are on the Data sources tab.</p></div>' : '') +
         (st ? `<div class="ci-card"><h3>Storage</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],

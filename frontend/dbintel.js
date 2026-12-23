@@ -10,8 +10,9 @@
   const kv = o => Object.entries(o || {}).map(([k, v]) => `${e(k)} ${n(v)}`).join(', ') || '—';
 
   function render(d) {
+    if (!d.storage) return `<p class="hint">${e(d.note || 'Counting from the database…')}</p>`;
     const s = d.storage, m = d.mbal;
-    let h = `<p class="hint">Computed ${e(d.computed_at)} in ${e(d.compute_seconds)} s${d.cached ? ' (cached; press Recount now for fresh figures)' : ''}.</p>`;
+    let h = `<p class="hint">Computed ${e(d.computed_at)} in ${e(d.compute_seconds)} s${d.counting ? '. <b>A new count is running</b>; these are the previous figures.' : '. Press Recount now for fresh figures.'}</p>`;
     h += '<h3 style="font-size:13px">Storage</h3>' + tbl(['Figure', 'Value'], [
       ['Database file', mb(s.database_bytes)], ['Volume used', `${mb(s.volume_used_bytes)} of ${mb(s.volume_total_bytes)} (${e(s.volume_used_pct)}%)`],
       ['Volume free', mb(s.volume_free_bytes)], ['Backups', `${mb(s.backups_bytes)} (limit ${mb(s.backup_limit_bytes)})`],
@@ -39,9 +40,15 @@
     return h + `<p class="hint">${e(d.note)}</p>`;
   }
 
+  let timer = null;
   async function load(refresh) {
-    el('dbiBody').innerHTML = '<p class="hint">Counting from the database…</p>';
-    try { el('dbiBody').innerHTML = render(await api('/api/v1/admin/database-intelligence' + (refresh ? '?refresh=true' : ''))); }
+    clearTimeout(timer);
+    try {
+      const d = await api('/api/v1/admin/database-intelligence' + (refresh ? '?refresh=true' : ''));
+      el('dbiBody').innerHTML = render(d);
+      // Look again while a count runs, only while this page is open.
+      if (d.counting) timer = setTimeout(() => { if ((location.hash || '').slice(1) === 'data') load(false); }, 10000);
+    }
     catch (err) { el('dbiBody').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 

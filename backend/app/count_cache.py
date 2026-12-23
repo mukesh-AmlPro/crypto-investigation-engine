@@ -52,7 +52,19 @@ def _refresh(key: str, fn) -> None:
         refreshing.discard(key)
 
 
-def cached(key: str, seconds: float, fn):
+def start(key: str, fn) -> bool:
+    """Count in the background unless this count is already running."""
+    with _lock:
+        if key in refreshing:
+            return False
+        refreshing.add(key)
+    threading.Thread(target=_refresh, args=(key, fn), daemon=True, name="count-refresh").start()
+    return True
+
+
+def cached(key: str, seconds: float, fn, *, wait: bool = True):
+    """The last result, or a new one. With wait=False a missing result is counted in the background and None is returned: use it for
+    counts that can outlast a web request."""
     hit = memory.get(key)
     if hit is None and (hit := _load(key)):
         memory[key] = hit
@@ -60,10 +72,9 @@ def cached(key: str, seconds: float, fn):
     if hit and age < seconds:
         return hit[1]
     if hit and age < MAX_STALE:
-        with _lock:
-            start = key not in refreshing
-            refreshing.add(key)
-        if start:
-            threading.Thread(target=_refresh, args=(key, fn), daemon=True, name="count-refresh").start()
+        start(key, fn)
         return hit[1]
+    if not wait:
+        start(key, fn)
+        return None
     return store(key, fn())
