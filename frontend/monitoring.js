@@ -115,6 +115,14 @@
           `Within 24 hours: ${count(d.nearby_changes)} other control changes and ${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
         break;
       }
+      case 'governance_proposal':
+      case 'governance_proposal_flagged': {
+        const points = Array.isArray(d.points_to_check) ? d.points_to_check : [], open = Array.isArray(d.not_checked) ? d.not_checked : [];
+        basis = `A new proposal was made in this contract by ${d.proposer || 'an unknown address'}, with ${n(d.calls_total)} calls. ` + (d.confirmed ? '' : 'Unconfirmed: the contract does not answer like a Governor, or could not be asked. ') +
+          (points.length ? 'Points to check: ' + points.join('; ') + '. These are facts about the calls, the voting time and the proposer, not a verdict. ' : 'No points from AMLPro\'s short list; this does not mean that the proposal is safe. ') +
+          (open.length ? 'Not checked: ' + open.join('; ') + '. ' : '') + `Block coverage: ${d.log_coverage || 'unknown'}`;
+        break;
+      }
       case 'contract_mint_spike':
         basis = `${n(d.mints)} NFTs were minted in blocks ${n(d.from_block)} to ${n(d.to_block)}. The fixed limit is ${n(d.limit)} per check. A planned sale also does this.`;
         break;
@@ -618,8 +626,11 @@
         const control = t.targets.contract_control;
         $('mrTargetControlRow').style.display = control?.available ? '' : 'none'; $('mrTargetControl').checked = !!control?.enabled;
         $('mrTargetControlNote').textContent = control?.enabled ? [control.note, control.last_error && 'Last check failed: ' + control.last_error].filter(Boolean).join(' ') : '';
+        const governance = t.targets.governance;
+        $('mrTargetGovernanceRow').style.display = governance?.available ? '' : 'none'; $('mrTargetGovernance').checked = !!governance?.enabled;
+        $('mrTargetGovernanceNote').textContent = governance?.enabled ? [governance.note, governance.last_error && 'Last check failed: ' + governance.last_error].filter(Boolean).join(' ') : '';
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
-      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; $('mrTargetControlRow').style.display = 'none'; $('mrTargetControlNote').textContent = ''; }
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; $('mrTargetControlRow').style.display = 'none'; $('mrTargetControlNote').textContent = ''; $('mrTargetGovernanceRow').style.display = 'none'; $('mrTargetGovernanceNote').textContent = ''; }
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
@@ -637,10 +648,10 @@
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
         alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
-      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none', controlShown = $('mrTargetControlRow').style.display !== 'none';
-      if (freezeShown || approvalsShown || stableShown || delegationShown || controlShown) {
+      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none', controlShown = $('mrTargetControlRow').style.display !== 'none', governanceShown = $('mrTargetGovernanceRow').style.display !== 'none';
+      if (freezeShown || approvalsShown || stableShown || delegationShown || controlShown || governanceShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
-          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked, contract_control: controlShown && $('mrTargetControl').checked})});
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked, contract_control: controlShown && $('mrTargetControl').checked, governance: governanceShown && $('mrTargetGovernance').checked})});
       }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }
