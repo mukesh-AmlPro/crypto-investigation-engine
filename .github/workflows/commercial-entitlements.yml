@@ -1,10 +1,14 @@
 name: AMLPro Commercial Entitlements Tests
 
-# Pull requests and main already run tests/test_entitlements.py inside the full suite (backend-tests.yml).
+# "entitlement-tests" is a required check in the main branch ruleset, so it must run on every pull request.
+# main runs the same tests inside the full suite (backend-tests.yml).
 on:
   push:
     branches:
       - "amlpro/**"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
