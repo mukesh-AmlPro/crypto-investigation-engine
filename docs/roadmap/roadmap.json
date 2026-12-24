@@ -2543,9 +2543,9 @@
             {
               "id": "S3.19.05",
               "title": "Transaction split-view investigation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the transaction page compares the open transaction with another one side by side: status, time, fee, amounts, and the addresses, assets and time they share, with exact decimal differences. Tests: scripts/tests/test_tx_compare_ui.cjs. Viewed with two real Ethereum transactions at 1280 and 360 px.",
+              "next": "Owner check on production."
             }
           ]
         },
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 42.56,
+    "subtask_weighted_completion_pct": 42.74,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 219,
+      "CODE COMPLETE": 220,
       "IN PROGRESS": 39,
-      "NOT STARTED": 79,
+      "NOT STARTED": 78,
       "BLOCKED": 1,
       "TESTING": 2
     }

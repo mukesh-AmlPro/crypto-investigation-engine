@@ -8,7 +8,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 32 | 15 | 6.4% | 0 |
+| AMLPro Trace | 47 | 33 | 14 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 17 | 18 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
@@ -56,7 +56,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.19.02 | Fund flow canvas | Saved views | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.19.03 | Fund flow canvas | Replay and export | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19.04 | Fund flow canvas | Offline graph workspace | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.19.05 | Fund flow canvas | Transaction split-view investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S3.19.05 | Fund flow canvas | Transaction split-view investigation | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Asset composition donut and protocol interaction bars | date range brush, granularity switch; asset filter, protocol drill-down | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (defi, balances) | 0% |
 | S3.2 | Fund flow canvas | Fund-flow canvas (addresses tab, memos, redo, tx hashes, watermark export) | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 80% |
 | S3.22.06 | Fund flow canvas | Graph templates | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; direction toggle, asset selector, window selector; group by entity, expand node, filter by label | /api/v1/intel/trace-templates | 0% |
 | S3.3 | Fund flow canvas | 3D canvas | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
