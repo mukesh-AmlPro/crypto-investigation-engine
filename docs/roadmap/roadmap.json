@@ -9819,9 +9819,9 @@
             {
               "id": "S12.18.02",
               "title": "Automatic system theme",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24 (#719): frontend/theme.js follows the operating system light/dark setting (prefers-color-scheme) until the user picks a theme, and changes live when the system setting changes; a saved manual choice wins; without matchMedia the enterprise dark theme stays. Tests: scripts/tests/test_system_theme.cjs (3) and test_theme_ui.cjs (6); checked in headless Chromium with light and dark system settings and with saved choices.",
+              "next": "Owner review; production check in a browser set to light and to dark."
             },
             {
               "id": "S12.18.03",
@@ -10415,7 +10415,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 43.12,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 29.24,
+    "subtask_weighted_completion_pct": 29.41,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 77,
@@ -10424,9 +10424,9 @@
       "NOT STARTED": 21
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 141,
+      "CODE COMPLETE": 142,
       "IN PROGRESS": 44,
-      "NOT STARTED": 153,
+      "NOT STARTED": 152,
       "TESTING": 2
     }
   }

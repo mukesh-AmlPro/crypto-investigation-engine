@@ -628,7 +628,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.17.07 | v2 | P1 | ↳ Trust centre | **CODE COMPLETE** | #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px. | Owner review of the wording. | — |
 | S12.18 | v2 | P0 | Professional frontend design system and investigation UX | **IN PROGRESS** | 2026-12-24 (#754, live): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs. | Flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass. | — |
 | S12.18.01 | v2 | P0 | ↳ Dark light themes | **IN PROGRESS** | 2026-12-24 (#763, live): all 27 workspace pages audited in the light theme at 1440 and 360 px with axe-core, no findings after fixes, and seven pages again with results from public addresses; the fund flow side panel had faded text and dark controls and now follows the theme. The graph canvas stays dark by design. | Owner review. | — |
-| S12.18.02 | v2 | P0 | ↳ Automatic system theme | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S12.18.02 | v2 | P0 | ↳ Automatic system theme | **CODE COMPLETE** | 2026-12-24 (#719): frontend/theme.js follows the operating system light/dark setting (prefers-color-scheme) until the user picks a theme, and changes live when the system setting changes; a saved manual choice wins; without matchMedia the enterprise dark theme stays. Tests: scripts/tests/test_system_theme.cjs (3) and test_theme_ui.cjs (6); checked in headless Chromium with light and dark system settings and with saved choices. | Owner review; production check in a browser set to light and to dark. | — |
 | S12.18.03 | v2 | P0 | ↳ Typography | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.04 | v2 | P0 | ↳ Colour system | **IN PROGRESS** | Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. | Move the remaining single-use colours in page styles to shared tokens. | — |
 | S12.18.05 | v2 | P0 | ↳ 2D optional 3D | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 29.24%
+Tracked subfeatures: 340 · verification progress: 29.41%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
