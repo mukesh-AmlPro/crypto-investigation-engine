@@ -75,7 +75,7 @@ _KEYLESS = {
     "safe-transaction-polygon.safe.global", "archive.ics.uci.edu", "zenodo.org", "api.gleif.org", "data.sec.gov", "www.sec.gov", "www.wikidata.org", "www.consumerfinance.gov", "api.gdeltproject.org", "www.kaggle.com", "storage.googleapis.com", "codeload.github.com", "sanctionslist.fcdo.gov.uk", "sanctionslist.ofac.treas.gov", "www.gov.uk",
     "sanctionslistservice.ofac.treas.gov", "scroll-rpc.publicnode.com", "scroll.blockscout.com",
     "shapescan.xyz", "soneium-rpc.publicnode.com", "soneium.blockscout.com", "sonic-rpc.publicnode.com",
-    "unichain-rpc.publicnode.com", "unichain.blockscout.com", "web.archive.org",
+    "tron-rpc.publicnode.com", "unichain-rpc.publicnode.com", "unichain.blockscout.com", "web.archive.org",
     "worldchain-mainnet.explorer.alchemy.com", "worldchain-mainnet.g.alchemy.com", "xmrchain.net",
     "xrpl.ws", "xrplcluster.com", "zksync.blockscout.com",
 }

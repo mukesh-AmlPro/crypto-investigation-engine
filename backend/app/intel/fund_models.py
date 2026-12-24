@@ -11,6 +11,8 @@ parts add up to the outgoing amount, and anything not covered by received funds 
 """
 from decimal import Decimal, InvalidOperation
 
+from app.chains.base import rounded
+
 UNCOVERED = "not covered by history read"
 
 
@@ -22,7 +24,8 @@ def _d(v):
 
 
 def _q(x: Decimal) -> str:
-    return format(x.quantize(Decimal("0.00000001")).normalize(), "f")
+    text = format(rounded(x, 8), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict:

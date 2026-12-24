@@ -83,7 +83,7 @@ def compare_account(edge: dict, tx: dict) -> tuple[str, str]:
         return "NOT_CHECKABLE", "The trace has no amount for this transfer."
     if any(_number(t.get("amount")) == amount for t in same_parties):
         return "CONFIRMED", "Same sender, receiver, asset and amount."
-    if contract and all(t.get("asset") == "TOKEN" for t in same_parties):
+    if contract and all(t.get("asset") in ("TOKEN", "TRC20") for t in same_parties):
         return "NOT_CHECKABLE", "The second source did not return the token's decimals."
     return "DIFFERENT", f"The second source shows {', '.join(str(t.get('amount')) for t in same_parties[:5])} for this transfer."
 
@@ -112,6 +112,18 @@ def _utxo_reader(network: str, adapter):
     return name, read
 
 
+def _tron_reader(adapter):
+    from app.chains.account import TronSecondNode
+    second = TronSecondNode()
+    if second.base_url == adapter.base_url:
+        return None, None
+
+    async def read(edges):
+        tx = await second.transaction(edges[0]["tx_hash"])
+        return [compare_account(e, tx) for e in edges]
+    return second.source_name(), read
+
+
 def _evm_reader(adapter, sources: set[str]):
     explorer = [s for s in sources if re.search(r"blockscout|etherscan|routescan", s, re.I)]
     if explorer and len(explorer) == len(sources):  # the trace used an explorer's index: ask a node
@@ -134,12 +146,18 @@ def reader_for(network: str, sources: set[str]):
     adapter = get_adapter(network)
     if network in UTXO_SECOND:
         return _utxo_reader(network, adapter)
+    if network == "tron":
+        return _tron_reader(adapter)
     if adapter.family == "EVM":
         return _evm_reader(adapter, sources)
     return None, None
 
 
-def choose(edges: list[dict], priority: list[str] | None = None) -> tuple[list[tuple[str, list[int]]], int]:
+# Second sources that keep only recent transactions (measured 2026-12-24: 16 days yes, 43 days no). The newest are read first.
+RECENT_ONLY = {"tron": "The second source does not have this transaction; it keeps only the last few weeks."}
+
+
+def choose(edges: list[dict], priority: list[str] | None = None, newest_first: bool = False) -> tuple[list[tuple[str, list[int]]], int]:
     """Transactions to read, most important first: transfers that touch the given addresses (a path or flagged wallets), then by hop."""
     wanted = {_same(a) for a in priority or []}
     by_tx: dict[str, list[int]] = {}
@@ -149,7 +167,8 @@ def choose(edges: list[dict], priority: list[str] | None = None) -> tuple[list[t
 
     def rank(item):
         rows = [edges[i] for i in item[1]]
-        return (not any(_same(e.get("from")) in wanted or _same(e.get("to")) in wanted for e in rows),
+        age = sorted((str(e.get("timestamp") or "") for e in rows), reverse=True)[0] if newest_first else ""
+        return (newest_first and not age, tuple(-ord(c) for c in age), not any(_same(e.get("from")) in wanted or _same(e.get("to")) in wanted for e in rows),
                 min(int(e.get("hop") or 1) for e in rows), item[1][0])
     ordered = sorted(by_tx.items(), key=rank)
     return ordered[:MAX_TRANSACTIONS], len(ordered)
@@ -162,7 +181,7 @@ async def verify(network: str, edges: list[dict], priority: list[str] | None = N
     if read is None:
         return {**base, "status": "NO_SECOND_SOURCE", "results": [], "summary": {},
                 "message": "AMLPro has no second, independent source for this network or this trace, so it was not checked."}
-    chosen, total = choose(edges, priority)
+    chosen, total = choose(edges, priority, newest_first=network in RECENT_ONLY)
     gate, deadline = asyncio.Semaphore(PARALLEL), time.monotonic() + TIME_BUDGET_SECONDS
 
     async def one(indexes):
@@ -173,7 +192,7 @@ async def verify(network: str, edges: list[dict], priority: list[str] | None = N
             try:
                 return await asyncio.wait_for(read([edges[i] for i in indexes]), timeout=left)
             except NotFound:
-                return [("NOT_FOUND", "The second source does not know this transaction.")] * len(indexes)
+                return [("NOT_FOUND", RECENT_ONLY.get(network, "The second source does not know this transaction."))] * len(indexes)
             except (asyncio.TimeoutError, ChainError):
                 return [("UNAVAILABLE", "The second source did not answer.")] * len(indexes)
     answers = await asyncio.gather(*(one(indexes) for _, indexes in chosen))

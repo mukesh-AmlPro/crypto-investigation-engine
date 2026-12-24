@@ -20,9 +20,9 @@ from app.intel.trace import trace
 PACKS = Path(__file__).resolve().parents[1] / "app" / "intel" / "label_packs"
 
 
-def seeds(network: str, count: int) -> list[str]:
+def seeds(network: str, count: int, packs: str = "*") -> list[str]:
     found = set()
-    for pack in sorted(PACKS.glob("*.json")):
+    for pack in sorted(PACKS.glob(f"{packs}.json")):
         if pack.name.startswith("community"):
             continue
         data = json.loads(pack.read_text(encoding="utf-8"))
@@ -43,10 +43,10 @@ async def bitcoin_missing(seed: str, edges: list[dict]) -> dict:
     return {"outgoing_on_second_source": len(set(outgoing)), "missing_from_trace": sorted(set(outgoing) - have)}
 
 
-async def main(count: int, networks: list[str]) -> dict:
+async def main(count: int, networks: list[str], packs: str = "*") -> dict:
     rows = []
     for network in networks:
-        for seed in seeds(network, count):
+        for seed in seeds(network, count, packs):
             row = {"network": network, "seed": seed}
             try:
                 t = await trace(network, seed, direction="forward", max_hops=2, max_addresses=4)
@@ -73,7 +73,7 @@ async def main(count: int, networks: list[str]) -> dict:
                           **({"seed_transactions_on_second_source": sum(d["outgoing_on_second_source"] for d in done),
                               "missing_from_trace": sum(len(d["missing_from_trace"]) for d in done)} if done else {})}
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "target_pct": 95, "totals": total, "runs": rows,
-            "method": "Seeds are the first addresses in SHA-256 order of the official label packs; two hops forward, four wallets per trace, up to "
+            "packs": packs, "method": "Seeds are the first addresses in SHA-256 order of the official label packs; two hops forward, four wallets per trace, up to "
                       f"{trace_verification.MAX_TRANSACTIONS} transactions per trace read again from a second operator.",
             "limits": "A sample at one moment, not a statistical accuracy figure. It checks that listed transfers are right; only Bitcoin also gets a check for missing ones."}
 
@@ -82,9 +82,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--seeds", type=int, default=6)
     p.add_argument("--networks", default="bitcoin,ethereum")
+    p.add_argument("--packs", default="*", help="label pack names, for example exchange_* for wallets that are in use now")
     p.add_argument("--out")
     a = p.parse_args()
-    report = asyncio.run(main(a.seeds, a.networks.split(",")))
+    report = asyncio.run(main(a.seeds, a.networks.split(","), a.packs))
     print(json.dumps(report["totals"], indent=1))
     if a.out:
         Path(a.out).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

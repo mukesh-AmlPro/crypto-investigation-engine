@@ -11,6 +11,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Ethereum JSON-RPC | public RPC node | https://ethereum-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ETHEREUM_RPC_URL. |
 | Blockscout | open-source explorer API | https://eth.blockscout.com | https://www.blockscout.com | Address history. |
 | TronGrid | public node API (TRON Foundation) | https://api.trongrid.io | https://www.trongrid.io | Free; an API key (TRON_API_KEY) raises rate limits. |
+| PublicNode TRON node | public node API (Allnodes) | https://tron-rpc.publicnode.com | https://publicnode.com | Free, no key; the TronGrid key is never sent to it. Second source for checking TRON traces, and for one transaction when TronGrid does not answer. |
 | BNB Smart Chain JSON-RPC | public RPC node | https://bsc-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with BNB_SMART_CHAIN_RPC_URL. |
 | Etherscan API V2 | explorer API | https://api.etherscan.io/v2/api | https://etherscan.io/terms | Address history. Requires free AMLPRO_ETHERSCAN_API_KEY. |
 | Polygon JSON-RPC | public RPC node | https://polygon-bor-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with POLYGON_RPC_URL. |

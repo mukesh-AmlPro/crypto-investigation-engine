@@ -237,6 +237,17 @@ def one_form_text(text: str) -> str:
 FAILED_STATUSES = {"failed", "error", "reverted"}  # a transaction on the ledger that moved no value
 
 
+def rounded(value, places: int):
+    """Round to a number of decimal places. Spam tokens report amounts of 30 digits and more; the default precision of 28 digits then raises
+    an error, which used to end a whole trace."""
+    from decimal import Decimal, localcontext
+    if not value.is_finite():
+        return value
+    with localcontext() as context:
+        context.prec = max(28, len(value.as_tuple().digits) + abs(value.as_tuple().exponent) + places + 2)
+        return value.quantize(Decimal(1).scaleb(-places))
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
              amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,

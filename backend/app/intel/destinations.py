@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
+from app.chains.base import rounded
+
 NOTE = ("Sums of traced transfers into labelled addresses, compared with what the seed sent in the first hop. "
         "Not taint-adjusted: a destination can also receive unrelated funds, and amounts can be counted at more than "
         "one hop. Use it to decide where to send preservation requests, then confirm each deposit transaction.")
@@ -23,8 +25,8 @@ def _dec(v) -> Decimal | None:
 
 
 def _fmt(d: Decimal) -> str:
-    q = d.quantize(Decimal("0.00000001")).normalize()
-    return format(q, "f")
+    text = format(rounded(d, 8), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def summarise(trace: dict) -> dict:

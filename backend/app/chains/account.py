@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import httpx
 
-from app.chains.base import (_TTLCache, ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
+from app.chains.base import (_TTLCache, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -162,6 +162,21 @@ class Tron(ChainAdapter):
         return result
 
     async def transaction(self, tx_hash):
+        """From TronGrid; when it is rate limited or down, the same record from an independent node."""
+        try:
+            return await self._node_transaction(tx_hash)
+        except (RateLimited, SourceUnavailable) as first:
+            second = TronSecondNode()
+            if type(self) is TronSecondNode or second.base_url == self.base_url:
+                raise
+            try:
+                result = await second._node_transaction(tx_hash)
+            except ChainError:
+                raise first from None
+            result["fallback_reason"] = f"{self.source_name()} did not answer, so this transaction was read from {second.source_name()}."
+            return result
+
+    async def _node_transaction(self, tx_hash):
         h = tx_hash.strip().lower().removeprefix("0x")
         tx = await self.request("POST", f"{self.base_url}/wallet/gettransactionbyid", json={"value": h})
         if not tx or not tx.get("txID"):
@@ -189,6 +204,19 @@ class Tron(ChainAdapter):
         return self.tx_result(h, timestamp=ts, block=block, status=common["status"], fee=scaled(info.get("fee"), 6),
                               transfers=transfers, url=f"{self.base_url}/wallet/gettransactionbyid",
                               extra={"contract_types": [c.get("type") for c in tx.get("raw_data", {}).get("contract", [])]})
+
+
+class TronSecondNode(Tron):
+    """An independent TRON node (PublicNode, run by Allnodes): single transactions only, for checks and when TronGrid does not answer.
+
+    A class of its own, because every request carries the headers of its adapter: the TronGrid key must never reach another company."""
+    env_url, default_url, api_key_env = None, "https://tron-rpc.publicnode.com", None
+    min_interval = 0.25
+    sources = [{"name": "PublicNode TRON node", "url": "https://tron-rpc.publicnode.com", "type": "public node API",
+                "terms": "https://publicnode.com", "notes": "Free, no key. Transactions only; TronGrid stays the history source."}]
+
+    def headers(self):
+        return ChainAdapter.headers(self)
 
 
 # ===================================================================== SOLANA
