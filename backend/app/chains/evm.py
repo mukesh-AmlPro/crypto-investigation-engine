@@ -182,6 +182,9 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     ))
 
 
+TOKEN_HEAD_START = 3.0  # seconds the full list gets before the paged one is asked as well
+TOKEN_PAGES_SECONDS = 15.0  # all pages together
+MAX_TOKENS_SEEN = 25  # tokens from the history that are read from the node
 TOKEN_PAGES = 2  # 50 tokens each, only when the full list does not arrive
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
@@ -378,16 +381,24 @@ class EVMChain(ChainAdapter):
         tokens, token_note = [], None
         bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
         if bases:
+            full = spare = None
             try:
                 api_base = bases[0][1]
                 key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
                 # Wallets holding thousands of (mostly spam) tokens make this list slow; the native balance must not
                 # wait for it. One attempt, bounded time; on failure say so instead of showing "no tokens".
-                rows = await self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
-                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or []
-                tokens = self._token_rows(rows)
+                full = asyncio.create_task(self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
+                                                        source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1))
+                await asyncio.wait({full}, timeout=TOKEN_HEAD_START)
+                if not full.done():
+                    spare = asyncio.create_task(self._first_tokens(a, api_base, key or {}))
+                tokens = self._token_rows(await full or [])
             except Exception:
-                tokens, token_note = await self._first_tokens(a, api_base, key or {})
+                tokens, token_note = await (spare or self._first_tokens(a, api_base, key or {}))
+            finally:
+                for task in (full, spare):
+                    if task and not task.done():
+                        task.cancel()
         extra = {"token_balances_source": "Blockscout" if tokens else None}
         if token_note:
             extra["token_balances_note"] = token_note
@@ -409,15 +420,24 @@ class EVMChain(ChainAdapter):
         node itself, the stablecoins that issuers list. The note says that the rest is missing."""
         from app.intel.asset_registry import issuer_asset_records  # local: keeps the chains importable without the registry
 
+        rows = []
+
         async def pages():
-            rows, params = [], {}
+            params = {}
             for _ in range(TOKEN_PAGES):
                 page = await self.request("GET", f"{api_base}/addresses/{a}/tokens", params={"type": "ERC-20", **params, **key}, not_found_ok=True,
-                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or {}
-                rows += page["items"]
+                                          source="Blockscout", timeout=TOKEN_PAGES_SECONDS, attempts=1) or {}
+                rows.extend(page["items"])
                 params = page.get("next_page_params")
                 if not params:
                     break
+
+        async def first_pages():
+            try:
+                await asyncio.wait_for(pages(), TOKEN_PAGES_SECONDS)
+            except Exception:
+                if not rows:
+                    raise
             return self._token_rows(rows)
 
         async def listed(record):
@@ -426,7 +446,7 @@ class EVMChain(ChainAdapter):
             _, decimals = await self._token_meta(record["identifier"])
             return {"asset": record["symbol"], "contract": record["identifier"].lower(), "balance": scaled(raw, decimals)} if raw and decimals is not None else None
         records = [r for r in issuer_asset_records() if r["network"] == self.id]
-        first, *stable = await asyncio.gather(pages(), *(listed(r) for r in records), return_exceptions=True)
+        first, *stable = await asyncio.gather(first_pages(), *(listed(r) for r in records), return_exceptions=True)
         for other in (first, *stable):
             if isinstance(other, BaseException) and not isinstance(other, Exception):
                 raise other
@@ -438,6 +458,26 @@ class EVMChain(ChainAdapter):
                 + (f"Shown are the first {len(first)} tokens of its paged list; there may be more." if isinstance(first, list) and first else "Token balances could not be retrieved in time.")
                 + (f" {' and '.join(read)} were read from the node." if read else ""))
         return tokens, note
+
+    async def add_tokens_seen(self, address: str, balance: dict, seen: list[tuple[str, str]]) -> dict:
+        """When the token list is incomplete: read the tokens (contract, symbol) that the wallet's history shows from the node."""
+        have = {t["contract"] for t in balance.get("tokens") or []}
+        wanted = [(c, s) for c, s in dict(seen).items() if c not in have][:MAX_TOKENS_SEEN]
+
+        async def read(contract, symbol):
+            raw = int(await self.rpc("eth_call", [{"to": contract, "data": "0x70a08231" + address[2:].lower().rjust(64, "0")}, "latest"], cache=False), 16)
+            if not raw:
+                return None
+            _, decimals = await self._token_meta(contract)
+            if decimals is None:
+                raise SourceUnavailable("The token does not state its decimals")
+            return {"asset": symbol or "?", "contract": contract, "balance": scaled(raw, decimals)}
+        got = await asyncio.gather(*(read(c, s) for c, s in wanted), return_exceptions=True)
+        answered = [g for g in got if not isinstance(g, BaseException)]
+        if not answered:
+            return balance
+        return {**balance, "tokens": [*(balance.get("tokens") or []), *(g for g in answered if g)],
+                "token_balances_note": f"{balance['token_balances_note']} {len(answered)} more token(s) seen in the history that was read were also checked on the node."}
 
     async def _token_meta(self, contract: str) -> tuple[str | None, int | None]:
         try:
