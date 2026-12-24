@@ -45,6 +45,8 @@
   const ago = iso => { if (!iso) return 'never'; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return isNaN(m) ? '—' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const isAdmin = () => typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
   const settle = p => p.then(v => v, () => null);
+  // A failed request is unknown, never zero or "none yet". data-retry makes the next visit ask again.
+  const lost = (what, unknown) => `<div class="ds-empty" data-retry>${what}, so ${unknown} unknown. Open this page again to retry.</div>`;
 
   function stackedDays(items, days) {
     const today = new Date(); const keys = [];
@@ -81,13 +83,13 @@
         kpi('check', 'Your open tasks', num(home && home.my_open_tasks), home && home.my_overdue_tasks ? `${num(home.my_overdue_tasks)} overdue` : '') +
         kpi('globe', 'Live networks', live === null ? '—' : num(live), networks ? `of ${num(chains.count)} supported` : '', {href: '#networks'});
     }
-    const risk = !sev ? '<div class="ds-empty">Alert counts unavailable.</div>' : donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(alertCount), 'open alerts');
+    const risk = !sev ? lost('Alert counts unavailable', 'open alerts are') : donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(alertCount), 'open alerts');
     const rc = home?.recent_cases;
-    const recent = !Array.isArray(rc) ? '<div class="ds-empty">Recent investigations unavailable.</div>' : rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
+    const recent = !Array.isArray(rc) ? lost('Recent investigations unavailable', 'your recent cases are') : rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
       `<tr><td><button type="button" class="link dash-case" data-dash-case="${e(c.id)}">${e(String(c.id).slice(0, 8))}</button></td><td>${e(c.title)}</td><td><span class="${badgeClass(cap(c.priority))}">${e(cap(c.priority))}</span></td><td>${e(String(c.status).replace(/_/g, ' '))}</td><td>${e(fmtTime(c.updated_at))}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="ds-empty">No cases yet. <a class="link" href="#cases">Open a case</a>.</div>';
     const nets = networks ? networks.slice().sort((a, b) => (b.runtime_status === 'LIVE') - (a.runtime_status === 'LIVE')).slice(0, 12) : [];
-    const cov = nets.length ? `<div class="dash-nets">${nets.map(n => `<div class="dash-net"><span>${e(n.name)}${n.symbol ? ` <small class="hint">${e(n.symbol)}</small>` : ''}</span>${n.runtime_status === 'LIVE' ? '<span class="badge b-ok">Live</span>' : `<span class="badge">${e(String(n.runtime_status || 'Not verified').toLowerCase().replace(/_/g, ' '))}</span>`}</div>`).join('')}</div><p class="hint"><a class="link" href="#networks">All ${num(chains.count)} networks</a> · Live = verified against the public source.</p>` : '<div class="ds-empty">Network list unavailable.</div>';
+    const cov = nets.length ? `<div class="dash-nets">${nets.map(n => `<div class="dash-net"><span>${e(n.name)}${n.symbol ? ` <small class="hint">${e(n.symbol)}</small>` : ''}</span>${n.runtime_status === 'LIVE' ? '<span class="badge b-ok">Live</span>' : `<span class="badge">${e(String(n.runtime_status || 'Not verified').toLowerCase().replace(/_/g, ' '))}</span>`}</div>`).join('')}</div><p class="hint"><a class="link" href="#networks">All ${num(chains.count)} networks</a> · Live = verified against the public source.</p>` : lost('Network list unavailable', 'network coverage is');
     return `<div class="dash-title"><h2>Investigation Command Centre</h2></div>${qa}<div class="ds-kpis">${tiles}</div>` +
       `<div class="xv-grid two-col">${panel('Recent investigations', recent, '', '<a class="link" href="#cases">View all</a>')}${panel('Open alerts by severity', risk)}</div>` +
       `<div class="mt">${panel('Supported network coverage', cov)}</div>`;
@@ -99,14 +101,15 @@
     const items = (al && al.items) || [], counts = (al && al.counts) || {};
     const live = items.filter(a => a.status !== 'resolved');
     const tiles = kpi('eye', 'Monitored wallets', num(wl ? (wl.items || []).length : null), '', {primary: true}) +
-      kpi('bell', 'Open alerts', num(counts.open || 0)) + kpi('check', 'Acknowledged (in review)', num(counts.acknowledged || 0)) +
+      kpi('bell', 'Open alerts', num(al ? counts.open || 0 : null)) + kpi('check', 'Acknowledged (in review)', num(al ? counts.acknowledged || 0 : null)) +
       kpi('clock', 'Last monitoring run', st ? ago(st.last_run_at) : '—', st ? `${st.background_job ? `every ${num(st.interval_minutes)} min` : 'background job off'} · ${e(st.real_time ? 'real time' : 'polling')}` : '');
     const urgent = live.filter(a => a.severity === 'critical' || a.severity === 'high').slice(0, 5);
     const queue = urgent.length ? `<div class="dash-queue">${urgent.map(a => `<div class="dash-q"><span class="${badgeClass(cap(a.severity))}">${e(cap(a.severity))}</span><span><b>${e(a.title || 'Alert')}</b><br><span class="hint mono">${e(a.network)} · ${e(short(a.address))}</span></span><span class="hint">${e(ago(a.created_at))}</span></div>`).join('')}</div>`
       : '<div class="ds-empty">No open critical or high alerts.</div>';
-    return `<div class="ds-kpis">${tiles}</div><div class="dash-grid3">${panel('Alert activity (last 14 days)', stackedDays(items, 14))}` +
-      panel('Open alert severity', donut(SEV.map(([k, l, c]) => ({l, v: live.filter(a => a.severity === k).length, c})), num(live.length), 'open + in review')) +
-      panel('Urgent review queue', queue, '', '<button type="button" class="link" data-dash-scroll="monStatus">All alerts</button>') + '</div>' +
+    const gone = al ? '' : lost('Alerts could not be loaded', 'alert activity is');
+    return `<div class="ds-kpis">${tiles}</div><div class="dash-grid3">${panel('Alert activity (last 14 days)', gone || stackedDays(items, 14))}` +
+      panel('Open alert severity', gone || donut(SEV.map(([k, l, c]) => ({l, v: live.filter(a => a.severity === k).length, c})), num(live.length), 'open + in review')) +
+      panel('Urgent review queue', gone || queue, '', '<button type="button" class="link" data-dash-scroll="monStatus">All alerts</button>') + '</div>' +
       (al && al.has_more ? '<p class="hint">Charts use the latest 500 alerts.</p>' : '');
   };
 
@@ -115,8 +118,8 @@
     const c = (q && q.counts) || {};
     const segs = [{l: 'Need review', v: +c.needs_review || 0, c: '#f6a36a'}, {l: 'Escalated', v: +c.escalated || 0, c: '#f06a6a'}, {l: 'Reviewed', v: +c.reviewed || 0, c: '#4cc38a'}, {l: 'No finding', v: +c.no_finding || 0, c: '#6b6f78'}];
     const tiles = kpi('alert', 'Need review', num(c.needs_review), '<button type="button" class="link" data-dash-scroll="sqCard">Open the queue</button>', {primary: true}) + kpi('shield', 'Escalated', num(c.escalated)) +
-      kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', s && s.last_successful_update ? num(s.active_addresses) : 'Not loaded', s && s.last_successful_update ? `List synced ${e(ago(s.last_successful_update))}` : '');
-    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Screening outcomes', donut(segs, num(segs.reduce((a, x) => a + x.v, 0)), 'screened'))}` +
+      kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', !s ? '—' : s.last_successful_update ? num(s.active_addresses) : 'Not loaded', !s ? 'List status could not be checked' : s.last_successful_update ? `List synced ${e(ago(s.last_successful_update))}` : '');
+    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Screening outcomes', q ? donut(segs, num(segs.reduce((a, x) => a + x.v, 0)), 'screened') : lost('The review queue could not be loaded', 'items waiting for review are'))}` +
       panel('How risk is decided', '<div class="ds-timeline"><div><b>Exact match</b><br><span class="hint">Address checked against the official sanctions lists and your watchlists.</span></div><div><b>Exposure</b><br><span class="hint">Direct and indirect counterparties with sanctioned or high-risk labels.</span></div><div><b>Model factors</b><br><span class="hint">Behaviour, attribution and data coverage, each shown with its weight on the wallet page.</span></div><div class="pending"><b>Analyst decision</b><br><span class="hint">A person reviews every finding; scores are leads, never proof.</span></div></div>') + '</div>';
   };
 
@@ -124,8 +127,8 @@
   D.cases = async () => {
     const d = await settle(api('/api/v1/cases?limit=100')); const rows = (d && d.items) || [];
     const by = k => rows.filter(r => r.status === k);
-    const tiles = CASE_COLS.map(([k, l], i) => kpi(['folder', 'flow', 'eye', 'check'][i], l, num(by(k).length), '', {primary: i === 0})).join('');
-    const board = rows.length ? `<div class="dash-kanban">${CASE_COLS.map(([k, l]) => `<div class="dash-col"><div class="dash-col-head"><b>${e(l)}</b><span class="badge">${by(k).length}</span></div>${by(k).slice(0, 12).map(r =>
+    const tiles = CASE_COLS.map(([k, l], i) => kpi(['folder', 'flow', 'eye', 'check'][i], l, num(d ? by(k).length : null), '', {primary: i === 0})).join('');
+    const board = !d ? lost('Cases could not be loaded', 'your case counts are') : rows.length ? `<div class="dash-kanban">${CASE_COLS.map(([k, l]) => `<div class="dash-col"><div class="dash-col-head"><b>${e(l)}</b><span class="badge">${by(k).length}</span></div>${by(k).slice(0, 12).map(r =>
       `<button type="button" class="dash-card" data-dash-case="${e(r.id)}"><span class="dash-card-top"><b class="mono">${e(String(r.id).slice(0, 8))}</b><span class="${badgeClass(cap(r.priority))}">${e(cap(r.priority))}</span></span><span>${e(r.title)}</span>` +
       `<span class="hint">${r.assigned_to ? e(r.assigned_to) + ' · ' : ''}updated ${e(ago(r.updated_at))}</span>${r.subject_address ? `<span class="hint mono">${e(r.network)} · ${e(short(r.subject_address))}</span>` : ''}</button>`).join('') || '<p class="hint">None</p>'}${by(k).length > 12 ? `<p class="hint">+${by(k).length - 12} more in the table below</p>` : ''}</div>`).join('')}</div>`
       : '<div class="ds-empty">No cases yet. Create one with the form below.</div>';
@@ -136,10 +139,11 @@
     const d = await settle(api('/api/v1/intel/safe/watches')); const w = (d && d.items) || [];
     const nets = {}; for (const x of w) nets[x.network] = (nets[x.network] || 0) + 1;
     const recent = w.filter(x => x.last_checked_at && Date.now() - Date.parse(x.last_checked_at) < 864e5).length;
-    const tiles = kpi('shield', 'Monitored Safes', num(w.length), '', {primary: true}) + kpi('globe', 'Networks', num(Object.keys(nets).length)) +
-      kpi('clock', 'Checked in the last 24 h', num(recent)) + kpi('alert', 'Last check failed', num(w.filter(x => x.last_error).length));
+    const n = v => num(d ? v : null);
+    const tiles = kpi('shield', 'Monitored Safes', n(w.length), '', {primary: true}) + kpi('globe', 'Networks', n(Object.keys(nets).length)) +
+      kpi('clock', 'Checked in the last 24 h', n(recent)) + kpi('alert', 'Last check failed', n(w.filter(x => x.last_error).length));
     const mx = Math.max(0, ...Object.values(nets));
-    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Safes by network', bars(Object.entries(nets).sort((a, b) => b[1] - a[1]).map(([k, v]) => [netName(k), v, mx])))}` +
+    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Safes by network', d ? bars(Object.entries(nets).sort((a, b) => b[1] - a[1]).map(([k, v]) => [netName(k), v, mx])) : lost('Monitored Safes could not be loaded', 'their state is'))}` +
       panel('DeFi review workflow', '<div class="ds-timeline"><div><b>Monitor</b><br><span class="hint">Add a Safe below; new proposals, signatures and executions raise alerts.</span></div><div><b>Decode before signing</b><br><span class="hint">Paste a proposal into "Review a proposal before signing" to see what it would do.</span></div><div><b>Decode a transaction</b><br><span class="hint">Swaps, pools and mixers are decoded on each transaction (Explorer → Transaction).</span></div></div>') + '</div>';
   };
 
@@ -147,9 +151,10 @@
     const d = await settle(api('/api/v1/osint/domain-watches')); const w = (d && d.items) || [];
     const hrs = (d && d.check_hours) || 24;
     const fresh = w.filter(x => x.last_checked_at && Date.now() - Date.parse(x.last_checked_at) < hrs * 36e5 * 1.5).length;
-    const tiles = kpi('globe', 'Watched domains', num(w.length), '', {primary: true}) + kpi('clock', `Checked within ${hrs} h`, num(fresh)) +
-      kpi('eye', 'Not checked yet', num(w.filter(x => !x.last_checked_at).length)) + kpi('flow', 'Scam network analysis', 'Open', 'Victim wallets to shared counterparties', {href: '#scam'});
-    const tl = w.length ? `<div class="ds-timeline">${w.slice().sort((a, b) => String(b.last_checked_at || b.created_at).localeCompare(String(a.last_checked_at || a.created_at))).slice(0, 8).map(x =>
+    const n = v => num(d ? v : null);
+    const tiles = kpi('globe', 'Watched domains', n(w.length), '', {primary: true}) + kpi('clock', `Checked within ${hrs} h`, n(fresh)) +
+      kpi('eye', 'Not checked yet', n(w.filter(x => !x.last_checked_at).length)) + kpi('flow', 'Scam network analysis', 'Open', 'Victim wallets to shared counterparties', {href: '#scam'});
+    const tl = !d ? lost('Watched domains could not be loaded', 'changes to them are') : w.length ? `<div class="ds-timeline">${w.slice().sort((a, b) => String(b.last_checked_at || b.created_at).localeCompare(String(a.last_checked_at || a.created_at))).slice(0, 8).map(x =>
       `<div class="${x.last_checked_at ? '' : 'pending'}"><time>${e(fmtTime(x.last_checked_at || x.created_at))}</time><br><b>${e(x.domain)}</b> <span class="hint">${x.last_checked_at ? 'checked' : 'added, first check pending'}${x.note ? ' · ' + e(x.note) : ''}</span></div>`).join('')}</div>`
       : '<div class="ds-empty">No watched domains yet. Look up a domain below and choose Watch.</div>';
     return `<div class="ds-kpis">${tiles}</div>${panel('Domain watch activity', tl)}`;
@@ -165,7 +170,7 @@
     const rc = (home && home.recent_cases) || [];
     const ai = st ? (st.enabled ? 'AI case summaries are on: each case can draft a summary from its evidence, with citations.' : 'AI case summaries are off; the assistant gives rule-based, evidence-cited summaries on wallet and case pages.') : 'Assistant status unavailable.';
     return `<div class="dash-title"><h2>Investigation Assistant</h2><p class="hint">Evidence-grounded help that cites what it used. Every suggestion is a lead for an analyst, not a conclusion.</p></div>
-      <div class="dash-grid3 assistant">${panel('Recent investigations', rc.length ? `<div class="dash-queue">${rc.map(c => `<button type="button" class="dash-card" data-dash-case="${e(c.id)}"><b>${e(c.title)}</b><span class="hint">${e(String(c.status).replace(/_/g, ' '))} · updated ${e(ago(c.updated_at))}</span></button>`).join('')}</div>` : '<div class="ds-empty">No cases yet.</div>', '', '<a class="link" href="#cases">View all</a>')}
+      <div class="dash-grid3 assistant">${panel('Recent investigations', rc.length ? `<div class="dash-queue">${rc.map(c => `<button type="button" class="dash-card" data-dash-case="${e(c.id)}"><b>${e(c.title)}</b><span class="hint">${e(String(c.status).replace(/_/g, ' '))} · updated ${e(ago(c.updated_at))}</span></button>`).join('')}</div>` : home && Array.isArray(home.recent_cases) ? '<div class="ds-empty">No cases yet.</div>' : lost('Recent investigations unavailable', 'your recent cases are'), '', '<a class="link" href="#cases">View all</a>')}
       ${panel('Common tasks', `<div class="dash-tasks">${tasks.map(([i, l, d, h]) => `<a class="dash-task" href="${h}">${icon(i)}<span><b>${e(l)}</b><span class="hint">${e(d)}</span></span><span aria-hidden="true">›</span></a>`).join('')}</div>`)}
       ${panel('Coverage and caveats', `<p>${e(ai)}</p><ul class="hint"><li>Answers rest on retrieved on-chain records and the labels shown with their source and confidence.</li><li>Labels are third-party or research data and can be wrong; ownership and intent are never confirmed by the assistant.</li><li>Human approval is required before a report is finalised or shared.</li></ul>`)}</div>`;
   };
@@ -177,7 +182,7 @@
     const sec = document.querySelector(`.page[data-page="${page}"]`);
     let box = sec.querySelector(':scope > .dash');
     if (!box) { sec.insertAdjacentHTML('afterbegin', `<div class="dash" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`); box = sec.querySelector(':scope > .dash'); }
-    try { box.innerHTML = await D[page](); } catch (err) { box.innerHTML = `<div class="ds-empty">Dashboard unavailable: ${e(err.message)}</div>`; }
+    try { box.innerHTML = await D[page](); if (box.innerHTML.includes('data-retry')) delete last[page]; } catch (err) { delete last[page]; box.innerHTML = `<div class="ds-empty">Dashboard unavailable: ${e(err.message)}</div>`; }
   }
   function current() { const p = (location.hash || '#overview').slice(1); return D[p] ? p : null; }
   document.addEventListener('click', ev => {

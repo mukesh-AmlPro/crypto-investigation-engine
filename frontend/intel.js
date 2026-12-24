@@ -75,8 +75,22 @@ function showPage() {
   $('pageTitle').textContent = PAGE_TITLES[name] || 'Crypto Investigator';
   const loaders = {networks: loadNetworks, data: loadDataSources, sanctions: loadSanctions, watchlist: loadWatchlist,
                    investigations: loadInvestigations, labels: loadLabels, overview: loadOverview};
-  if (loaders[name]) loaders[name]().catch(e => notify(e.message, 'error'));
+  if (loaders[name]) loaders[name]().catch(e => loadFailed(name, e));
+  if (ADMIN_PAGES.includes(name) && signedInUser && signedInUser.role !== 'super_admin') noAccess(name);
   window.scrollTo(0, 0);
+}
+// A page that could not load says so where its records would be: an empty box reads as "nothing found".
+const LOAD_TARGETS = {networks: ['ncTable', 'Network status'], data: ['dsTable', 'The data source list'], sanctions: ['snKv', 'Sanctions list status'],
+  watchlist: ['wlTable', 'Your watchlist'], investigations: ['invTable', 'Saved investigations'], labels: ['lbTable', 'Address labels']};
+function loadFailed(name, err) {
+  notify(err.message, 'error');
+  const [id, what] = LOAD_TARGETS[name] || [];
+  if (id && $(id)) $(id).innerHTML = `<div class="message error" style="grid-column:1/-1">${what} could not be loaded, so do not read this as empty or clear. ${esc(err.message)} Open this page again to retry.</div>`;
+}
+const ADMIN_PAGES = ['central', 'control', 'auditAdmin', 'userAdmin'];
+function noAccess(name) {
+  const page = document.querySelector(`.page[data-page="${name}"]`);
+  if (!page.querySelector('[data-no-access]')) page.insertAdjacentHTML('afterbegin', '<div class="message error" data-no-access>Only the Super Admin can open this page, so nothing here is loaded. Ask your administrator if you need it.</div>');
 }
 window.addEventListener('hashchange', showPage);
 document.addEventListener('click', e => {
@@ -1440,7 +1454,7 @@ async function loadInvestigations() {
   const q = $('invSearch').value.trim(); const d = await api('/api/v1/workspace/investigations' + (q ? '?q=' + encodeURIComponent(q) : ''));
   $('invTable').innerHTML = table(['Reference', 'Title', 'Network', 'Address', 'Updated', ''], d.items.map(i => [`<span class="mono">${esc(i.id)}</span>`, esc(i.title), esc(netName(i.network)), i.address ? addrLink(i.network, i.address) : '—', esc(fmtTime(i.updated_at)), `<button class="btn secondary" type="button" data-invopen="${esc(i.id)}">Open</button>`]));
 }
-$('invSearch').addEventListener('input', () => loadInvestigations().catch(() => {}));
+$('invSearch').addEventListener('input', () => loadInvestigations().catch(e => loadFailed('investigations', e)));
 $('invTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-invopen]'); if (!b) return;
   const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen);
@@ -1566,7 +1580,7 @@ async function loadDataSources() {
     const health = await api('/api/v1/chains/health');
     $('dsHealth').innerHTML = window.AMLProSourceHealth.render(health.items);
   } catch (_error) {
-    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now.</p>';
+    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now, so no network is confirmed working. Open this page again to retry.</p>';
   }
   const d = await api('/api/v1/intel/data-sources');
   $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),
