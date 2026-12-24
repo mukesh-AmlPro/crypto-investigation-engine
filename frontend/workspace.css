@@ -29,7 +29,7 @@ body{background:radial-gradient(ellipse at 85% -12%,#5d3a18 0,transparent 38%),#
 table{min-width:620px}th{background:#2a1a0d;position:sticky;top:0}td{line-height:1.55}
 tr:hover td{background:#ffffff05}
 .notice{border-radius:0 9px 9px 0;line-height:1.65}
-.message{border-radius:10px;line-height:1.6}
+.message{border-radius:10px;line-height:1.6}.message:empty{display:none}
 .page.active{animation:workspace-enter .22s ease-out}
 @keyframes workspace-enter{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:none}}
 #graphWrap{border-color:#56412a;border-radius:12px}

@@ -359,12 +359,15 @@ async def _pending_adapter(network: str):
 
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                              section: str = Query("", pattern="^(forensics|nft|holders)?$"),
+                              section: str = Query("", pattern="^(forensics|nft|holders|compare)?$"),
                               token_id: str = Query("", pattern="^[0-9]{0,78}$"),
+                              other: str = Query("", pattern="^(0x[0-9a-fA-F]{40})?$"),
+                              other_network: str = Query("", pattern="^([a-z0-9-]{2,40})?$"),
                               user=Depends(get_current_user)):
     """Read-only verified ABI metadata from the configured EVM explorer. section=forensics returns privileged
     controls, ownership and upgrade events and deployer funding instead; section=nft with token_id returns the
-    owner timeline of one ERC-721 token; section=holders returns supply, largest holders and concentration."""
+    owner timeline of one ERC-721 token; section=holders returns supply, largest holders and concentration;
+    section=compare compares the code with the contract in other (on other_network)."""
     adapter = get_adapter(network)
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
@@ -381,6 +384,12 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     elif section == "holders":
         from app.intel.token_holders import holders
         lookup = lambda a: holders(network, a, adapter, user.get("tenant_id", "default"))
+    elif section == "compare":
+        second = get_adapter(other_network) if other_network else adapter
+        if not other or getattr(second, "family", None) != "EVM":
+            raise HTTPException(status_code=422, detail="Enter another contract address on an EVM network")
+        from app.intel.contract_compare import compare
+        lookup = lambda a: compare((network, a, adapter), (other_network or network, other, second))
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(lookup(address))
