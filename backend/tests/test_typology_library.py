@@ -117,7 +117,7 @@ def test_watch_alert_thresholds_match_code():
           f"{_one(r'limit = max\(\d+, (\d+) \* average', code)} times",
           f"last {_one(r'timedelta\(days=(\d+)\)\)\.date', code)} days",
           f"at least {_one(r'len\(history\) >= (\d+)', code)} earlier")
-    band = int(Decimal(_one(r'Decimal\(threshold\) \* Decimal\("([\d.]+)"\)', code)) * 100)
+    band = int(Decimal(_one(r'low = Decimal\(limit\) \* Decimal\("([\d.]+)"\)', code)) * 100)
     _says("monitor:possible_structuring", f"at least {_one(r'len\(hashes\) < (\d+)', code)} transfers",
           f"at least {band}% and below 100%")
     _says("monitor:correlated_alerts", f"At least {_one(r'len\(types\) >= (\d+)', code)} different",

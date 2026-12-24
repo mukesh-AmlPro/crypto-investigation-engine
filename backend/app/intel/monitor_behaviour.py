@@ -278,12 +278,13 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
             limit = threshold(t) if callable(threshold) else threshold
             if limit is None:
                 continue
+            low = Decimal(limit) * Decimal("0.8")
             key = (direction, kind, asset, contract if kind == "token" else None, limit)
             try:
                 amount = Decimal(str(t.get("amount")))
             except InvalidOperation:
                 continue
-            if amount.is_finite() and Decimal(limit) * Decimal("0.8") <= amount < limit:
+            if amount.is_finite() and low <= amount < limit:
                 groups.setdefault(key, []).append(t["tx_hash"])
         for (direction, kind, asset, contract, limit), hashes in groups.items():
             if len(hashes) < 3:
