@@ -4131,16 +4131,16 @@
             {
               "id": "S5.12.01",
               "title": "DAO proposals",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: lists a Governor contract's proposals with calls, voting window and the state the contract reports, and names the blocks read. 12 Ethereum contracts tried live: 20 proposals read, 2 contracts marked unconfirmed. Tests: backend/tests/test_governance.py.",
+              "next": "A public node gives about two weeks per read; no Governor outside Ethereum was found to try."
             },
             {
               "id": "S5.12.02",
               "title": "Treasury flows",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages.",
+              "next": "A flow summary for a treasury."
             },
             {
               "id": "S5.12.03",
@@ -4159,9 +4159,9 @@
             {
               "id": "S5.12.05",
               "title": "Voting concentration",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: votes per choice, number of voters and share of the top 1, 5 and 10 for one proposal; no shares when the read is partial. 17 real proposals tried: 10 matched the contract's own count, 6 had none to compare, 1 had not started.",
+              "next": "Check on production."
             },
             {
               "id": "S5.12.06",
@@ -4749,9 +4749,9 @@
             {
               "id": "S6.13.03",
               "title": "Governance proposal risk alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: opt-in watch with one alert per new proposal that names the points to check. Fixtures and one direct live check.",
+              "next": "No scheduled alert has been seen on production."
             },
             {
               "id": "S6.13.04",
@@ -4903,9 +4903,9 @@
             {
               "id": "S6.16.03",
               "title": "Customer-specific monitoring thresholds",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: customers can carry versioned, audited monitoring limits (large amount per asset, four alert types) for their watched wallets; the wallet's own rule wins and the source is shown. Sanctions, high-risk and flagged-funds alerts cannot be changed, and a colleague's limits can only add alerts. Tests: backend/tests/test_customer_limits.py.",
+              "next": "Owner check on production."
             }
           ],
           "evidence": "2026-12-18: every risk-rule add, update and delete is an append-only version (GET /api/v1/risk-rules/{id}/versions); screening keeps a bounded sample (90 days, 50,000 rows per organisation) of transfers with categorised counterparties, and POST /api/v1/risk-rules/backtest (Super Admin, audited) replays a draft rule and the active rules over it to simulate alert volume before the rule is added ('Test on recent screenings'). Tests: backend/tests/test_rule_versions_backtest.py, scripts/tests/test_risk_rules_ui.cjs"
@@ -4960,9 +4960,9 @@
             {
               "id": "S6.18.02",
               "title": "Case-specific alert escalation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a case can have its own alert deadline and an escalation person who can open the case, checked again before each reminder; only the existing opt-in e-mail is used. Alerts in closed cases no longer escalate. Tests: backend/tests/test_case_alert_rules.py.",
+              "next": "Owner check on production."
             },
             {
               "id": "S6.18.03",
@@ -6331,9 +6331,9 @@
             {
               "id": "S8.9.02",
               "title": "Risk policy breach report",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py.",
+              "next": "Owner decision: should a Super Admin see the screenings of all colleagues in it?"
             }
           ]
         },
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 41.41,
+    "subtask_weighted_completion_pct": 42.56,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 213,
-      "IN PROGRESS": 38,
-      "NOT STARTED": 86,
+      "CODE COMPLETE": 219,
+      "IN PROGRESS": 39,
+      "NOT STARTED": 79,
       "BLOCKED": 1,
       "TESTING": 2
     }

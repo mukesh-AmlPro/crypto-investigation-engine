@@ -10,10 +10,10 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 |---|---|---|---|---|---|
 | AMLPro Trace | 47 | 32 | 15 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
-| AMLPro DeFi | 35 | 14 | 21 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
+| AMLPro DeFi | 35 | 17 | 18 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
 | AMLPro Risk | 70 | 56 | 14 | 0.0% | 0 |
-| AMLPro Cases | 63 | 49 | 14 | 0.0% | 0 |
+| AMLPro Cases | 63 | 50 | 13 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 23 | 11 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
 
@@ -131,10 +131,10 @@ Design reference: `docs/design/references/05-defi.jpg`
 | ID | Sub-tab | Feature | Status | Visualisation | Controls | Data source | Visual % |
 |---|---|---|---|---|---|---|---|
 | S5.12 | DeFi workspace | DAO governance and treasury investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S5.12.01 | DeFi workspace | DAO proposals | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S5.12.02 | DeFi workspace | Treasury flows | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S5.12.01 | DeFi workspace | DAO proposals | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
+| S5.12.02 | DeFi workspace | Treasury flows | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S5.12.04 | DeFi workspace | Timelock execution | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
-| S5.12.05 | DeFi workspace | Voting concentration | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S5.12.05 | DeFi workspace | Voting concentration | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.12.06 | DeFi workspace | Control alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S5.12.08 | DeFi workspace | DAO treasury reconciliation report | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S5.2 | DeFi workspace | Token approvals and revocation state | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
@@ -176,14 +176,14 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.11 | Alerts | Risk-change alert when new evidence moves a watched wallet to a higher band | CODE COMPLETE | Score gauge with contribution waterfall; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S6.12 | Alerts | Measured alert latency per network (block time to alert time) | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline | date range brush, granularity switch; severity filter, status tabs, bulk actions | /api/v1/admin/alert-latency | 0% |
 | S6.13.02 | Alerts | Smart-account delegation alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.13.03 | Alerts | Governance proposal risk alerts | NOT STARTED | Score gauge with contribution waterfall; Alert funnel and severity heatmap; per-wallet activity sparkline | factor expand, model version selector; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/monitoring/alerts | 0% |
+| S6.13.03 | Alerts | Governance proposal risk alerts | CODE COMPLETE | Score gauge with contribution waterfall; Alert funnel and severity heatmap; per-wallet activity sparkline | factor expand, model version selector; severity filter, status tabs, bulk actions | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/monitoring/alerts | 0% |
 | S6.14.01 | Alerts | Exchange endpoint alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.14.05 | Alerts | Bridge alerts | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Alert funnel and severity heatmap; per-wallet activity sparkline | hop depth slider, direction toggle, asset filter, node drill-down; severity filter, status tabs, bulk actions | /api/v1/intel/trace, /api/v1/monitoring/alerts | 0% |
 | S6.14.06 | Alerts | Privileged role alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.17.02 | Alerts | Campaign alert deduplication | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.18 | Alerts | Response and delivery reliability | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts/{id}/deliveries, /api/v1/shares | 0% |
 | S6.18.01 | Alerts | Alert acknowledgement and escalation | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.18.02 | Alerts | Case-specific alert escalation | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
+| S6.18.02 | Alerts | Case-specific alert escalation | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S6.18.03 | Alerts | Microsoft Teams integration | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S6.18.04 | Alerts | Monitoring evidence delivery history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S6.19 | Alerts | KYT rescreening, low-noise alerts and evidence-first analyst loop | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | list filter, match type filter; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/monitoring/alerts, /api/v1/cases | 0% |
@@ -226,7 +226,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.14.08 | Watchlist | Coordinated wallet activity | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S6.15 | Watchlist | Adaptive quota-aware monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.15.01 | Watchlist | Incident-specific temporary monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.16.03 | Watchlist | Customer-specific monitoring thresholds | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
+| S6.16.03 | Watchlist | Customer-specific monitoring thresholds | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 
 ## AMLPro Risk
 
@@ -373,7 +373,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.18 | Reports | Jurisdiction-aware report templates | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.9 | Reports | Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix | IN PROGRESS | Case kanban, deadline timeline, evidence graph; Structured findings panel with evidence links | drag between columns, filter by assignee, drill into evidence; regenerate, accept/reject finding | /api/v1/cases, /api/v1/cases/{id}/copilot-plan | 0% |
 | S8.9.01 | Reports | Interactive forensic report | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.9.02 | Reports | Risk policy breach report | NOT STARTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |
+| S8.9.02 | Reports | Risk policy breach report | CODE COMPLETE | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |
 
 ## AMLPro Assistant
 
