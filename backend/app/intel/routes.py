@@ -590,7 +590,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
         result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
                                         max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
                                         date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
-                                        target=payload.target, tenant_id=user.get("tenant_id", "default")))
+                                        target=payload.target, tenant_id=user.get("tenant_id", "default"), hypotheses=True))
     except Exception:
         finish_search(reservation, False)
         raise
@@ -818,7 +818,7 @@ async def wallet_report(payload: ReportIn, user=Depends(download_user)):
         trace_reservation = reserve_search(user, "wallet_searches")
         try:
             tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
-                                        max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+                                        max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant, hypotheses=True))
         except BaseException:
             finish_search(trace_reservation, False)
             raise

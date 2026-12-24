@@ -60,6 +60,11 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
     for item in items:
         item.update(signals)
         item["input_addresses"] = sorted(set(in_addrs))[:25]
+    if address in in_addrs and any(a != address for a, _ in inputs):
+        # Several addresses paid together, so the outputs are not this address's money alone: what it put in less what it got back.
+        net = scaled(sum(v or 0 for a, v in inputs if a == address) - sum(v or 0 for a, v in outputs if a == address), adapter.decimals)
+        for item in items:
+            item["net_sent"] = net
     return items
 
 

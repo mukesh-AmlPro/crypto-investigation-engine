@@ -38,6 +38,9 @@ def _table(rows, widths, styles):
     return t
 
 
+PLACES = {"arrived": "Reached", "kept": "Still in, or moved on unread from,", "fees": "Network fees", "no_address": "An output without an address", "rest": "All other places together"}
+
+
 def _confidence_text(c: dict | None) -> str:
     """Level of a path and the transfers that hold it at that level (S3.11.02)."""
     if not c:
@@ -173,6 +176,19 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
                             [40 * mm, 22 * mm, 9 * mm, W - 121 * mm, 50 * mm], styles))
             if trace.get("path_confidence_rule"):
                 s.append(_p(trace["path_confidence_rule"], small))
+        for a in (trace.get("fund_flow") or {}).get("assets") or []:
+            if a.get("destinations"):
+                s.append(_p(f"Where the {a['traced']} {a['asset']} sent by the start wallet can have gone", styles["Heading3"]))
+                s.append(_table([["Place", "At least", "At most", "First in first out", "Last in first out", "Pro rata"]] +
+                                [[f"{PLACES[r['kind']]} {r['address'] or ''}", r["at_least"], r["at_most"],
+                                  *("cannot be given" if r["rules"][k] is None else r["rules"][k] for k in ("fifo", "lifo", "pro_rata"))]
+                                 for r in a["destinations"][:20]], [W - 125 * mm] + [25 * mm] * 5, styles))
+                if len(a["destinations"]) > 20:
+                    s.append(_p(f"{len(a['destinations']) - 20} more places are not listed here.", small))
+                if a["wallets_not_read_in_full"]:
+                    s.append(_p(f"{a['wallets_not_read_in_full']} wallet(s) on the way were not read in full, so some rules cannot be given.", small))
+        if (trace.get("fund_flow") or {}).get("assets"):
+            s.append(_p(trace["fund_flow"]["note"], small))
 
     s.append(PageBreak())
     s.append(_p("8. Transactions (sample)", h2))
