@@ -77,7 +77,8 @@ DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled excha
 DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL"}
 ALERT_TYPES["custom_rule"] = "medium"     # S6.16: a rule the investigator wrote (app.intel.custom_rules)
 # S6.13 expanded watch targets (app.intel.watch_targets).
-ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "stablecoin_anomaly": "medium", "stablecoin_anomaly_serious": "high", "new_risky_approval": "high"})
+ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "stablecoin_anomaly": "medium", "stablecoin_anomaly_serious": "high", "new_risky_approval": "high",
+                    "delegation_changed": "high", "delegation_risky": "critical"})
 # S6.17 crime early warning (app.intel.early_warning).
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).

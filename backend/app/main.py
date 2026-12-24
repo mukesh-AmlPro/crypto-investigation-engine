@@ -52,6 +52,7 @@ from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
 from app.intel.history_sync import router as history_sync_router
 from app.intel.watch_targets import router as watch_targets_router
+from app.intel.smart_account import router as smart_account_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -258,6 +259,7 @@ app.include_router(alert_outcomes_admin_router)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(stablecoins_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(smart_account_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_escalation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
