@@ -122,6 +122,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             "next_page_available": bool(next_cursor),
             "coverage_note": page.get("coverage_note") or adapter.history_note or None,
             "scanned_range": page.get("scanned_range"),
+            "transactions": page.get("transactions_in_page"),
             "provider_cap": page.get("provider_cap"),
             "provider_requests": page.get("provider_requests"),
             "provider_endpoints": page.get("provider_endpoints"),
@@ -274,6 +275,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["retrieved_at"] = page_meta["retrieved_at"]
         nodes[address]["returned_transfers"] = page_meta["returned_transfers"]
         nodes[address]["history_page_count"] = page_meta["page_count"]
+        # Known only where the source lists whole transactions; lets a second source's count show what was not read (S3.21).
+        counted = [p["transactions"] for p in collected["pages"]]
+        nodes[address]["transactions_read"] = sum(counted) if counted and None not in counted else None
         nodes[address]["next_page_available"] = page_meta["next_page_available"]
         nodes[address]["history_truncation_reasons"] = page_meta["truncation_reasons"]
         nodes[address]["coverage_note"] = page_meta["coverage_note"]

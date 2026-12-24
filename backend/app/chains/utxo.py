@@ -130,6 +130,7 @@ class EsploraAdapter(ChainAdapter):
         result = self.history_result(a, rows, next_cursor=next_cursor, complete=not has_more and not cut, url=url, note=note)
         if cut:
             result["history_coverage"] = "bounded"
+        result["transactions_in_page"] = len({tx.get("txid") for tx in txs})
         result["provider_cap"] = {"page_size": 25, "cursor_anchor": "last_confirmed_txid",
                                   "mempool_rows_included": True}
         return result

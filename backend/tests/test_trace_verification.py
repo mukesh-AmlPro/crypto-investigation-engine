@@ -221,3 +221,38 @@ def test_an_empty_tronscan_answer_is_not_found(monkeypatch):
     monkeypatch.setattr(ChainAdapter, "request", request)
     r = asyncio.run(tv.verify("tron", [edge(source="TronGrid")]))
     assert r["second_source"] == "Tronscan" and r["results"][0]["state"] == "NOT_FOUND" and Tronscan().api_key == "k"
+
+
+def test_history_count_says_what_was_not_read():
+    assert tv.compare_history(12, 12, True)[0] == "ALL_READ"
+    assert tv.compare_history(11, 12, True)[0] == "MISSING"
+    state, text = tv.compare_history(125, 1194, False)
+    assert state == "PARTIAL" and "other 1069" in text
+    assert tv.compare_history(13, 12, True)[0] == "NOT_COMPARABLE"
+
+
+def test_history_counts_come_from_the_other_operator_and_an_unclear_answer_is_not_complete(monkeypatch):
+    good, odd = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+    asked = []
+
+    async def request(self, method, url, **kw):
+        asked.append(url)
+        return {"chain_stats": {"tx_count": 3}, "mempool_stats": {"tx_count": 1}} if good in url else {"chain_stats": {}}
+    monkeypatch.setattr(ChainAdapter, "request", request)
+    rows = [{"address": good, "transactions_read": 4, "history_complete": True}, {"address": odd, "transactions_read": 4, "history_complete": True},
+            {"address": "../../evil", "transactions_read": 1, "history_complete": True}]
+    r = asyncio.run(tv.verify_histories("bitcoin", rows))
+    assert [x["state"] for x in r["results"]] == ["ALL_READ", "UNAVAILABLE", "UNAVAILABLE"]
+    assert r["second_source"] == "mempool.space" and len(asked) == 2 and all(u.startswith("https://mempool.space/api/address/1") for u in asked)
+    assert asyncio.run(tv.verify_histories("ethereum", rows)) is None  # no source counts there: say nothing rather than "complete"
+
+
+def test_trace_counts_whole_transactions_only_when_the_source_does(monkeypatch):
+    page = [{"txid": H, "status": {"confirmed": True}, **raw([("B", 5)])}, {"txid": "cd" * 32, "status": {"confirmed": True}, **raw([("A", 5)])}]
+
+    async def request(self, method, url, **kw):
+        return page
+    monkeypatch.setattr(ChainAdapter, "request", request)
+    seed = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
+    t = asyncio.run(trace_module.trace("bitcoin", seed, max_hops=1))
+    assert t["nodes"][0]["transactions_read"] == 2  # a payment to itself is a transaction too, although it is no transfer

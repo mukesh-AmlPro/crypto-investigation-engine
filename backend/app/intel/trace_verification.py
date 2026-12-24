@@ -9,7 +9,8 @@ operator and compared: does the transaction exist, did it succeed, did this send
   UNAVAILABLE    the second source did not answer
   NOT_CHECKABLE  the source cannot show this kind of transfer, or listed only part of the transaction
 
-The check says whether listed transfers are right. It cannot say whether the trace missed something.
+Where the second source counts the transactions of an address (Bitcoin, Litecoin), that count is compared with the number the trace read,
+which shows a history with missing transactions. Elsewhere the check cannot say whether the trace missed something.
 """
 from __future__ import annotations
 
@@ -26,7 +27,10 @@ PARALLEL = 3
 TIME_BUDGET_SECONDS = 40
 STATES = ("CONFIRMED", "DIFFERENT", "NOT_FOUND", "UNAVAILABLE", "NOT_CHECKABLE")
 NOTE = ("Each listed transfer was read again from a second operator. A confirmed transfer happened as shown; that does not prove who owns an "
-        "address, and this check cannot find transfers that the trace missed.")
+        "address, and it does not show whether the trace missed transfers.")
+MAX_HISTORIES = 10
+HISTORY_NOTE = ("The second source counts all transactions of an address. Equal numbers mean that the trace read every one. This covers only the "
+                "wallets that the trace opened, not wallets further away.")
 # Second sources for Bitcoin-type networks: (name, host, address of one transaction, format). The first one whose host differs is used.
 UTXO_SECOND = {
     "bitcoin": [("mempool.space", "mempool.space", "https://mempool.space/api/tx/{}", "esplora"),
@@ -151,6 +155,62 @@ def reader_for(network: str, sources: set[str]):
     if adapter.family == "EVM":
         return _evm_reader(adapter, sources)
     return None, None
+
+
+def _count_reader(network: str, adapter):
+    """(name, function that returns how many transactions an address has), from another operator than the trace used."""
+    primary = re.sub(r"^https?://([^/]+).*$", r"\1", str(adapter.base_url))
+    second = next((s for s in UTXO_SECOND.get(network, []) if s[1] != primary), None)
+    if second is None:
+        return None, None
+    name, _host, tx_address, style = second
+
+    async def count(address):
+        if style == "esplora":
+            data = await adapter.request("GET", tx_address.replace("/tx/{}", f"/address/{address}"), source=name, attempts=2, cache=False)
+            total = sum(int(data[part]["tx_count"]) for part in ("chain_stats", "mempool_stats"))
+        else:
+            data = await adapter.request("GET", tx_address.split("/txs/")[0] + f"/addrs/{address}/balance", source=name, attempts=2, cache=False)
+            total = int(data["final_n_tx"])
+        return total
+    return name, count
+
+
+def compare_history(read: int, total: int, said_complete: bool) -> tuple[str, str]:
+    if read == total:
+        return "ALL_READ", f"All {total} transactions were read."
+    if read > total:
+        return "NOT_COMPARABLE", f"The trace read {read} transactions and the second source counts {total}. One of them may be behind."
+    if said_complete:
+        return "MISSING", (f"The first source gave {read} transactions as the full history, but the second source counts {total}. Some may be missing, "
+                           "or newer than the trace. Run the trace again.")
+    return "PARTIAL", f"{read} of {total} transactions were read. Transfers in the other {total - read} are not in this trace."
+
+
+async def verify_histories(network: str, histories: list[dict]) -> dict | None:
+    """Compare how many transactions the trace read per wallet with the second source's own count. None where no source can count."""
+    adapter = get_adapter(network)
+    name, count = _count_reader(network, adapter)
+    if count is None or not histories:
+        return None
+    gate = asyncio.Semaphore(PARALLEL)
+
+    async def one(row):
+        try:
+            address = adapter.validate(row["address"])
+            async with gate:
+                total = await count(address)
+            state, detail = compare_history(row["transactions_read"], total, bool(row.get("history_complete")))
+        except (ChainError, KeyError, TypeError, ValueError):
+            total, state, detail = None, "UNAVAILABLE", "The second source did not give a count."
+        return {"address": row["address"], "read": row["transactions_read"], "total": total, "state": state, "detail": detail}
+    chosen = histories[:MAX_HISTORIES]
+    try:
+        rows = await asyncio.wait_for(asyncio.gather(*(one(r) for r in chosen)), timeout=20)
+    except asyncio.TimeoutError:
+        rows = [{"address": r["address"], "read": r["transactions_read"], "total": None, "state": "UNAVAILABLE",
+                 "detail": "The second source did not answer in time."} for r in chosen]
+    return {"second_source": name, "wallets_checked": len(rows), "wallets_in_trace": len(histories), "results": rows, "note": HISTORY_NOTE}
 
 
 # Second sources that keep only recent transactions (measured 2026-12-24: 16 days yes, 43 days no). The newest are read first.

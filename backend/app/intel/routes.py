@@ -501,11 +501,20 @@ class TraceEdgeIn(BaseModel):
     hop: int = Field(default=1, ge=1, le=10)
 
 
+class TraceHistoryIn(BaseModel):
+    """How much of one wallet's history the trace read."""
+    model_config = {"extra": "forbid"}
+    address: str = Field(min_length=2, max_length=130)
+    transactions_read: int = Field(ge=0, le=100000)
+    history_complete: bool | None = None
+
+
 class TraceVerifyIn(BaseModel):
     model_config = {"extra": "forbid"}
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     edges: list[TraceEdgeIn] = Field(min_length=1, max_length=3000)
     priority: list[str] = Field(default_factory=list, max_length=100)
+    histories: list[TraceHistoryIn] = Field(default_factory=list, max_length=60)
 
 
 @router.post("/trace/verify")
@@ -520,6 +529,7 @@ async def verify_trace(payload: TraceVerifyIn, user=Depends(get_current_user)):
     reservation = reserve_search(user, "transaction_searches")
     try:
         result = await _guard(trace_verification.verify(payload.network, edges, payload.priority))
+        result["histories"] = await _guard(trace_verification.verify_histories(payload.network, [h.model_dump() for h in payload.histories]))
     except Exception:
         finish_search(reservation, False)
         raise
