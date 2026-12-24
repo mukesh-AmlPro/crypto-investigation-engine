@@ -78,13 +78,9 @@ body.light .overview-action{background:#fff;border-color:#eceef2;color:#101828}
 body.light .overview-action:hover{border-color:#fdba74;box-shadow:0 12px 28px #1018281a}
 
 /* Analytics, alerts, freeze chips */
-body.light .an-tile,body.light .an-mini div{background:#fff;border-color:#eceef2}
-body.light .an-summary{background:var(--soft);border-color:var(--soft-line)}
-body.light .an-track{background:#f2f4f7}
-body.light .an-fill.seq,body.light .an-col i{background:#f79009}
-body.light .an-col:hover i,body.light .an-col:focus i{background:#e8590c}
-body.light .an-cols{border-bottom-color:#e4e7ec}
-body.light .an-tile small.up{color:#079455}body.light .an-tile small.down{color:#d92d20}
+/* Up trend is #067647 (5.69:1 on white); the earlier #079455 was 3.91:1 for 12px text. */
+body.light{--an-up:#067647;--an-down:#d92d20;--an-tile-bg:#fff;--an-tile-line:#eceef2;--an-mini-bg:#fff;--an-mini-line:#eceef2;
+  --an-summary-bg:var(--soft);--an-summary-line:var(--soft-line);--an-track:#f2f4f7;--an-axis:#e4e7ec;--an-seq:#f79009;--an-seq-hover:#e8590c}
 body.light .al-comments{background:#fafbfc;border-left-color:#fdba74}
 body.light .al-comment{border-bottom-color:#f2f4f7}
 body.light .freeze-chip{background:#fff;border-color:#e4e7ec}
