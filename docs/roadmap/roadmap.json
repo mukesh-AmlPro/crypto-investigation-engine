@@ -9926,9 +9926,9 @@
             {
               "id": "S12.20.05",
               "title": "Reduced motion",
-              "status": "IN PROGRESS",
-              "evidence": "#411 2795590f checked reduced motion preference changes in Chrome and animation scheduling with a JS fixture. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). Reduced-motion coverage is present in the checked tour changes; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. The browser evidence remains limited to tour motion behavior; full authenticated workflow and production acceptance remain outstanding.",
-              "next": "Extend browser coverage to authenticated investigation and case workflows."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: with \"reduce motion\" set in the system, the public pages no longer scroll smoothly or animate hover transitions (home.css overrode the guard in site.css), the product demo drawer no longer slides, and the four workspace pages that scrolled to a panel with scrollIntoView smooth (customers, dashboards, label review, monitoring rules) now jump; CSS cannot reach those calls, so frontend/motion.js answers the scroll behaviour from prefers-reduced-motion and falls back to an instant jump. Tests: scripts/tests/test_reduced_motion_ui.cjs (6; four fail on the previous main). Headless Chromium over HTTP: home.html computed scroll-behavior auto and transition 0s with reduce, smooth and 0.2s without; previous main gave smooth and 0.2s with reduce. Earlier: #411 2795590f checked reduced motion preference changes in Chrome and animation scheduling with a JS fixture. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). Reduced-motion coverage is present in the checked tour changes; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. The browser evidence remains limited to tour motion behavior; full authenticated workflow and production acceptance remain outstanding.",
+              "next": "Production check in a browser set to reduce motion after the approved merge; manual check of the 3D views on a phone."
             },
             {
               "id": "S12.20.06",
@@ -10416,7 +10416,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 43.51,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 31.97,
+    "subtask_weighted_completion_pct": 32.06,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 78,
@@ -10425,8 +10425,8 @@
       "NOT STARTED": 20
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 156,
-      "IN PROGRESS": 45,
+      "CODE COMPLETE": 157,
+      "IN PROGRESS": 44,
       "NOT STARTED": 136,
       "BLOCKED": 1,
       "TESTING": 2

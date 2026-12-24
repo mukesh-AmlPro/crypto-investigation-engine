@@ -187,7 +187,7 @@
   function current() { const p = (location.hash || '#overview').slice(1); return D[p] ? p : null; }
   document.addEventListener('click', ev => {
     const sc = ev.target.closest('[data-dash-scroll]');
-    if (sc) { const t = document.getElementById(sc.dataset.dashScroll); if (t) t.closest('.card, section').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+    if (sc) { const t = document.getElementById(sc.dataset.dashScroll); if (t) t.closest('.card, section').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto', block: 'start'}); return; }
     const c = ev.target.closest('[data-dash-case]');
     if (c && typeof openCase === 'function') { ev.preventDefault(); location.hash = '#cases'; setTimeout(() => openCase(c.dataset.dashCase), 50); }
   });
