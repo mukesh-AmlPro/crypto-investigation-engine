@@ -9831,9 +9831,9 @@
             {
               "id": "S12.18.03",
               "title": "Typography",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: one self-hosted interface font (Inter) and fixed-width text for addresses; nothing on the 24 signed-in pages is smaller than 11 px at three widths in both themes. The layout check of the required browser job now fails otherwise.",
+              "next": "Main text of 12 px on phones: owner review."
             },
             {
               "id": "S12.18.04",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.45,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 36.21,
+    "subtask_weighted_completion_pct": 36.38,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 84,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 182,
+      "CODE COMPLETE": 183,
       "IN PROGRESS": 41,
-      "NOT STARTED": 114,
+      "NOT STARTED": 113,
       "BLOCKED": 1,
       "TESTING": 2
     }
