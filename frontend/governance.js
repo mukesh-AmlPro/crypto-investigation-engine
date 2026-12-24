@@ -49,7 +49,7 @@
     const g = d.governor, net = d.network;
     const open = (label, a) => a ? row(label, `${who(net, a)} <button class="btn secondary" type="button" data-investigate="${e(a)}" data-net="${e(net)}">Open history and trace</button>`) : row(label, 'the contract gives none');
     return `<div class="message"><b>${e(g.name || 'Governor contract')}</b> <span class="badge ${g.confirmed ? '' : 'b-warn'}">${g.confirmed ? 'answers like a Governor' : 'unconfirmed'}</span>` +
-      open('Timelock (often holds the treasury)', g.timelock) + open('Voting token', g.token) +
+      open('Timelock (often holds the treasury)', g.timelock) + (g.timelock ? `<button class="btn secondary" type="button" data-treasury="${e(g.timelock)}" data-net="${e(net)}">Treasury flows</button>` : '') + open('Voting token', g.token) +
       (g.not_read.length ? `<p class="hint">Could not be asked just now: ${e(g.not_read.join(', '))}.</p>` : '') +
       '<p class="hint">The name is chosen by the contract. A copy can use the name of a known project.</p></div>';
   }
