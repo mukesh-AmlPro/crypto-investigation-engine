@@ -493,6 +493,7 @@ function renderWallet(p) {
       : '<div class="empty">No leads in the retrieved sample.</div>') +
     ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
     `<p class="hint">Checks run: ${esc(ast.checked.map(c => String(c).replace(/_/g, ' ')).join(', '))}</p>`;
+  if (typeof resetBalanceVolume === 'function') resetBalanceVolume();
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   if ($('wClusterOut')) $('wClusterOut').textContent = 'Press Find related wallets (UTXO and EVM networks).';
   // Labels & coverage

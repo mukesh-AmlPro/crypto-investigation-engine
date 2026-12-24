@@ -361,7 +361,8 @@ class EVMChain(ChainAdapter):
                     tok = row.get("token") or {}
                     if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
                         tokens.append({"asset": tok.get("symbol") or "?", "contract": (tok.get("address") or tok.get("address_hash") or "").lower(),
-                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0))})
+                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0)),
+                                       **({"decimals_known": False} if tok.get("decimals") in (None, "") else {})})
             except Exception:
                 tokens = []
                 token_note = "Token balances could not be retrieved in time from Blockscout; the native balance is shown."

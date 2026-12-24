@@ -277,7 +277,7 @@ class Solana(ChainAdapter):
     async def balance(self, address):
         a = self.validate(address)
         lamports = (await self.rpc("getBalance", [a]) or {}).get("value", 0)
-        tokens = []
+        tokens, partial = [], {}
         try:
             res = await self.rpc("getTokenAccountsByOwner", [a, {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"}, {"encoding": "jsonParsed"}])
             for acc in (res or {}).get("value", []):
@@ -287,8 +287,8 @@ class Solana(ChainAdapter):
                     tokens.append({"asset": SOL_TOKENS.get(info["mint"], "SPL"), "contract": info["mint"],
                                    "balance": amt.get("uiAmountString")})
         except Exception:
-            pass
-        return self.balance_result(a, scaled(lamports, 9), tokens=tokens, url=self.base_url)
+            partial = {"token_balances_note": "Token balances could not be retrieved; the native balance is shown."}
+        return self.balance_result(a, scaled(lamports, 9), tokens=tokens, url=self.base_url, extra=partial)
 
     def _movements(self, sig, tx, address):
         if not tx:
@@ -428,14 +428,16 @@ class XRPLedger(ChainAdapter):
             r = await self.rpc("account_info", {"account": a, "ledger_index": "validated"})
         except NotFound:
             return self.balance_result(a, "0", url=self.base_url, extra={"note": "Account not activated (no reserve funded)"})
-        tokens = []
+        tokens, partial = [], {}
         try:
             lines = await self.rpc("account_lines", {"account": a, "ledger_index": "validated"})
             tokens = [{"asset": l.get("currency"), "contract": l.get("account"), "balance": l.get("balance")}
                       for l in lines.get("lines", []) if l.get("balance") not in ("0", None)]
+            if lines.get("marker"):
+                partial = {"token_balances_note": "Only the first page of trust lines was read."}
         except Exception:
-            pass
-        return self.balance_result(a, scaled(r["account_data"]["Balance"], 6), tokens=tokens, url=self.base_url)
+            partial = {"token_balances_note": "Trust lines could not be retrieved."}
+        return self.balance_result(a, scaled(r["account_data"]["Balance"], 6), tokens=tokens, url=self.base_url, extra=partial)
 
     def _payment(self, tx, meta, address):
         if tx.get("TransactionType") != "Payment":
@@ -509,7 +511,7 @@ class Ton(ChainAdapter):
         a = self.validate(address)
         url = f"{self.base_url}/account"
         d = await self.request("GET", url, params={"address": a}, not_found_ok=True) or {}
-        tokens = []
+        tokens, partial = [], {}
         try:
             j = await self.request("GET", f"{self.base_url}/jetton/wallets", params={"owner_address": a, "limit": 50})
             for w in j.get("jetton_wallets", []):
@@ -518,10 +520,12 @@ class Ton(ChainAdapter):
                     tokens.append({"asset": sym or "JETTON", "contract": w.get("jetton"),
                                    "balance": scaled(w["balance"], dec) if dec is not None else w["balance"],
                                    "decimals_known": dec is not None})
+            if len(j.get("jetton_wallets", [])) >= 50:
+                partial = {"token_balances_note": "Only the first 50 jettons were read."}
         except Exception:
-            pass
+            partial = {"token_balances_note": "Jetton balances could not be retrieved."}
         return self.balance_result(a, scaled(d.get("balance", 0), 9), tokens=tokens, url=url,
-                                   extra={"account_status": d.get("status", "uninit")})
+                                   extra={"account_status": d.get("status", "uninit"), **partial})
 
     def _normalise(self, tx, book, address):
         name = lambda raw: (book.get(raw) or {}).get("user_friendly", raw) if raw else None
@@ -657,8 +661,10 @@ class Algorand(ChainAdapter):
             if asset.get("amount"):
                 sym, dec = await self._asset(asset["asset-id"])
                 tokens.append({"asset": sym, "contract": str(asset["asset-id"]),
-                               "balance": scaled(asset["amount"], dec) if dec is not None else str(asset["amount"])})
-        return self.balance_result(a, scaled(d.get("amount", 0), 6), tokens=tokens, url=url)
+                               "balance": scaled(asset["amount"], dec) if dec is not None else str(asset["amount"]),
+                               **({} if dec is not None else {"decimals_known": False})})
+        partial = {"token_balances_note": "Only the first 15 assets were read."} if len(d.get("assets") or []) > 15 else {}
+        return self.balance_result(a, scaled(d.get("amount", 0), 6), tokens=tokens, url=url, extra=partial)
 
     async def _normalise(self, tx, address):
         common = dict(timestamp=ts_iso(tx.get("round-time")), block=tx.get("confirmed-round"),
@@ -735,7 +741,8 @@ class Cosmos(ChainAdapter):
             else:
                 tokens.append({"asset": b.get("denom", "")[:20], "contract": b.get("denom"), "balance": b.get("amount"),
                                "decimals_known": False})
-        return self.balance_result(a, native, tokens=tokens, url=url)
+        partial = {"token_balances_note": "Only the first page of balances was read."} if (d.get("pagination") or {}).get("next_key") else {}
+        return self.balance_result(a, native, tokens=tokens, url=url, extra=partial)
 
     def _normalise(self, r, address):
         out = []
