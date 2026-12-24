@@ -105,6 +105,10 @@
       case 'custom_rule':
         basis = (Array.isArray(d.rules) ? d.rules.map(r => `${r.name}: ${(r.matched || []).join(' and ')}`).join('. ') : 'Rule details were not recorded') + '. You wrote this rule for the wallet; it is not an AMLPro finding.';
         break;
+      case 'delegation_changed':
+      case 'delegation_risky':
+        basis = `Delegation before: ${d.previous_delegate || 'none'}. Now: ${d.delegate || 'none'}. ` + (Array.isArray(d.warning) && d.warning.length ? d.warning.join('. ') + '. ' : '') + 'A delegated wallet runs the contract\'s code. Changes undone between two checks are not seen.';
+        break;
       case 'exchange_deposit':
       case 'bridge_deposit':
         basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
@@ -596,8 +600,9 @@
         $('mrTargetFreezeRow').style.display = t.targets.stablecoin_freeze.available ? '' : 'none';
         $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
         $('mrTargetStableRow').style.display = t.targets.stablecoin_anomaly?.available ? '' : 'none'; $('mrTargetStable').checked = !!t.targets.stablecoin_anomaly?.enabled;
+        $('mrTargetDelegationRow').style.display = t.targets.delegation?.available ? '' : 'none'; $('mrTargetDelegation').checked = !!t.targets.delegation?.enabled;
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
-      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; }
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; }
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
@@ -615,10 +620,10 @@
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
         alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
-      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none';
-      if (freezeShown || approvalsShown || stableShown) {
+      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none';
+      if (freezeShown || approvalsShown || stableShown || delegationShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
-          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked})});
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked})});
       }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }

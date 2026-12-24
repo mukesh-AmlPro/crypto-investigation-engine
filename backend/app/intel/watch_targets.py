@@ -12,6 +12,10 @@ A watch follows a wallet's transfers. Investigators can now also opt a watch int
   stablecoin_anomaly (networks with an issuer-listed USDT or USDC contract) the price leaves 1 USD or the supply jumps
                      -> medium or high alert, once per coin, kind, level and day. Unknown raises nothing.
 
+  delegation         (EVM) the wallet gets, changes or clears an EIP-7702 delegation -> high delegation_changed alert,
+                     critical delegation_risky when the new contract is labelled high-risk or listed. The first read is
+                     the baseline. A failed read raises nothing. A change undone between two checks is not seen.
+
 Targets are opt-in per watch, checked at most every AMLPRO_WATCH_TARGET_MINUTES (default 360) because each check
 uses read-only RPC calls, and state is kept per target so each change alerts once. Nothing is signed or broadcast.
 """
@@ -29,7 +33,7 @@ from app.auth import get_current_user
 from app.db import connect
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
-TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly")
+TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation")
 RISKY_CATEGORIES = {"scam", "phishing", "drainer", "hack", "exploit", "sanctioned", "ransomware", "mixer", "darknet"}
 
 
@@ -57,6 +61,9 @@ def supported(network: str) -> list[str]:
     try:
         if getattr(get_adapter(network), "family", "") == "EVM":
             out.append("approvals")
+            from app.intel import smart_account
+            if smart_account.supported(network):
+                out.append("delegation")
     except Exception:  # noqa: BLE001
         pass
     return out
@@ -121,7 +128,28 @@ async def _anomaly(watch, state: dict) -> tuple[dict, list[tuple]]:
     return state, alerts
 
 
-CHECKS = {"stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly}
+async def _delegation(watch, state: dict) -> tuple[dict, list[tuple]]:
+    from app.intel import smart_account
+    r = await smart_account.delegation(watch["network"], watch["address"], watch["tenant_id"])
+    if r["state"] == "unknown":
+        raise ValueError(r["error"] or "The account code could not be read")
+    if r["state"] == "contract":
+        return state, []
+    delegate = r["delegate"] or ""
+    before, seq = state.get("delegate"), int(state.get("seq", 0))
+    if before is None or before == delegate:
+        return {"delegate": delegate, "seq": seq}, []
+    what = "Delegation cleared" if not delegate else "Delegation changed" if before else "Wallet delegated to a contract"
+    risky = bool(r.get("warning"))
+    details = {"previous_delegate": before or None, "delegate": delegate or None, "labels": r.get("labels", []),
+               "warning": r.get("warning", []), "checked_at": r["checked_at"], "source": r["source"],
+               "note": "A delegated wallet runs the contract's code. Confirm with the wallet owner that they signed this."}
+    alert = ("delegation_risky" if risky else "delegation_changed",
+             what + (": high-risk contract" if risky else ""), details, f"delegation:{seq + 1}")
+    return {"delegate": delegate, "seq": seq + 1}, [alert]
+
+
+CHECKS = {"stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly, "delegation": _delegation}
 
 
 async def check_targets(watch_id: str, force: bool = False) -> int:
@@ -161,6 +189,7 @@ class TargetsIn(BaseModel):
     stablecoin_freeze: bool = False
     approvals: bool = False
     stablecoin_anomaly: bool = False
+    delegation: bool = False
 
 
 def _owned(db, watch_id, user):
