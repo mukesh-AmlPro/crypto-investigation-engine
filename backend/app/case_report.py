@@ -728,7 +728,7 @@ def release_report(case_id: str, payload: ReportRelease, user=Depends(get_curren
 
 
 @router.get("/{case_id}/report")
-def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"),
+def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|html|str-facts)$"),
                 jurisdiction: str = Query(default="generic", pattern="^(generic|in|us|uk|eu)$"), user=Depends(get_current_user)):
     return _export_report(case_id, format, jurisdiction, user)
 
@@ -768,6 +768,9 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
                                      "sensitive_high_severity": check["high_severity_count"]})
     if format == "json":
         body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
+    elif format == "html":
+        from app.case_report_html import report_html  # imports this module
+        body, media = report_html(report), "text/html; charset=utf-8"
     elif format == "str-facts":
         body, media = str_facts(report, jurisdiction).encode(), "text/markdown; charset=utf-8"
         format = "str-facts.md"
@@ -777,7 +780,7 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
         media = "application/pdf"
     return Response(body, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
-        "X-Content-SHA256": report["content_sha256"],
+        "X-Content-SHA256": report["content_sha256"], "X-Content-Type-Options": "nosniff",
         "X-AMLPro-Report-Audience": "external" if release else "internal",
         **({"X-AMLPro-Report-Revision": report["revision"]["label"]} if release else {}),
         **({"X-AMLPro-Signature": f'{report["signature"]["key_id"]}:{report["signature"]["signature"]}'}

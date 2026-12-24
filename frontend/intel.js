@@ -422,6 +422,7 @@ function renderWallet(p) {
   });
   stablecoinFreezeFor(p.network, p.address);
   if (typeof delegationFor === 'function') delegationFor(p.network, p.address);
+  if (typeof portfolioFor === 'function') portfolioFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
   if (bal.token_balances_note && !bal.error) setTimeout(() => $('wBalances').insertAdjacentHTML('beforeend', `<p class="hint">${esc(bal.token_balances_note)}</p>`), 0);
@@ -445,7 +446,7 @@ function renderWallet(p) {
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
-    '<div id="wDossier" class="mt" aria-live="polite"></div>';
+    '<div id="wDossier" class="mt" aria-live="polite"></div>' + (globalThis.walletTimeHtml ? globalThis.walletTimeHtml(p) : '');
   $('wCounterparties').onclick = async ev => {
     const btn = ev.target && ev.target.closest ? ev.target.closest('[data-dossier]') : null;
     if (!btn) return;
@@ -521,7 +522,7 @@ function renderWallet(p) {
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
 }
-const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)'};
+const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)', advert_token: 'Incoming token whose name is a web address or an offer (common in spam airdrops)'};
 // S2.16.03: the provider gave no usable decimals, so the amount cannot be shown in whole tokens.
 function amountCell(t) { return (t.data_quality || []).includes('decimals_unknown') && t.amount == null ? 'unknown decimals (' + (t.raw_amount ?? '?') + ' base units)' : t.amount; }
 function filteredRows() {

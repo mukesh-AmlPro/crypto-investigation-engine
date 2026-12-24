@@ -199,3 +199,18 @@ def test_blockscout_says_how_far_each_list_was_read_and_what_fees_were_paid(monk
     pages["internal-transactions"] = SourceUnavailable("down")
     r = asyncio.run(adapter._blockscout_history(W, 50, None, "https://eth.blockscout.com/api/v2"))
     assert r["read_from"]["internal"] is None
+
+
+def test_adverts_are_named_and_real_tokens_are_not():
+    """Names seen on production 2026-12-25 in tokens that Blockscout leaves out of a wallet's history."""
+    from app.intel.poisoning import annotate, is_noise
+
+    def flagged(asset, direction="in"):
+        item = {"kind": "token", "direction": direction, "asset": asset, "amount": "5", "from_address": "0x1", "to_address": "0x2", "contract": "0x3"}
+        annotate("0x2", [item])
+        return is_noise(item)
+    for name in ("Duhash.games", "Visit website yieldusd .us to claim rewards", "Visit website nanoeth .network to claim rewards",
+                 "Visit https://get-usdc.com to claim rewards", "$ get-usdc.com"):
+        assert flagged(name) and not flagged(name, "out")
+    for name in ("USDC", "USDC.e", "WETH.e", "crvUSD", "ETHFI", "yDAI+yUSDC", "3Crv", "UNI-V2", "stkAAVE", "BTC.b", "axlUSDC", "Cake-LP", "USD0++", "IO", "NETWORK"):
+        assert not flagged(name), name

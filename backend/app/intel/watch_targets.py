@@ -18,6 +18,8 @@ A watch follows a wallet's transfers. Investigators can now also opt a watch int
 
   contract_control   (EVM contracts) owner, upgrade, pause and role changes, and many NFT mints. See contract_control.py.
 
+  governance         (EVM Governor contracts) each new proposal, with the points to check in it. See governance.py.
+
 Targets are opt-in per watch, checked at most every AMLPRO_WATCH_TARGET_MINUTES (default 360) because each check
 uses read-only RPC calls, and state is kept per target so each change alerts once. Nothing is signed or broadcast.
 """
@@ -35,7 +37,7 @@ from app.auth import get_current_user
 from app.db import connect
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
-TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation", "contract_control")
+TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation", "contract_control", "governance")
 RISKY_CATEGORIES = {"scam", "phishing", "drainer", "hack", "exploit", "sanctioned", "ransomware", "mixer", "darknet"}
 
 
@@ -62,7 +64,7 @@ def supported(network: str) -> list[str]:
         out.append("stablecoin_freeze")
     try:
         if getattr(get_adapter(network), "family", "") == "EVM":
-            out += ["approvals", "contract_control"]
+            out += ["approvals", "contract_control", "governance"]
             from app.intel import smart_account
             if smart_account.supported(network):
                 out.append("delegation")
@@ -156,7 +158,12 @@ async def _control(watch, state: dict) -> tuple[dict, list[tuple]]:
     return await contract_control.check(watch, state, connect)
 
 
-CHECKS = {"contract_control": _control, "stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly, "delegation": _delegation}
+async def _governance(watch, state: dict) -> tuple[dict, list[tuple]]:
+    from app.intel import governance
+    return await governance.check(watch, state)
+
+
+CHECKS = {"contract_control": _control, "governance": _governance, "stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly, "delegation": _delegation}
 
 
 async def check_targets(watch_id: str, force: bool = False) -> int:
@@ -198,6 +205,7 @@ class TargetsIn(BaseModel):
     stablecoin_anomaly: bool = False
     delegation: bool = False
     contract_control: bool = False
+    governance: bool = False
 
 
 def _owned(db, watch_id, user):

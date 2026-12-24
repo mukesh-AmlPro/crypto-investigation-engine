@@ -24,6 +24,7 @@ import os
 import uuid
 from urllib.parse import urlsplit
 from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -34,7 +35,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import alert_escalation, alert_mutes, custom_rules, finality, flagged_inflow, sanctions
+from app.intel import alert_escalation, alert_mutes, custom_rules, customer_limits, finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -50,7 +51,7 @@ ALERT_TYPES = {
     "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
     "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
-MONITOR_NOISE_FLAGS = {"zero_value", "lookalike_address", "lookalike_token", "dust_token"}
+MONITOR_NOISE_FLAGS = {"zero_value", "lookalike_address", "lookalike_token", "dust_token", "advert_token"}
 SUPPRESSION_AUDIT_PREVIEW_LIMIT = 50
 STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
          "run_in_progress": False, "run_started_at": None}
@@ -79,7 +80,8 @@ DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLI
 ALERT_TYPES["custom_rule"] = "medium"     # S6.16: a rule the investigator wrote (app.intel.custom_rules)
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "stablecoin_anomaly": "medium", "stablecoin_anomaly_serious": "high", "new_risky_approval": "high",
-                    "delegation_changed": "high", "delegation_risky": "critical"})
+                    "delegation_changed": "high", "delegation_risky": "critical",
+                    "governance_proposal": "medium", "governance_proposal_flagged": "high"})
 # S6.17 crime early warning (app.intel.early_warning).
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).
@@ -309,6 +311,8 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_destinations INTEGER NOT NULL DEFAULT 1")
     if "ends_on" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN ends_on TEXT")
+    if "own_fields" not in rule_columns:
+        customer_limits.add_own_fields(db)
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -340,16 +344,16 @@ def _rules(db, watch_id: str) -> dict:
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
             "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
-            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None, "ends_on": None}
+            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None, "ends_on": None, "own_fields": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
                   alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,alert_destinations,baseline_done,last_checked_at,last_attempt_at,last_success_at,
-                  last_error,ends_on,updated_at)
+                  last_error,ends_on,own_fields,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
                   :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:alert_destinations,:baseline_done,:last_checked_at,:last_attempt_at,
-                  :last_success_at,:last_error,:ends_on,:updated_at)
+                  :last_success_at,:last_error,:ends_on,:own_fields,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
@@ -357,9 +361,9 @@ def _save_rules(db, r: dict):
                   alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop, alert_destinations=excluded.alert_destinations,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
-                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, ends_on=excluded.ends_on,
+                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, ends_on=excluded.ends_on, own_fields=excluded.own_fields,
                   updated_at=excluded.updated_at""",
-               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, **r, "updated_at": now_iso()})
+               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, "own_fields": None, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -534,7 +538,8 @@ async def check_watch(watch_id: str) -> dict:
             return {"watch_id": watch_id, "status": "error", "error": error, "alerts": raised}
         items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
         assets = {a.strip().lower() for a in (rules["assets"] or "").split(",") if a.strip()}
-        threshold = _d(rules["large_threshold"])
+        limits = customer_limits.effective(db, watch, rules)   # S6.16.03: wallet, then customer, then default
+        applied = customer_limits.applied(rules, limits)
         known = {one_form_text(r[0]) for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
         seen = {one_form_text(r[0]) for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
         baseline = not rules["baseline_done"]
@@ -616,7 +621,7 @@ async def check_watch(watch_id: str) -> dict:
             elif t["direction"] == "out" and cp in flags and not noise_flags:  # a spoofed zero-value "outgoing" transfer sent nothing
                 raised += _raise_alert(db, watch, "flagged_outflow", "Funds sent to a flagged address",
                                        {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
-            elif t["direction"] == "in" and cp and rules.get("alert_flagged_hop"):
+            elif t["direction"] == "in" and cp and applied["alert_flagged_hop"]:
                 hop_candidates.append((t, cp, info))
             risky = [l for l in labels.get(cp, []) if HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60]
             if rules["alert_high_risk"] and risky:
@@ -624,7 +629,7 @@ async def check_watch(watch_id: str) -> dict:
                                        {**info, "labels": [{"label": l["label"], "category": l["category"],
                                                             "classification": l["classification"], "source": l.get("source")}
                                                            for l in risky]}, t["tx_hash"])
-            if rules.get("alert_destinations", 1) and t["direction"] == "out" and cp and not noise_flags and not own_service:
+            if applied["alert_destinations"] and t["direction"] == "out" and cp and not noise_flags and not own_service:
                 for category, (kind, title) in DESTINATIONS.items():
                     named = [l for l in labels.get(cp, []) if l.get("category") == category and l.get("classification") in DESTINATION_EVIDENCE]
                     if named:
@@ -632,17 +637,18 @@ async def check_watch(watch_id: str) -> dict:
                                                "labels": [{"label": l["label"], "classification": l["classification"], "source": l.get("source")}
                                                           for l in named[:5]]}, t["tx_hash"])
             amount = _d(t.get("amount"))
-            if threshold is not None and amount is not None and amount >= threshold:
+            limit = customer_limits.amount_line(limits, t)
+            if limit and amount is not None and amount >= _d(limit["value"]):
                 raised += _raise_alert(db, watch, "large_transaction",
                                        f"Large {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer: {t.get('amount')} {t.get('asset')}",
-                                       {**info, "threshold": str(threshold)}, t["tx_hash"])
+                                       {**info, "threshold": str(_d(limit["value"])), "limit": customer_limits.source(limit)}, t["tx_hash"])
             suppressed_types = []
-            if rules["alert_new_counterparty"] and is_new_cp:
+            if applied["alert_new_counterparty"] and is_new_cp:
                 if noise_flags:
                     suppressed_types.append("new_counterparty")
                 else:
                     raised += _raise_alert(db, watch, "new_counterparty", "Transfer with a new counterparty", info, t["tx_hash"])
-            if rules["alert_activity"]:
+            if applied["alert_activity"]:
                 if noise_flags:
                     suppressed_types.append("activity")
                 else:
@@ -681,7 +687,8 @@ async def check_watch(watch_id: str) -> dict:
                     },
                 )
         if not baseline and behaviour_events:
-            raised += behaviour.analyse(db, watch, behaviour_events, previous_activity, threshold)
+            raised += behaviour.analyse(db, watch, behaviour_events, previous_activity,
+                                        lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")))
         checked_at = now_iso()
         if page.get("gap") and not baseline:
             # Always raised (not a rule toggle): the investigator must know this window is incomplete.
@@ -1041,6 +1048,7 @@ class RulesIn(BaseModel):
     alert_flagged_hop: bool = False
     alert_destinations: bool = True
     ends_on: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")   # last day of temporary monitoring (UTC)
+    inherit: list[Literal[customer_limits.GOVERNED]] = Field(default_factory=list, max_length=20)   # leave to the customer or the default
 
     @field_validator("ends_on")
     @classmethod
@@ -1117,12 +1125,17 @@ def status(user=Depends(get_current_user), after_watch: str | None = Query(None,
             "next_run_at": STATE["next_run_at"]}
 
 
+def _rules_view(db, watch) -> dict:
+    rules = _rules(db, watch["id"])
+    return {**rules, "own_fields": sorted(customer_limits.own_fields(rules)), "limits": customer_limits.effective(db, watch, rules),
+            "limits_note": customer_limits.NOTE}
+
+
 @router.get("/rules/{watch_id}")
 def get_rules(watch_id: str, user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
-        _own_watch(db, watch_id, user)
-        return _rules(db, watch_id)
+        return _rules_view(db, _own_watch(db, watch_id, user))
 
 
 @router.get("/health/{watch_id}")
@@ -1300,18 +1313,21 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="Large-transaction threshold must be a positive number")
     with connect() as db:
         ensure_schema(db)
-        _own_watch(db, watch_id, user)
+        watch = _own_watch(db, watch_id, user)
         r = _rules(db, watch_id)
         kept_end = r.get("ends_on")
-        r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
+        r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump(exclude={"inherit"}).items()})
         r["large_threshold"] = payload.large_threshold or None
+        for field in payload.inherit:
+            r[field] = int(customer_limits.ALERTS[field][1]) if field in customer_limits.ALERTS else None
+        r["own_fields"] = json.dumps(sorted((payload.model_fields_set & set(customer_limits.GOVERNED)) - set(payload.inherit)))
         r["ends_on"] = (payload.ends_on or None) if "ends_on" in payload.model_fields_set else kept_end
         if r["enabled"] and r["ends_on"] and r["ends_on"] < datetime.now(timezone.utc).date().isoformat():
             raise HTTPException(status_code=422, detail="The last day has passed. Choose a later day or clear it")
         _save_rules(db, r)
         audit.record(db, "monitoring.rules_updated", actor=user, target_type="watchlist", target_id=watch_id,
                      details=payload.model_dump())
-        return _rules(db, watch_id)
+        return _rules_view(db, watch)
 
 
 @router.post("/run")

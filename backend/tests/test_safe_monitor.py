@@ -62,6 +62,8 @@ def tx(nonce, *, to=TOKEN, data="0x", value="0", operation=0, executed=False, su
 def service(monkeypatch):
     """Serve fixture Safe Transaction Service responses; the state dict can be changed between polls."""
     monkeypatch.delenv("AMLPRO_SAFE_API_KEY", raising=False)
+    from app.case_management import initialize_case_store
+    initialize_case_store()     # made at startup; the alert list looks up each alert's case
     state = {"info": dict(INFO), "txs": [], "calls": [], "status": 200}
 
     def handler(request: httpx.Request):

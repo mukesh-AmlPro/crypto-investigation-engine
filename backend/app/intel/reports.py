@@ -29,7 +29,8 @@ def _p(text, style):
 def _table(rows, widths, styles):
     body = styles["BodyText"]
     small = ParagraphStyle("small", parent=body, fontSize=7.5, leading=9)
-    data = [[_p(c, small) for c in r] for r in rows]
+    head = ParagraphStyle("head", parent=small, textColor=colors.white)     # a paragraph ignores the table's own text colour
+    data = [[_p(c, small if i else head) for c in r] for i, r in enumerate(rows)]
     t = Table(data, colWidths=widths, repeatRows=1)
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f3554")), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#9aa9bd")), ("VALIGN", (0, 0), (-1, -1), "TOP"),

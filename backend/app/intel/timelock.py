@@ -24,7 +24,12 @@ NAMES = {function_selector(s): s for s in (
     "transferOwnership(address)", "acceptOwnership()", "renounceOwnership()", "upgradeTo(address)", "upgradeToAndCall(address,bytes)",
     "upgrade(address,address)", "upgradeAndCall(address,address,bytes)", "changeAdmin(address)", "grantRole(bytes32,address)",
     "revokeRole(bytes32,address)", "pause()", "unpause()", "mint(address,uint256)", "transfer(address,uint256)", "approve(address,uint256)",
-    "updateDelay(uint256)", "setDelay(uint256)", "setPendingAdmin(address)", "acceptAdmin()", "_setPendingAdmin(address)")}
+    "updateDelay(uint256)", "setDelay(uint256)", "setPendingAdmin(address)", "acceptAdmin()", "_setPendingAdmin(address)",
+    "_acceptAdmin()", "setOwner(address)", "changeProxyAdmin(address,address)", "setImplementation(address)", "_setImplementation(address)",
+    "transferFrom(address,address,uint256)", "safeTransferFrom(address,address,uint256)", "increaseAllowance(address,uint256)",
+    "setVotingPeriod(uint256)", "setVotingPeriod(uint32)", "setVotingDelay(uint256)", "setVotingDelay(uint48)", "setProposalThreshold(uint256)",
+    "updateQuorumNumerator(uint256)", "updateTimelock(address)", "_setVotingPeriod(uint256)", "_setVotingDelay(uint256)",
+    "_setProposalThreshold(uint256)")}
 NOTE = ("A timelock shows what was planned and when it may run. It does not show whether the change is good or who is behind it. "
         "Function names come from a short list of known functions; others show only their identifier.")
 

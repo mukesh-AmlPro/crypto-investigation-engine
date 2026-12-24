@@ -22,6 +22,7 @@ from fastapi.responses import Response
 from app.case_exports import EXPORT_EVENTS
 from app.case_management import ensure_case, record_event, utc_now
 from app.case_report import build_report, report_pdf
+from app.case_report_html import report_html
 from app.config import settings
 from app.db import connect
 from app.entitlements import download_user
@@ -172,6 +173,7 @@ Evidence files included: {with_files}
 WHAT EACH FILE IS
   report/case-report.json   The case report: case, wallets, screening, findings, decision, timeline, limits.
   report/case-report.pdf    The same report for reading and printing.
+  report/case-report.html   The same report to search and sort in a browser; it loads nothing from the internet.
   evidence/register.csv     Every stored evidence file (name, type, SHA-256, size) and evidence reference.
   evidence/files/           The evidence files themselves, only if they were asked for. They can hold personal data.
   investigations/           Saved investigations linked to the case: the snapshot and graph as saved,
@@ -236,6 +238,7 @@ def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, di
     workspace_schema(db)
     investigations, from_graphs = _investigations(db, report, user)
     files = {"report/case-report.json": _json(report), "report/case-report.pdf": report_pdf(report),
+             "report/case-report.html": report_html(report),
              "decision-log.json": _json(report["decision_history"]),
              "transactions.csv": _transactions(db, case_id, report, from_graphs), **investigations}
     evidence, files["evidence/register.csv"] = _evidence(db, case_id, report, include, user)

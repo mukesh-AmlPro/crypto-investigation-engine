@@ -113,7 +113,7 @@ def test_contents_hashes_signature_and_determinism(client, tmp_path):
     # A second download differs only where the creation time is (report ids and signatures contain it).
     second = _bundle(client, cid)
     assert set(second) == set(first)
-    for name in set(first) - {"manifest.json", "SHA256SUMS", "report/case-report.json", "report/case-report.pdf", "README.txt"}:
+    for name in set(first) - {"manifest.json", "SHA256SUMS", "report/case-report.json", "report/case-report.pdf", "report/case-report.html", "README.txt"}:
         assert first[name] == second[name], name
     a, b = (json.loads(x["report/case-report.json"]) for x in (first, second))
     assert a["content_sha256"] == b["content_sha256"]

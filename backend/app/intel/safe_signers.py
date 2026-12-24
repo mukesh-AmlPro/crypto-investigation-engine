@@ -107,12 +107,12 @@ async def _creation(service, adapter, safe: str) -> dict:
     return {"block": block, "tx_hash": tx.lower(), "setup": next((e for e in events if e and e["event"] == "setup"), None)}
 
 
-async def _read(adapter, address: str, first: int, latest: int) -> dict:
-    """Signer events and the oldest block read (None when nothing was read)."""
+async def _read(adapter, address: str, first: int, latest: int, events=tuple(SIGNER_EVENTS), explorer: bool = True) -> dict:
+    """Events of one contract (signer events unless others are named) and the oldest block read (None when nothing was read)."""
     logs, errors = [], None
-    if explorer_apis(adapter):
+    if explorer and explorer_apis(adapter):
         try:
-            for topic0 in SIGNER_EVENTS:
+            for topic0 in events:
                 rows, found = await fetch_logs(adapter, topic0, address=address, window=RPC_LOG_WINDOW)
                 if found["window"] != "full history" or not found["complete"]:
                     logs = None  # refused, or cut at the provider's maximum: read known block ranges instead
@@ -130,12 +130,12 @@ async def _read(adapter, address: str, first: int, latest: int) -> dict:
             break
         try:
             try:
-                logs += await _logs(adapter, address, [list(SIGNER_EVENTS)], start, end)
+                logs += await _logs(adapter, address, [list(events)], start, end)
             except ChainError:
                 if read_from is not None:
                     raise
                 await asyncio.sleep(RETRY_SECONDS)  # nodes behind one address differ by a block or two: "beyond current head" (seen live, Arbitrum)
-                logs += await _logs(adapter, address, [list(SIGNER_EVENTS)], start, end)
+                logs += await _logs(adapter, address, [list(events)], start, end)
         except (ChainError, ValueError) as exc:
             errors = " ".join(str(exc).split())[:200]
             break

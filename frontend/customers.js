@@ -113,6 +113,7 @@
     el('cuDelete').textContent = 'Delete customer';
     loadRisk(p.id);
     loadPolicy(p.id);
+    globalThis.customerLimitsUi?.openCustomer(p.id);
   }
 
   async function loadList() {

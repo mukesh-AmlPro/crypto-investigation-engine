@@ -53,6 +53,10 @@ def ensure_schema(db) -> None:
         db.execute(f"""CREATE TRIGGER IF NOT EXISTS screening_results_no_{action.lower()}
                        BEFORE {action} ON screening_results
                        BEGIN SELECT RAISE(ABORT, 'screening results are append-only'); END""")
+    # S8.9.02: which version of a risk rule matched, with the match itself, for the policy breach report.
+    db.execute("""CREATE TABLE IF NOT EXISTS screening_rule_hits (
+        screening_id TEXT NOT NULL, tenant_id TEXT NOT NULL, rule_id TEXT NOT NULL, rule_version INTEGER, hit_json TEXT NOT NULL)""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_screening_rule_hits ON screening_rule_hits(screening_id)")
 
 
 def findings(result: dict) -> list[str]:
@@ -76,14 +80,24 @@ def findings(result: dict) -> list[str]:
     return sorted(found)
 
 
+def _rule_versions(db, tenant_id: str) -> dict[str, int]:
+    from app.intel.risk_rules import ensure_history_schema
+    ensure_history_schema(db)
+    return dict(db.execute("SELECT rule_id, MAX(version) FROM risk_rule_versions WHERE tenant_id=? GROUP BY rule_id", (tenant_id,)).fetchall())
+
+
 def record(results: list[dict], user: dict, methodology_version: str) -> int:
     """Save the results of one screening request for the investigator who ran it."""
     tenant_id, user_id = str(user.get("tenant_id") or "default"), str(user["id"])
     with connect() as db:
         ensure_schema(db)
+        versions = _rule_versions(db, tenant_id) if any(r.get("rule_hits") for r in results) else {}
         for r in results:
+            screening_id = str(uuid.uuid4())
+            db.executemany("INSERT INTO screening_rule_hits VALUES (?,?,?,?,?)", [
+                (screening_id, tenant_id, str(h.get("rule_id") or ""), versions.get(h.get("rule_id")), json.dumps(h, default=str)) for h in r.get("rule_hits") or []])
             db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
-                str(uuid.uuid4()), tenant_id, user_id, r["network"], r["address"], norm(r["network"], r["address"]),
+                screening_id, tenant_id, user_id, r["network"], r["address"], norm(r["network"], r["address"]),
                 r["status"], int(r["freshness"]["transactions_retrieved_at"] is not None),
                 json.dumps(findings(r)), json.dumps(r["reasons"]), json.dumps(r["data_gaps"]), methodology_version,
                 (r["sanctions"].get("dataset_version") or {}).get("id"), _now()))

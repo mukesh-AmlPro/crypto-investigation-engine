@@ -298,7 +298,7 @@ $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWork
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
 // Owner decision 2026-12-19: downloads need the Pro plan. The server enforces it; this only labels the buttons so
 // Free users know before they click.
-const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson'];
+const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson','crHtml'];
 function markDownloadButtons(allowed){
  DOWNLOAD_BUTTONS.forEach(id=>{const b=document.getElementById(id);if(!b)return;
   if(b.dataset.origTitle===undefined)b.dataset.origTitle=b.title||'';
@@ -467,3 +467,7 @@ const incidentExamplesScript = document.createElement('script');
 incidentExamplesScript.src = 'incident-examples.js';
 incidentExamplesScript.async = true;
 document.head.appendChild(incidentExamplesScript);
+// S1.18.03: a copy of the person's own records; the server asks for the password or code again first.
+$('accountExport')?.addEventListener('click',async()=>{const b=$('accountExport');b.disabled=true;
+ try{const d=await api('/api/v1/account/export');download('amlpro-my-account.json',JSON.stringify(d,null,2),'application/json');notify('Your account data was downloaded.','success');}
+ catch(err){notify(err.message,'error');}finally{b.disabled=false;}});

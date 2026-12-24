@@ -18,7 +18,7 @@ from app.chains.base import now_iso
 from app.chains.registry import ORDER
 from app.db import connect
 from app.intel.labels import norm
-from app.intel import customer_policy, customer_risk
+from app.intel import customer_limits, customer_policy, customer_risk
 from app.intel.screening import STATUSES, ScreenIn, screen
 from app.intel.screening_queue import PRIORITY
 from app.roles import SUPER_ADMIN
@@ -162,6 +162,39 @@ def set_customer_policy(customer_id: str, payload: customer_policy.PolicyIn, use
         return {"policy": policy, "history": customer_policy.history(db, customer_id, row["tenant_id"])}
 
 
+def _limits(db, customer_id: str, row, user) -> dict:
+    return {"limits": customer_limits.current(db, customer_id, row["tenant_id"]),
+            "history": customer_limits.history(db, customer_id, row["tenant_id"]), "can_edit": _can_edit(user, row),
+            "alert_types": [{"field": f, "label": label, "default": default} for f, (label, default) in customer_limits.ALERTS.items()],
+            "max_assets": customer_limits.MAX_ASSETS, "your_watches": customer_limits.watches(db, customer_id, user), "note": customer_limits.NOTE}
+
+
+@router.get("/{customer_id}/monitoring-limits")
+def get_monitoring_limits(customer_id: str, user=Depends(get_current_user)):
+    """Monitoring limits for this customer's watched wallets, and which of the caller's own watches they reach (S6.16.03)."""
+    with connect() as db:
+        ensure_schema(db)
+        return _limits(db, customer_id, _own(db, user, customer_id), user)
+
+
+@router.put("/{customer_id}/monitoring-limits")
+def set_monitoring_limits(customer_id: str, payload: customer_limits.LimitsIn, user=Depends(get_current_user)):
+    """Save a new version of the customer's monitoring limits. Creator or Super Admin; a reason is required. No wallet rule is written."""
+    with connect() as db:
+        ensure_schema(db)
+        customer_limits.ensure_schema(db)
+        db.commit()
+        db.execute("BEGIN IMMEDIATE")
+        row = _own(db, user, customer_id)
+        if not _can_edit(user, row):
+            raise HTTPException(status_code=403, detail="Only the creator or the Super Admin can change this customer's monitoring limits")
+        before, after = customer_limits.save(db, customer_id, row["tenant_id"], payload, user)
+        audit.record(db, "customer.monitoring_limits_updated", actor=user, target_type="customer", target_id=customer_id,
+                     details={"version": after["version"], "reason": after["rationale"],
+                              **{k: {"before": before[k], "after": after[k]} for k in ("large_amounts", "alerts")}})
+        return _limits(db, customer_id, row, user)
+
+
 @router.patch("/{customer_id}")
 def update_customer(customer_id: str, payload: CustomerIn, user=Depends(get_current_user)):
     with connect() as db:
@@ -184,6 +217,7 @@ def delete_customer(customer_id: str, user=Depends(get_current_user)):
             raise HTTPException(status_code=403, detail="Only the creator or the Super Admin can delete this customer")
         db.execute("DELETE FROM customer_addresses WHERE customer_id=?", (customer_id,))
         customer_policy.delete_all(db, customer_id, row["tenant_id"])
+        customer_limits.delete_all(db, customer_id, row["tenant_id"])
         db.execute("DELETE FROM customers WHERE id=?", (customer_id,))
         audit.record(db, "customer.deleted", actor=user, target_type="customer", target_id=customer_id)
 
