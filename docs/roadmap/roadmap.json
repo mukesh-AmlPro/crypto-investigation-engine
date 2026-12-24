@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -9832,8 +9832,8 @@
               "id": "S12.18.03",
               "title": "Typography",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: one self-hosted interface font (Inter) and fixed-width text for addresses; nothing on the 24 signed-in pages is smaller than 11 px at three widths in both themes. The layout check of the required browser job now fails otherwise.",
-              "next": "Main text of 12 px on phones: owner review."
+              "evidence": "2026-12-25: interface text is at least 11px everywhere except seven named SVG graph-label rules drawn in viewBox units (19 rules raised from 9-10.5px: workspace navigation labels, table headers, legends, chart axis captions, flow badges). The products page now declares the JetBrains Mono 400 face it already shipped, so normal-weight monospace values no longer fall back to the 600 face. Tests: scripts/tests/test_typography_ui.cjs (7) checks self-hosted woff2 fonts with font-display swap and an OFL licence each, no external font hosts, the 11px minimum and its exception list, generic fallback at the end of every font stack, body size and line height, and tabular numerals for tables, statistics and monospace values. 2026-12-25: one self-hosted interface font (Inter) and fixed-width text for addresses; nothing on the 24 signed-in pages is smaller than 11 px at three widths in both themes. The layout check of the required browser job now fails otherwise.",
+              "next": "Owner review of the larger small labels and of 12 px main text on phones; production check after the merge."
             },
             {
               "id": "S12.18.04",
@@ -10413,7 +10413,7 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "total_entries": 553,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 60.7,

@@ -6,8 +6,8 @@
 .ff-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ff-node,.ff-pill{position:absolute;left:0;top:0;pointer-events:auto;transition:opacity .3s;will-change:transform}
 .ff-node{display:grid;gap:1px;text-align:left;margin:0;translate:-50% 0;background:var(--glass);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:3px solid var(--c);border-radius:10px;padding:6px 10px 7px;color:var(--text);font:12px Inter,system-ui,sans-serif;backdrop-filter:blur(14px);cursor:pointer;box-shadow:0 10px 30px #0007;white-space:nowrap}
-.ff-node b{font:600 11.5px "Space Grotesk",Inter,sans-serif;color:var(--c);letter-spacing:.2px}.ff-node .mono{font-size:12px}.ff-node small{color:var(--muted);font-size:10.5px}
-.ff-node em{position:absolute;top:-9px;right:-6px;font:700 10px "JetBrains Mono",monospace;font-style:normal;padding:2px 6px;border-radius:6px}
+.ff-node b{font:600 11.5px "Space Grotesk",Inter,sans-serif;color:var(--c);letter-spacing:.2px}.ff-node .mono{font-size:12px}.ff-node small{color:var(--muted);font-size:11px}
+.ff-node em{position:absolute;top:-9px;right:-6px;font:700 11px "JetBrains Mono",monospace;font-style:normal;padding:2px 6px;border-radius:6px}
 .ff-node em.rk{background:var(--fx-red);color:#fff;box-shadow:0 0 14px #ff2a5f88}.ff-node em.vi{background:var(--fx-violet);color:#fff}.ff-node em.am{background:var(--fx-amber);color:#1a1200}
 .ff-node:hover,.ff-node:focus-visible{border-color:var(--c);outline:none}
 .ff-pill{translate:-50% -50%;font:600 11px "JetBrains Mono",monospace;color:var(--c);background:#05070dcc;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:3px 9px;cursor:pointer;white-space:nowrap}
@@ -29,7 +29,7 @@
 .ff-factors{list-style:none;margin:8px 0;padding:0;display:grid;gap:7px}.ff-factors li{display:flex;gap:9px;align-items:center;font-size:13px}.ff-factors em{margin-left:auto;font:600 12px "JetBrains Mono",monospace;font-style:normal;color:#ff8aa5}
 .ff-factors i{width:8px;height:8px;border-radius:50%;flex:none}.ff-factors i.r{background:var(--fx-red)}.ff-factors i.a{background:var(--fx-amber)}.ff-factors i.b{background:#e3893b}
 .ff-ev{padding-left:18px;font-size:13px;color:#c2d0e2}.ff-calls{display:grid;gap:5px;font:12px "JetBrains Mono",monospace}.ff-calls div{background:#ffffff07;border:1px solid #ffffff12;border-radius:8px;padding:6px 9px}.ff-calls span{color:var(--fx-cyan)}.ff-calls em{color:#8fa3bf;font-style:normal}
-.ff-badge{font:700 10.5px "JetBrains Mono",monospace;padding:2px 7px;border-radius:6px}.ff-badge.vi{background:#8b5cf633;color:#c4b2ff}
+.ff-badge{font:700 11px "JetBrains Mono",monospace;padding:2px 7px;border-radius:6px}.ff-badge.vi{background:#8b5cf633;color:#c4b2ff}
 .ff-hint{font-size:12px!important;color:var(--muted)!important}
 .ff-acts{display:flex;gap:8px;margin-top:16px}.ff-btn{flex:1;text-align:center;font:600 13px Inter,sans-serif;padding:10px;border-radius:9px;text-decoration:none;color:#05070d;background:linear-gradient(120deg,#f2b544,#e3893b)}.ff-btn.ghost{background:#ffffff0a;color:#dbe6f5;border:1px solid #ffffff22}
 .ff-timeline{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--gline);border-radius:12px;padding:8px 12px;backdrop-filter:blur(18px)}
