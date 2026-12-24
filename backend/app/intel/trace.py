@@ -200,7 +200,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
 async def trace(network: str, seed: str, *, direction: str = "forward", max_hops: int = 2, max_addresses: int = 25,
                 asset: str | None = None, min_amount: str | None = None, date_from: str | None = None,
                 date_to: str | None = None, exclude: list[str] | None = None, target: str | None = None,
-                tenant_id: str = "default") -> dict:
+                tenant_id: str = "default", hypotheses: bool = False) -> dict:
+    """hypotheses: also work out how much of the traced money can have reached each destination (S3.13.01)."""
     if direction not in ("forward", "backward", "both"):
         raise ValueError("direction must be forward, backward or both")
     max_hops = max(1, min(max_hops, 5))
@@ -213,7 +214,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
 
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
     edges, seen_edges, errors = [], set(), []
-    history_pages, received_reads = [], []
+    history_pages, received_reads, histories = [], [], {}
     reconciliation = {
         "provider_records_returned": 0,
         "non_object_records_skipped": 0,
@@ -263,6 +264,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             for task in reading.values():
                 task.cancel()
             raise
+        if hypotheses:
+            histories[address] = collected
         page_meta = {
             "address": address,
             "source": collected["source"],
@@ -465,6 +468,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     path_evidence(result)
     from app.intel.path_confidence import annotate
     annotate(result)
+    if hypotheses:
+        from app.intel.flow_hypotheses import build
+        result["fund_flow"] = await asyncio.to_thread(build, result, histories, adapter.family)
     return result
 
 

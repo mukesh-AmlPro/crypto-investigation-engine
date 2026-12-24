@@ -1229,6 +1229,7 @@ function recordReconciliationHtml(r) {
 function renderTraceTables(t) {
   if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation) + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
+  if (globalThis.fundRange) globalThis.fundRange.show(t);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
@@ -1266,6 +1267,7 @@ function renderTraceTables(t) {
   const assets = [...new Set(G.edges.map(e => e.asset))];
   $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   if (globalThis.traceVerify) globalThis.traceVerify.reset(t);
+  if (globalThis.findingReview) globalThis.findingReview.show(t);
   $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
 }
 function layout() {
@@ -1384,7 +1386,7 @@ function shortestPath(from, to) {
 function highlightPath(path) { G.highlight = new Set(path || []); renderGraph(false); if (!path) notify('No path between these nodes in the current graph', 'error'); }
 ['gAsset', 'gMin', 'gHop', 'gSearch'].forEach(id => $(id).addEventListener('input', () => G.seed && renderGraph(false)));
 $('gFit').addEventListener('click', () => G.seed && renderGraph(true));
-$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
+$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, fund_flow: G.trace?.fund_flow, finding_reviews: globalThis.findingReview?.exported(), exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
 $('gPng').addEventListener('click', () => {
   if (!G.seed) return; const svg = $('graphSvg').cloneNode(true); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);

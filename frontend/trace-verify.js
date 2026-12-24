@@ -62,7 +62,7 @@
   }
 
   function reset(trace) {
-    current = trace; run += 1;
+    current = trace; run += 1; globalThis.traceVerify.result = null;
     document.getElementById('gVerify').classList.toggle('hidden', !(trace && (trace.edges || []).some(x => x.tx_hash)));
     document.getElementById('gVerifyOut').innerHTML = '';
   }
@@ -76,11 +76,14 @@
       button.disabled = true; out.innerHTML = '<p class="hint">Reading the transfers again from a second source. This can take up to a minute.</p>';
       try {
         const d = await api('/api/v1/intel/trace/verify', {method: 'POST', body: JSON.stringify(request(current))});
-        if (mine === run) out.innerHTML = render(d);  // a new trace may have replaced this one meanwhile
+        if (mine === run) {  // a new trace may have replaced this one meanwhile
+          out.innerHTML = render(d); globalThis.traceVerify.result = d;
+          if (globalThis.findingReview) globalThis.findingReview.refresh();
+        }
       } catch (err) { if (mine === run) out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
       finally { button.disabled = false; }
     });
   }
-  globalThis.traceVerify = {request, render, reset, install};
+  globalThis.traceVerify = {request, render, reset, install, result: null};
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', install, {once: true});
 })();
