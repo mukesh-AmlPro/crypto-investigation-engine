@@ -27,6 +27,7 @@ two hops forward through Blockstream, and up to 25 transactions per trace are re
 | Ethereum, 2026-12-24, on production, before #769 | 6 | 190 | 171 (90%) | not measured | not measured |
 | Ethereum, 2026-12-24, same seeds after #769 | 6 | 176 | 176 (100%) | not measured | not measured |
 | TRON, 2026-12-24, exchange wallets | 6 | 51 | 51 (100%) | not measured | not measured |
+| TRON, 2026-12-24, on production with a Tronscan key, all packs | 6 | 150 | 150 (100%) | not measured | not measured |
 
 The 19 Ethereum differences were a fault of the check: the explorer's transaction record holds only ten token transfers, and these transactions
 had more (11, 35 and 100 in the three that were read from a node). The reader was fixed in #769 and the run repeated: no differences, one transaction without an
@@ -36,5 +37,6 @@ What this does not show: the two operators are independent, but both index the s
 had more history than AMLPro reads; the missing-transaction check covers only the seed's newest page; other Ethereum-type networks were not
 measured. The TRON node (PublicNode) keeps only recent
 transactions (one from 16 days earlier was there, one from 43 days was not), so 84 of the 150 transfers read had no answer (15 more could not be compared: unknown token decimals), and a sample across
-all packs, mostly old seized wallets, could compare only 2 of 150. Old TRON cases therefore cannot be checked yet. `trace_verification_tron.json`
+all packs, mostly old seized wallets, could compare only 2 of 150. Without a Tronscan
+key old TRON cases therefore cannot be checked; with the owner's key the same six seeds were compared in full: 150 of 150 the same. `trace_verification_tron.json`
 holds the exchange run: `--networks tron --packs 'exchange_*'`.
