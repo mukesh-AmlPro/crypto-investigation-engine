@@ -38,6 +38,7 @@ PERMIT2_EXTRA = {"zksync-era": {"0x0000000000225e31d15943971f47ad3022f714fa"}}
 UNLIMITED_ERC20 = 2 ** 255
 UNLIMITED_PERMIT2 = 2 ** 159
 RPC_WINDOW_BLOCKS = 50_000
+NARROW_WINDOW_BLOCKS = 9_999
 MAX_SENDER_LOOKUPS = 15
 STATEMENT = ("An approval only authorises a spender. It does not prove that funds were taken. A transfer is linked to an "
              "approval only when an outgoing transfer of the same token was sent by an address other than the wallet "
@@ -115,12 +116,17 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, o
         errors.append(f"{name}: {msg[:120]}")
     # Public RPC fallback: recent blocks only.
     latest = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
-    start = max(0, latest - window)
     rpc_topics = [topic0] + ([None] * (owner_topic_index - 1) + [_topic_addr(owner)] if owner else [])
-    query = {"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics}
-    if address:
-        query["address"] = address
-    logs = await adapter.rpc("eth_getLogs", [query], cache=False)
+    # Some public nodes refuse wide ranges (seen live: limit 10,000), so a refused search is repeated on a narrower one.
+    for window in sorted({window, min(window, NARROW_WINDOW_BLOCKS)}, reverse=True):
+        start = max(0, latest - window)
+        query = {"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics, **({"address": address} if address else {})}
+        try:
+            logs = await adapter.rpc("eth_getLogs", [query], cache=False)
+            break
+        except ChainError:
+            if window <= NARROW_WINDOW_BLOCKS:
+                raise
     return logs or [], {"source": f"{adapter.name} JSON-RPC", "complete": False, "window": f"blocks {start}–{latest}",
                         "note": f"Full-history log search unavailable ({'; '.join(errors) or 'no explorer API configured'}). "
                                 f"Only the last {window:,} blocks were searched. Add a free AMLPRO_ETHERSCAN_API_KEY "

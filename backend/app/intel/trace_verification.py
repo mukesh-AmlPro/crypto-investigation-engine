@@ -27,7 +27,7 @@ PARALLEL = 3
 TIME_BUDGET_SECONDS = 40
 STATES = ("CONFIRMED", "DIFFERENT", "NOT_FOUND", "UNAVAILABLE", "NOT_CHECKABLE")
 NOTE = ("Each listed transfer was read again from a second operator. A confirmed transfer happened as shown; that does not prove who owns an "
-        "address, and it does not show whether the trace missed transfers.")
+        "address.")
 MAX_HISTORIES = 10
 HISTORY_NOTE = ("The second source counts all transactions of an address. Equal numbers mean that the trace read every one. This covers only the "
                 "wallets that the trace opened, not wallets further away.")

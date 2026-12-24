@@ -941,7 +941,7 @@
     if ($('pbPlaybookMode')) return;
     const listBox = $('pbList'), host = listBox && listBox.parentElement;
     if (!host) return;
-    const row = document.createElement('div'); row.className = 'formrow mb';
+    const row = document.createElement('div'); row.className = 'formrow'; row.style.marginBottom = '12px';
     row.innerHTML = '<button id="pbPlaybookMode" class="btn secondary" type="button" aria-pressed="true">Investigation workflows</button>' +
       '<button id="pbTypologyMode" class="btn secondary" type="button" aria-pressed="false">Typology library</button>';
     host.insertBefore(row, listBox);
