@@ -15,6 +15,7 @@ from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import documented_incidents
+from app.intel.poisoning import is_noise
 from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
@@ -428,7 +429,7 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
     items = [
         {**item, "source": item.get("source") or page.get("source"),
          "retrieved_at": item.get("retrieved_at") or page.get("retrieved_at")}
-        for item in page["items"] if not item.get("flags") and item.get("direction") != "failed"
+        for item in page["items"] if not is_noise(item) and item.get("direction") != "failed"
     ]
     failed_hidden = sum(item.get("direction") == "failed" for item in page["items"])
     spam_hidden = len(page["items"]) - len(items) - failed_hidden
@@ -449,7 +450,7 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
             "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x)} for x in addrs},
             "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
             "coverage_note": (page.get("coverage_note") or adapter.history_note)
-            + (f" {spam_hidden} suspected spam transfer(s) (zero-value, look-alike address or fake token) are hidden."
+            + (f" {spam_hidden} suspected spam transfer(s) (zero-value, dust or fake token) are hidden."
                if spam_hidden else "")
             + (f" {failed_hidden} failed transaction(s) moved nothing and are hidden." if failed_hidden else ""), "spam_hidden": spam_hidden, "source": page.get("source")}
 
