@@ -3,6 +3,7 @@
 (function () {
   const e = s => escapeHtml(s);
   let decisionsLoaded = false;
+  let openCaseResetBundle = () => {};  // a ticked box never carries over to the next case
 
   function renderRiskHistory(result) {
     const groups = Array.isArray(result && result.items) ? result.items : [];
@@ -134,7 +135,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const original = openCase;
-    openCase = async function (id) { if ($('crPreviewPanel')) { $('crPreviewPanel').classList.add('hidden'); $('crPreviewBtn').setAttribute('aria-expanded', 'false'); $('crPreviewBody').textContent = ''; } await original(id); if (selectedCaseId) await loadExtras(selectedCaseId); };
+    openCase = async function (id) { if ($('crPreviewPanel')) { $('crPreviewPanel').classList.add('hidden'); $('crPreviewBtn').setAttribute('aria-expanded', 'false'); $('crPreviewBody').textContent = ''; } openCaseResetBundle(); await original(id); if (selectedCaseId) await loadExtras(selectedCaseId); };
     $('clKind').addEventListener('change', () => { $('clNet').disabled = $('clKind').value === 'investigation'; });
     $('clForm').addEventListener('submit', ev => { ev.preventDefault(); act(() => api(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/links`, {method: 'POST',
       body: JSON.stringify({kind: $('clKind').value, network: $('clKind').value === 'investigation' ? '' : $('clNet').value, reference: $('clRef').value.trim(), note: $('clNote').value})}),
@@ -193,6 +194,22 @@
     $('crStr').insertAdjacentElement('afterend', jur);
     $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts&jurisdiction=${encodeURIComponent(jur.value)}`, `str-facts-${selectedCaseId}-${jur.value}.md`).catch(err => notify(err.message, 'error')));
     $('crJson').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=json`, `case-report-${selectedCaseId}.json`).catch(err => notify(err.message, 'error')));
+    // S8.16.01: one ZIP of the case that can be checked without AMLPro. Evidence files only when ticked.
+    const bundle = document.createElement('button');
+    bundle.type = 'button'; bundle.className = 'btn secondary'; bundle.id = 'crBundle'; bundle.textContent = 'Offline bundle (ZIP)';
+    const withFiles = document.createElement('label');
+    withFiles.className = 'hint';
+    withFiles.innerHTML = '<input type="checkbox" id="crBundleFiles"> Put evidence files in the ZIP (they can hold personal data)';
+    reportActions.append(bundle, withFiles);
+    openCaseResetBundle = () => { $('crBundleFiles').checked = false; };
+    bundle.addEventListener('click', async () => {
+      const caseId = selectedCaseId;
+      if (!caseId) { notify('Open a case first', 'error'); return; }
+      bundle.disabled = true;
+      try { await downloadGet(`/api/v1/cases/${encodeURIComponent(caseId)}/bundle?files=${$('crBundleFiles').checked}`, `case-bundle-${caseId}.zip`); }
+      catch (err) { notify(err.message, 'error'); }
+      finally { bundle.disabled = false; }
+    });
     const methodologyLink = document.createElement('a');
     methodologyLink.href = '/dashboard/methodology.html#how-to-read';
     methodologyLink.target = '_blank';
