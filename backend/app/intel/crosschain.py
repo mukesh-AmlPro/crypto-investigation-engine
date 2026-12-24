@@ -3,18 +3,23 @@
 Transactions are never linked because amounts are similar. A correlation
 requires evidence that the source transaction interacted with a bridge
 contract/address labelled with a documented source; amount and time
-consistency only raise confidence once that evidence exists.
+consistency only raise confidence once that evidence exists. A matching message
+identifier from documented bridge contracts (bridge_ids.py) is such evidence on both sides.
 
 Every result lists the exact supporting evidence and the counter-evidence
-that was found. "High" additionally requires both sides to be labelled as
+that was found. Without an identifier, "High" additionally requires both sides to be labelled as
 the same bridge (label entity) and no counter-evidence at all, so neither
 amount/time similarity nor one-sided bridge labels can ever reach it.
 """
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+from app.chains.base import ChainError
+from app.chains.evm_config import EVM_CONFIG
 from app.chains.registry import get_adapter
 from app.db import connect
+from app.intel.asset_registry import asset_identity
+from app.intel.bridge_ids import decode_receipt, match_ids
 from app.intel.labels import CURRENT_LABEL, labels_for
 
 MAX_DELAY_MINUTES = 24 * 60
@@ -92,7 +97,7 @@ def _hyperlane_check(src: dict, dst: dict, bridge_src: list, bridge_dst: list) -
 
 
 def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_src: list, bridge_dst: list,
-           entity_networks: dict | None = None) -> dict:
+           entity_networks: dict | None = None, message_ids: list | None = None) -> dict:
     """Pure assessment of two normalised transactions plus the bridge labels found on each side."""
     entity_networks = entity_networks or {}
     checks, evidence, counter = [], [], []
@@ -138,11 +143,16 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
             sa, da = _d(s.get("amount")), _d(d.get("amount"))
             if sa and da and sa > 0 and da > 0:
                 ratio = da / sa
-                same_asset = (s.get("asset") or "").upper() == (d.get("asset") or "").upper()
+                same_symbol = (s.get("asset") or "").upper() == (d.get("asset") or "").upper()
+                same_asset = same_symbol
+                if s.get("contract") or d.get("contract"):  # a token: the symbol is never enough
+                    ids = [asset_identity(n, t.get("contract"), t.get("asset"))["key"]
+                           for n, t in ((source_network, s), (dest_network, d))]
+                    same_asset = bool(ids[0]) and ids[0] == ids[1]
                 key = (not same_asset, abs(1 - ratio))  # prefer same-asset pairs, then the closest ratio
                 if best is None or key < best["_key"]:
                     best = {"_key": key, "ratio": ratio, "source_amount": s["amount"], "dest_amount": d["amount"],
-                            "same_asset": same_asset, "source_asset": s.get("asset"), "dest_asset": d.get("asset")}
+                            "same_asset": same_asset, "same_symbol": same_symbol, "source_asset": s.get("asset"), "dest_asset": d.get("asset")}
     amount_ok = bool(best and best["same_asset"] and Decimal("0.90") <= best["ratio"] <= Decimal("1.0"))
     checks.append({"check": "amount comparison", "result": "consistent" if amount_ok else "inconsistent or not comparable",
                    "detail": (f"destination/source = {best['ratio']:.4f} ({best['source_asset']} -> {best['dest_asset']})" if best else "no comparable amounts")})
@@ -155,6 +165,10 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
     elif best and best["same_asset"]:
         counter.append({"type": "amount_shortfall", "severity": "soft",
                         "detail": f"Destination received {best['ratio']:.4f} of the source amount; more than a 10% bridge fee."})
+    elif best and best["same_symbol"]:
+        counter.append({"type": "asset_identity_unproven", "severity": "soft",
+                        "detail": f"Both say {best['source_asset']}, but the issuer does not list both token contracts, "
+                                  "so they are not treated as the same asset."})
     elif best:
         counter.append({"type": "asset_mismatch", "severity": "soft",
                         "detail": f"Assets differ ({best['source_asset']} -> {best['dest_asset']}) and no swap evidence was provided."})
@@ -224,9 +238,29 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
             counter.append({"type": "hyperlane_message_unconfirmed", "severity": "hard",
                             "detail": f"Hyperlane message evidence is {message['result']}."})
 
+    matched = []
+    for row in message_ids or []:
+        checks.append({"check": f"{row['protocol']} message ID", "result": row["result"],
+                       "detail": f"{row['detail']} {row['id'] or ''}".strip()})
+        if row["result"] == "matched":
+            matched.append(row)
+            evidence.append({"type": "bridge_message_id", "strength": "strong",
+                             "detail": f"{row['protocol']}: {row['id']}. {row['detail']}"})
+        elif row["result"] in ("different", "ambiguous", "finalised, call failed"):
+            counter.append({"type": "bridge_message_unconfirmed", "severity": "hard",
+                            "detail": f"{row['protocol']}: {row['detail']}"})
+    if matched:  # an identifier outweighs inferences from amounts and label coverage, not execution facts
+        for item in counter:
+            if item["type"] in ("amount_exceeds_source", "bridge_does_not_serve_destination"):
+                item["severity"] = "soft"
+
     # -- decision
     hard = [c for c in counter if c["severity"] == "hard"]
-    if not bridge_src:
+    if matched and not hard:
+        confidence = "High"
+        rationale = (f"Matched by message ID ({matched[0]['protocol']}). This links the two bridge messages; "
+                     "it does not show that every transfer in these transactions belongs to them.")
+    elif not bridge_src:
         confidence = "Insufficient evidence"
         rationale = "No documented bridge contract on the source side; amount and time similarity alone never link transactions."
     elif hard:
@@ -246,17 +280,43 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         confidence = "Low"
         rationale = "Source bridge contract present, but amount and/or timing are not consistent."
     # Invariant: High is unreachable without bridge evidence on both sides of the same bridge.
-    if confidence == "High" and message and message["result"] == "incomplete":
+    if confidence == "High" and not matched and message and message["result"] == "incomplete":
         confidence, rationale = "Medium", rationale + " (receipt coverage is incomplete)"
-    if confidence == "High" and not (bridge_src and bridge_dst and same_bridge):
+    if confidence == "High" and not matched and not (bridge_src and bridge_dst and same_bridge):
         confidence, rationale = "Medium", rationale + " (capped: the same bridge is not evidenced on both sides)"
     return {"checks": checks, "evidence": evidence, "counter_evidence": counter, "correlation_confidence": confidence,
-            "rationale": rationale, "same_bridge": same_bridge}
+            "rationale": rationale, "same_bridge": same_bridge,
+            "basis": "message ID" if confidence != "Insufficient evidence" and not hard and (
+                matched or (message or {}).get("result") == "matched") else "correlation"}
+
+
+async def _receipt_ids(adapter, network: str, tx_hash: str) -> dict | None:
+    if network not in EVM_CONFIG or not hasattr(adapter, "rpc"):
+        return None
+    try:
+        receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash])
+    except ChainError:
+        receipt = None
+    return decode_receipt(network, receipt)
+
+
+def _assets(network: str, side: str, transfers: list) -> list[dict]:
+    seen = {}
+    for t in transfers:
+        if t.get("kind") in ("nft", "multi_token"):
+            continue
+        seen.setdefault((t.get("contract"), t.get("asset")), {
+            "side": side, "network": network, "asset": t.get("asset"), "contract": t.get("contract"),
+            "identity": asset_identity(network, t.get("contract"), t.get("asset"))["identity"]})
+    return list(seen.values())[:20]
 
 
 async def correlate(source_network: str, source_tx: str, dest_network: str, dest_tx: str, tenant_id: str = "default") -> dict:
-    src = await get_adapter(source_network).transaction(source_tx)
-    dst = await get_adapter(dest_network).transaction(dest_tx)
+    src_adapter, dst_adapter = get_adapter(source_network), get_adapter(dest_network)
+    src = await src_adapter.transaction(source_tx)
+    dst = await dst_adapter.transaction(dest_tx)
+    message_ids = match_ids(await _receipt_ids(src_adapter, source_network, src["tx_hash"]),
+                            await _receipt_ids(dst_adapter, dest_network, dst["tx_hash"]), source_network, dest_network)
     src_parties = {p for t in src["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p}
     src_parties.update(event["mailbox_contract"] for event in src.get("bridge_messages", []))
     if src.get("to"):
@@ -269,10 +329,12 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
         bridge_src = _bridge_entries(labels_for(db, source_network, list(src_parties), tenant_id))
         bridge_dst = _bridge_entries(labels_for(db, dest_network, list(dst_parties), tenant_id))
         entity_networks = _entity_networks(db, {e for b in bridge_src for e in b["entities"]}, tenant_id)
-    result = assess(src, dst, source_network, dest_network, bridge_src, bridge_dst, entity_networks)
+    result = assess(src, dst, source_network, dest_network, bridge_src, bridge_dst, entity_networks, message_ids)
     return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"), "transfers": src["transfers"]},
             "destination": {"network": dest_network, "tx": dst["tx_hash"], "timestamp": dst.get("timestamp"), "transfers": dst["transfers"]},
             **result,
-            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. High confidence needs the same "
-                    "documented bridge on both sides and no counter-evidence.",
+            "assets": _assets(source_network, "source", src["transfers"]) + _assets(dest_network, "destination", dst["transfers"]),
+            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. A matching message ID from "
+                    "documented contracts is enough. Without one, High confidence needs the same documented bridge on both sides "
+                    "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane and OP Mainnet/Base withdrawals only.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}
