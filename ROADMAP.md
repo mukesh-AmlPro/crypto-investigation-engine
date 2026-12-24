@@ -633,7 +633,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.18.04 | v2 | P0 | ↳ Colour system | **IN PROGRESS** | Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. | Move the remaining single-use colours in page styles to shared tokens. | — |
 | S12.18.05 | v2 | P0 | ↳ 2D optional 3D | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.06 | v2 | P0 | ↳ Empty error states | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S12.18.07 | v2 | P0 | ↳ Keyboard shortcuts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S12.18.07 | v2 | P0 | ↳ Keyboard shortcuts | **CODE COMPLETE** | 2026-12-24: frontend/shortcuts.js adds "?" for a list of keyboard shortcuts (a labelled modal dialog that keeps focus on its close button and returns focus when closed with Escape or ?) and "g" then a letter to open ten workspace pages (overview, wallet, transaction, fund flow, auto trace, screening, watchlist, cases, assistant, networks). Pages hidden from the user are not offered. Keys are ignored while typing in a field, with Ctrl/Alt/Cmd held, before sign-in and while the step-up dialog is open. "/" and Escape stay in shell.js; the workspace guide lists the new keys. Tests: scripts/tests/test_keyboard_shortcuts_ui.cjs (8); checked in headless Chromium on the static page (dialog opens, Tab stays on close, Escape closes, g then w opens #wallet, typing "gc" in global search does nothing). | Owner review; production check with a signed-in account and a screen reader. | — |
 | S12.19 | v2 | P1 | Membership discovery, onboarding and transparent product limits | **CODE COMPLETE** | — | Owner production check; billing and cancellation terms only when a paid launch is approved | — |
 | S12.19.01 | v2 | P1 | ↳ Membership comparison | **CODE COMPLETE** | 2026-12-18: public /plans page and GET /api/v1/public/plans: Free and Pro with live monthly limits from the enforcement table, same tools on both, no checkout or prices (operator assigns Pro); linked from the home footer; tests backend/tests/test_membership.py | Owner production check | — |
 | S12.19.02 | v2 | P1 | ↳ Onboarding | **CODE COMPLETE** | 2026-12-18: GET /api/v1/onboarding first-run checklist (two-step sign-in, first wallet search, first case, first watch, first report) marked from the user's own records; 'Getting started' line on the Cases page until complete; tests backend/tests/test_membership.py | Owner production check | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 29.41%
+Tracked subfeatures: 340 · verification progress: 29.59%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

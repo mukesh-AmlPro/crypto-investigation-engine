@@ -9854,9 +9854,9 @@
             {
               "id": "S12.18.07",
               "title": "Keyboard shortcuts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: frontend/shortcuts.js adds \"?\" for a list of keyboard shortcuts (a labelled modal dialog that keeps focus on its close button and returns focus when closed with Escape or ?) and \"g\" then a letter to open ten workspace pages (overview, wallet, transaction, fund flow, auto trace, screening, watchlist, cases, assistant, networks). Pages hidden from the user are not offered. Keys are ignored while typing in a field, with Ctrl/Alt/Cmd held, before sign-in and while the step-up dialog is open. \"/\" and Escape stay in shell.js; the workspace guide lists the new keys. Tests: scripts/tests/test_keyboard_shortcuts_ui.cjs (8); checked in headless Chromium on the static page (dialog opens, Tab stays on close, Escape closes, g then w opens #wallet, typing \"gc\" in global search does nothing).",
+              "next": "Owner review; production check with a signed-in account and a screen reader."
             }
           ]
         },
@@ -10415,7 +10415,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 43.12,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 29.41,
+    "subtask_weighted_completion_pct": 29.59,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 77,
@@ -10424,9 +10424,9 @@
       "NOT STARTED": 21
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 142,
+      "CODE COMPLETE": 143,
       "IN PROGRESS": 44,
-      "NOT STARTED": 152,
+      "NOT STARTED": 151,
       "TESTING": 2
     }
   }
