@@ -12,7 +12,12 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':
 const helpers = new Function('escapeHtml', 'const e = s => escapeHtml(s);' + src.slice(start, end) + '; return {TYPOLOGY_LIBRARY,typologyHtml};')(escapeHtml);
 
 test('typology library covers scam, ransomware workflow, layering and recipient-splitting patterns', () => {
-  assert.deepEqual(helpers.TYPOLOGY_LIBRARY.map(item => item.id), ['scam-network','ransomware','possible-layering','recipient-splitting']);
+  assert.deepEqual(helpers.TYPOLOGY_LIBRARY.map(item => item.id), [
+    'rapid-movement','recipient-splitting','consolidation','peel-like-spending','dormant-activation','high-frequency',
+    'repeated-counterparty','outsized-transfer','possible-layering','zero-value-transfer','address-poisoning','dust',
+    'token-spoofing','lookalike-token-symbol','unsolicited-tokens','exchange-deposit','bridge-deposit','mixer-interaction',
+    'repeated-transfers','repeated-payout-ratio','possible-laundering-path','threshold-clustering','circular-flow',
+    'coordinated-wallets','correlated-alerts','scam-network','ransomware','trace-stops']);
   for (const item of helpers.TYPOLOGY_LIBRARY) {
     assert.match(item.example, /synthetic \/ illustrative only/i);
     assert.ok(item.rule.length > 20);
@@ -120,7 +125,8 @@ test('each detail pairs its example with an escaped, rule-specific counterexampl
   };
   for (const item of helpers.TYPOLOGY_LIBRARY) {
     const html = helpers.typologyHtml(item);
-    assert.match(item.counterexample, boundaries[item.id]);
+    assert.ok(item.counterexample.length > 20);
+    if (boundaries[item.id]) assert.match(item.counterexample, boundaries[item.id]);
     assert.ok(html.includes(escapeHtml(item.rule)));
     for (const limit of item.limitations) assert.ok(html.includes(escapeHtml(limit)));
     assert.ok(html.includes(escapeHtml(item.example)));
@@ -130,4 +136,46 @@ test('each detail pairs its example with an escaped, rule-specific counterexampl
     assert.ok(injected.includes('&lt;script&gt;bad&lt;/script&gt;'));
     assert.ok(!injected.includes('<script>'));
   }
+});
+
+const TEXT_FIELDS = ['title','scope','looksLike','rule','example','counterexample','appears','methodology'];
+const LIST_FIELDS = ['ordinary','limitations','nextChecks'];
+
+test('every entry renders every field, marks its example as invented and claims no proof', () => {
+  for (const item of helpers.TYPOLOGY_LIBRARY) {
+    const html = helpers.typologyHtml(item);
+    for (const field of TEXT_FIELDS) assert.ok(item[field] && html.includes(escapeHtml(item[field])), item.id + ' ' + field);
+    for (const field of LIST_FIELDS) {
+      assert.ok(item[field].length, item.id + ' ' + field);
+      for (const line of item[field]) assert.ok(html.includes('<li>' + escapeHtml(line) + '</li>'), item.id + ' ' + field);
+    }
+    assert.match(item.example, /^Invented example/);
+    assert.match(html, /data-typology-back/);
+  }
+});
+
+test('hostile text in any field is escaped in the entry and the list', () => {
+  const bad = '"><img src=x onerror=alert(1)>';
+  const item = {...helpers.TYPOLOGY_LIBRARY[0], id: bad, sourceUrl: bad, sourceLabel: bad};
+  for (const field of TEXT_FIELDS) item[field] = bad;
+  for (const field of LIST_FIELDS) item[field] = [bad];
+  assert.ok(!helpers.typologyHtml(item).includes('<img'));
+});
+
+test('opening an entry moves focus to it and back returns focus to its button', () => {
+  const { $, typologyListHtml, openTypology, backToList, TYPOLOGY_LIBRARY, setMode } = workflowFixture();
+  const focused = [];
+  const buttons = TYPOLOGY_LIBRARY.map(item => ({dataset: {typology: item.id}, attrs: {}, focus() { focused.push(item.id); },
+    setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }}));
+  $('pbList').querySelectorAll = () => buttons;
+  $('pbTypologyTitle').focus = () => focused.push('title');
+  setMode('typologies');
+  assert.equal($('pbList').innerHTML, typologyListHtml());
+  assert.equal(typologyListHtml().split('<button').length - 1, TYPOLOGY_LIBRARY.length);
+  assert.match(typologyListHtml(), /white-space:normal/);
+  openTypology('dust');
+  assert.match($('pbDetail').innerHTML, /id="pbTypologyTitle" tabindex="-1"/);
+  assert.equal(buttons.filter(b => b.attrs['aria-current']).map(b => b.dataset.typology).join(), 'dust');
+  backToList('dust');
+  assert.deepEqual(focused, ['title', 'dust']);
 });

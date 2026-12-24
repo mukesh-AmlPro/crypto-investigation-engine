@@ -20,3 +20,9 @@ Tests: `backend/tests/test_typology_matrix.py` (synthetic fixtures) plus the det
 - **CoinJoin detection**: Bitcoin transaction-shape analysis is not implemented; only labelled CoinJoin services are recognised.
 
 These are not shown to users as indicators until a detector with tests exists.
+
+## Typology library (S7.12)
+
+The dashboard page Investigation playbooks → Typology library has one entry per rule, with an invented example, ordinary
+explanations and limits. Its text lives in `frontend/playbooks.js`. `backend/tests/test_typology_library.py` fails when
+a rule has no entry or a stated threshold differs from the code.
