@@ -28,7 +28,7 @@ CLASSES = (KEYLESS, FREE_OPTIONAL_KEY, OWNER_FREE_TIER, REFERENCE)
 
 _OWNER_FREE_TIER = {
     # Optional keys and destinations the Super Admin sets in the Control centre.
-    "api.etherscan.io", "api.blockscout.com", "api.chaingate.dev", "polkadot.api.subscan.io",
+    "api.etherscan.io", "apilist.tronscanapi.com", "api.blockscout.com", "api.chaingate.dev", "polkadot.api.subscan.io",
     "api.brevo.com", "safebrowsing.googleapis.com", "threatfox-api.abuse.ch", "urlhaus-api.abuse.ch",
     "api.telegram.org", "hooks.slack.com", "discord.com",
     # Optional hosted AI (see FREE_TIER_LLM_HOSTS).
@@ -39,7 +39,7 @@ _FREE_OPTIONAL_KEY = {
     "api.blockchair.com", "api.mainnet-beta.solana.com", "api.routescan.io",
 }
 _REFERENCE = {
-    "abuse.ch", "allo.info", "amlpro-intelligence.up.railway.app", "api-docs.defillama.com", "aptoslabs.com",
+    "abuse.ch", "docs.tronscan.org", "allo.info", "amlpro-intelligence.up.railway.app", "api-docs.defillama.com", "aptoslabs.com",
     "arbiscan.io", "basescan.org", "blockchair.com", "bobascan.com", "bscscan.com", "cardanoscan.io",
     "chaingate.dev", "dev.blockscout.com", "developers.cloudflare.com", "developers.google.com",
     "docs.chaingate.dev", "docs.hyperlane.xyz", "enterprise.defillama.com", "etherscan.io",

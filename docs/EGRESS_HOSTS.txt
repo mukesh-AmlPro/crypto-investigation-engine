@@ -30,6 +30,7 @@ api.routescan.io
 api.safe.global
 api.telegram.org
 api.trongrid.io
+apilist.tronscanapi.com
 aptoslabs.com
 arb1.arbitrum.io
 arbiscan.io
@@ -69,6 +70,7 @@ developers.google.com
 discord.com
 docs.chaingate.dev
 docs.hyperlane.xyz
+docs.tronscan.org
 enterprise.defillama.com
 eth.blockscout.com
 eth.drpc.org

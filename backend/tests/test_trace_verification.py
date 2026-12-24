@@ -184,3 +184,40 @@ def test_amounts_of_any_size_can_be_shown():
     from app.intel.destinations import _fmt
     assert _fmt(Decimal("1" + "0" * 60)) == "1" + "0" * 60
     assert _fmt(Decimal("1.500000001")) == "1.5" and _fmt(Decimal("100")) == "100" and _fmt(Decimal("0")) == "0"
+
+
+def test_tronscan_is_used_only_with_its_own_key_and_reads_its_format(monkeypatch):
+    from app.chains.account import Tronscan
+    seen = []
+    record = {"hash": H, "contractRet": "SUCCESS", "contractType": 31, "block": 7, "timestamp": 1797999567000, "revert": False, "trc20TransferInfo": [
+        {"from_address": "TA", "to_address": "TB", "contract_address": "TC", "symbol": "USDT", "decimals": 6, "amount_str": "480000"}]}
+
+    async def send(self, method, url, params, json, headers, host, *rest, **kw):
+        seen.append((host, headers.get("TRON-PRO-API-KEY")))
+        return record
+    monkeypatch.setattr(ChainAdapter, "_send", send)
+    monkeypatch.setenv("TRON_API_KEY", "secret-for-trongrid")
+    monkeypatch.delenv("AMLPRO_TRONSCAN_API_KEY", raising=False)
+    assert tv.reader_for("tron", {"TronGrid"})[0] == "PublicNode TRON node"
+    monkeypatch.setenv("AMLPRO_TRONSCAN_API_KEY", "secret-for-tronscan")
+    name, read = tv.reader_for("tron", {"TronGrid"})
+    e = edge(**{"from": "TA", "to": "TB"}, contract="TC", kind="token", amount="0.48")
+    assert name == "Tronscan" and asyncio.run(read([e]))[0][0] == "CONFIRMED"
+    assert seen == [("apilist.tronscanapi.com", "secret-for-tronscan")]
+    record.update(contractRet="REVERT")
+    monkeypatch.setattr("app.chains.base.CACHE.items", {})
+    assert asyncio.run(Tronscan().transaction(H))["status"] == "failed"
+    record.update(contractRet="SUCCESS", contractType=1, trc20TransferInfo=[], ownerAddress="TA", contractData={"to_address": "TB", "amount": 1500000})
+    monkeypatch.setattr("app.chains.base.CACHE.items", {})
+    assert [(t["to_address"], t["amount"], t["asset"]) for t in asyncio.run(Tronscan().transaction(H))["transfers"]] == [("TB", "1.5", "TRX")]
+
+
+def test_an_empty_tronscan_answer_is_not_found(monkeypatch):
+    from app.chains.account import Tronscan
+
+    async def request(self, method, url, **kw):
+        return {}
+    monkeypatch.setenv("AMLPRO_TRONSCAN_API_KEY", "k")
+    monkeypatch.setattr(ChainAdapter, "request", request)
+    r = asyncio.run(tv.verify("tron", [edge(source="TronGrid")]))
+    assert r["second_source"] == "Tronscan" and r["results"][0]["state"] == "NOT_FOUND" and Tronscan().api_key == "k"
