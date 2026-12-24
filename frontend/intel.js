@@ -779,6 +779,7 @@ async function investigateTx(network, hash) {
     const nft = (t.transfers || []).find(x => x.token_standard === 'ERC-721');
     $('txNftContract').value = nft?.contract || ''; $('txNftId').value = nft?.token_id || '';
     $('txNftOutput').textContent = ''; $('txNftOutput').classList.add('hidden');
+    $('txHoldersOutput').textContent = ''; $('txHoldersOutput').classList.add('hidden');
     $('txPreview').textContent = ''; $('txPreview').classList.add('hidden');
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').disabled = false;
@@ -1741,10 +1742,93 @@ function nftTimelineText(data) {
       + (e.kind === 'mint' ? 'new token' : t(e.from)) + ' -> ' + t(e.to) + (e.kind === 'burn' ? ' (burn address)' : '')
       + ' · tx ' + t(e.tx_hash));
   }
+  const patterns = data && data.patterns;
+  if (patterns) {
+    lines.push('', 'WASH-TRADING INDICATORS (this token only)',
+      'Transfers (without mint and burn): ' + t(patterns.transfers) + ' · owners seen: ' + t(patterns.owners_seen)
+        + ' · received it more than once: ' + t(patterns.received_more_than_once)
+        + (patterns.history_complete ? '' : ' (history incomplete: these counts may be too low)'));
+    const contracts = patterns.contracts || {};
+    const party = a => t(a) + (contracts[a] === true ? ' (contract)' : contracts[a] === false ? '' : ' (wallet or contract: unknown)');
+    for (const row of list(patterns.rows)) {
+      const found = row.status === 'found';
+      lines.push(t(row.label) + ': ' + (found ? 'SEEN (' + t(row.count) + ')' : row.status === 'not_found' ? 'not seen' : 'UNKNOWN'));
+      if (!found) continue;
+      for (const e of list(row.examples)) lines.push('  ' + party(e.from) + ' -> ' + party(e.to) + ' · block ' + t(e.block) + ' · tx ' + t(e.tx_hash));
+      lines.push('  Ordinary reasons: ' + t(row.ordinary_explanations));
+    }
+    lines.push(t(patterns.note), '');
+  }
   lines.push(...list(data && data.notes).map(t));
   if (data && data.source) lines.push('Source: ' + t(data.source) + '; retrieved: ' + t(data.retrieved_at) + '.');
   return lines.join('\n');
 }
+function tokenHoldersText(data) {
+  const t = value => chainText(value, 300), list = value => Array.isArray(value) ? value : [];
+  const d = data || {}, token = d.token || {}, held = d.holders || {}, shares = d.concentration || {};
+  const state = d.state === 'available' ? 'AVAILABLE' : d.state === 'not_applicable' ? 'NOT APPLICABLE' : 'UNKNOWN';
+  const lines = ['SUPPLY AND HOLDERS · standard: ' + t(d.standard) + ' · concentration: ' + state];
+  if (d.token) {
+    lines.push('Token: ' + t(token.name) + ' (' + t(token.symbol) + ') · decimals: ' + t(token.decimals),
+      'Total supply: ' + (token.total_supply != null ? t(token.total_supply)
+        : token.total_supply_raw != null ? t(token.total_supply_raw) + ' base units' : 'unknown')
+        + (token.supply_source ? ' · from ' + t(token.supply_source) : ''));
+  }
+  if (d.holders) {
+    lines.push('Holder count: ' + t(held.count) + ' · listed: ' + t(held.listed) + (held.more ? ' (first page only)' : '')
+      + (held.source ? ' · from ' + t(held.source) : ''));
+    if (held.note) lines.push(t(held.note));
+  }
+  const share = value => value == null ? 'unknown' : t(value) + '%';
+  for (const [key, label] of [['all', 'All holders'], ['without_burn_and_services', 'Without burn addresses and labelled services']]) {
+    const row = shares[key];
+    if (!row) continue;
+    lines.push(label + ' · top 1: ' + share(row.top1) + ' · top 5: ' + share(row.top5) + ' · top 10: ' + share(row.top10));
+    if (row.note) lines.push('  ' + t(row.note));
+  }
+  if (shares.method) lines.push(t(shares.method));
+  if (list(held.top).length) lines.push('', 'LARGEST HOLDERS');
+  list(held.top).forEach((h, i) => {
+    const service = h.service;
+    lines.push((i + 1) + '. ' + t(h.address) + ' · ' + t(h.amount != null ? h.amount : h.amount_raw + ' base units') + ' · ' + share(h.share),
+      '   ' + (h.is_contract === true ? 'Contract' : h.is_contract === false ? 'Not a contract' : 'Wallet or contract: unknown')
+        + (h.burn ? ' · BURN ADDRESS' : '')
+        + (service ? ' · SERVICE: ' + t(service.label) + ' (' + t(service.category) + ', ' + t(service.classification) + ', ' + t(service.source) + ')' : ''));
+  });
+  const collection = d.collection;
+  if (collection) {
+    const confidence = collection.source_confidence || {};
+    lines.push('', 'COLLECTION CONTROLS · evidence: ' + t(confidence.label));
+    for (const row of list(collection.controls)) {
+      lines.push(t(row.label) + ': ' + (row.status === 'found' ? 'FOUND' : row.status === 'not_found' ? 'NOT FOUND (not ruled out)' : 'UNKNOWN'));
+    }
+    lines.push(...list(confidence.reasons).map(t), t(confidence.limits), 'Use "Check controls and history" for details.');
+  }
+  lines.push('', ...list(d.notes).map(t), 'Retrieved: ' + t(d.retrieved_at) + '.');
+  return lines.join('\n');
+}
+async function showTokenHolders(address, button) {
+  const output = $('txHoldersOutput');
+  if (!TX || button.disabled) return;
+  const transaction = TX;
+  output.classList.remove('hidden');
+  if (NET_BY[TX.network]?.family !== 'EVM' || !/^0x[0-9a-fA-F]{40}$/.test(address || '')) {
+    output.textContent = 'Supply and holders need a contract address on an EVM network.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Reading supply and holders…';
+  try {
+    const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + address + '?section=holders');
+    if (TX === transaction) output.textContent = tokenHoldersText(data);
+  } catch (err) {
+    if (TX === transaction) output.textContent = 'Supply and holders could not be read, so they are unknown. ' + chainText(err && err.message, 200);
+  } finally {
+    button.disabled = false;
+  }
+}
+$('txHoldersBtn').addEventListener('click', () => showTokenHolders(TX && TX.to, $('txHoldersBtn')));
+$('txNftProfileBtn').addEventListener('click', () => showTokenHolders($('txNftContract').value.trim(), $('txNftProfileBtn')));
 function txPreviewText(data) {
   const t = value => chainText(value, 200);
   const lines = [t(data.note), 'Status: ' + t(data.status) + ' · block ' + t(data.block) + ' · ' + t(data.timestamp),

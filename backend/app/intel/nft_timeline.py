@@ -1,5 +1,7 @@
 """Owner timeline of one ERC-721 token from its Transfer events (roadmap S4.11.04). Read only, existing providers."""
 import re
+from collections import Counter
+from datetime import datetime, timedelta
 
 from app.chains.base import ChainError, now_iso, ts_iso
 from app.chains.evm import EVM_ADDRESS_RE, EVMChain
@@ -11,6 +13,20 @@ TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef" 
 OWNER_OF, SUPPORTS = "0x6352211e", "0x01ffc9a7"
 ERC721, ERC1155 = "80ac58cd", "d9b67a26"
 MAX_SHOWN = 200
+SHORT_TRIP = timedelta(days=7)
+MAX_EXAMPLES, MAX_CODE_CHECKS = 5, 8
+# Wash-trading indicators (roadmap S4.11.05, S4.11.03): what the owner timeline alone can show.
+PATTERNS = (
+    ("returns", "The token went back to an earlier owner",
+     "Moving between a person's own wallets, a loan repaid, staking ended or a listing cancelled at a marketplace also do this."),
+    ("repeated_pair", "Three or more moves between the same two addresses",
+     "Own wallets, or repeated use of one lending, staking or escrow contract, also do this."),
+    ("short_round_trip", "Out and back to the same wallet within 7 days",
+     "A short loan, staking, a cancelled marketplace escrow or a move between own wallets also does this."),
+)
+PATTERN_LIMITS = ("Indicators only, not proof of wash trading. Prices and payments are not read, so a transfer may not be a "
+                  "sale, and buying and selling between wallets of one owner cannot be told apart from real trades. Only "
+                  "this one token was checked, not the collection.")
 
 
 async def _call(adapter: EVMChain, contract: str, data: str) -> str | None:
@@ -53,6 +69,57 @@ def _kind(network: str, row: dict) -> str:
     return "burn" if is_burn(network, row["to"]) else "transfer"
 
 
+def _when(event: dict) -> datetime | None:
+    return datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00")) if event.get("timestamp") else None
+
+
+def wash_indicators(network: str, events: list[dict], complete: bool) -> dict:
+    """found / not_found / unknown per pattern. not_found needs the complete history."""
+    hits: dict[str, list] = {key: [] for key, _, _ in PATTERNS}
+    owners, left, pairs, received, untimed = set(), {}, {}, Counter(), False
+    for event in events:
+        sender, to = event["from"], event["to"]
+        moved = sender != to and sender != ZERO and not is_burn(network, to)
+        if moved:
+            pairs.setdefault(frozenset((sender, to)), []).append(event)
+            if to in owners:
+                hits["returns"].append(event)
+                if to in left:
+                    start, end = _when(left[to]), _when(event)
+                    if start is None or end is None:
+                        untimed = True
+                    elif end - start <= SHORT_TRIP:
+                        hits["short_round_trip"].append(event)
+            left[sender] = event
+            owners.add(sender)
+        if to != sender and not is_burn(network, to):
+            owners.add(to)
+            received[to] += 1
+    hits["repeated_pair"] = [moves[-1] for moves in pairs.values() if len(moves) >= 3]
+    rows = []
+    for key, label, ordinary in PATTERNS:
+        unknown = not complete or (key == "short_round_trip" and untimed)
+        rows.append({"indicator": key, "label": label, "ordinary_explanations": ordinary,
+                     "status": "found" if hits[key] else "unknown" if unknown else "not_found", "count": len(hits[key]),
+                     "examples": [{k: e[k] for k in ("from", "to", "block", "timestamp", "tx_hash")}
+                                  for e in hits[key][-MAX_EXAMPLES:]]})
+    return {"rows": rows, "transfers": sum(len(moves) for moves in pairs.values()), "owners_seen": len(owners),
+            "received_more_than_once": sum(1 for n in received.values() if n > 1), "history_complete": complete,
+            "note": PATTERN_LIMITS}
+
+
+async def _contracts_among(adapter: EVMChain, addresses: list[str]) -> dict:
+    """True = contract, False = no contract code (a delegated wallet, EIP-7702, counts as a wallet), None = not read."""
+    out = {}
+    for address in addresses[:MAX_CODE_CHECKS]:
+        try:
+            code = str(await adapter.rpc("eth_getCode", [address, "latest"]) or "")
+        except ChainError:
+            code = ""
+        out[address] = None if not code else not (code in ("0x", "0x0") or code.lower().startswith("0xef0100"))
+    return out
+
+
 async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain) -> dict:
     contract = adapter.validate(contract).lower()
     if not re.fullmatch(r"[0-9]{1,78}", token_id or "") or int(token_id) >= 2 ** 256:
@@ -60,7 +127,7 @@ async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain
     token_topic = "0x" + format(int(token_id), "064x")
     out = {"network": network, "contract": contract, "token_id": str(int(token_id)), "retrieved_at": now_iso(),
            "standard": "unknown", "state": "unavailable", "events": [], "events_omitted": 0,
-           "owner": {"status": "unknown", "address": None, "note": None}, "notes": []}
+           "owner": {"status": "unknown", "address": None, "note": None}, "notes": [], "patterns": None}
     if await adapter.rpc("eth_getCode", [contract, "latest"]) in (None, "", "0x", "0x0"):
         out["notes"].append("No contract code was returned for this address, so there is no timeline to read.")
         return out
@@ -84,6 +151,7 @@ async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain
         logs, found = await fetch_logs(adapter, TRANSFER, address=contract, window=RPC_LOG_WINDOW,
                                        extra_topics={3: token_topic})
     except ChainError as exc:
+        out["patterns"] = wash_indicators(network, [], False)
         out["notes"].append(f"Transfer events could not be read: {str(exc)[:200]}")
         return out
     decoded = [decode_transfer(log, contract, token_topic) for log in logs]
@@ -112,7 +180,10 @@ async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain
             problems.append("The current owner could not be confirmed against the events.")
     events = [{**e, "kind": _kind(network, e)} for e in events]
     out.update(state="incomplete" if problems else "complete", events=events[-MAX_SHOWN:],
-               events_omitted=max(0, len(events) - MAX_SHOWN), source=found["source"], window=found["window"])
+               events_omitted=max(0, len(events) - MAX_SHOWN), source=found["source"], window=found["window"],
+               patterns=wash_indicators(network, events, not problems))
+    examples = [a for row in out["patterns"]["rows"] for e in row["examples"] for a in (e["from"], e["to"])]
+    out["patterns"]["contracts"] = await _contracts_among(adapter, list(dict.fromkeys(examples)))
     out["notes"] += problems
     out["notes"].append("A transfer is not necessarily a sale, and an address is not an identified person. Marketplaces "
                         "and lending contracts can hold a token for someone else.")
