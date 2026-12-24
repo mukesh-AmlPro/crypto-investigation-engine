@@ -2460,7 +2460,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Circle CCTP v2, LayerZero, Wormhole, OP-stack deposits, Arbitrum.",
+          "next": "The Arbitrum bridge (S3.17.01).",
           "subtasks": [
             {
               "id": "S3.17.01",
@@ -2472,9 +2472,9 @@
             {
               "id": "S3.17.02",
               "title": "Bridge message-ID verification",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py. 2026-12-24: CCTP v2 is compared by message contents, because its nonce is assigned off the chain: at most Medium, twins are ambiguous. Four real pairs checked.",
-              "next": "LayerZero and Wormhole."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py. 2026-12-24: CCTP v2 is compared by message contents, because its nonce is assigned off the chain: at most Medium, twins are ambiguous. Four real pairs checked. 2026-12-25: LayerZero v2 and the Wormhole Token Bridge match by an identifier that both sides give: 14 and 8 networks confirmed on the chain, six real pairs matched, 346 real deliveries gave the same LayerZero ID as their source packet. With CCTP, Across, Hyperlane and OP-stack the common bridges are covered. Tests: backend/tests/test_bridge_ids.py.",
+              "next": "LayerZero v1 and other Wormhole applications stay a correlation."
             },
             {
               "id": "S3.17.03",
@@ -2484,7 +2484,7 @@
               "next": "More issuer lists in the registry."
             }
           ],
-          "evidence": "2026-12-24: message identifiers now confirm Circle CCTP v1, Across and OP-stack withdrawals; tokens count as the same asset only when both contracts are listed by the issuer."
+          "evidence": "2026-12-24: message identifiers now confirm Circle CCTP v1, Across and OP-stack withdrawals; tokens count as the same asset only when both contracts are listed by the issuer. 2026-12-25: message IDs for LayerZero v2, Wormhole, Across, Hyperlane, CCTP v1 and OP-stack; contents for CCTP v2."
         },
         {
           "id": "S3.18",
@@ -3667,31 +3667,31 @@
         {
           "id": "S4.13",
           "title": "Smart account and signature forensics",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Delegation history, bundler and paymaster roles.",
+          "next": "EntryPoint v0.8; production check.",
           "subtasks": [
             {
               "id": "S4.13.01",
               "title": "EIP-7702 delegation history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the wallet page says whether an address has an EIP-7702 delegation now, to which contract and with which labels; a type 4 transaction lists each authorization with its recovered signer and whether it took effect. The signature recovery agreed with another library on 300 of 300 random signatures. Tests: backend/tests/test_smart_account.py.",
+              "next": "The history covers one explorer page and says so; check it on production."
             },
             {
               "id": "S4.13.02",
               "title": "ERC-4337 UserOperation analysis",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24: already built: UserOperation events of a receipt are decoded with their success flag; the emitter is not verified. backend/tests/test_defi.py.",
-              "next": "Verify the EntryPoint contract and decode the calls inside."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: already built: UserOperation events of a receipt are decoded with their success flag; the emitter is not verified. backend/tests/test_defi.py. 2026-12-25: UserOperations are read with a verified EntryPoint (v0.6, v0.7); two real transactions checked.",
+              "next": "EntryPoint v0.8 is shown as not verified."
             },
             {
               "id": "S4.13.03",
               "title": "Bundler paymaster beneficiary separation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: account, bundler, paymaster and beneficiary are shown apart, and the page says that the bundler is not the account that acted.",
+              "next": "Only direct handleOps calls show the beneficiary."
             },
             {
               "id": "S4.13.04",
@@ -3701,7 +3701,7 @@
               "next": "Marketplace orders are reported as not decoded."
             }
           ],
-          "evidence": "2026-12-24: EIP-712 requests are decoded (S4.13.04) and account abstraction events are read from receipts (S4.13.02)."
+          "evidence": "2026-12-24: EIP-712 requests are decoded (S4.13.04) and account abstraction events are read from receipts (S4.13.02). 2026-12-25: all four parts exist: delegation, UserOperations, separated roles and decoded typed messages."
         },
         {
           "id": "S4.14",
@@ -4742,9 +4742,9 @@
             {
               "id": "S6.13.02",
               "title": "Smart-account delegation alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: opt-in watch: an alert when a watched wallet gets, changes or clears a delegation, critical when the delegate has a high-risk label; the first check is silent and a failed read raises nothing. Tests: backend/tests/test_watch_targets.py, test_smart_account.py.",
+              "next": "A change that is undone between two checks is not seen."
             },
             {
               "id": "S6.13.03",
@@ -4831,9 +4831,9 @@
             {
               "id": "S6.14.09",
               "title": "Rolling transaction-window analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: already built and checked by its tests: rolling 24-hour and 60-minute windows, daily activity against a 30-day baseline and structuring under the investigator's threshold (backend/tests/test_monitor_behaviour.py).",
+              "next": "Limits are not calibrated."
             },
             {
               "id": "S6.14.10",
@@ -5784,9 +5784,9 @@
             {
               "id": "S7.15.01",
               "title": "Risk factor evidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: already built and checked by its tests: every risk factor has its score, weight, explanation and evidence, and the result says when one factor decides (backend/tests/test_transaction_risk_evidence.py, test_risk_sensitivity.py).",
+              "next": "Review wording with investigators."
             },
             {
               "id": "S7.15.02",
@@ -5805,16 +5805,16 @@
             {
               "id": "S7.15.04",
               "title": "Data completeness",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Risk evidence completeness score."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: already built and checked by its tests: missing data makes a factor \"not available\" and the result unknown or partial, never low (backend/tests/test_transaction_risk_unknown.py).",
+              "next": "None beyond S7.15."
             },
             {
               "id": "S7.15.05",
               "title": "Stablecoin-specific risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: issuer freeze status of a wallet, price and supply check of the coin, issuer controls of its contract, and fake stablecoins marked (backend/tests/test_stablecoin_freeze.py, test_stablecoin_health.py).",
+              "next": "These are shown next to the score; they do not change it."
             },
             {
               "id": "S7.15.06",
@@ -7822,9 +7822,9 @@
             {
               "id": "S9.14.06",
               "title": "AI abstention on insufficient evidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: already built and checked by its tests: the assistant answers \"insufficient evidence\" and names what is missing; statements without a citation are refused (backend/tests/test_assistant*.py, test_llm.py).",
+              "next": "Review with investigators."
             },
             {
               "id": "S9.14.07",
@@ -10416,22 +10416,22 @@
     "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 60.56,
+    "parent_weighted_completion_pct": 60.7,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 45.45,
+    "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 36.38,
+    "subtask_weighted_completion_pct": 37.97,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 84,
-      "IN PROGRESS": 48,
+      "CODE COMPLETE": 85,
+      "IN PROGRESS": 47,
       "TESTING": 4,
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 183,
-      "IN PROGRESS": 41,
-      "NOT STARTED": 113,
+      "CODE COMPLETE": 193,
+      "IN PROGRESS": 39,
+      "NOT STARTED": 105,
       "BLOCKED": 1,
       "TESTING": 2
     }
