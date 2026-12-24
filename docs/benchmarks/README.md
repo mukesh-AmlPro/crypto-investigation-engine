@@ -35,6 +35,6 @@ answer, five transfers that could not be checked because the trace had no amount
 What this does not show: the two operators are independent, but both index the same chain with related open-source software; 11 of the 12 traces
 had more history than AMLPro reads; the missing-transaction check covers only the seed's newest page; other Ethereum-type networks were not
 measured. The TRON node (PublicNode) keeps only recent
-transactions (one from 16 days earlier was there, one from 43 days was not), so 90 of the 150 transfers read for TRON had no answer, and a sample across
+transactions (one from 16 days earlier was there, one from 43 days was not), so 84 of the 150 transfers read had no answer (15 more could not be compared: unknown token decimals), and a sample across
 all packs, mostly old seized wallets, could compare only 2 of 150. Old TRON cases therefore cannot be checked yet. `trace_verification_tron.json`
 holds the exchange run: `--networks tron --packs 'exchange_*'`.
