@@ -8,7 +8,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 23 | 24 | 6.4% | 0 |
+| AMLPro Trace | 47 | 24 | 23 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 18 | 23 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 38 | 17 | 0.0% | 0 |
@@ -47,7 +47,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.10.01 | Fund flow canvas | Multi-victim campaign graph | TESTING | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare | /api/v1/intel/trace, /api/v1/cases, /api/v1/osint | 0% |
 | S3.11 | Fund flow canvas | Every graph edge opens its evidence; unresolved hops drawn dashed | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 50% |
 | S3.11.01 | Fund flow canvas | Observed inferred unverified edge evidence | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S3.11.02 | Fund flow canvas | Path confidence propagation | NOT STARTED | Sankey of value by hop and interactive relationship graph; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/central | 0% |
+| S3.11.02 | Fund flow canvas | Path confidence propagation | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/central | 0% |
 | S3.12 | Fund flow canvas | Investigation snapshot: freeze graph plus evidence digest into a case | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 40% |
 | S3.18 | Fund flow canvas | Temporal graph and similarity analytics | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S3.18.01 | Fund flow canvas | Time-aware wallet relationships | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
@@ -104,7 +104,7 @@ Design reference: `docs/design/references/04-explorer.jpg`
 | S4.15.02 | Tokens | Proxy upgrade timeline | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S4.15.03 | Tokens | Privileged functions | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S4.15.04 | Tokens | Mint pause blacklist controls | CODE COMPLETE | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S4.15.05 | Tokens | Deployer funding | CODE COMPLETE | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S4.15.05 | Tokens | Deployer funding | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S4.15.06 | Tokens | Ownership history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S4.2 | Tokens | Call-data decoder and contract inspector | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.10 | Transactions | Advanced transaction search and comparison | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping; Asset composition donut and protocol interaction bars | date range brush, granularity switch; group by entity, expand node, filter by label; asset filter, protocol drill-down | /api/v1/intel/tx-compare/{network}/{a}/{b}, /api/v1/intel/tx-search/{network}/{address} | 0% |

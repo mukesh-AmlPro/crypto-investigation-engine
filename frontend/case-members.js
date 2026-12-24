@@ -674,6 +674,7 @@
     const records = d.record_options || {};
     const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
     return '<details' + (items.length ? ' open' : '') + '><summary>Preservation requests</summary>' + queueHtml(queue) +
+      (queue === null ? '<p class="hint">The list of services to ask first could not be loaded. This does not mean there are none; reopen the case to retry.</p>' : '') +
       (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Recipient</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
         items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.recipient)}<br><span class="hint">${esc(kinds[p.recipient_kind] || p.recipient_kind)}</span></td>` +
           `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
@@ -947,6 +948,7 @@
         '</fieldset><label style="display:block;margin-top:6px"><input type="checkbox" checked data-role="r-preservation"> List the preservation requests drafted for this case</label>' +
         '<button type="submit" style="margin-top:6px">Draft referral document</button></form>'
         : '<p class="hint">Register the loss transactions or receiving wallets as exhibits first; the document cites them by exhibit number.</p>') +
+      (authority === null ? '<p class="hint">Earlier authority referrals could not be loaded, so none can be marked as supplemented. Reopen the case to retry.</p>' : '') +
       `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="refdoc-msg"></div></details>`;
   }
   function referralDocBody(form) {
@@ -966,7 +968,7 @@
     let box = panel.querySelector('[data-role="referral-docs"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'referral-docs'; box.style.marginTop = '12px'; panel.append(box); }
     try {
-      const [d, register, authority] = await Promise.all([api(referralDocUrl(id)), api(exhibitUrl(id)), api(authorityUrl(id)).catch(() => ({items: []}))]);
+      const [d, register, authority] = await Promise.all([api(referralDocUrl(id)), api(exhibitUrl(id)), api(authorityUrl(id)).catch(() => null)]);
       box.innerHTML = referralDocHtml(d, register, authority);
       const fail = e => { const m = box.querySelector('[data-role="refdoc-msg"]'); m.className = 'message error'; m.textContent = e.message; };
       const f = box.querySelector('[data-role="refdoc-form"]');

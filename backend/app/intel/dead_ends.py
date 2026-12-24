@@ -2,13 +2,14 @@
 
 Every address where a trace ends gets one reason, so an investigator can tell a real end (funds reached a service
 or are still sitting there) from an artificial one (hop limit, budget, missing history). Reasons, in order:
-risk endpoint, mixer, bridge (continue on the destination chain), service such as an exchange (request records
+risk endpoint, mint or burn address, mixer, bridge (continue on the destination chain), service such as an exchange (request records
 from the service), history unavailable, hop limit, trace budget, funds not moved on within the history read
 (partial or complete history said separately). This explains the trace; it never says where funds finally are.
 """
 SERVICE = {"exchange", "custodian", "defi", "merchant", "gambling"}
 ACTION = {
     "risk_endpoint": "Sanctioned or high-risk address: record it as exposure; do not treat it as the end of the funds.",
+    "mint_or_burn": "Tokens were created, destroyed or unwrapped here. No person holds this address, so there is no wallet to follow.",
     "mixer": "Funds entered a mixer. AMLPro does not trace through mixers; look for outputs by timing and amount only with care.",
     "bridge": "Funds were bridged. Continue on the destination chain with the bridge's message or deposit identifier.",
     "service": "Funds reached a service. Its internal ledger is off chain: send a preservation or information request.",
@@ -34,6 +35,8 @@ def classify(trace: dict) -> dict:
         cats = {str(l.get("category")) for l in n.get("labels") or []}
         if n.get("flagged"):
             code = "risk_endpoint"
+        elif n.get("role") == "mint_or_burn":
+            code = "mint_or_burn"
         elif "mixer" in cats:
             code = "mixer"
         elif "bridge" in cats:

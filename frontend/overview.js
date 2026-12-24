@@ -43,12 +43,13 @@
   function healthRows(h) {
     const row = (ok, title, detail, href) => `<a class="ov-item" href="${href}"><span class="ov-check ${ok === true ? 'ok' : ok === false ? 'bad' : 'warn'}">${ok === true ? '✓' : ok === false ? '!' : '•'}</span>` +
       `<span class="ov-main"><strong>${esc(title)}</strong><small>${esc(detail)}</small></span></a>`;
+    const unknown = (title, href) => row(null, title, 'Could not be checked, so its state is unknown. Reload the page to retry.', href);
     return [
-      row(!!h.sanc.last_successful_update && !h.sanc.stale, 'Sanctions data', h.sanc.last_successful_update ? `${h.sanc.active_addresses} OFAC addresses · published ${h.sanc.last_successful_update.publish_date || '?'}${h.sanc.stale ? ' · stale' : ''}` : 'Not loaded — refreshes automatically', '#sanctions'),
-      row(!!h.opts.email_code, 'Email delivery', h.opts.email_code ? 'Sign-in codes, reset links and alerts can be emailed' : 'Not set up — sign-in codes and reset links cannot be sent', '#accountSecurity'),
-      row(!!(h.mfa && h.mfa.enabled), 'Your MFA', h.mfa && h.mfa.enabled ? `On · ${h.mfa.recovery_codes_remaining} recovery codes left` : 'Off — turn it on in Account security', '#accountSecurity'),
-      row(h.pending ? null : true, 'Sign-up requests', h.pending ? `${h.pending} waiting for your approval` : 'None waiting', '#userAdmin'),
-      row(h.live >= h.total - 2 ? true : null, 'Network sources', `${h.live} of ${h.total} networks verified LIVE`, '#networks'),
+      !h.sanc ? unknown('Sanctions data', '#sanctions') : row(!!h.sanc.last_successful_update && !h.sanc.stale, 'Sanctions data', h.sanc.last_successful_update ? `${h.sanc.active_addresses} OFAC addresses · published ${h.sanc.last_successful_update.publish_date || '?'}${h.sanc.stale ? ' · stale' : ''}` : 'Not loaded — refreshes automatically', '#sanctions'),
+      !h.opts ? unknown('Email delivery', '#accountSecurity') : row(!!h.opts.email_code, 'Email delivery', h.opts.email_code ? 'Sign-in codes, reset links and alerts can be emailed' : 'Not set up — sign-in codes and reset links cannot be sent', '#accountSecurity'),
+      !h.mfa ? unknown('Your MFA', '#accountSecurity') : row(!!(h.mfa && h.mfa.enabled), 'Your MFA', h.mfa && h.mfa.enabled ? `On · ${h.mfa.recovery_codes_remaining} recovery codes left` : 'Off — turn it on in Account security', '#accountSecurity'),
+      h.pending === null ? unknown('Sign-up requests', '#userAdmin') : row(h.pending ? null : true, 'Sign-up requests', h.pending ? `${h.pending} waiting for your approval` : 'None waiting', '#userAdmin'),
+      h.total === null ? unknown('Network sources', '#networks') : row(h.live >= h.total - 2 ? true : null, 'Network sources', `${h.live} of ${h.total} networks verified LIVE`, '#networks'),
     ].join('');
   }
 
@@ -167,8 +168,8 @@
       const [sanc, opts, mfa, signups, chains] = await Promise.all([get('/api/v1/intel/sanctions/status'), get('/api/v1/auth/options'),
         get('/api/v1/auth/mfa/status'), get('/api/v1/auth/signups'), get('/api/v1/chains')]);
       byId('ovHealth').innerHTML = healthRows({
-        sanc: sanc || {}, opts: opts || {}, mfa, pending: ((signups && signups.items) || []).filter(u => u.signup_status === 'pending').length,
-        live: chains ? chains.networks.filter(n => n.runtime_status === 'LIVE').length : 0, total: chains ? chains.count : 0 });
+        sanc, opts, mfa, pending: signups ? (signups.items || []).filter(u => u.signup_status === 'pending').length : null,
+        live: chains ? chains.networks.filter(n => n.runtime_status === 'LIVE').length : 0, total: chains ? chains.count : null });
     }
     // Stat cards open the page they summarise.
     [['statNetworks', '#networks'], ['statSanctions', '#sanctions'], ['statAlerts', '#watchlist'], ['statInv', '#investigations']].forEach(([id, href]) => {

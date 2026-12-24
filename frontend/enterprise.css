@@ -324,3 +324,11 @@ body:not(.light) .empty{color:var(--muted)}
 .modlinks a,.main td a.link{display:inline-block;min-height:24px;line-height:24px}
 .main summary{min-height:24px}
 [data-scroll-stop]:focus-visible{outline:2px solid var(--gold,#f2b544);outline-offset:2px}
+/* S12.20.06: things to press are at least 24 px high, and light-theme text keeps AA contrast (checked by backend/scripts/browser_layout_check.cjs). */
+.main :is(a.link,button.link),.main .ov-panel-head a{display:inline-block;min-height:24px;line-height:24px}
+:where(.main label:has(>input[type=checkbox],>input[type=radio])){display:inline-block}
+.main label:has(>input[type=checkbox],>input[type=radio]){min-height:24px}
+body.light .xv-score{color:#8a4b12}
+body.light #fcEmpty .hint{color:#8aa0bd}
+@media(max-width:600px){#traceForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+body.light .overview-action :is(.overview-kicker,b){color:#a83a0a}

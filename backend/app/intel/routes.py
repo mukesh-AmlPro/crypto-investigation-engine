@@ -15,6 +15,7 @@ from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import documented_incidents
+from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
 from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
@@ -826,7 +827,7 @@ async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id
         to = str(item.get("to_address") or "").lower()
         if (item.get("status") in account_clustering.CONFIRMED_STATUSES and not item.get("flags")
                 and str(item.get("from_address") or "").lower() == seed_key
-                and to and to != seed_key and to not in recipients):
+                and to and to != seed_key and to not in recipients and not is_burn(network, to)):
             recipients.append(to)
     deposit_pages, checked = {}, 0
     for dep in recipients[:account_clustering.MAX_DEPOSITS]:

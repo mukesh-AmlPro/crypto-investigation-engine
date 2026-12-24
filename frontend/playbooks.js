@@ -853,6 +853,7 @@
   "group": "Traces and workflows",
   "rules": [
     "trace:risk_endpoint",
+    "trace:mint_or_burn",
     "trace:mixer",
     "trace:bridge",
     "trace:service",
@@ -865,7 +866,7 @@
   "title": "Why a trace stops",
   "scope": "Explains the trace. It does not show where funds finally are.",
   "looksLike": "A traced path ends at an address.",
-  "rule": "Each endpoint gets the first reason that fits: sanctioned or high-risk address (risk endpoint); mixer label; bridge label; service label (exchange, custodian, DeFi, merchant or gambling); history unavailable; hop limit; trace budget; no onward transfer in the full history read; no onward transfer in the part of history read.",
+  "rule": "Each endpoint gets the first reason that fits: sanctioned or high-risk address (risk endpoint); mint or burn address (tokens created or destroyed, no wallet to follow); mixer label; bridge label; service label (exchange, custodian, DeFi, merchant or gambling); history unavailable; hop limit; trace budget; no onward transfer in the full history read; no onward transfer in the part of history read.",
   "example": "Invented example (synthetic / illustrative only): a 2-hop trace ends at 3 addresses: 1 labelled exchange, 1 at the hop limit and 1 whose history could not be read.",
   "counterexample": "An address with an onward transfer in the trace is not an endpoint.",
   "ordinary": [

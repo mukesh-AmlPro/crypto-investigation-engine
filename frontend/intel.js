@@ -75,8 +75,22 @@ function showPage() {
   $('pageTitle').textContent = PAGE_TITLES[name] || 'Crypto Investigator';
   const loaders = {networks: loadNetworks, data: loadDataSources, sanctions: loadSanctions, watchlist: loadWatchlist,
                    investigations: loadInvestigations, labels: loadLabels, overview: loadOverview};
-  if (loaders[name]) loaders[name]().catch(e => notify(e.message, 'error'));
+  if (loaders[name]) loaders[name]().catch(e => loadFailed(name, e));
+  if (ADMIN_PAGES.includes(name) && signedInUser && signedInUser.role !== 'super_admin') noAccess(name);
   window.scrollTo(0, 0);
+}
+// A page that could not load says so where its records would be: an empty box reads as "nothing found".
+const LOAD_TARGETS = {networks: ['ncTable', 'Network status'], data: ['dsTable', 'The data source list'], sanctions: ['snKv', 'Sanctions list status'],
+  watchlist: ['wlTable', 'Your watchlist'], investigations: ['invTable', 'Saved investigations'], labels: ['lbTable', 'Address labels']};
+function loadFailed(name, err) {
+  notify(err.message, 'error');
+  const [id, what] = LOAD_TARGETS[name] || [];
+  if (id && $(id)) $(id).innerHTML = `<div class="message error" style="grid-column:1/-1">${what} could not be loaded, so do not read this as empty or clear. ${esc(err.message)} Open this page again to retry.</div>`;
+}
+const ADMIN_PAGES = ['central', 'control', 'auditAdmin', 'userAdmin'];
+function noAccess(name) {
+  const page = document.querySelector(`.page[data-page="${name}"]`);
+  if (!page.querySelector('[data-no-access]')) page.insertAdjacentHTML('afterbegin', '<div class="message error" data-no-access>Only the Super Admin can open this page, so nothing here is loaded. Ask your administrator if you need it.</div>');
 }
 window.addEventListener('hashchange', showPage);
 document.addEventListener('click', e => {
@@ -244,6 +258,13 @@ function pathEvidenceHtml(x) {
   return '<details><summary class="hint">Transfers on this path</summary>' + st.map((s, i) => `<div class="hint">Hop ${i + 1}: ${esc(short(s.from))} → ${esc(short(s.to))}: ` +
     (s.transfers.length ? s.transfers.map(t => `${txLink(G.network, t.tx_hash)} ${esc(t.amount)} ${esc(t.asset)}`).join(', ') : 'no transfer recorded') +
     (s.more ? ` (+${esc(s.more)} more)` : '') + '</div>').join('') + '</details>';
+}
+// S3.11.02: how well the retrieved records support a path, with the reasons for each transfer
+function pathConfidenceHtml(c, rule) {
+  if (!c) return '';
+  return `<details style="max-width:16rem"><summary class="hint">Path confidence: <b>${esc(c.level)}</b></summary>` +
+    c.hops.map((h, i) => `<div class="hint">${i + 1}. ${esc(short(h.from))} → ${esc(short(h.to))}: <b>${esc(h.level)}</b>. ${h.reasons.map(esc).join(' ')}</div>`).join('') +
+    `<p class="hint">${esc(rule)}</p></details>`;
 }
 // S3.22: first funder and exchange endpoints
 function fundingHtml(p) {
@@ -1192,9 +1213,9 @@ function recordReconciliationHtml(r) {
   return `<details><summary>${esc(state)}</summary>${table(['Record accounting', 'Count'], rows)}<p class="hint">${esc(r.note || 'Counts cover fetched provider pages only; they do not establish complete chain history or unique fund continuity.')}</p></details>`;
 }
 function renderTraceTables(t) {
-  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation) + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
-  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathEvidenceHtml(x)]))
+  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
   if (de && de.endpoints.length) $('gExposure').insertAdjacentHTML('beforeend', '<details class="mt"><summary class="hint"><b>Why the trace stops</b> (' +
@@ -1440,7 +1461,7 @@ async function loadInvestigations() {
   const q = $('invSearch').value.trim(); const d = await api('/api/v1/workspace/investigations' + (q ? '?q=' + encodeURIComponent(q) : ''));
   $('invTable').innerHTML = table(['Reference', 'Title', 'Network', 'Address', 'Updated', ''], d.items.map(i => [`<span class="mono">${esc(i.id)}</span>`, esc(i.title), esc(netName(i.network)), i.address ? addrLink(i.network, i.address) : '—', esc(fmtTime(i.updated_at)), `<button class="btn secondary" type="button" data-invopen="${esc(i.id)}">Open</button>`]));
 }
-$('invSearch').addEventListener('input', () => loadInvestigations().catch(() => {}));
+$('invSearch').addEventListener('input', () => loadInvestigations().catch(e => loadFailed('investigations', e)));
 $('invTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-invopen]'); if (!b) return;
   const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen);
@@ -1566,7 +1587,7 @@ async function loadDataSources() {
     const health = await api('/api/v1/chains/health');
     $('dsHealth').innerHTML = window.AMLProSourceHealth.render(health.items);
   } catch (_error) {
-    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now.</p>';
+    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now, so no network is confirmed working. Open this page again to retry.</p>';
   }
   const d = await api('/api/v1/intel/data-sources');
   $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),

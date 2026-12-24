@@ -37,6 +37,14 @@ def _table(rows, widths, styles):
     return t
 
 
+def _confidence_text(c: dict | None) -> str:
+    """Level of a path and the transfers that hold it at that level (S3.11.02)."""
+    if not c:
+        return "-"
+    weakest = [f"Transfer {i}: {' '.join(h['reasons'])}" for i, h in enumerate(c["hops"], 1) if h["level"] == c["level"]]
+    return " ".join([c["level"] + ".", *weakest])
+
+
 def _format_trace_sample_value(value: dict) -> str:
     asset = value.get("asset") or "asset"
     amount = value.get("amount")
@@ -158,9 +166,12 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
                         [9 * mm, 38 * mm, 38 * mm, 14 * mm, 20 * mm, 26 * mm, W - 145 * mm], styles))
         if trace.get("exposures"):
             s.append(_p("Exposure paths", styles["Heading3"]))
-            s.append(_table([["Address", "Exposure", "Hop", "Path"]] +
-                            [[x["address"], x["exposure"], x["hop"], " -> ".join(x["path"] or [])] for x in trace["exposures"]],
-                            [45 * mm, 28 * mm, 10 * mm, W - 83 * mm], styles))
+            s.append(_table([["Address", "Exposure", "Hop", "Path", "Confidence and weakest link"]] +
+                            [[x["address"], x["exposure"], x["hop"], " -> ".join(x["path"] or []), _confidence_text(x.get("confidence"))]
+                             for x in trace["exposures"]],
+                            [40 * mm, 22 * mm, 9 * mm, W - 121 * mm, 50 * mm], styles))
+            if trace.get("path_confidence_rule"):
+                s.append(_p(trace["path_confidence_rule"], small))
 
     s.append(PageBreak())
     s.append(_p("8. Transactions (sample)", h2))

@@ -99,7 +99,8 @@
       captured_at: r.retrieved_at, description: lines.join('\n').slice(0, 5000), limitations: String(r.note).slice(0, 3000)};
   }
   async function offerSave(r) {
-    const cases = await api('/api/v1/cases').then(d => Array.isArray(d) ? d : d.items || []).catch(() => []);
+    const cases = await api('/api/v1/cases').then(d => Array.isArray(d) ? d : d.items || []).catch(() => null);
+    if (!cases) return el('epOut').insertAdjacentHTML('beforeend', '<p class="hint" role="status">Your cases could not be loaded, so this profile cannot be saved to one yet. Look up the name again to retry.</p>');
     if (!cases.length) return;
     el('epOut').insertAdjacentHTML('beforeend', `<form id="epSave" class="formrow mt"><select class="field" id="epCase" aria-label="Case">${cases.slice(0, 200).map(c => `<option value="${e(c.id)}">${e(c.title)}</option>`).join('')}</select><button class="btn secondary" type="submit">Save to case</button><span class="hint" id="epSaved" role="status"></span></form>`);
     el('epSave').addEventListener('submit', async ev => {

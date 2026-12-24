@@ -21,6 +21,9 @@ EVM_TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ERC1155_SINGLE_TOPIC = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
 ERC1155_BATCH_TOPIC = "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb"
+# Deposit(address,uint256) and Withdrawal(address,uint256) of wrapped native coins such as WETH
+WRAP_TOPICS = {"0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c": "wrap",
+               "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65": "unwrap"}
 
 
 def _decode_erc1155_single(data):
@@ -527,12 +530,18 @@ class EVMChain(ChainAdapter):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
         logs = receipt.get("logs") or []
+        wraps = []  # wrapped coins are created and destroyed with their own events, which explorers show as transfers from or to 0x0
         bridge = decode_hyperlane_message_logs(logs if status == "success" else [])
         for log in logs if isinstance(logs, list) else []:
             if not isinstance(log, dict) or log.get("removed"):
                 continue
             topics = log.get("topics") or []
-            if len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
+            if len(topics) == 2 and topics[0].lower() in WRAP_TOPICS and len(str(log.get("data") or "")) == 66:
+                _, decimals = await self._token_meta(log["address"])
+                if decimals is not None:
+                    wraps.append({"event": WRAP_TOPICS[topics[0].lower()], "account": "0x" + topics[1][-40:],
+                                  "contract": log["address"].lower(), "amount": scaled(int(log["data"], 16), decimals)})
+            elif len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
                 decoded = _decode_erc1155_single(log.get("data"))
                 if decoded is None:
                     continue
@@ -568,7 +577,7 @@ class EVMChain(ChainAdapter):
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
-                                                       "contract_created": receipt.get("contractAddress"),
+                                                       "contract_created": receipt.get("contractAddress"), "wrap_events": wraps,
                                                        "bridge_messages": bridge["events"], "bridge_flow": bridge["summary"]})
 
     # ----------------------------------------------------------- history
@@ -891,7 +900,7 @@ class EVMChain(ChainAdapter):
         return result
 
     async def creation_evidence(self, address: str) -> dict:
-        """Creator and deployment transaction as the public Blockscout address endpoint reports them."""
+        """Creator and deployment transaction from the public Blockscout address endpoint, or from Etherscan when a key is set."""
         address = self.validate(address)
         # Contract creator and deployment transaction are separate provider facts from ABI verification.
         # Use the same public Blockscout instance where possible; never require a paid fallback.
@@ -901,7 +910,7 @@ class EVMChain(ChainAdapter):
             "status": "unavailable",
             "creator_address": None,
             "creation_transaction_hash": None,
-            "note": "The public Blockscout address endpoint did not provide validated creation metadata.",
+            "note": "No explorer source provided validated creation metadata.",
         }
         if public_base:
             address_url = f"{public_base}/addresses/{address}"
@@ -925,6 +934,22 @@ class EVMChain(ChainAdapter):
                         }
             except ChainError:
                 pass
+        if evidence["status"] == "unavailable" and self.etherscan_key:
+            url = "https://api.etherscan.io/v2/api"
+            try:
+                data = await self.request("GET", url, source="Etherscan API V2", params={
+                    "chainid": self.chain_id, "module": "contract", "action": "getcontractcreation",
+                    "contractaddresses": address, "apikey": self.etherscan_key})
+            except ChainError:
+                return evidence
+            rows = data.get("result") if isinstance(data, dict) else None
+            row = next((r for r in rows if isinstance(r, dict) and str(r.get("contractAddress")).lower() == address.lower()),
+                       None) if isinstance(rows, list) else None
+            creator, creation_hash = str((row or {}).get("contractCreator")), str((row or {}).get("txHash"))
+            if EVM_ADDRESS_RE.fullmatch(creator) and EVM_TX_HASH_RE.fullmatch(creation_hash):
+                evidence = {"status": "available", "creator_address": creator.lower(), "creation_transaction_hash": creation_hash.lower(),
+                            "source": "Etherscan API V2", "source_url": url, "retrieved_at": now_iso(),
+                            "note": "Provider-reported deployment metadata; creator does not establish beneficial ownership or control."}
         return evidence
 
     async def inspect_contract(self, address: str) -> dict:

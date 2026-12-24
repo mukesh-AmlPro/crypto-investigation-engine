@@ -128,7 +128,7 @@ def test_xlsx_has_summary_and_one_sheet_per_wallet():
     assert wb.sheetnames[0] == "Summary" and len(wb.sheetnames) == 4
     summary = [[c.value for c in row] for row in wb["Summary"].iter_rows()]
     flat = " ".join(str(v) for row in summary for v in row if v)
-    assert "Extracted at (UTC)" in flat and "TEST FIXTURE" in flat and "USD value not provided" in flat
+    assert "Extracted at (UTC)" in flat and "TEST FIXTURE" in flat and "USD value not included" in flat
     wallet_sheet = wb[wb.sheetnames[1]]
     assert [c.value for c in wallet_sheet[1]] == history_export.FIELDS
     assert wallet_sheet.max_row == 1 + 6  # 3 pages x 2 transfers

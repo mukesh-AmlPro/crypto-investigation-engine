@@ -9,7 +9,7 @@
   A download slot is reserved atomically before any data is fetched, so
   parallel requests cannot exceed the quota; failed downloads release it.
 * Only data actually returned by the network's source is exported. USD values
-  are left empty because no reliable pricing source is configured.
+  are left empty: the export holds chain records only. Estimated market values are on the transaction page.
 """
 from app.chains.evm_config import EVM_EXPLORER_TX
 import csv
@@ -36,7 +36,7 @@ from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/intel/history", tags=["Wallet history download"])
 
-USD_NOTE = "USD value not provided: no reliable pricing data source is configured. AMLPro never estimates prices."
+USD_NOTE = "USD value not included: this export holds chain records only. The transaction page shows estimated market values with their source and time."
 RESERVATION_MINUTES = 10
 PREVIEW_ROWS = 25
 PDF_ROWS_PER_WALLET = 200
