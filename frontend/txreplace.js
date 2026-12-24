@@ -1,7 +1,7 @@
 'use strict';
 // S4.10.01: replaced, cancelled or sped up? Used by the Transaction page and the pending card.
 
-const TXR_WARN = {CANCELLED: 1, DIFFERENT: 1, REPLACED: 1};
+const TXR_WARN = {CANCELLED: 1, DIFFERENT: 1, REPLACED: 1, NONCE_TAKEN: 1};
 
 function txReplacementHtml(r) {
   const c = r.comparison || r, e = v => escapeHtml(v ?? '—');

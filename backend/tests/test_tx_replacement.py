@@ -101,7 +101,7 @@ def test_recorded_original_classifies_the_mined_transaction(world, change, outco
 def test_given_sender_and_nonce_without_the_original_claims_no_kind(world):
     mined(world, to=THIEF)
     out = check(world, sender=SENDER, nonce=5, expect_to=PAYEE)
-    assert out["outcome"] == "REPLACED" and "you gave" in out["basis"] and out["warnings"] == [ELSEWHERE]
+    assert out["outcome"] == "NONCE_TAKEN" and "you gave" in out["basis"] and out["warnings"] == [ELSEWHERE]
     assert out["history_note"].startswith("AMLPro has no earlier record")
     mined(world, to=SENDER, value=0)
     assert check(world, sender=SENDER, nonce=5)["outcome"] == "CANCELLED"

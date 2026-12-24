@@ -1305,8 +1305,8 @@
               "id": "S2.15.04",
               "title": "Consolidated wallet balance and volume snapshots",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live.",
-              "next": "Check an Ethereum wallet with tokens on production."
+              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live. 2026-12-25: production after #778: an Ethereum wallet with 5 assets was valued, 2 of them named as not priced; for a wallet with thousands of airdropped tokens the token list did not arrive in time and the total was marked partial.",
+              "next": "Read token lists of very busy wallets in parts."
             }
           ]
         },
@@ -3559,8 +3559,8 @@
               "id": "S4.10.01",
               "title": "Transaction replacement and cancellation history",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: \"Replaced, cancelled or dropped?\" on the transaction page: the same sender and nonce (EVM) or the same spent input (Bitcoin, Litecoin) decide between speed-up, cancelled and different; a changed recipient is a warning. It also corrects a fault: providers answer \"unconfirmed\" for hashes they have never seen, so a replaced Bitcoin transaction was shown as waiting. Tests: backend/tests/test_tx_replacement.py, scripts/tests/test_txreplace_ui.cjs; one real Bitcoin replacement checked.",
-              "next": "Check a real EVM speed-up and cancellation on production."
+              "evidence": "2026-12-24: \"Replaced, cancelled or dropped?\" on the transaction page: the same sender and nonce (EVM) or the same spent input (Bitcoin, Litecoin) decide between speed-up, cancelled and different; a changed recipient is a warning. It also corrects a fault: providers answer \"unconfirmed\" for hashes they have never seen, so a replaced Bitcoin transaction was shown as waiting. Tests: backend/tests/test_tx_replacement.py, scripts/tests/test_txreplace_ui.cjs; one real Bitcoin replacement checked. 2026-12-25: production after #778: the explorer finds the mined transaction for a sender and nonce. When only the user states them, the wording now says that the nonce was used, not that the hash was replaced.",
+              "next": "Check a real EVM speed-up and cancellation."
             },
             {
               "id": "S4.10.02",
@@ -3585,7 +3585,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Check the holder list on production; balances below the first page.",
+          "next": "Balances below the first page of holders; creator and impersonation.",
           "subtasks": [
             {
               "id": "S4.11.01",
@@ -3598,8 +3598,8 @@
               "id": "S4.11.02",
               "title": "NFT collection risk profile",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: collection profile: supply, holders, concentration, controls and strength of the evidence, without a score.",
-              "next": "Check on production."
+              "evidence": "2026-12-24: collection profile: supply, holders, concentration, controls and strength of the evidence, without a score. 2026-12-25: production after #778: the profile of a real collection was read: 6,769 holders, top 10 hold 9.34%.",
+              "next": "Review wording with investigators."
             },
             {
               "id": "S4.11.03",
@@ -3623,7 +3623,7 @@
               "next": "Not calibrated on labelled cases; one token at a time."
             }
           ],
-          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine."
+          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine. 2026-12-25: production after #778: holder lists answer in about 2 seconds: USDT 17.1 million holders, top 1 18.88% (a Binance reserve wallet), 6.23% without services; one NFT collection with 6,769 holders."
         },
         {
           "id": "S4.12",
@@ -4075,8 +4075,8 @@
               "id": "S5.10.06",
               "title": "Collection holder concentration analysis",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services.",
-              "next": "Check on production."
+              "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services. 2026-12-25: production after #778: checked with a real collection.",
+              "next": "None beyond S4.11."
             }
           ]
         },
@@ -4099,8 +4099,8 @@
               "id": "S5.11.02",
               "title": "Stablecoin peg and supply anomalies",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: \"Stablecoin check\" on the DeFi page and an opt-in watch: issuer-listed USDT and USDC against one dollar and against a reading from about a day ago. 11 contracts read live. Unknown values stay unknown; a move between networks is explained. Tests: backend/tests/test_stablecoin_health.py, scripts/tests/test_stablecoin_check_ui.cjs.",
-              "next": "The supply comparison starts one day after the merge. Limits are not calibrated."
+              "evidence": "2026-12-24: \"Stablecoin check\" on the DeFi page and an opt-in watch: issuer-listed USDT and USDC against one dollar and against a reading from about a day ago. 11 contracts read live. Unknown values stay unknown; a move between networks is explained. Tests: backend/tests/test_stablecoin_health.py, scripts/tests/test_stablecoin_check_ui.cjs. 2026-12-25: production after #778: all 11 contracts were read in 2 seconds.",
+              "next": "The supply comparison starts one day after the first reading. Limits are not calibrated."
             },
             {
               "id": "S5.11.03",

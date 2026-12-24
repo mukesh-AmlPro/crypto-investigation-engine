@@ -11,7 +11,7 @@
   function html(d) {
     const v = d.volume, p = d.prices;
     const value = r => r.usd_value == null ? `<span class="hint">not priced: ${e(r.not_priced_reason)}</span>`
-      : e(usd(r.usd_value)) + (r.price_stale ? ' <span class="badge b-warn">stale price</span>' : '') + `<br><span class="hint">price of ${e(when(r.price_time))}</span>`;
+      : e(Number(r.usd_value) === 0 && r.amount !== '0' ? 'under $0.01' : usd(r.usd_value)) + (r.price_stale ? ' <span class="badge b-warn">stale price</span>' : '') + `<br><span class="hint">price of ${e(when(r.price_time))}</span>`;
     const total = d.total_usd == null ? 'Total value: not available' : `${d.total_is_partial ? 'Partial total' : 'Total value'}: ${usd(d.total_usd)}`;
     const complete = v.complete_history === true ? 'the whole history' : 'only part of the history, so amounts are not lifetime totals';
     return `<p><b>${e(total)}</b> <span class="hint">Prices: ${e(p.source.name)}, read ${e(when(p.retrieved_at))}. Balance: ${e(d.balance.source || 'source unknown')}, ${e(when(d.balance.retrieved_at))}.</span></p>` +
