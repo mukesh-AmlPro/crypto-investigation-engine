@@ -310,7 +310,7 @@ async def _compare(node: _Node, read: dict, end: int, searched: list[tuple[int, 
             if decimals is False:  # no ERC-20 token: explorers do not list it as one
                 out["left_out"] += 1
                 continue
-            if decimals is None and row[1] not in listed:  # which token this is was not read, so nothing can be said about it
+            if (decimals is None or symbol is None) and row[1] not in listed:  # which token this is was not read, so nothing can be said about it
                 out["unclear"] += 1
                 continue
             item = transfer(node.adapter.id, row[0], from_address=row[2], to_address=wallet, contract=row[1], kind="token", asset=symbol or "TOKEN",

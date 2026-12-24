@@ -321,3 +321,7 @@ def test_routes_need_a_session_are_metered_and_use_the_callers_tenant(monkeypatc
     with connect() as db:
         rows = [r["status"] for r in db.execute("SELECT status FROM search_usage WHERE user_id=? ORDER BY id", (INV["id"],))]
     assert rows == ["consumed", "consumed", "released", "released"]
+
+
+def test_states_outside_the_standard_are_shown_as_the_contracts_own():
+    assert [governance._state_name(c) for c in (None, 7, 10, 1 << 200)] == ["unknown", "Executed", "the contract's own state 10", "unknown"]
