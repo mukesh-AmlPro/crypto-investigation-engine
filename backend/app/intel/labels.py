@@ -58,6 +58,9 @@ def ensure_schema(db) -> None:
         last_reviewed TEXT, created_by TEXT NOT NULL DEFAULT 'system', tenant_id TEXT,
         origin TEXT NOT NULL DEFAULT 'manual', active INTEGER NOT NULL DEFAULT 1)""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_labels_address ON address_labels(network, address)")
+    # Only workspace labels: shared imports have no tenant, so the index stays small.
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_labels_workspace ON address_labels(tenant_id, retrieved_at)
+                  WHERE tenant_id IS NOT NULL""")
     cols = {r[1] for r in db.execute("PRAGMA table_info(address_labels)")}
     for name, decl in EXTRA_COLUMNS.items():
         if name not in cols:
@@ -426,7 +429,8 @@ def get_labels(network: str, address: str, user=Depends(get_current_user)):
 
 @router.get("")
 def search_labels(q: str | None = Query(default=None, max_length=100), category: str | None = None,
-                  limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
+                  limit: int = Query(default=100, ge=0, le=500), user=Depends(get_current_user)):
+    """Labels, newest first. `limit=0` returns only the lists of classifications and categories, without reading any label."""
     exact = False
     clauses, params = [CURRENT_LABEL, "(tenant_id IS NULL OR tenant_id=?)"], [user.get("tenant_id", "default")]
     # Approved records for everyone; Investigators also see their own pending/rejected submissions.
@@ -450,10 +454,15 @@ def search_labels(q: str | None = Query(default=None, max_length=100), category:
     if category:
         clauses.append("category=?")
         params.append(category)
-    with connect() as db:
-        ensure_schema(db)
-        rows = db.execute(f"SELECT * FROM address_labels WHERE {' AND '.join(clauses)} ORDER BY retrieved_at DESC LIMIT ?",
-                          (*params, limit)).fetchall()
+    rows = []
+    if limit:
+        # The Super Admin reads across millions of imported rows: in insertion order SQLite can stop at the limit, while sorting by
+        # time read the whole table (6 s in production). A workspace's own labels are few and have their own index.
+        order = "rowid" if user["role"] == SUPER_ADMIN else "retrieved_at"
+        with connect() as db:
+            ensure_schema(db)
+            rows = db.execute(f"SELECT * FROM address_labels WHERE {' AND '.join(clauses)} ORDER BY {order} DESC LIMIT ?",
+                              (*params, limit)).fetchall()
     return {"items": [public_row(r) for r in rows], "classifications": CLASSIFICATIONS, "categories": CATEGORIES,
             "review_states": list(REVIEW_STATES)}
 

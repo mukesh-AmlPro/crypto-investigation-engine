@@ -87,6 +87,7 @@ document.addEventListener('click', e => {
 });
 
 async function initIntel() {
+  const lists = api('/api/v1/labels?limit=0'); lists.catch(() => {});  // asked for together with the networks; used below
   try {
     const d = await api('/api/v1/chains');
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
@@ -96,7 +97,7 @@ async function initIntel() {
     fillNetworkSelect('walletNetwork', true);
     if (typeof initFlowCanvas === 'function') initFlowCanvas();
   } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
-  try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+  try { const l = await lists; CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
     $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
     $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
   const admin = signedInUser && signedInUser.role === 'super_admin';
