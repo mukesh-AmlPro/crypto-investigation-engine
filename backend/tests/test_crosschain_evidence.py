@@ -225,7 +225,7 @@ def test_correlate_uses_official_pack_entities_end_to_end(monkeypatch):
     assert r["same_bridge"] is True
     src_ev = next(e for e in r["evidence"] if e["type"] == "bridge_contract_source")
     assert src_ev["sources"][0].startswith("https://") and "OFFICIALLY CONFIRMED" in src_ev["classifications"]
-    assert "High confidence needs the same documented bridge" in r["rule"]
+    assert "High confidence needs the same documented bridge" in r["rule"] and r["basis"] == "correlation"
 
 
 def test_pack_loader_backfills_entity_on_previously_loaded_rows():
