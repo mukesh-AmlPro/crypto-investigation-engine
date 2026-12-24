@@ -100,11 +100,11 @@ ETHERSCAN_MAX_PAGE = 1000
 
 
 def _blockscout_cursor_decode(cursor: str | None) -> dict:
-    """Blockscout keeps its own nested cursor ({"tx": params|False, "tok": params|False}), separate from the
+    """Blockscout keeps its own nested cursor ({"tx": …, "tok": …, "int": params|False}), separate from the
     outer EVM provider cursor. Only Blockscout's next_page_params (flat scalars) are accepted, and they may not
     override credentials or the query itself."""
     state = decode_json_cursor(cursor)
-    if set(state) - {"tx", "tok"}:
+    if set(state) - {"tx", "tok", "int"}:
         raise InvalidCursor("Blockscout history cursor contains unsupported fields")
     for value in state.values():
         if value is False:
@@ -154,6 +154,9 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
+MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide", "reward"}
+INTERNAL_MISSING = "The source did not return transfers made inside contract calls, so some native coin movements may be missing."
+RECORD_LOOKUPS = {"eth_getTransactionReceipt", "eth_getTransactionByHash"}  # nodes prune these; another node may still have them
 
 
 class EVMChain(ChainAdapter):
@@ -196,8 +199,8 @@ class EVMChain(ChainAdapter):
         self.blockscout_key = os.getenv("AMLPRO_BLOCKSCOUT_API_KEY", "").strip()
         self.base_url = self.rpc_url
         self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
-                             "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
-                             "native transfers are not included.")
+                             "native transfers, native transfers made inside contract calls (internal) and ERC-20 token transfers, "
+                             "newest first.")
         rpc_sources = [
             chaingate.source_entry(network_id) if e["kind"] == "chaingate" else
             {"name": e["name"], "url": e["url"], "type": "public RPC node" if e["kind"] == "public" else "configured RPC node",
@@ -223,7 +226,7 @@ class EVMChain(ChainAdapter):
         if getattr(self, "_proxy", None):
             return await self._proxy_rpc(method, params)
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
-        last_exc = None
+        last_exc, unknown = None, False
         endpoints = self.rpc_endpoints
         if method.startswith(("debug_", "trace_")) and getattr(self, "trace_endpoints", None):
             endpoints = self.trace_endpoints + [e for e in self.rpc_endpoints if e["url"] != self.trace_endpoints[0]["url"]]
@@ -273,9 +276,15 @@ class EVMChain(ChainAdapter):
                 self.rpc_url = self.base_url = ep["url"]
                 self.served_rpc = ep["name"]
                 raise SourceUnavailable(f"{self.name} RPC error: {message}")
+            if data.get("result") is None and method in RECORD_LOOKUPS and not final:
+                unknown = True
+                self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": "This node has no record of the transaction", "error": "NoRecord"})
+                continue
             self.rpc_url = self.base_url = ep["url"]
             self.served_rpc = ep["name"]
             return data.get("result")
+        if unknown:
+            return None
         if isinstance(last_exc, NotFound):
             raise SourceUnavailable(f"{self.name} RPC endpoint not found ({chaingate.redact(str(last_exc))})")
         raise last_exc if last_exc else SourceUnavailable(f"{self.name}: no RPC endpoint configured")
@@ -747,7 +756,7 @@ class EVMChain(ChainAdapter):
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
-        items, nxt = [], {"tx": False, "tok": False}  # an exhausted stream stays exhausted on every later page
+        items, nxt = [], {"tx": False, "tok": False, "int": False}  # an exhausted stream stays exhausted on every later page
         src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
             d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
@@ -777,10 +786,40 @@ class EVMChain(ChainAdapter):
                     kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
                     block=t.get("block_number"), source=src, address=a), total.get("value"), dec))
             nxt["tok"] = d.get("next_page_params") or False
+        internal_error = None
+        # A cursor from before this stream existed has no position for it: its history continues without internal transfers.
+        if state.get("int") is not False and not (state and "int" not in state):
+            try:
+                d = await self.request("GET", f"{api_base}/addresses/{a}/internal-transactions", params={**(state.get("int") or {}), **key} or None,
+                                       not_found_ok=True, source=src) or {}
+                for t in d.get("items", []):
+                    if t.get("success") is not False and not t.get("error"):
+                        items += self._internal_transfer(a, t.get("transaction_hash"), t.get("type"), (t.get("from") or {}).get("hash"),
+                                                         (t.get("to") or t.get("created_contract") or {}).get("hash"), t.get("value"),
+                                                         t.get("timestamp"), t.get("block_number"), src, t.get("index"))
+                nxt["int"] = d.get("next_page_params") or False
+            except (SourceUnavailable, RateLimited) as exc:  # the two main streams are still worth showing
+                internal_error, nxt["int"] = str(exc), state.get("int") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(v for v in nxt.values())
-        return self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
-                                   complete=not more, url=url_tx)
+        result = self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
+                                     complete=not more and not internal_error, url=url_tx,
+                                     note=INTERNAL_MISSING if internal_error else None)
+        if internal_error:
+            result["history_coverage"] = "bounded"
+        result["source"] = src  # not the node this adapter uses for balances: evidence must name who said it
+        return result
+
+    def _internal_transfer(self, a, tx_hash, call_type, sender, receiver, value, when, block, src, index=None) -> list[dict]:
+        """Native coin moved by a contract inside a transaction. A delegatecall repeats the value of the call around it without moving
+        anything, so only calls that really transfer are kept."""
+        if str(call_type or "call").lower() not in MOVING_CALLS or not int(value or 0) or not receiver:
+            return []
+        row = transfer(self.id, tx_hash, from_address=sender, to_address=receiver, amount=scaled(value, 18), asset=self.symbol, kind="internal",
+                       timestamp=ts_iso(when), block=int(block) if block not in (None, "") else None, status="success", source=src, address=a)
+        if index not in (None, ""):
+            row["transfer_index"] = str(index)
+        return [row]
 
     async def _etherscan_history(self, a, limit, cursor, api_url=None):
         api_url = api_url or self.history_url
@@ -794,11 +833,21 @@ class EVMChain(ChainAdapter):
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
         src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
         items, full_pages = [], False
-        for action in ("txlist", "tokentx"):
-            d = await self.request("GET", api_url, params={**base, "action": action}, source=src)
+        internal_error = None
+        for action in ("txlist", "tokentx", "txlistinternal"):
+            try:
+                d = await self.request("GET", api_url, params={**base, "action": action}, source=src)
+            except (SourceUnavailable, RateLimited) as exc:
+                if action != "txlistinternal":
+                    raise
+                internal_error = str(exc)
+                continue
             result = d.get("result")
             if d.get("status") == "0" and isinstance(result, str):
                 if "no transactions" in (d.get("message", "") + result).lower():
+                    continue
+                if action == "txlistinternal":
+                    internal_error = result
                     continue
                 if "key" in result.lower():
                     raise NotConfigured(f"Explorer API rejected the key: {result}")
@@ -806,7 +855,12 @@ class EVMChain(ChainAdapter):
             rows = result or []
             full_pages = full_pages or len(rows) >= offset
             for t in rows:
-                if action == "txlist":
+                if action == "txlistinternal":
+                    if t.get("isError") != "1":
+                        items += self._internal_transfer(a, t.get("hash") or t.get("transactionHash"), t.get("type"), t.get("from"),
+                                                         t.get("to") or t.get("contractAddress"), t.get("value"), t.get("timeStamp"), t.get("blockNumber"),
+                                                         src, t.get("traceId"))
+                elif action == "txlist":
                     if int(t.get("value") or 0) == 0:
                         continue
                     fee = scaled(int(t.get("gasUsed") or 0) * int(t.get("gasPrice") or 0), 18)
@@ -828,11 +882,12 @@ class EVMChain(ChainAdapter):
         # is bounded, not complete: say so instead of requesting a page the API would refuse.
         bounded = full_pages and (page + 1) * offset > 10000
         result = self.history_result(a, items, next_cursor=str(page + 1) if full_pages and not bounded else None,
-                                     complete=not full_pages, url=api_url,
+                                     complete=not full_pages and not internal_error, url=api_url,
                                      note=(f"Bounded history: {src} returns at most 10,000 records per query; older activity "
-                                           "is not listed here.") if bounded else None)
-        if bounded:
+                                           "is not listed here.") if bounded else INTERNAL_MISSING if internal_error else None)
+        if bounded or internal_error:
             result["history_coverage"] = "bounded"
+        result["source"] = src
         return result
 
     async def inspect_contract(self, address: str) -> dict:

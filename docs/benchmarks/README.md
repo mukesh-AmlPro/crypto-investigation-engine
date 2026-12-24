@@ -24,10 +24,14 @@ two hops forward through Blockstream, and up to 25 transactions per trace are re
 | Network | Seeds | Transfers compared | Same | Seed transactions on the second source | Missing from the trace |
 |---|---|---|---|---|---|
 | Bitcoin, 2026-12-24 | 12 | 1,284 | 1,284 (100%) | 248 | 0 |
-| Ethereum, 2026-12-24, on production, before #769 | 6 | 190 | 171 (90%) | not measured | not measured |
-| Ethereum, 2026-12-24, same seeds after #769 | 6 | 176 | 176 (100%) | not measured | not measured |
+| ~~Ethereum, 2026-12-24, on production, before #769~~ (withdrawn) | 6 | 190 | 171 (90%) | not measured | not measured |
+| ~~Ethereum, 2026-12-24, same seeds after #769~~ (withdrawn) | 6 | 176 | 176 (100%) | not measured | not measured |
 | TRON, 2026-12-24, exchange wallets | 6 | 51 | 51 (100%) | not measured | not measured |
 | TRON, 2026-12-24, on production with a Tronscan key, all packs | 6 | 150 | 150 (100%) | not measured | not measured |
+
+**Withdrawn on 2026-12-24:** the two Ethereum rows are not an independent check. AMLPro labelled the history as coming from a node, although
+Blockscout had supplied it, so the check asked Blockscout about Blockscout. The label is fixed and the run has to be repeated against nodes. History
+also lacked native coin that contracts pay out inside a call; it is read now.
 
 The 19 Ethereum differences were a fault of the check: the explorer's transaction record holds only ten token transfers, and these transactions
 had more (11, 35 and 100 in the three that were read from a node). The reader was fixed in #769 and the run repeated: no differences, one transaction without an
