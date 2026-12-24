@@ -484,7 +484,7 @@
       "sub_tab": "Cross-chain",
       "feature": "L1/L2 settlement evidence",
       "kind": "existing",
-      "functional_status": "IN PROGRESS",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Case kanban, deadline timeline, evidence graph",
       "controls": "drag between columns, filter by assignee, drill into evidence",
       "data_source": "/api/v1/cases",
@@ -1528,8 +1528,8 @@
       "route": "#wallet",
       "sub_tab": "Tokens",
       "feature": "Contract bytecode fingerprint comparison",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Asset composition donut and protocol interaction bars",
       "controls": "asset filter, protocol drill-down",
       "data_source": "/api/v1/intel/wallet (defi, balances)",
@@ -1537,7 +1537,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/04-explorer.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -3162,8 +3162,8 @@
       "route": "#watchlist",
       "sub_tab": "Alerts",
       "feature": "Campaign alert deduplication",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Alert funnel and severity heatmap; per-wallet activity sparkline",
       "controls": "severity filter, status tabs, bulk actions",
       "data_source": "/api/v1/monitoring/alerts",
@@ -3171,7 +3171,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/06-monitor.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {

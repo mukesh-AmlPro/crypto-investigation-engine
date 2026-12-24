@@ -1305,8 +1305,8 @@
               "id": "S2.15.04",
               "title": "Consolidated wallet balance and volume snapshots",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live. 2026-12-25: production after #778: an Ethereum wallet with 5 assets was valued, 2 of them named as not priced; for a wallet with thousands of airdropped tokens the token list did not arrive in time and the total was marked partial. Production 2026-12-25 (#780): a busy wallet (0xd8da…6045) showed USDC and USDT from the node with the note that the rest is missing; the paged Blockscout list did not arrive within 8 s either, and the whole wallet took 26 s.",
-              "next": "Read token lists of very busy wallets in parts."
+              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live. 2026-12-25: production after #778: an Ethereum wallet with 5 assets was valued, 2 of them named as not priced; for a wallet with thousands of airdropped tokens the token list did not arrive in time and the total was marked partial. Production 2026-12-25 (#780): a busy wallet (0xd8da…6045) showed USDC and USDT from the node with the note that the rest is missing; the paged Blockscout list did not arrive within 8 s either, and the whole wallet took 26 s. 2026-12-25: the wallet page reads balance and history at the same time; for a busy wallet it also reads from the node the tokens that its history shows, and the paged list gets 15 s. Tests: backend/tests/test_evm_token_balance_timeout.py. Node reading tried on two busy wallets (1 s).",
+              "next": "Check time and tokens of a busy wallet on production."
             }
           ]
         },
@@ -2465,9 +2465,9 @@
             {
               "id": "S3.17.01",
               "title": "L1/L2 settlement evidence",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier.",
-              "next": "The Arbitrum bridge."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier. 2026-12-25: Arbitrum One deposits and withdrawals are linked by identifier: 66 of 66 real deposits, 14 of 14 retryable executions and 10 of 10 real withdrawals matched; three real pairs and one wrong pair were also run through the whole check. A retryable ticket's creation and execution are named apart. Withdrawals from before Nitro (August 2022) stay unknown.",
+              "next": "Check one pair on production."
             },
             {
               "id": "S3.17.02",
@@ -3721,9 +3721,9 @@
             {
               "id": "S4.14.02",
               "title": "Contract bytecode fingerprint comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the contract card compares the deployed code of two contracts, also across networks and behind standard proxies: identical, same program, same apart from built-in values, or different with shared functions and code sequences. Tests: backend/tests/test_contract_compare.py, scripts/tests/test_contract_compare_ui.cjs. Read live on six pairs, for example two Uniswap v2 pairs identical and SushiSwap different.",
+              "next": "Finding copies of a contract without a second address needs an index of all contracts, which has no free source."
             }
           ]
         },
@@ -4928,9 +4928,9 @@
             {
               "id": "S6.17.02",
               "title": "Campaign alert deduplication",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: open alerts of the last 7 days that name the same outside address (two or more watched wallets) or the same transaction are shown together and can be acknowledged together; services are left out and no alert is removed. Tests: backend/tests/test_alert_campaigns.py, scripts/tests/test_alert_campaigns_ui.cjs. Test data only.",
+              "next": "Notifications are still sent for each alert."
             },
             {
               "id": "S6.17.03",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 39.03,
+    "subtask_weighted_completion_pct": 39.47,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 199,
-      "IN PROGRESS": 39,
-      "NOT STARTED": 99,
+      "CODE COMPLETE": 202,
+      "IN PROGRESS": 38,
+      "NOT STARTED": 97,
       "BLOCKED": 1,
       "TESTING": 2
     }

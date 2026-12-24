@@ -9,9 +9,9 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
 | AMLPro Trace | 47 | 28 | 19 | 6.4% | 0 |
-| AMLPro Explorer | 41 | 32 | 9 | 0.0% | 0 |
+| AMLPro Explorer | 41 | 33 | 8 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 11 | 24 | 0.0% | 0 |
-| AMLPro Monitor | 55 | 42 | 13 | 0.0% | 0 |
+| AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
 | AMLPro Risk | 70 | 55 | 15 | 0.0% | 0 |
 | AMLPro Cases | 63 | 48 | 15 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 23 | 11 | 0.0% | 0 |
@@ -40,7 +40,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.7 | Auto trace | Path-to-target search (does money from A reach B?) | TESTING | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.8 | Auto trace | Exposure split: direct, indirect (n hops) and value-weighted exposure | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Stacked bar by category with denominators; 30/90/365-day trend; Score gauge with contribution waterfall | hop depth slider, direction toggle, asset filter, node drill-down; direction toggle, asset selector, window selector; factor expand, model version selector | /api/v1/intel/trace, /api/v1/intel/wallet (exposure_breakdown), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S3.17 | Cross-chain | Cross-chain and multi-asset continuity expansion | IN PROGRESS | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances) | 0% |
-| S3.17.01 | Cross-chain | L1/L2 settlement evidence | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S3.17.01 | Cross-chain | L1/L2 settlement evidence | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S3.17.02 | Cross-chain | Bridge message-ID verification | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.17.03 | Cross-chain | Cross-chain asset identity resolution | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Relationship map with entity grouping; Asset composition donut and protocol interaction bars | hop depth slider, direction toggle, asset filter, node drill-down; group by entity, expand node, filter by label; asset filter, protocol drill-down | /api/v1/intel/trace, /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (defi, balances) | 0% |
 | S3.5 | Cross-chain | Cross-chain bridge correlation with evidence | ACCEPTED | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
@@ -98,7 +98,7 @@ Design reference: `docs/design/references/04-explorer.jpg`
 | S4.13.02 | Tokens | ERC-4337 UserOperation analysis | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.14 | Tokens | Historical portfolio and contract similarity | NOT STARTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.14.01 | Tokens | Consolidated multi-chain portfolio investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S4.14.02 | Tokens | Contract bytecode fingerprint comparison | NOT STARTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
+| S4.14.02 | Tokens | Contract bytecode fingerprint comparison | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.15 | Tokens | Contract privilege and upgrade forensic workbench | NOT STARTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.15.01 | Tokens | ABI export | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | date range brush, granularity switch; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |
 | S4.15.02 | Tokens | Proxy upgrade timeline | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
@@ -180,7 +180,7 @@ Design reference: `docs/design/references/06-monitor.jpg`
 | S6.14.01 | Alerts | Exchange endpoint alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.14.05 | Alerts | Bridge alerts | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Alert funnel and severity heatmap; per-wallet activity sparkline | hop depth slider, direction toggle, asset filter, node drill-down; severity filter, status tabs, bulk actions | /api/v1/intel/trace, /api/v1/monitoring/alerts | 0% |
 | S6.14.06 | Alerts | Privileged role alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S6.17.02 | Alerts | Campaign alert deduplication | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S6.17.02 | Alerts | Campaign alert deduplication | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.18 | Alerts | Response and delivery reliability | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts/{id}/deliveries, /api/v1/shares | 0% |
 | S6.18.01 | Alerts | Alert acknowledgement and escalation | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S6.18.02 | Alerts | Case-specific alert escalation | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/monitoring/alerts, /api/v1/cases | 0% |
