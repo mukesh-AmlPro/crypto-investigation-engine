@@ -497,6 +497,7 @@ class TraceEdgeIn(BaseModel):
     contract: str | None = Field(default=None, max_length=130)
     kind: str | None = Field(default=None, max_length=40)
     source: str | None = Field(default=None, max_length=120)
+    timestamp: str | None = Field(default=None, max_length=40)
     hop: int = Field(default=1, ge=1, le=10)
 
 

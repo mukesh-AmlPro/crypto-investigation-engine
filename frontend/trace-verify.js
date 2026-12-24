@@ -7,7 +7,7 @@
   function request(trace) {
     const flagged = (trace.nodes || []).filter(n => n.flagged).map(n => n.address);
     const edges = (trace.edges || []).filter(x => x.from && x.to && x.tx_hash).slice(0, 3000).map(x => ({from: x.from, to: x.to, tx_hash: x.tx_hash,
-      amount: x.amount == null ? null : String(x.amount), asset: x.asset || null, contract: x.contract || null, kind: x.kind || null, source: x.source || null, hop: x.hop || 1}));
+      amount: x.amount == null ? null : String(x.amount), asset: x.asset || null, contract: x.contract || null, kind: x.kind || null, source: x.source || null, timestamp: x.timestamp || null, hop: x.hop || 1}));
     return {network: trace.network, edges, priority: [...(trace.path_to_target || []), ...flagged].slice(0, 100)};
   }
 

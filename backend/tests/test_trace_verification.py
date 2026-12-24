@@ -75,7 +75,7 @@ def test_second_source_is_never_the_first_one(monkeypatch):
     assert tv.reader_for("bitcoin", {"x"})[0] == "Blockstream Esplora"
     monkeypatch.delenv("AMLPRO_SOURCE_BITCOIN_URL")
     assert tv.reader_for("bitcoin", {"x"})[0] == "mempool.space"
-    assert tv.reader_for("tron", {"TronGrid"})[0] is None
+    assert tv.reader_for("solana", {"x"})[0] is None
     assert "JSON-RPC" in tv.reader_for("ethereum", {"Blockscout"})[0]
     assert tv.reader_for("ethereum", {"Ethereum JSON-RPC"})[0] == "Blockscout"
     assert tv.reader_for("ethereum", {"Blockscout", "Ethereum JSON-RPC"})[0] is None
@@ -90,7 +90,7 @@ def test_paths_and_flagged_wallets_are_read_before_other_transfers():
 def test_endpoint_checks_input_and_answers_without_a_second_source(monkeypatch):
     client = TestClient(app)
     ends = {"from": "TFixtureSender", "to": "TFixtureReceiver"}
-    ok = {"network": "tron", "edges": [edge(**ends, source="TronGrid")]}
+    ok = {"network": "xrp-ledger", "edges": [edge(**ends, source="x")]}
     r = client.post("/api/v1/intel/trace/verify", json=ok)
     assert r.status_code == 200 and r.json()["status"] == "NO_SECOND_SOURCE"
     assert client.post("/api/v1/intel/trace/verify", json={"network": "ethereum", "edges": [edge(**ends, tx_hash="not-a-hash")]}).status_code == 422
@@ -140,3 +140,47 @@ def test_a_cut_bitcoin_page_says_so_and_is_not_complete(monkeypatch):
     assert page["history_coverage"] == "bounded" and "7 transfers" in page["coverage_note"]
 
 
+
+
+# --- TRON: a second node that keeps only recent transactions, and a key that must stay with TronGrid ----------------------------------
+
+def test_the_trongrid_key_is_never_sent_to_the_second_node(monkeypatch):
+    from app.chains.account import Tron, TronSecondNode
+    monkeypatch.setenv("TRON_API_KEY", "secret-for-trongrid")
+    seen = []
+
+    async def send(self, method, url, params, json, headers, host, *rest, **kw):
+        seen.append((host, headers.get("TRON-PRO-API-KEY")))
+        if host == "api.trongrid.io":
+            raise SourceUnavailable("down")
+        return {"txID": H, "ret": [{"contractRet": "SUCCESS"}], "raw_data": {"contract": []}} if url.endswith("byid") and "info" not in url else {"blockNumber": 1}
+    monkeypatch.setattr(ChainAdapter, "_send", send)
+    tx = asyncio.run(Tron().transaction(H))
+    assert tx["source"] == "PublicNode TRON node" and "TronGrid did not answer" in tx["fallback_reason"]
+    assert ("api.trongrid.io", "secret-for-trongrid") in seen
+    assert {key for host, key in seen if host != "api.trongrid.io"} == {None}
+    assert not TronSecondNode().api_key and tv.reader_for("tron", {"TronGrid"})[0] == "PublicNode TRON node"
+
+
+def test_when_both_tron_nodes_fail_the_first_error_is_reported(monkeypatch):
+    from app.chains.account import Tron
+
+    async def request(self, method, url, **kw):
+        raise SourceUnavailable("first" if "trongrid" in url else "second")
+    monkeypatch.setattr(ChainAdapter, "request", request)
+    with pytest.raises(SourceUnavailable, match="first"):
+        asyncio.run(Tron().transaction(H))
+
+
+def test_recent_only_sources_read_the_newest_transactions_first():
+    edges = [edge(tx_hash=f"{i:064d}", timestamp=f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T00:00:00+00:00") for i in range(60)] + [edge(tx_hash="aa" * 32)]
+    chosen, _ = tv.choose(edges, newest_first=True)
+    assert [c[0] for c in chosen[:2]] == [f"{59:064d}", f"{58:064d}"] and "aa" * 32 not in [c[0] for c in chosen]
+
+
+def test_amounts_of_any_size_can_be_shown():
+    from decimal import Decimal
+
+    from app.intel.destinations import _fmt
+    assert _fmt(Decimal("1" + "0" * 60)) == "1" + "0" * 60
+    assert _fmt(Decimal("1.500000001")) == "1.5" and _fmt(Decimal("100")) == "100" and _fmt(Decimal("0")) == "0"

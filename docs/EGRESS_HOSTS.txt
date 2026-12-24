@@ -166,6 +166,7 @@ suiscan.xyz
 threatfox-api.abuse.ch
 toncenter.com
 tonviewer.com
+tron-rpc.publicnode.com
 tronscan.org
 unichain-rpc.publicnode.com
 unichain.blockscout.com

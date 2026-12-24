@@ -1,0 +1,175 @@
+{
+ "generated_at": "2026-12-24T10:06:56+00:00",
+ "target_pct": 95,
+ "totals": {
+  "tron": {
+   "seeds": 6,
+   "seeds_compared": 5,
+   "confirmed": 51,
+   "different": 0,
+   "not_answered": 99,
+   "confirmed_pct": 100.0
+  }
+ },
+ "runs": [
+  {
+   "network": "tron",
+   "seed": "TMuA6YqfCeX8EhbfYEg5y7S4DqzSJireY9",
+   "transfers": 102,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "NOT_VERIFIED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 0,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 22,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 3,
+    "transfers_checked": 25,
+    "transfers_in_trace": 102,
+    "transactions_checked": 25,
+    "transactions_in_trace": 102,
+    "compared": 0,
+    "confirmed_pct": null
+   },
+   "differences": []
+  },
+  {
+   "network": "tron",
+   "seed": "TJDENsfBJs4RFETt1X1W8wMDc8M5XnJhCe",
+   "transfers": 341,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 1,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 21,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 3,
+    "transfers_checked": 25,
+    "transfers_in_trace": 341,
+    "transactions_checked": 25,
+    "transactions_in_trace": 341,
+    "compared": 1,
+    "confirmed_pct": 100.0
+   },
+   "differences": []
+  },
+  {
+   "network": "tron",
+   "seed": "TAzsQ9Gx8eqFNFSKbeXrbi45CuVPHzA8wr",
+   "transfers": 363,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 1,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 21,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 3,
+    "transfers_checked": 25,
+    "transfers_in_trace": 363,
+    "transactions_checked": 25,
+    "transactions_in_trace": 363,
+    "compared": 1,
+    "confirmed_pct": 100.0
+   },
+   "differences": []
+  },
+  {
+   "network": "tron",
+   "seed": "TYASr5UV6HEcXatwdFQfmLVUqQQQMUxHLS",
+   "transfers": 352,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 2,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 20,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 3,
+    "transfers_checked": 25,
+    "transfers_in_trace": 352,
+    "transactions_checked": 25,
+    "transactions_in_trace": 352,
+    "compared": 2,
+    "confirmed_pct": 100.0
+   },
+   "differences": []
+  },
+  {
+   "network": "tron",
+   "seed": "TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm",
+   "transfers": 472,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 22,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 3,
+    "transfers_checked": 25,
+    "transfers_in_trace": 472,
+    "transactions_checked": 25,
+    "transactions_in_trace": 472,
+    "compared": 22,
+    "confirmed_pct": 100.0
+   },
+   "differences": []
+  },
+  {
+   "network": "tron",
+   "seed": "TWd4WrZ9wn84f5x1hZhL4DHvk738ns5jwb",
+   "transfers": 310,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "PublicNode TRON node",
+   "first_sources": [
+    "TronGrid"
+   ],
+   "summary": {
+    "CONFIRMED": 25,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 25,
+    "transfers_in_trace": 310,
+    "transactions_checked": 25,
+    "transactions_in_trace": 310,
+    "compared": 25,
+    "confirmed_pct": 100.0
+   },
+   "differences": []
+  }
+ ],
+ "packs": "exchange_*",
+ "method": "Seeds are the first addresses in SHA-256 order of the official label packs; two hops forward, four wallets per trace, up to 25 transactions per trace read again from a second operator.",
+ "limits": "A sample at one moment, not a statistical accuracy figure. It checks that listed transfers are right; only Bitcoin also gets a check for missing ones."
+}
