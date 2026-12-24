@@ -119,5 +119,5 @@ test('server-group action opens the existing individual-alert workflow', async (
   click(h.node('alTable'), '[data-focus-group-alert]', {focusGroupAlert: alertId});
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(h.calls.some(item => item.url === '/api/v1/monitoring/alerts/' + alertId));
-  assert.match(h.node('alPagination').innerHTML, /Showing the alert from your email/);
+  assert.match(h.node('alPagination').innerHTML, /Showing one alert/);
 });
