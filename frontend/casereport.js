@@ -194,6 +194,10 @@
     $('crStr').insertAdjacentElement('afterend', jur);
     $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts&jurisdiction=${encodeURIComponent(jur.value)}`, `str-facts-${selectedCaseId}-${jur.value}.md`).catch(err => notify(err.message, 'error')));
     $('crJson').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=json`, `case-report-${selectedCaseId}.json`).catch(err => notify(err.message, 'error')));
+    const page = document.createElement('button');  // S8.9.01: the same report as one searchable file
+    page.type = 'button'; page.className = 'btn secondary'; page.id = 'crHtml'; page.textContent = 'Interactive report (HTML)';
+    $('crJson').insertAdjacentElement('afterend', page);
+    page.addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=html`, `case-report-${selectedCaseId}.html`).catch(err => notify(err.message, 'error')));
     // S8.16.01: one ZIP of the case that can be checked without AMLPro. Evidence files only when ticked.
     const bundle = document.createElement('button');
     bundle.type = 'button'; bundle.className = 'btn secondary'; bundle.id = 'crBundle'; bundle.textContent = 'Offline bundle (ZIP)';

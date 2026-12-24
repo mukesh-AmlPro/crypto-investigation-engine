@@ -2497,9 +2497,9 @@
             {
               "id": "S3.18.01",
               "title": "Time-aware wallet relationships",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the wallet page shows when each address was first and last in contact and whether the relationship is new, current or ended, measured from the wallet's newest transfer. Tests: backend/tests/test_wallet_time.py. Read on four real wallets.",
+              "next": "The 30 day limit is a design choice."
             }
           ]
         },
@@ -5840,9 +5840,9 @@
             {
               "id": "S7.15.09",
               "title": "Behavioural baseline profiling",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the newest 30 days are compared with the same wallet's own past (transfers a day, usual amount, new addresses, hours); changes of three times or more are named, and too little history says so. A lead, not a score. Tests: backend/tests/test_wallet_time.py.",
+              "next": "On the four real wallets tried, none had enough history on the first pages for the comparison; limits are not calibrated."
             }
           ],
           "evidence": "2026-12-18: app/intel/dna.py behavioural profile added to every wallet profile (behaviour_profile): hour-of-day and weekday activity, night share, asset mix, counterparty count, Herfindahl concentration and top-3 share, transfers per active day, flow by asset, median hours before the next outgoing transfer, plain observations; descriptive only, not a score; 'Profile' line in the wallet behaviour section. Peer-group comparison uses fixed reference ranges, not other customers' data. Tests: backend/tests/test_dna.py"
@@ -6324,9 +6324,9 @@
             {
               "id": "S8.9.01",
               "title": "Interactive forensic report",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the case report can be downloaded as one HTML file: search, sorting and a graph whose addresses can be selected; it loads nothing from the internet and is also in the offline bundle. Tests: backend/tests/test_case_report_html.py. Used offline in Chrome at 1280 and 360 px.",
+              "next": "Owner review."
             },
             {
               "id": "S8.9.02",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 40.53,
+    "subtask_weighted_completion_pct": 41.06,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 208,
+      "CODE COMPLETE": 211,
       "IN PROGRESS": 38,
-      "NOT STARTED": 91,
+      "NOT STARTED": 88,
       "BLOCKED": 1,
       "TESTING": 2
     }

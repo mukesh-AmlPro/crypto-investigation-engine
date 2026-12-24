@@ -8,12 +8,12 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 31 | 16 | 6.4% | 0 |
+| AMLPro Trace | 47 | 32 | 15 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 33 | 8 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 14 | 21 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
-| AMLPro Risk | 70 | 55 | 15 | 0.0% | 0 |
-| AMLPro Cases | 63 | 48 | 15 | 0.0% | 0 |
+| AMLPro Risk | 70 | 56 | 14 | 0.0% | 0 |
+| AMLPro Cases | 63 | 49 | 14 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 23 | 11 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
 
@@ -50,7 +50,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.11.02 | Fund flow canvas | Path confidence propagation | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/central | 0% |
 | S3.12 | Fund flow canvas | Investigation snapshot: freeze graph plus evidence digest into a case | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 40% |
 | S3.18 | Fund flow canvas | Temporal graph and similarity analytics | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.18.01 | Fund flow canvas | Time-aware wallet relationships | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
+| S3.18.01 | Fund flow canvas | Time-aware wallet relationships | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S3.19 | Fund flow canvas | Graph studio scalability and replay | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S3.19.01 | Fund flow canvas | Bounded intelligent graph expansion | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |
 | S3.19.02 | Fund flow canvas | Saved views | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
@@ -300,7 +300,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.15.06 | Typologies | P2P behavioural indicators | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S7.15.07 | Typologies | Campaign Financial Crime DNA | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S7.15.08 | Typologies | New-wallet uncertainty | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.15.09 | Typologies | Behavioural baseline profiling | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S7.15.09 | Typologies | Behavioural baseline profiling | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.17 | Typologies | Expanded crime typology tests | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Domain change timeline and infrastructure map | list filter, match type filter; event filter, snapshot compare | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/osint | 0% |
 | S7.20.01 | Typologies | Token impersonation | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S7.20.02 | Typologies | Recipient address-poisoning safety | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Score gauge with contribution waterfall; Source provenance chips with confidence meter | list filter, match type filter; factor expand, model version selector; source filter, confidence filter | /api/v1/intel/recipient-check/{network}/{address} | 0% |
@@ -372,7 +372,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.10 | Reports | Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/admin/report-signing/rotate, /api/v1/public/report-keys, /api/v1/public/report-verify | 0% |
 | S8.18 | Reports | Jurisdiction-aware report templates | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.9 | Reports | Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix | IN PROGRESS | Case kanban, deadline timeline, evidence graph; Structured findings panel with evidence links | drag between columns, filter by assignee, drill into evidence; regenerate, accept/reject finding | /api/v1/cases, /api/v1/cases/{id}/copilot-plan | 0% |
-| S8.9.01 | Reports | Interactive forensic report | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.9.01 | Reports | Interactive forensic report | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.9.02 | Reports | Risk policy breach report | NOT STARTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |
 
 ## AMLPro Assistant

@@ -298,7 +298,7 @@ $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWork
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
 // Owner decision 2026-12-19: downloads need the Pro plan. The server enforces it; this only labels the buttons so
 // Free users know before they click.
-const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson'];
+const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson','crHtml'];
 function markDownloadButtons(allowed){
  DOWNLOAD_BUTTONS.forEach(id=>{const b=document.getElementById(id);if(!b)return;
   if(b.dataset.origTitle===undefined)b.dataset.origTitle=b.title||'';
