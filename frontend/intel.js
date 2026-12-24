@@ -39,8 +39,8 @@ function stopReasons(p) {
   if (p.duplicates_removed) parts.push(`${p.duplicates_removed} repeated transfer(s) removed`);
   return parts.join('; ') || '—';
 }
-function addrLink(net, a, label) { return a ? `<span class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</span>` : '—'; }
-function txLink(net, h) { return h ? `<span class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</span>` : '—'; }
+function addrLink(net, a, label) { return a ? `<button type="button" class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</button>` : '—'; }
+function txLink(net, h) { return h ? `<button type="button" class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</button>` : '—'; }
 function table(headers, rows) {
   if (!rows.length) return '<div class="empty">No records</div>';
   return '<table><thead><tr>' + headers.map(h => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
@@ -1246,8 +1246,9 @@ function renderGraph(fit) {
   const edges = G.edges.filter(visible), shown = new Set([G.seed]); edges.forEach(e => { shown.add(e.from); shown.add(e.to); });
   const q = $('gSearch').value.trim().toLowerCase();
   let out = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#a07a40"/></marker></defs>';
+  const position = new Map(G.edges.map((e, i) => [e, i]));
   edges.forEach(e => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = G.edges.indexOf(e);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = position.get(e);
     const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
     const label = `${e.amount} ${e.asset} · ${e.timestamp || 'time unavailable'} · ${e.tx_hash}`;
     out += `<g class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" data-edge="${idx}" role="button" tabindex="0" aria-label="Open transaction evidence: ${esc(label)}" style="cursor:pointer"><path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(label)}</title></path></g>`; });
@@ -1261,7 +1262,7 @@ function renderGraph(fit) {
     const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#f2b544';
     const match = q && a.toLowerCase().includes(q);
     const cls = `gnode ${G.highlight.has(a) || match ? 'hl' : ''} ${(G.highlight.size && !G.highlight.has(a)) || (q && !match) ? 'dim' : ''}`;
-    out += `<g class="${cls}" data-node="${esc(a)}" transform="translate(${n.x},${n.y})"><circle r="${a === G.seed ? 18 : 13}" fill="${fill}" stroke="${stroke}"></circle><text y="30" text-anchor="middle">${esc(short(a))}</text>${n.flagged ? '<text y="4" text-anchor="middle" style="font-weight:800">!</text>' : ''}</g>`; });
+    out += `<g class="${cls}" data-node="${esc(a)}" role="button" tabindex="0" aria-label="Open wallet ${esc(a)}${n.flagged ? ', flagged' : ''}" style="cursor:pointer" transform="translate(${n.x},${n.y})"><circle r="${a === G.seed ? 18 : 13}" fill="${fill}" stroke="${stroke}"></circle><text y="30" text-anchor="middle">${esc(short(a))}</text>${n.flagged ? '<text y="4" text-anchor="middle" style="font-weight:800">!</text>' : ''}</g>`; });
   vp.innerHTML = out; applyView(fit);
 }
 function applyView(fit) {
@@ -1288,7 +1289,7 @@ function applyView(fit) {
   svg.addEventListener('click', activate);
   svg.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('[data-edge],[data-gap]')) { e.preventDefault(); activate(e); }
+    if (e.target.closest('[data-edge],[data-gap],[data-node]')) { e.preventDefault(); activate(e); }
   });
 })();
 function selectEdge(index) {

@@ -117,6 +117,7 @@ body.mobile-nav-open #sideScrim{opacity:1;pointer-events:auto}body.mobile-nav-op
     };
     if (mobile.addEventListener) mobile.addEventListener('change', syncMode);
     syncMode();
+    $('skipToMain')?.addEventListener('click', () => $('mainContent').focus());  // a button, because addresses after # choose the page
     $('sideToggle').addEventListener('click', () => {
       if (mobile.matches) setMobileOpen(!document.body.classList.contains('mobile-nav-open'));
       else setCollapsed(!document.body.classList.contains('side-collapsed'));

@@ -23,6 +23,59 @@ async function settled(page, where) {
   assert.deepEqual(left, [], where + ' still waits for something after its answer arrived');
 }
 
+async function keyboardOnly(browser) {
+  // S12.20: the same path without a mouse. Every step below is a key press; focus must stay visible and never sit under the cookie notice.
+  for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
+    const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce'}), page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    const focused = () => page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect(), style = getComputedStyle(el), notice = document.getElementById('cookieNotice')?.getBoundingClientRect();
+      return {id: el.id, investigate: el.dataset.investigate || '', tx: el.dataset.tx || '', tag: el.tagName, name: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 40),
+        ring: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+        hidden: Boolean(notice) && !el.closest('#cookieNotice') && r.bottom > notice.top + 1 && r.top < notice.bottom && r.right > notice.left && r.left < notice.right};
+    });
+    const tabTo = async (wanted, limit) => {
+      for (let i = 0; i < limit; i++) {
+        await page.keyboard.press('Tab');
+        const now = await focused();
+        if (!now) continue;
+        assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name));
+        if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
+      }
+      throw new Error(at + 'not reachable within ' + limit + ' Tab presses: ' + wanted);
+    };
+    await page.goto(base + '/dashboard/#wallet');
+    await page.locator('#loginEmail').focus();
+    await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_EMAIL);
+    await tabTo(f => f.id === 'loginPassword', 5);
+    await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_PASSWORD);
+    await page.keyboard.press('Enter');
+    await page.locator('#appShell:not(.hidden)').waitFor();
+    await page.locator('#walletNetwork option[value="bitcoin"]').waitFor({state: 'attached'});
+    await page.evaluate(() => document.activeElement.blur());
+    await tabTo(f => f.id === 'skipToMain', 3);
+    await page.keyboard.press('Enter');
+    assert.equal((await focused()).id, 'mainContent', at + 'skip control moves focus to the page');
+    await tabTo(f => f.id === 'walletAddress', 14);
+    await page.keyboard.type(WALLET);
+    await tabTo(f => f.id === 'walletNetwork', 3);
+    await page.keyboard.type('Bitcoin');
+    assert.equal(await page.locator('#walletNetwork').inputValue(), 'bitcoin');
+    await tabTo(f => f.id === 'walletGo', 4);
+    await page.keyboard.press('Enter');
+    await page.locator('#walletResult:not(.hidden)').waitFor();
+    await settled(page, at + 'Wallet page');
+    await tabTo(f => f.investigate && f.investigate !== WALLET, 80);  // a counterparty
+    await tabTo(f => f.tx === TX, 200);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(h => document.getElementById('txDrawer')?.textContent.includes(h) || document.getElementById('txId').textContent === h, TX);
+    await context.close();
+    console.log(at + 'sign-in, wallet lookup and opening a transaction passed');
+  }
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
   try {
@@ -97,5 +150,6 @@ async function settled(page, where) {
       await context.close();
       console.log(at + 'wallet, transaction, case and report passed');
     }
+    await keyboardOnly(browser);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
