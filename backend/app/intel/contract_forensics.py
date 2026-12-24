@@ -10,6 +10,7 @@ from app.chains.abi import function_selector, keccak256
 from app.chains.base import ChainError, NotFound, now_iso, ts_iso
 from app.chains.evm import EVM_ADDRESS_RE, EVMChain
 from app.intel.approvals import explorer_apis, fetch_logs
+from app.intel.contract_signals import restriction_indicators, source_confidence
 from app.intel.mev_proxy import detect_proxy
 
 CATEGORIES = {"mint": "Mint new tokens", "pause": "Pause or stop trading", "blacklist": "Blacklist or freeze accounts",
@@ -71,7 +72,8 @@ def scan_bytecode(code) -> tuple[set, set]:
 async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
     """Functions of one contract (the address itself, or the implementation behind a proxy)."""
     out = {"role": role, "address": address, "basis": None, "functions": [], "related_read_only": [],
-           "complete": False, "note": None, "abi_record": None}
+           "complete": False, "note": None, "abi_record": None, "match_flags": {}, "code_read": False,
+           "state_changing": []}
     reason = "No verified ABI was returned."
     try:
         meta = await adapter.inspect_contract(address)
@@ -85,8 +87,9 @@ async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
     except ChainError:
         pass
     pushed, opcodes = scan_bytecode(code)
+    out["code_read"] = code not in (None, "", "0x", "0x0")
     if meta and meta.get("provider_verified") is True:
-        out.update(basis=VERIFIED, complete=not meta.get("abi_truncated"),
+        out.update(basis=VERIFIED, complete=not meta.get("abi_truncated"), match_flags=meta.get("match_flags") or {},
                    abi_record={k: meta.get(k) for k in ("address", "abi", "abi_truncated", "contract_name",
                                                         "verification_source", "source_url", "retrieved_at")})
         for item in meta["abi"]:
@@ -96,6 +99,8 @@ async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
             if item.get("type") != "function" or not isinstance(name, str):
                 continue
             read_only = item.get("stateMutability") in ("view", "pure") or item.get("constant") is True
+            if not read_only:
+                out["state_changing"].append(str(item.get("signature") or name)[:200])
             for category, rule in NAME_RULES.items():
                 if rule.search(name):
                     (out["related_read_only"] if read_only else out["functions"]).append(
@@ -275,11 +280,14 @@ async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
         targets.append(await _analyse(adapter, implementation, "implementation"))
     proxy_known = proxy is not None and not (is_proxy and not implementation)
     emitters = [address] + ([proxy["beacon"]] if proxy and proxy.get("beacon") else [])
+    controls = summarise_controls(targets, proxy_known)
     return {**base, "is_contract": True,
             "proxy": {"status": "unknown" if proxy is None else "standard proxy" if is_proxy else "no standard pattern",
                       "type": (proxy or {}).get("proxy_type"), "implementation": implementation,
                       "admin": (proxy or {}).get("admin"), "beacon": (proxy or {}).get("beacon")},
-            "controls": summarise_controls(targets, proxy_known),
+            "controls": controls,
+            "source_confidence": source_confidence(targets, proxy_known),
+            "restrictions": restriction_indicators(network, address, controls, targets, proxy_known),
             "analysed": [{k: t[k] for k in ("role", "address", "basis", "complete", "note")} for t in targets],
             "implementation_abi": targets[1]["abi_record"] if implementation else None,
             "owner": await current_owner(adapter, address),

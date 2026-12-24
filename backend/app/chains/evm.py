@@ -1022,6 +1022,8 @@ class EVMChain(ChainAdapter):
                 "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,
                 "contract_name": data.get("name") or data.get("file_path"),
                 "compiler_version": data.get("compiler_version"),
+                "match_flags": {k: data[k] for k in ("is_partially_verified", "is_fully_verified", "is_changed_bytecode")
+                                if isinstance(data.get(k), bool)},
                 "optimization_enabled": data.get("optimization_enabled"),
                 "proxy_type": data.get("proxy_type"),
                 "implementations": (data.get("implementations") or [])[:20],

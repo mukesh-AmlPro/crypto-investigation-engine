@@ -86,7 +86,8 @@ def explorer_apis(adapter: EVMChain) -> list[tuple[str, str, dict]]:
 
 
 async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, owner_topic_index: int = 1,
-                     address: str | None = None, window: int = RPC_WINDOW_BLOCKS) -> tuple[list, dict]:
+                     address: str | None = None, window: int = RPC_WINDOW_BLOCKS,
+                     extra_topics: dict[int, str] | None = None) -> tuple[list, dict]:
     """Logs for one event, by owner topic[owner_topic_index] and/or emitting contract. Tries full-history explorer
     APIs, then falls back to the public RPC over a recent block window (disclosed as partial)."""
     topics = {"topic0": topic0}
@@ -94,6 +95,8 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, o
         topics.update({f"topic{owner_topic_index}": _topic_addr(owner), f"topic0_{owner_topic_index}_opr": "and"})
     if address:
         topics["address"] = address
+    for index, value in (extra_topics or {}).items():  # further indexed arguments, as ready 32-byte topics
+        topics.update({f"topic{index}": value, f"topic0_{index}_opr": "and"})
     candidates = explorer_apis(adapter)
     errors = []
     for name, url, extra in candidates:
@@ -117,6 +120,9 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, o
     # Public RPC fallback: recent blocks only.
     latest = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
     rpc_topics = [topic0] + ([None] * (owner_topic_index - 1) + [_topic_addr(owner)] if owner else [])
+    for index, value in sorted((extra_topics or {}).items()):
+        rpc_topics += [None] * (index + 1 - len(rpc_topics))
+        rpc_topics[index] = value
     # Some public nodes refuse wide ranges (seen live: limit 10,000), so a refused search is repeated on a narrower one.
     for window in sorted({window, min(window, NARROW_WINDOW_BLOCKS)}, reverse=True):
         start = max(0, latest - window)
