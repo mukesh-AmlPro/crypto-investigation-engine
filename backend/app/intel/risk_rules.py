@@ -20,6 +20,7 @@ from app.auth import get_current_user, require_roles
 from app.chains.base import now_iso
 from app.db import connect
 from app.intel.labels import CATEGORIES
+from app.intel.poisoning import is_noise
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/risk-rules", tags=["Risk rules"])
@@ -35,6 +36,11 @@ TEMPLATES = [
     {"name": "Gambling deposits", "categories": ["gambling"], "direction": "in", "min_amount": None, "asset": "",
      "severity": "medium"},
 ]
+
+
+def _not_real(t: dict) -> bool:
+    """Rows a rule must not count: nothing moved, or the token only borrows the symbol of an issuer-listed asset."""
+    return is_noise(t) or "unlisted_token_contract" in (t.get("flags") or ())
 
 
 def ensure_schema(db):
@@ -76,7 +82,7 @@ def record_sample(db, tenant_id: str, network: str, address: str, items: list[di
     stamp, kept = now_iso(), 0
     for t in items:
         d = t.get("direction")
-        if d not in ("in", "out") or t.get("flags"):
+        if d not in ("in", "out") or _not_real(t):
             continue
         cp = t.get("from_address") if d == "in" else t.get("to_address")
         cats = sorted(cp_categories.get(cp) or [])
@@ -149,7 +155,7 @@ def evaluate(rules: list[dict], items: list[dict], cp_categories: dict[str, set[
         totals: dict[tuple[str, str, str], dict] = {}
         for t in items:
             d = t.get("direction")
-            if t.get("flags"):  # suspected address-poisoning spam or fake token (app.intel.poisoning): not real exposure
+            if _not_real(t):  # suspected address-poisoning spam or fake token (app.intel.poisoning): not real exposure
                 continue
             if d not in ("in", "out") or (rule["direction"] != "both" and d != rule["direction"]):
                 continue

@@ -2572,8 +2572,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Measure Ethereum-type networks on production; a second source for TRON; missing-transfer checks beyond the newest page.",
-          "evidence": "2026-12-24 (PR open): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed."
+          "next": "Repeat the Ethereum run on production after the merge; a second source for TRON; missing-transfer checks beyond the newest page.",
+          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. (PR open) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT."
         },
         {
           "id": "S3.22",

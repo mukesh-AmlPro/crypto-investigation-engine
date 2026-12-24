@@ -277,10 +277,10 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
 
 
 def transfers_unknown(tx: dict) -> bool:
-    """True when the source could not say which transfers this transaction made: a mined transaction without its receipt, or a contract
-    call that is still pending. The addresses that received tokens are then unknown, so the result cannot be called clean."""
+    """True when the source could not say which transfers this transaction made: a mined transaction without its receipt, one
+    whose transfer list was cut, or a contract call that is still pending. The addresses that received tokens are then unknown, so the result cannot be called clean."""
     pending_call = tx.get("block") is None and tx.get("status") is None and bool(tx.get("contract_interaction"))
-    return bool(tx.get("receipt_unavailable")) or pending_call
+    return bool(tx.get("receipt_unavailable") or tx.get("transfers_truncated")) or pending_call
 
 
 TX_METHODOLOGY_VERSION = "tx-risk-0.5-documented-evidence"

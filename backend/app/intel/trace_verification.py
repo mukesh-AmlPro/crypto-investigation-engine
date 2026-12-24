@@ -74,6 +74,8 @@ def compare_account(edge: dict, tx: dict) -> tuple[str, str]:
     contract = _same(edge.get("contract"))
     same_parties = [t for t in tx.get("transfers") or [] if _same(t.get("from_address")) == _same(edge.get("from"))
                     and _same(t.get("to_address")) == _same(edge.get("to")) and _same(t.get("contract")) == contract]
+    if tx.get("transfers_truncated") and not any(_number(t.get("amount")) == _number(edge.get("amount")) for t in same_parties):
+        return "NOT_CHECKABLE", "The second source listed only part of this transaction."
     if not same_parties:
         return "DIFFERENT", "The second source shows no such transfer between these addresses."
     amount = _number(edge.get("amount"))

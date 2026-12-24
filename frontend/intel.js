@@ -406,7 +406,7 @@ function renderWallet(p) {
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
-  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) + (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
@@ -1172,6 +1172,8 @@ function recordReconciliationHtml(r) {
     ['Provider records returned', r.provider_records_returned],
     ['Non-object rows skipped', r.non_object_records_skipped],
     ['Overlapping-page duplicates removed', r.overlapping_page_duplicates_removed],
+    ['Failed transactions (nothing moved)', r.failed_transaction_records],
+    ['Suspected spam left out', r.suspected_spam_records],
     ['Malformed direction rows', r.malformed_direction_records],
     ['Rows excluded by trace direction', r.direction_filtered_records],
     ['Rows excluded by asset', r.asset_filtered_records],
