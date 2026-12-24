@@ -30,7 +30,7 @@ from app.chains.evm_config import EVM_CONFIG
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
 from app.intel import labels as label_store, sanctions
-from app.intel.approvals import PERMIT2
+from app.intel.approvals import PERMIT2, permit2_contracts
 from app.intel.poisoning import _key, _listed_contracts
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.safe_monitor import SafeDecodeError, _parse_hex, iter_multisend, to_checksum
@@ -473,7 +473,7 @@ class Preview:
                          {**ev, "gas_price": str(gas_price), "fee_receiver": receiver})
 
     def permit2_contract(self, ev, contract):
-        if (contract or "").lower() != PERMIT2:
+        if (contract or "").lower() not in permit2_contracts(self.network):
             self.finding("not_known_permit2_contract", "high", "This looks like a Permit2 request, but the contract is not the Permit2 "
                          "address AMLPro knows.", {**ev, "contract": contract, "known_address": _checksum(PERMIT2)})
 

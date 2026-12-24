@@ -411,3 +411,11 @@ def test_bad_input_is_refused(client, body):
 def test_module_switch_covers_the_route(client, monkeypatch):
     monkeypatch.setenv("AMLPRO_DISABLED_MODULES", "safe_monitor")
     assert client.post(URL, json={"network": "ethereum", "transaction": tx(SEND)}).status_code == 403
+
+
+def test_the_zksync_permit2_contract_is_known_there_and_unknown_elsewhere():
+    from app.intel.signing_preview import Preview
+    for network, expected in (("zksync-era", 0), ("ethereum", 1)):
+        p = Preview(network, None, NOW)
+        p.permit2_contract({}, "0x0000000000225e31D15943971F47aD3022F714Fa")
+        assert len(p.findings) == expected

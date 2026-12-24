@@ -153,3 +153,9 @@ def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (usage["metric"], usage["status"]) == ("wallet_searches", "released")
+
+
+def test_permit2_on_zksync_has_its_own_address_and_only_there():
+    native = "0x0000000000225e31d15943971f47ad3022f714fa"
+    assert native in approvals.permit2_contracts("zksync-era") and approvals.PERMIT2 in approvals.permit2_contracts("zksync-era")
+    assert approvals.permit2_contracts("ethereum") == {approvals.PERMIT2}

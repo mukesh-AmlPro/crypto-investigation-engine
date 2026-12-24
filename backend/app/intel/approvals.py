@@ -32,7 +32,9 @@ TOPIC_APPROVAL = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3
 TOPIC_APPROVAL_FOR_ALL = "0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31"  # ApprovalForAll(address,address,bool)
 TOPIC_PERMIT2_APPROVAL = "0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b"  # Approval(address,address,address,uint160,uint48)
 TOPIC_PERMIT2_PERMIT = "0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec"    # Permit(address,address,address,uint160,uint48,uint48)
-PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3"  # same address on every supported EVM chain
+PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3"
+# zkSync Era has a second, native deployment (code read on the chain 2026-12-24); both addresses hold a contract there.
+PERMIT2_EXTRA = {"zksync-era": {"0x0000000000225e31d15943971f47ad3022f714fa"}}
 UNLIMITED_ERC20 = 2 ** 255
 UNLIMITED_PERMIT2 = 2 ** 159
 RPC_WINDOW_BLOCKS = 50_000
@@ -40,6 +42,10 @@ MAX_SENDER_LOOKUPS = 15
 STATEMENT = ("An approval only authorises a spender. It does not prove that funds were taken. A transfer is linked to an "
              "approval only when an outgoing transfer of the same token was sent by an address other than the wallet "
              "after the approval.")
+
+
+def permit2_contracts(network: str) -> set[str]:
+    return {PERMIT2} | PERMIT2_EXTRA.get(network, set())
 
 
 def _topic_addr(address: str) -> str:
@@ -157,7 +163,7 @@ async def investigate(network: str, address: str, tenant_id: str = "default") ->
             continue
         coverage.append({"event": kind, **cov})
         for log in logs:
-            if kind.startswith("permit2") and (log.get("address") or "").lower() != PERMIT2:
+            if kind.startswith("permit2") and (log.get("address") or "").lower() not in permit2_contracts(network):
                 continue
             events.append(_decode(log, kind))
     events.sort(key=lambda e: (e["block"] or 0, e["tx_hash"] or ""))
