@@ -46,7 +46,9 @@
           [e(x.dataset), e(x.layer.replace(/_/g, ' ')), n(x.records), n(x.unique_addresses), e(x.commercial_use)])) + '<p class="hint">Rights and export rules per dataset are on the Data sources tab.</p></div>' : '') +
         (st ? `<div class="ci-card"><h3>Storage</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
           ['Total volume', mb(st.volume_total_bytes)], ['Backups', mb(st.backups_bytes)]]) + '</div><p class="hint">Backup status and restore drills are on the Backup and recovery tab.</p></div>' : '') + '</div>';
-      return `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
+      const missing = [!src && 'dataset inventory', !dbi && 'storage figures'].filter(Boolean).join(' and ');
+      return (missing ? `<p class="message error">The ${missing} could not be loaded, so this view is incomplete. Open the tab again to retry.</p>` : '') +
+        `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
         ` ${o.recount_running ? '<b>Recount running…</b>' : '<button class="btn secondary sm" type="button" data-ci-act="recount">Recount now</button>'}</p>` +
         '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + bars(s && s.by_network) + '</div>' +
         '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
