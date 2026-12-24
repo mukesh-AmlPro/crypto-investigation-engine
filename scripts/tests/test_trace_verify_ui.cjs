@@ -22,3 +22,13 @@ test('differences are shown first and escaped; a clean result says what was not 
   assert.match(none, /Not verified/); assert.ok(!/b-ok/.test(none));
 });
 test('a network without a second source is said plainly', () => assert.match(render({status: 'NO_SECOND_SOURCE', message: 'no second source'}), /no second source/));
+test('wallet counts are sent only when known; a possible gap is marked, escaped and never shown as complete', () => {
+  const r = request({network: 'bitcoin', edges: [], path_to_target: ['b'], nodes: [{address: 'a', transactions_read: 3, history_complete: true}, {address: 'b', transactions_read: 125, history_complete: false}, {address: 'c', transactions_read: null}]});
+  assert.deepEqual([...r.histories].map(h => h.address), ['b', 'a']);
+  assert.equal('histories' in request({network: 'ethereum', edges: [], nodes: [{address: 'a'}]}), false);
+  const base = {network: 'bitcoin', second_source: 'S', first_sources: [], results: [], checked_at: 'now', note: 'n', summary: {...zero, CONFIRMED: 1, compared: 1, transfers_checked: 1, transfers_in_trace: 1, transactions_checked: 1}};
+  const html = render({...base, histories: {second_source: 'S', wallets_checked: 2, wallets_in_trace: 3, note: 'only opened wallets', results: [
+    {address: 'a', read: 3, total: 3, state: 'ALL_READ', detail: 'ok'}, {address: '<i>', read: 2, total: 5, state: 'MISSING', detail: '<b>gap'}]}});
+  assert.match(html, /1 of 2 checked wallets were read in full/); assert.match(html, /1 more wallets were not checked/); assert.match(html, /b-bad">May be missing/); assert.ok(!html.includes('<b>gap') && !html.includes('<i>'));
+  assert.match(render({...base, histories: null}), /does not show whether the trace missed/);
+});

@@ -136,11 +136,12 @@ def _parse_hex(data: str | None) -> bytes:
         raise SafeDecodeError("calldata is not valid hex") from exc
 
 
-def _unpack_multisend(payload: bytes, depth: int) -> list[dict]:
-    """MultiSend packs each call as operation(1) | to(20) | value(32) | dataLength(32) | data."""
-    calls, i = [], 0
+def iter_multisend(payload: bytes):
+    """MultiSend packs each call as operation(1) | to(20) | value(32) | dataLength(32) | data.
+    Yields (operation, to, value, data); raises SafeDecodeError at the first entry that does not fit."""
+    count, i = 0, 0
     while i < len(payload):
-        if len(calls) >= MAX_MULTISEND_CALLS:
+        if count >= MAX_MULTISEND_CALLS:
             raise SafeDecodeError(f"MultiSend batch has more than {MAX_MULTISEND_CALLS} calls")
         if i + 85 > len(payload):
             raise SafeDecodeError("MultiSend entry is truncated")
@@ -152,10 +153,14 @@ def _unpack_multisend(payload: bytes, depth: int) -> list[dict]:
         length = int.from_bytes(payload[i + 53:i + 85], "big")
         if i + 85 + length > len(payload):
             raise SafeDecodeError("MultiSend entry data length exceeds the batch")
-        data = payload[i + 85:i + 85 + length]
-        calls.append(decode_call(to, value, "0x" + data.hex(), operation, depth=depth + 1))
+        yield operation, to, value, payload[i + 85:i + 85 + length]
+        count += 1
         i += 85 + length
-    return calls
+
+
+def _unpack_multisend(payload: bytes, depth: int) -> list[dict]:
+    return [decode_call(to, value, "0x" + data.hex(), operation, depth=depth + 1)
+            for operation, to, value, data in iter_multisend(payload)]
 
 
 def decode_call(to: str | None, value, data: str | None, operation: int = 0, depth: int = 0) -> dict:

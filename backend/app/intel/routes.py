@@ -285,15 +285,21 @@ async def _pending_adapter(network: str):
 
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                              section: str = Query("", pattern="^(forensics)?$"),
                               user=Depends(get_current_user)):
-    """Read-only verified ABI metadata from the configured EVM explorer."""
+    """Read-only verified ABI metadata from the configured EVM explorer. section=forensics returns privileged
+    controls, ownership and upgrade events and deployer funding instead."""
     adapter = get_adapter(network)
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
                             "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
+    lookup = adapter.inspect_contract
+    if section == "forensics":
+        from app.intel.contract_forensics import forensics
+        lookup = lambda a: forensics(network, a, adapter)
     reservation = reserve_search(user, "wallet_searches")
     try:
-        result = await _guard(adapter.inspect_contract(address))
+        result = await _guard(lookup(address))
     except BaseException:
         finish_search(reservation, False)
         raise
@@ -501,11 +507,20 @@ class TraceEdgeIn(BaseModel):
     hop: int = Field(default=1, ge=1, le=10)
 
 
+class TraceHistoryIn(BaseModel):
+    """How much of one wallet's history the trace read."""
+    model_config = {"extra": "forbid"}
+    address: str = Field(min_length=2, max_length=130)
+    transactions_read: int = Field(ge=0, le=100000)
+    history_complete: bool | None = None
+
+
 class TraceVerifyIn(BaseModel):
     model_config = {"extra": "forbid"}
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     edges: list[TraceEdgeIn] = Field(min_length=1, max_length=3000)
     priority: list[str] = Field(default_factory=list, max_length=100)
+    histories: list[TraceHistoryIn] = Field(default_factory=list, max_length=60)
 
 
 @router.post("/trace/verify")
@@ -520,6 +535,7 @@ async def verify_trace(payload: TraceVerifyIn, user=Depends(get_current_user)):
     reservation = reserve_search(user, "transaction_searches")
     try:
         result = await _guard(trace_verification.verify(payload.network, edges, payload.priority))
+        result["histories"] = await _guard(trace_verification.verify_histories(payload.network, [h.model_dump() for h in payload.histories]))
     except Exception:
         finish_search(reservation, False)
         raise

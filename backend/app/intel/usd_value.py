@@ -1,8 +1,9 @@
-"""USD value of a transaction's transfers at the time they happened (DefiLlama coins API, free, no key).
+"""USD value of a transaction's transfers at the time they happened, or now (DefiLlama coins API, free, no key).
 
 Investigators and MLROs need "how much was this worth then", not today's price. Prices come from
 coins.llama.fi/prices/historical/{unix_time}/{coins}, which aggregates public market data. Each value states its
-price, the price's own timestamp and DefiLlama's confidence, so a reader can judge it. Assets DefiLlama does not
+price, the price's own timestamp and DefiLlama's confidence, so a reader can judge it. "Value now" (S2.15.02) is
+a separate request against /prices/current; the two valuations are never added or mixed. Assets DefiLlama does not
 price are listed as "not priced" rather than guessed. Read-only; amounts are never changed.
 """
 from __future__ import annotations
@@ -12,19 +13,24 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import UnknownNetwork, get_adapter
 
 API = "https://coins.llama.fi/prices/historical"
+CURRENT_API = "https://coins.llama.fi/prices/current"
 SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi",
           "documentation": "https://api-docs.defillama.com/",
           "terms": "https://enterprise.defillama.com/terms"}
 SEARCH_WIDTH = "6h"   # how far from the transaction time a price may be
 MAX_PRICE_DELTA_SECONDS = 6 * 60 * 60
 MAX_ASSETS = 40
+# A "value now" quote older than this is marked stale; one older than MAX_PRICE_DELTA_SECONDS is not used at all.
+STALE_AFTER_SECONDS = 60 * 60
+MAX_FUTURE_SKEW_SECONDS = 5 * 60   # tolerated clock difference for a current quote
+ESTIMATE_WARNING = "A market price is an estimate, not the amount anybody paid or received; illiquid tokens can be mispriced."
 # DefiLlama chain names for contract tokens, and CoinGecko ids for native coins.
 CHAINS = {"ethereum": "ethereum", "bnb-smart-chain": "bsc", "polygon": "polygon", "arbitrum-one": "arbitrum",
           "optimism": "optimism", "avalanche-c": "avax", "base": "base", "sonic": "sonic", "scroll": "scroll",
@@ -106,7 +112,8 @@ def _unix(ts) -> int | None:
         return None
 
 
-def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> dict:
+def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str, now: int | None = None) -> dict:
+    """Value each transfer. Without ``now`` the quotes are judged against the transaction time, with it against now."""
     rows, total, priced, unpriced = [], Decimal(0), 0, []
     transaction_time = _unix(tx.get("timestamp"))
     for item in tx.get("transfers") or []:
@@ -142,12 +149,16 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
             except (InvalidOperation, OverflowError, TypeError, ValueError):
                 reason = "invalid_price_quote"
             else:
-                if transaction_time is None:
+                if now is None and transaction_time is None:
                     reason = "transaction_time_unavailable"
-                elif abs(quote_time - transaction_time) > MAX_PRICE_DELTA_SECONDS:
+                elif now is None and abs(quote_time - transaction_time) > MAX_PRICE_DELTA_SECONDS:
                     reason = "price_outside_search_window"
+                elif now is not None and quote_time - now > MAX_FUTURE_SKEW_SECONDS:
+                    reason = "invalid_price_quote"
+                elif now is not None and now - quote_time > MAX_PRICE_DELTA_SECONDS:
+                    reason = "price_too_old"
                 else:
-                    delta = quote_time - transaction_time
+                    delta = None if now is not None else quote_time - transaction_time
                     confidence = quote.get("confidence")
                     try:
                         confidence_value = Decimal(str(confidence)) if confidence is not None else None
@@ -160,11 +171,14 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
                     except InvalidOperation:
                         reason = "valuation_out_of_range"
                     else:
-                        row.update(usd_value=usd_value, usd_price=price_float,
-                               price_time=price_time,
-                               price_time_delta_seconds=delta,
-                               confidence=float(confidence_value) if confidence_value is not None else None,
-                               price_confidence=price_confidence(delta, confidence_value))
+                        row.update(usd_value=usd_value, usd_price=price_float, price_time=price_time,
+                                   confidence=float(confidence_value) if confidence_value is not None else None)
+                        if now is None:
+                            row.update(price_time_delta_seconds=delta,
+                                       price_confidence=price_confidence(delta, confidence_value))
+                        else:
+                            age = max(0, now - quote_time)
+                            row.update(price_age_seconds=age, price_stale=age > STALE_AFTER_SECONDS)
                         total += amount * price
                         priced += 1
         if reason:
@@ -177,16 +191,21 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
             "price_confidence": confidence_summary(rows)}
 
 
-async def fetch_prices(keys: list[str], when: int, client: httpx.AsyncClient | None = None) -> dict:
+async def fetch_prices(keys: list[str], when: int | None, client: httpx.AsyncClient | None = None) -> dict:
+    """Quotes at ``when`` (unix seconds), or the latest quotes when it is None."""
     if not keys:
         return {}
     own = client is None
     client = client or httpx.AsyncClient(timeout=15, follow_redirects=False)
+    base = CURRENT_API if when is None else f"{API}/{when}"
     try:
-        r = await client.get(f"{API}/{when}/{','.join(keys[:MAX_ASSETS])}", params={"searchWidth": SEARCH_WIDTH})
+        r = await client.get(f"{base}/{','.join(keys[:MAX_ASSETS])}", params={"searchWidth": SEARCH_WIDTH})
         if r.status_code != 200:
             raise ChainError(f"DefiLlama prices answered HTTP {r.status_code}")
-        coins = (r.json() or {}).get("coins") or {}
+        body = r.json()
+        coins = body.get("coins") if isinstance(body, dict) else None
+        if not isinstance(coins, dict):
+            raise ChainError("DefiLlama prices answered in an unexpected form")
         return {k: v for k, v in coins.items() if isinstance(v, dict)}
     except (httpx.HTTPError, ValueError) as exc:
         raise ChainError(f"DefiLlama prices unavailable ({type(exc).__name__})") from exc
@@ -197,8 +216,9 @@ async def fetch_prices(keys: list[str], when: int, client: httpx.AsyncClient | N
 
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_usd(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
-                          tx_hash: str = Path(min_length=8, max_length=160), user=Depends(get_current_user)):
-    """USD value of each transfer in a transaction at its block time. Prices are estimates from public market data."""
+                          tx_hash: str = Path(min_length=8, max_length=160),
+                          at: str = Query("then", pattern="^(then|now)$"), user=Depends(get_current_user)):
+    """USD value of each transfer at its block time (at=then) or now (at=now). Estimates from public market data."""
     try:
         adapter = get_adapter(network)
         tx = await adapter.transaction(tx_hash)
@@ -207,16 +227,20 @@ async def transaction_usd(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
     except ChainError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)}) from None
     when = _unix(tx.get("timestamp"))
-    if when is None:
+    if when is None and at == "then":
         raise HTTPException(status_code=409, detail="The transaction has no timestamp, so a historical price cannot be chosen.")
     keys = sorted({k for i in tx.get("transfers") or [] if (k := coin_key(network, i, adapter.symbol))})
     try:
-        prices = await fetch_prices(keys, when)
+        prices = await fetch_prices(keys, when if at == "then" else None)
         error = None
     except ChainError as exc:
         prices, error = {}, str(exc)
-    out = apply_prices(network, tx, prices, adapter.symbol)
-    return {"network": network, "tx_hash": tx.get("tx_hash"), "timestamp": tx.get("timestamp"), **out,
-            "error": error, "source": SOURCE, "retrieved_at": now_iso(),
-            "note": "Estimated value at the transaction time from public market prices. Not an exchange rate a party "
-                    "actually received; illiquid tokens can be mispriced."}
+    retrieved_at = now_iso()
+    out = apply_prices(network, tx, prices, adapter.symbol, now=_unix(retrieved_at) if at == "now" else None)
+    if at == "now":
+        del out["price_confidence"]   # the confidence rule is defined for historical quotes only
+        basis = "Estimated value now from the latest public market prices, not the value at the time of the transfer. "
+    else:
+        basis = "Estimated value at the transaction time from public market prices. "
+    return {"network": network, "tx_hash": tx.get("tx_hash"), "timestamp": tx.get("timestamp"), "valuation": at, **out,
+            "error": error, "source": SOURCE, "retrieved_at": retrieved_at, "note": basis + ESTIMATE_WARNING}

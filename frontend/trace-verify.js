@@ -8,7 +8,19 @@
     const flagged = (trace.nodes || []).filter(n => n.flagged).map(n => n.address);
     const edges = (trace.edges || []).filter(x => x.from && x.to && x.tx_hash).slice(0, 3000).map(x => ({from: x.from, to: x.to, tx_hash: x.tx_hash,
       amount: x.amount == null ? null : String(x.amount), asset: x.asset || null, contract: x.contract || null, kind: x.kind || null, source: x.source || null, timestamp: x.timestamp || null, hop: x.hop || 1}));
-    return {network: trace.network, edges, priority: [...(trace.path_to_target || []), ...flagged].slice(0, 100)};
+    const priority = [...(trace.path_to_target || []), ...flagged].slice(0, 100);
+    const histories = (trace.nodes || []).filter(n => Number.isInteger(n.transactions_read)).map(n => ({address: n.address, transactions_read: n.transactions_read, history_complete: n.history_complete ?? null}))
+      .sort((a, b) => priority.includes(b.address) - priority.includes(a.address)).slice(0, 60);
+    return {network: trace.network, edges, priority, ...(histories.length ? {histories} : {})};
+  }
+
+  const HISTORY = {ALL_READ: ['b-ok', 'All read'], PARTIAL: ['b-warn', 'Partly read'], MISSING: ['b-bad', 'May be missing'], NOT_COMPARABLE: ['b-warn', 'Cannot compare'], UNAVAILABLE: ['b-warn', 'No answer']};
+  function renderHistories(h, network) {
+    if (!h) return '<p class="hint">This check does not show whether the trace missed transfers.</p>';
+    const all = h.results.filter(r => r.state === 'ALL_READ').length, rest = h.wallets_in_trace - h.wallets_checked;
+    return `<h4>Did the trace miss anything?</h4><p>${esc(all)} of ${esc(h.wallets_checked)} checked wallets were read in full, by the count of ${esc(h.second_source)}.${rest > 0 ? ` ${esc(rest)} more wallets were not checked.` : ''}</p>` +
+      '<div class="tablewrap">' + table(['Wallet', 'Result'], h.results.map(r => [addrLink(network, r.address),
+        `<span class="badge ${(HISTORY[r.state] || HISTORY.UNAVAILABLE)[0]}">${esc((HISTORY[r.state] || HISTORY.UNAVAILABLE)[1])}</span><br>${esc(r.detail)}`])) + `</div><p class="hint">${esc(h.note)}</p>`;
   }
 
   function render(d) {
@@ -21,7 +33,7 @@
       `<p class="hint">First source: ${esc(d.first_sources.join(', ') || 'not stated')}. ` + (open ? `${esc(open)} checked transfers have no answer. ` : '') +
       (rest > 0 ? `${esc(rest)} transfers were not checked: one check reads up to ${esc(s.transactions_checked)} transactions, paths and flagged wallets first. ` : '') + `Checked ${esc(fmtTime(d.checked_at))}.</p>` +
       (rows.length ? '<div class="tablewrap">' + table(['Transaction', 'From', 'To', 'Amount', 'Result'], rows.map(r => [txLink(d.network, r.tx_hash), addrLink(d.network, r.from), addrLink(d.network, r.to),
-        esc(`${r.amount ?? '—'} ${r.asset || ''}`), `<b>${esc(STATES[r.state] || r.state)}</b><br>${esc(r.detail)}`])) + '</div>' : '') + `<p class="hint">${esc(d.note)}</p>`;
+        esc(`${r.amount ?? '—'} ${r.asset || ''}`), `<b>${esc(STATES[r.state] || r.state)}</b><br>${esc(r.detail)}`])) + '</div>' : '') + `<p class="hint">${esc(d.note)}</p>` + renderHistories(d.histories, d.network);
   }
 
   function reset(trace) {

@@ -32,14 +32,21 @@ TOPIC_APPROVAL = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3
 TOPIC_APPROVAL_FOR_ALL = "0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31"  # ApprovalForAll(address,address,bool)
 TOPIC_PERMIT2_APPROVAL = "0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b"  # Approval(address,address,address,uint160,uint48)
 TOPIC_PERMIT2_PERMIT = "0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec"    # Permit(address,address,address,uint160,uint48,uint48)
-PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3"  # same address on every supported EVM chain
+PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3"
+# zkSync Era has a second, native deployment (code read on the chain 2026-12-24); both addresses hold a contract there.
+PERMIT2_EXTRA = {"zksync-era": {"0x0000000000225e31d15943971f47ad3022f714fa"}}
 UNLIMITED_ERC20 = 2 ** 255
 UNLIMITED_PERMIT2 = 2 ** 159
 RPC_WINDOW_BLOCKS = 50_000
+NARROW_WINDOW_BLOCKS = 9_999
 MAX_SENDER_LOOKUPS = 15
 STATEMENT = ("An approval only authorises a spender. It does not prove that funds were taken. A transfer is linked to an "
              "approval only when an outgoing transfer of the same token was sent by an address other than the wallet "
              "after the approval.")
+
+
+def permit2_contracts(network: str) -> set[str]:
+    return {PERMIT2} | PERMIT2_EXTRA.get(network, set())
 
 
 def _topic_addr(address: str) -> str:
@@ -65,10 +72,8 @@ def _block(v) -> int | None:
         return None
 
 
-async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_index: int = 1) -> tuple[list, dict]:
-    """Logs for one event where topic[owner_topic_index] is the owner. Tries full-history explorer APIs,
-    then falls back to the public RPC over a recent block window (disclosed as partial)."""
-    topics = {"topic0": topic0, f"topic{owner_topic_index}": _topic_addr(owner), f"topic0_{owner_topic_index}_opr": "and"}
+def explorer_apis(adapter: EVMChain) -> list[tuple[str, str, dict]]:
+    """(name, url, extra params) of the Etherscan-style explorer APIs usable for this network."""
     candidates = []
     if adapter.etherscan_key:
         candidates.append(("Etherscan API V2", "https://api.etherscan.io/v2/api",
@@ -77,6 +82,19 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_ind
         candidates.append(("Routescan", adapter.history_url, {}))
     if adapter.history_kind == "blockscout":
         candidates.append(("Blockscout", f"{adapter.history_url}/api", {}))
+    return candidates
+
+
+async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, owner_topic_index: int = 1,
+                     address: str | None = None, window: int = RPC_WINDOW_BLOCKS) -> tuple[list, dict]:
+    """Logs for one event, by owner topic[owner_topic_index] and/or emitting contract. Tries full-history explorer
+    APIs, then falls back to the public RPC over a recent block window (disclosed as partial)."""
+    topics = {"topic0": topic0}
+    if owner:
+        topics.update({f"topic{owner_topic_index}": _topic_addr(owner), f"topic0_{owner_topic_index}_opr": "and"})
+    if address:
+        topics["address"] = address
+    candidates = explorer_apis(adapter)
     errors = []
     for name, url, extra in candidates:
         try:
@@ -87,21 +105,31 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_ind
             errors.append(f"{name}: {exc}")
             continue
         result = d.get("result") if isinstance(d, dict) else None
-        if isinstance(result, list):
+        # An empty list with status 0 is an error answer unless the message says there was nothing to find.
+        if isinstance(result, list) and (result or str(d.get("status")) != "0" or
+                                         str(d.get("message") or "").lower().startswith("no ")):
             return result, {"source": name, "complete": len(result) < 1000, "window": "full history",
                             "note": None if len(result) < 1000 else "1,000 events returned; older events may be missing."}
-        msg = str(result or d.get("message") or "")
+        msg = str(result or (d.get("message") if isinstance(d, dict) else "") or "")
         if "no records" in msg.lower() or "no logs" in msg.lower():
             return [], {"source": name, "complete": True, "window": "full history", "note": None}
         errors.append(f"{name}: {msg[:120]}")
     # Public RPC fallback: recent blocks only.
     latest = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
-    start = max(0, latest - RPC_WINDOW_BLOCKS)
-    rpc_topics = [topic0] + [None] * (owner_topic_index - 1) + [_topic_addr(owner)]
-    logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics}], cache=False)
+    rpc_topics = [topic0] + ([None] * (owner_topic_index - 1) + [_topic_addr(owner)] if owner else [])
+    # Some public nodes refuse wide ranges (seen live: limit 10,000), so a refused search is repeated on a narrower one.
+    for window in sorted({window, min(window, NARROW_WINDOW_BLOCKS)}, reverse=True):
+        start = max(0, latest - window)
+        query = {"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics, **({"address": address} if address else {})}
+        try:
+            logs = await adapter.rpc("eth_getLogs", [query], cache=False)
+            break
+        except ChainError:
+            if window <= NARROW_WINDOW_BLOCKS:
+                raise
     return logs or [], {"source": f"{adapter.name} JSON-RPC", "complete": False, "window": f"blocks {start}–{latest}",
                         "note": f"Full-history log search unavailable ({'; '.join(errors) or 'no explorer API configured'}). "
-                                f"Only the last {RPC_WINDOW_BLOCKS:,} blocks were searched. Add a free AMLPRO_ETHERSCAN_API_KEY "
+                                f"Only the last {window:,} blocks were searched. Add a free AMLPRO_ETHERSCAN_API_KEY "
                                 "for complete approval history."}
 
 
@@ -157,7 +185,7 @@ async def investigate(network: str, address: str, tenant_id: str = "default") ->
             continue
         coverage.append({"event": kind, **cov})
         for log in logs:
-            if kind.startswith("permit2") and (log.get("address") or "").lower() != PERMIT2:
+            if kind.startswith("permit2") and (log.get("address") or "").lower() not in permit2_contracts(network):
                 continue
             events.append(_decode(log, kind))
     events.sort(key=lambda e: (e["block"] or 0, e["tx_hash"] or ""))

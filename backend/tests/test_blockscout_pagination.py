@@ -36,6 +36,7 @@ def test_blockscout_second_page_preserves_independent_streams(monkeypatch):
     request = AsyncMock(side_effect=[
         {"items": [], "next_page_params": None},
         {"items": [], "next_page_params": {"block_number": 123, "index": 0}},
+        {"items": [], "next_page_params": None},  # internal transfers: one page only
         {"items": [], "next_page_params": {"block_number": 122, "index": 0}},
         {"items": [], "next_page_params": None},
     ])
@@ -47,7 +48,7 @@ def test_blockscout_second_page_preserves_independent_streams(monkeypatch):
     third = asyncio.run(adapter.history(ADDRESS, cursor=second["next_cursor"]))
     assert third["next_cursor"] is None
     assert third["complete_history"] is True
-    assert request.await_count == 4
+    assert request.await_count == 5
     assert request.call_args.kwargs["params"] == {"block_number": 122, "index": 0, "type": "ERC-20"}
 
 
@@ -115,7 +116,7 @@ def test_exhausted_blockscout_stream_is_not_requested_again(monkeypatch):
     result = asyncio.run(adapter._blockscout_history(ADDRESS, 50, _cursor_encode({"tx": False, "tok": {"block_number": 10, "index": 0}}),
                                                      "https://example.invalid/api/v2"))
     assert request.await_count == 1 and request.call_args.args[1].endswith("/token-transfers")
-    assert _blockscout_cursor_decode(result["next_cursor"]) == {"tx": False, "tok": {"block_number": 9, "index": 1}}
+    assert _blockscout_cursor_decode(result["next_cursor"]) == {"tx": False, "tok": {"block_number": 9, "index": 1}, "int": False}
 
 
 def test_continuation_failure_raises_instead_of_restarting(monkeypatch):

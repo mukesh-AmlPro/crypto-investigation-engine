@@ -153,3 +153,26 @@ def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (usage["metric"], usage["status"]) == ("wallet_searches", "released")
+
+
+def test_permit2_on_zksync_has_its_own_address_and_only_there():
+    native = "0x0000000000225e31d15943971f47ad3022f714fa"
+    assert native in approvals.permit2_contracts("zksync-era") and approvals.PERMIT2 in approvals.permit2_contracts("zksync-era")
+    assert approvals.permit2_contracts("ethereum") == {approvals.PERMIT2}
+
+
+def test_a_node_that_refuses_a_wide_block_range_is_asked_again_for_a_narrow_one(monkeypatch):
+    import asyncio
+    ranges = []
+
+    class Narrow(Fake):
+        async def rpc(self, method, params, cache=True):
+            if method == "eth_getLogs":
+                width = int(params[0]["toBlock"], 16) - int(params[0]["fromBlock"], 16)
+                ranges.append(width)
+                if width > 10_000:
+                    raise SourceUnavailable("TEST FIXTURE block range too large")
+            return await super().rpc(method, params, cache)
+    monkeypatch.setattr(Fake, "explorer_up", False)
+    logs, coverage = asyncio.run(approvals.fetch_logs(Narrow(), approvals.TOPIC_APPROVAL, VICTIM))
+    assert len(logs) == 1 and ranges == [50_000, 9_999] and coverage["complete"] is False and "9,999" in coverage["note"]

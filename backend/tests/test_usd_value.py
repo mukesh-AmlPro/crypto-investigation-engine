@@ -163,3 +163,81 @@ def test_summary_without_priced_rows_has_no_lowest_level():
     out = usd_value.apply_prices("ethereum", TX, {}, "ETH")
     assert out["priced"] == 0 and out["price_confidence"]["lowest"] is None
     assert all("price_confidence" not in r for r in out["rows"])
+
+
+NOW_TX = {"timestamp": "2023-03-13T08:50:59Z", "transfers": [
+    {"asset": "ETH", "amount": "2", "kind": None},
+    {"asset": "OLD", "amount": "1", "contract": "0x01", "kind": "token"},
+    {"asset": "TOO_OLD", "amount": "1", "contract": "0x02", "kind": "token"},
+    {"asset": "FUTURE", "amount": "1", "contract": "0x03", "kind": "token"},
+    {"asset": "<img src=x>", "amount": "1", "contract": "0x04", "kind": "token"},
+]}
+
+
+def test_current_valuation_age_stale_and_missing_prices():
+    now = 1_800_000_000
+    prices = {"coingecko:ethereum": {"price": "0.1", "timestamp": now - usd_value.STALE_AFTER_SECONDS},
+              "ethereum:0x01": {"price": 3, "timestamp": now - usd_value.STALE_AFTER_SECONDS - 1},
+              "ethereum:0x02": {"price": 3, "timestamp": now - usd_value.MAX_PRICE_DELTA_SECONDS - 1},
+              "ethereum:0x03": {"price": 3, "timestamp": now + usd_value.MAX_FUTURE_SKEW_SECONDS + 1}}
+    out = usd_value.apply_prices("ethereum", NOW_TX, prices, "ETH", now=now)
+    rows = out["rows"]
+    assert [r["usd_value"] for r in rows] == ["0.20", "3.00", None, None, None]
+    assert [r.get("price_stale") for r in rows[:2]] == [False, True] and rows[1]["price_age_seconds"] == 3601
+    assert [r.get("price_unavailable_reason") for r in rows[2:]] == ["price_too_old", "invalid_price_quote", "price_unavailable"]
+    assert out["total_usd"] == "3.20" and out["total_is_partial"] is True
+    assert all("price_confidence" not in r and "price_time_delta_seconds" not in r for r in rows)
+
+
+def test_endpoint_keeps_then_and_now_apart(monkeypatch):
+    asked = []
+
+    async def fake_fetch(keys, when, client=None):
+        asked.append(when)
+        stamp = when if when is not None else usd_value._unix(usd_value.now_iso())
+        return {"coingecko:ethereum": {"price": 1600 if when is not None else 3000, "timestamp": stamp}}
+    monkeypatch.setattr(usd_value, "get_adapter", lambda n: Fake())
+    monkeypatch.setattr(usd_value, "fetch_prices", fake_fetch)
+    client = TestClient(app)
+    then = client.get("/api/v1/intel/usd/tx/ethereum/0xabcdef12").json()
+    now = client.get("/api/v1/intel/usd/tx/ethereum/0xabcdef12?at=now").json()
+    assert asked == [1678697459, None]
+    assert (then["valuation"], then["total_usd"]) == ("then", "3200.00")
+    assert (now["valuation"], now["total_usd"]) == ("now", "6000.00")
+    assert "price_confidence" in then and "price_confidence" not in now
+    for body in (then, now):
+        assert "not the amount anybody paid or received" in body["note"] and body["source"]["name"]
+    assert client.get("/api/v1/intel/usd/tx/ethereum/0xabcdef12?at=both").status_code == 422
+    assert len(asked) == 2
+
+
+def test_current_value_works_without_a_transaction_time_and_reports_failure(monkeypatch):
+    class Undated(Fake):
+        async def transaction(self, h):
+            return {**TX, "timestamp": None}
+
+    async def down(keys, when, client=None):
+        raise ChainError("DefiLlama prices answered HTTP 429")
+    monkeypatch.setattr(usd_value, "get_adapter", lambda n: Undated())
+    monkeypatch.setattr(usd_value, "fetch_prices", down)
+    client = TestClient(app)
+    assert client.get("/api/v1/intel/usd/tx/ethereum/0xabcdef12").status_code == 409
+    d = client.get("/api/v1/intel/usd/tx/ethereum/0xabcdef12?at=now").json()
+    assert d["total_usd"] is None and d["priced"] == 0 and "429" in d["error"]
+    assert all(r["usd_value"] is None for r in d["rows"])
+
+
+@pytest.mark.parametrize("body", [[1], {"coins": "<script>"}, "text"])
+def test_current_prices_use_the_same_host_and_reject_bad_answers(body):
+    import asyncio
+
+    import httpx
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json=body)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    with pytest.raises(ChainError):
+        asyncio.run(usd_value.fetch_prices(["coingecko:bitcoin"], None, client))
+    assert calls[0].startswith("https://coins.llama.fi/prices/current/coingecko:bitcoin?")
