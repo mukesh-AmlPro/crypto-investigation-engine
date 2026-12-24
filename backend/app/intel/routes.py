@@ -17,6 +17,7 @@ from app.db import connect
 from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
+from app.intel import tx_replacement
 from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
@@ -258,6 +259,7 @@ async def pending_snapshot(network: str = NET, address: str = Path(..., min_leng
 async def transaction_lifecycle(network: str = NET, txid: str = Path(..., min_length=64, max_length=64),
                                 inputs: str = Query("", max_length=800,
                                                     description="Comma-separated <txid>:<vout> inputs from an earlier observation"),
+                                expect_to: str = Query("", max_length=130), expect_amount: str = Query("", max_length=40),
                                 user=Depends(get_current_user)):
     """Confirmed, unconfirmed, replaced, not found or unavailable, with the evidence for the phase."""
     adapter = await _guard(_pending_adapter(network))
@@ -266,14 +268,58 @@ async def transaction_lifecycle(network: str = NET, txid: str = Path(..., min_le
         raise HTTPException(status_code=422, detail="At most 10 watched inputs")
     reservation = reserve_search(user, "transaction_searches")
     try:
-        result = await _guard(adapter.tx_lifecycle(txid, watched))
+        history = tx_replacement.observations(user, network, txid)
+        result = await _guard(tx_replacement.check_utxo(adapter, txid, history, watched, expect_to, expect_amount))
     except Exception:
         finish_search(reservation, False)
         raise
     finish_search(reservation, result["phase"] != "UNAVAILABLE")
     audit.record_standalone("pending.lifecycle_checked", actor=user, target_type="transaction", target_id=result["txid"],
-                            details={"network": network, "phase": result["phase"]})
+                            details={"network": network, "phase": result["phase"],
+                                     **({"fields": result["unmined"]} if result.get("unmined") else {})})
     return result
+
+
+@router.get("/tx-replacement/{network}/{tx_hash}")
+async def transaction_replacement(network: str = NET, tx_hash: str = Path(..., min_length=64, max_length=66),
+                                  sender: str = Query("", max_length=42), nonce: int | None = Query(None, ge=0, le=10**12),
+                                  inputs: str = Query("", max_length=800), expect_to: str = Query("", max_length=130),
+                                  expect_amount: str = Query("", max_length=40), user=Depends(get_current_user)):
+    """S4.10.01: replaced, cancelled or sped up? Only the same sender and nonce (EVM) or the same input (UTXO) count."""
+    tx_hash = tx_hash.strip()
+    if not tx_hash_format_ok(network, tx_hash):
+        raise HTTPException(status_code=422, detail="This is not a transaction hash for the selected network")
+    adapter = await _guard(_adapter(network))
+    evm = getattr(adapter, "family", "") == "EVM"
+    if not evm:
+        adapter = await _guard(_pending_adapter(network))
+    watched = [x for x in inputs.split(",") if x.strip()]
+    if len(watched) > 10:
+        raise HTTPException(status_code=422, detail="At most 10 watched inputs")
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        history = tx_replacement.observations(user, network, tx_hash)
+        result = await _guard(
+            tx_replacement.check_evm(adapter, tx_hash, history, sender.strip(), nonce, expect_to.strip()) if evm else
+            tx_replacement.check_utxo(adapter, tx_hash, history, watched, expect_to.strip(), expect_amount.strip()))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    outcome = result.get("outcome") or result.get("phase")
+    finish_search(reservation, outcome not in ("UNAVAILABLE", "NEEDS_DETAILS"))
+    # the sender and nonce typed by the investigator are not recorded as an observation of the chain
+    fields = {"evm": result["original"]} if result.get("original") else result.get("unmined")
+    audit.record_standalone("transaction.replacement_checked", actor=user, target_type="transaction",
+                            target_id=f"{network}:{tx_hash.lower()}",
+                            details={"network": network, "outcome": outcome, **({"fields": fields} if fields else {})})
+    result["history"] = [{"at": x["at"], "what": x["what"]} for x in history]
+    result["history_note"] = ("Only what AMLPro itself recorded." if history else
+                              "AMLPro has no earlier record of this transaction.")
+    return result
+
+
+async def _adapter(network: str):
+    return get_adapter(network)
 
 
 async def _pending_adapter(network: str):
@@ -354,6 +400,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     except Exception:
         finish_search(reservation, False)
         raise
+    unmined = tx.pop("unmined", None)
     if preview:  # what the provider returned, with no list, label, incident or risk check
         finish_search(reservation, True)
         keep = ("tx_hash", "status", "block", "timestamp", "from", "to", "fee", "fee_asset", "source")
@@ -362,6 +409,10 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                 "transfers": [{k: t.get(k) for k in ("from_address", "to_address", "asset", "amount")}
                               for t in tx["transfers"][:10]],
                 "note": "Preview only. Nothing was screened, so this says nothing about sanctions or risk."}
+    if unmined:  # kept in the audit log so a later replacement can be checked after nodes forget this hash
+        audit.record_standalone("transaction.pending_observed", actor=user, target_type="transaction",
+                                target_id=f"{network}:{tx_hash.lower()}",
+                                details={"network": network, "fields": {"evm": unmined} if "nonce" in unmined else unmined})
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:

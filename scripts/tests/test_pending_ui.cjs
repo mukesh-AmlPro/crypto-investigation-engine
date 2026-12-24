@@ -28,7 +28,7 @@ function workspace(replies) {
     return elements.get(id);
   }
   const context = {
-    $: element, escapeHtml,
+    $: element, escapeHtml, URLSearchParams,
     document: { addEventListener: (_event, handler) => handler() },
     api: async path => { calls.push(path); const reply = replies.shift(); if (reply instanceof Error) throw reply; return reply; },
   };
@@ -59,7 +59,7 @@ test('a lifecycle check sends the inputs seen in the snapshot and renders a repl
   assert.match(element('wPending').innerHTML, new RegExp(`data-lifecycle="${TX}"`));
   assert.match(element('wPending').innerHTML, /in 0\.0004 BTC/);
   await context.checkPendingLifecycle(TX);
-  assert.equal(calls[1], `/api/v1/intel/tx-lifecycle/bitcoin/${TX}?inputs=${encodeURIComponent(`${PREV}:1`)}`);
+  assert.equal(calls[1], `/api/v1/intel/tx-lifecycle/bitcoin/${TX}?inputs=${encodeURIComponent(`${PREV}:1`)}&expect_to=addr&expect_amount=0.0004`);
   const cell = element('pendingPhase-' + TX).innerHTML;
   assert.match(cell, /data-phase="REPLACED"/);
   assert.match(cell, /Replaced by a conflicting spend/);
