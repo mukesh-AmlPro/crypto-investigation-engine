@@ -98,6 +98,12 @@ test('loading and profile-error states are explicit and can refresh from the wal
   callbacks[0].callback();
   assert.match(panel.innerHTML, /No deterministic evidence gaps were returned/);
 
+  // The page hides the message after a successful lookup and leaves its "Retrieving …" text in place.
+  message.isHidden = true;
+  callbacks[1].callback();
+  assert.match(panel.innerHTML, /No deterministic evidence gaps were returned/);
+  message.isHidden = false;
+
   message.hasError = true;
   callbacks[1].callback();
   assert.match(panel.innerHTML, /wallet profile request failed/);

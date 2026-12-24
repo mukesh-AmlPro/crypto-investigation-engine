@@ -111,6 +111,11 @@ body.light .auth-help{color:#667085}
 /* Panels over canvases */
 body.light #fcPanel,body.light #txDrawer,body.light #nodePanel{background:#fffffff5;color:#101828;border-color:#eceef2}
 body.light .fc-item{border-bottom-color:#f2f4f7}
+body.light .fc-item.on{background:#f8f9fb}
+body.light #fcPanel .fc-tabs button{background:#fff;border-color:#d0d5dd;color:#344054}
+body.light #fcPanel .fc-tabs button.on{background:#fff1e8;border-color:#e9a27c;color:#9a3412}
+body.light #fcPanel .fc-in{background:#e7f8f0;color:#05603a}
+body.light #fcPanel .fc-out{background:#fdecee;color:#9f1239}
 body.light .wstab{background:#fff;border-color:#eceef2}
 
 /* Central Intelligence uses the light surfaces too. */

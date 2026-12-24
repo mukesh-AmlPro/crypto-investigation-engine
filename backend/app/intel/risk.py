@@ -276,11 +276,21 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
             "data_coverage_weight": available_weight, "disclaimer": DISCLAIMER}
 
 
-def transaction_risk(transfers: list[dict], screening: dict[str, dict], participants: list[str] | set[str] | None = None) -> dict:
+def transfers_unknown(tx: dict) -> bool:
+    """True when the source could not say which transfers this transaction made: a mined transaction without its receipt, or a contract
+    call that is still pending. The addresses that received tokens are then unknown, so the result cannot be called clean."""
+    pending_call = tx.get("block") is None and tx.get("status") is None and bool(tx.get("contract_interaction"))
+    return bool(tx.get("receipt_unavailable")) or pending_call
+
+
+def transaction_risk(transfers: list[dict], screening: dict[str, dict], participants: list[str] | set[str] | None = None,
+                     incomplete: bool = False) -> dict:
     """Score every distinct transaction participant, including top-level tx parties.
 
     Transfers may omit the transaction sender/recipient (for example, contract
     calls with no decoded value movement), so callers can supply all parties.
+    A finding is always reported. Without one, the result is "Insufficient data" (never "Low") when the transfers are unknown
+    or a party has no usable screening result.
     """
     parties = {p for t in transfers for p in (t.get("from_address"), t.get("to_address")) if p}
     parties.update(p for p in (participants or []) if isinstance(p, str) and p)
@@ -288,9 +298,17 @@ def transaction_risk(transfers: list[dict], screening: dict[str, dict], particip
             s.get("classification") not in ("No match found", "Insufficient data")}
     confirmed = [p for p, s in hits.items() if s["classification"] == "Confirmed sanctions address match"]
     score = 95 if confirmed else 70 if hits else 0
-    return {"score": score, "band": band(score) if parties else "Insufficient data", "parties_screened": len(parties),
+    unscreened = [p for p in parties if (screening.get(p) or {}).get("classification") in (None, "Insufficient data")]
+    explanation = "Transaction risk reflects sanctions screening of every sender and receiver in the transaction."
+    if incomplete:
+        explanation += " The transfers of this transaction could not be read, so other senders and receivers may be missing here."
+    if unscreened:
+        explanation += f" {len(unscreened)} of {len(parties)} parties could not be screened against current list data."
+    insufficient = not hits and (incomplete or bool(unscreened) or not parties)
+    return {"score": None if insufficient else score, "band": "Insufficient data" if insufficient else band(score),
+            "parties_screened": len(parties) - len(unscreened),
             "flagged_parties": [{"address": p, **{k: v for k, v in s.items() if k in ("classification", "confirmed", "potential")}}
                                 for p, s in hits.items()],
             "methodology_version": METHODOLOGY_VERSION,
-            "explanation": "Transaction risk reflects sanctions screening of every sender and receiver in the transaction.",
+            "explanation": explanation,
             "disclaimer": DISCLAIMER}
