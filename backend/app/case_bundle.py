@@ -77,13 +77,19 @@ def _file_name(number: int, original: str) -> str:
     return f"{number:03d}-" + safe_filename(original)[-100:].rstrip(" .")
 
 
-def _investigations(db, report: dict, tenant: str) -> tuple[dict[str, bytes], list[tuple]]:
-    """Linked saved investigations as files, plus the transactions their graphs cite. Private notes stay out."""
-    files, cited = {}, []
+def _investigations(db, report: dict, user: dict) -> tuple[dict[str, bytes], list[tuple]]:
+    """Linked saved investigations as files, plus the transactions their graphs cite. Private notes stay out. Only the person who saved an
+    investigation (or the Super Admin) can open it in AMLPro, so everyone else gets the summary that the case report already shows."""
+    files, cited, tenant = {}, [], user.get("tenant_id", "default")
     for number, item in enumerate(report["investigations"], 1):
         row = db.execute("SELECT * FROM investigations WHERE id=? AND tenant_id=?", (item["id"], tenant)).fetchone() \
             if not item.get("missing") else None
         if row is None:
+            continue
+        if row["owner_user_id"] != user["id"] and user["role"] != "super_admin":
+            files[f"investigations/{number:03d}.json"] = _json({**item, "summary_only": "The full snapshot belongs to the person who saved it."})
+            cited += [(row["network"] or "", str(e["tx_hash"]), f"Transfer in saved investigation {number}: {row['title']}")
+                      for e in item["graph"]["edges"] if e.get("tx_hash")]
             continue
         snapshot, graph = json.loads(row["snapshot_json"] or "{}"), json.loads(row["graph_json"] or "{}")
         shared = _shareable(snapshot)
@@ -168,7 +174,8 @@ WHAT EACH FILE IS
   report/case-report.pdf    The same report for reading and printing.
   evidence/register.csv     Every stored evidence file (name, type, SHA-256, size) and evidence reference.
   evidence/files/           The evidence files themselves, only if they were asked for. They can hold personal data.
-  investigations/           Saved investigations linked to the case: the snapshot and graph as saved.
+  investigations/           Saved investigations linked to the case: the snapshot and graph as saved,
+                            or a summary when someone else saved them.
   decision-log.json         Every recorded decision and reviewer sign-off.
   transactions.csv          Chain transactions cited in the case, what each is cited for, and an explorer link.
   manifest.json             Every file above and below with its SHA-256 and size. {signed}
@@ -225,10 +232,9 @@ def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, di
     report["report_id"] = f"RPT-{day}-{report['content_sha256'][:8].upper()}"
     sign_report(db, report, case_id)
 
-    tenant = user.get("tenant_id", "default")
     from app.intel.workspace import ensure_schema as workspace_schema
     workspace_schema(db)
-    investigations, from_graphs = _investigations(db, report, tenant)
+    investigations, from_graphs = _investigations(db, report, user)
     files = {"report/case-report.json": _json(report), "report/case-report.pdf": report_pdf(report),
              "decision-log.json": _json(report["decision_history"]),
              "transactions.csv": _transactions(db, case_id, report, from_graphs), **investigations}

@@ -185,6 +185,10 @@ def test_who_can_download(client, monkeypatch):
     _as(monkeypatch, MATE)
     content = _bundle(client, cid, files=True)
     assert json.loads(content["manifest.json"])["created_by"] == MATE["email"]
+    # A colleague cannot open somebody else's saved investigation in AMLPro, so the bundle gives the report's summary only.
+    shared = json.loads(content["investigations/001.json"])
+    assert "summary_only" in shared and "snapshot" not in shared and b'"kept"' not in content["investigations/001.json"]
+    assert "b" * 64 in content["transactions.csv"].decode()
     monkeypatch.delenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS")
     r = client.get(f"/api/v1/cases/{cid}/bundle")
     assert r.status_code == 402 and "Pro plan" in r.json()["detail"]

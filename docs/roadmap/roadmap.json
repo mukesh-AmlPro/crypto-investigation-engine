@@ -4060,16 +4060,16 @@
             {
               "id": "S5.10.04",
               "title": "Stablecoin issuer control-event history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the contract card of USDT and USDC on Ethereum lists recent issuer events (freeze, unfreeze, mint, burn, pause and others) with the blocks that were read; always marked incomplete. Read live for USDT: 13 events in about 50,000 blocks.",
+              "next": "A full history needs an explorer."
             },
             {
               "id": "S5.10.05",
               "title": "NFT mint and privileged-control monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the same watch reports more than 100 mints of an ERC-721 contract since the last check, or says that the number is unknown.",
+              "next": "The limit is fixed and not calibrated; ERC-1155 mints are not counted."
             },
             {
               "id": "S5.10.06",
@@ -4810,16 +4810,16 @@
             {
               "id": "S6.14.06",
               "title": "Privileged role alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: opt-in watch for a contract: an alert when its owner, code, proxy admin or beacon changes, when it is paused, or when a role is granted or revoked; the first check is silent, block ranges that were not read are named. Tests: backend/tests/test_contract_control.py. No real change was observed yet.",
+              "next": "Fast networks can need more than the 10 windows read per check."
             },
             {
               "id": "S6.14.07",
               "title": "Privilege-change correlation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the alert lists other control changes within 24 hours and large outgoing transfers that already raised an alert, and says that this is timing, not proof of cause.",
+              "next": "Transfers need a large-amount limit on the watch."
             },
             {
               "id": "S6.14.08",
@@ -6391,9 +6391,9 @@
             {
               "id": "S8.13.01",
               "title": "Independent report reproduction package",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: one ZIP per case: report, evidence register, decision log, cited transactions, a signed list of all files with SHA-256, plain instructions and a small script that checks everything without AMLPro. A colleague gets only the summary of an investigation that someone else saved. Tests: backend/tests/test_case_bundle.py.",
+              "next": "Check the signature page with a real bundle on production; the PowerShell command was not run."
             }
           ],
           "evidence": "2026-12-18: app/evidence_graph.py GET /api/v1/cases/{id}/evidence-graph builds the case's dependency graph only from recorded links: files->evidence items (SHA-256, integrity), linked wallets/transactions/investigations, notes by kind, hypotheses with supporting/contradicting facts, current decision; flags conclusions with no recorded link; content SHA-256 stays identical for the same case state (replay check); JSON or GraphML; download link in the quality panel. Tests: backend/tests/test_evidence_graph.py"
@@ -6454,9 +6454,9 @@
             {
               "id": "S8.16.01",
               "title": "Offline forensic case bundles",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: covered by the offline bundle of S8.13.01; evidence files only when asked, each one audited; 50 MB limit.",
+              "next": "Owner review: viewers of a case may download it, as they may already download the report and the evidence."
             }
           ],
           "evidence": "2026-12-18: app/interop_export.py GraphML 1.0 (Gephi/yEd/Cytoscape/NetworkX) and AMLPro interchange JSON (nodes, edges, provenance with snapshot SHA-256 and integrity) for saved investigations; only plain attributes exported, text escaped; read-only, audited; 'Download GraphML' in the saved-investigation view; case reports already export JSON. STIX deferred until an approved mapping exists. Tests: backend/tests/test_interop_export.py"
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 37.97,
+    "subtask_weighted_completion_pct": 39.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 193,
+      "CODE COMPLETE": 199,
       "IN PROGRESS": 39,
-      "NOT STARTED": 105,
+      "NOT STARTED": 99,
       "BLOCKED": 1,
       "TESTING": 2
     }
