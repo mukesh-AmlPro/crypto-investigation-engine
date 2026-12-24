@@ -285,15 +285,21 @@ async def _pending_adapter(network: str):
 
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                              section: str = Query("", pattern="^(forensics)?$"),
                               user=Depends(get_current_user)):
-    """Read-only verified ABI metadata from the configured EVM explorer."""
+    """Read-only verified ABI metadata from the configured EVM explorer. section=forensics returns privileged
+    controls, ownership and upgrade events and deployer funding instead."""
     adapter = get_adapter(network)
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
                             "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
+    lookup = adapter.inspect_contract
+    if section == "forensics":
+        from app.intel.contract_forensics import forensics
+        lookup = lambda a: forensics(network, a, adapter)
     reservation = reserve_search(user, "wallet_searches")
     try:
-        result = await _guard(adapter.inspect_contract(address))
+        result = await _guard(lookup(address))
     except BaseException:
         finish_search(reservation, False)
         raise

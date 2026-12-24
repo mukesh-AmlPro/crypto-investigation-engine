@@ -97,7 +97,7 @@ test('late provider responses cannot overwrite the next transaction or unlock it
     const requests = [];
     const context = {
       TX:{network:'eth', to:'first'}, t:{network:'eth', to:'second'},
-      NET_BY:{eth:{family:'EVM'}}, contractInspectionText:format,
+      NET_BY:{eth:{family:'EVM'}}, contractInspectionText:format, abiExport: () => null,
       $: id => id === 'txContractBtn' ? button : output,
       api: () => new Promise((resolve, reject) => requests.push({resolve, reject}))
     };

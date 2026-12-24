@@ -890,6 +890,43 @@ class EVMChain(ChainAdapter):
         result["source"] = src
         return result
 
+    async def creation_evidence(self, address: str) -> dict:
+        """Creator and deployment transaction as the public Blockscout address endpoint reports them."""
+        address = self.validate(address)
+        # Contract creator and deployment transaction are separate provider facts from ABI verification.
+        # Use the same public Blockscout instance where possible; never require a paid fallback.
+        public_base = next((candidate for kind, candidate in self.history_candidates()
+                            if kind == "blockscout" and "api.blockscout.com" not in candidate), None)
+        evidence = {
+            "status": "unavailable",
+            "creator_address": None,
+            "creation_transaction_hash": None,
+            "note": "The public Blockscout address endpoint did not provide validated creation metadata.",
+        }
+        if public_base:
+            address_url = f"{public_base}/addresses/{address}"
+            try:
+                address_data = await self.request("GET", address_url, not_found_ok=True, source="Blockscout")
+                if isinstance(address_data, dict) and address_data.get("is_contract") is True:
+                    creator = address_data.get("creator_address_hash")
+                    creation_hash = address_data.get("creation_transaction_hash")
+                    creator = creator.lower() if isinstance(creator, str) and EVM_ADDRESS_RE.fullmatch(creator) else None
+                    creation_hash = (creation_hash.lower() if isinstance(creation_hash, str)
+                                     and EVM_TX_HASH_RE.fullmatch(creation_hash) else None)
+                    if creator or creation_hash:
+                        evidence = {
+                            "status": "available" if creator and creation_hash else "partial",
+                            "creator_address": creator,
+                            "creation_transaction_hash": creation_hash,
+                            "source": "Blockscout public address API",
+                            "source_url": address_url,
+                            "retrieved_at": now_iso(),
+                            "note": "Provider-reported deployment metadata; creator does not establish beneficial ownership or control.",
+                        }
+            except ChainError:
+                pass
+        return evidence
+
     async def inspect_contract(self, address: str) -> dict:
         """Fetch verified contract ABI metadata from an available Blockscout API."""
         address = self.validate(address)
@@ -930,38 +967,7 @@ class EVMChain(ChainAdapter):
                     except (TypeError, ValueError):
                         entry["selector"] = None
                 entries.append(entry)
-            # Contract creator and deployment transaction are separate provider facts from ABI verification.
-            # Use the same public Blockscout instance where possible; never require a paid fallback.
-            public_base = next((candidate for kind, candidate in self.history_candidates()
-                                if kind == "blockscout" and "api.blockscout.com" not in candidate), None)
-            creation_evidence = {
-                "status": "unavailable",
-                "creator_address": None,
-                "creation_transaction_hash": None,
-                "note": "The public Blockscout address endpoint did not provide validated creation metadata.",
-            }
-            if public_base:
-                address_url = f"{public_base}/addresses/{address}"
-                try:
-                    address_data = await self.request("GET", address_url, not_found_ok=True, source="Blockscout")
-                    if isinstance(address_data, dict) and address_data.get("is_contract") is True:
-                        creator = address_data.get("creator_address_hash")
-                        creation_hash = address_data.get("creation_transaction_hash")
-                        creator = creator.lower() if isinstance(creator, str) and EVM_ADDRESS_RE.fullmatch(creator) else None
-                        creation_hash = (creation_hash.lower() if isinstance(creation_hash, str)
-                                         and EVM_TX_HASH_RE.fullmatch(creation_hash) else None)
-                        if creator or creation_hash:
-                            creation_evidence = {
-                                "status": "available" if creator and creation_hash else "partial",
-                                "creator_address": creator,
-                                "creation_transaction_hash": creation_hash,
-                                "source": "Blockscout public address API",
-                                "source_url": address_url,
-                                "retrieved_at": now_iso(),
-                                "note": "Provider-reported deployment metadata; creator does not establish beneficial ownership or control.",
-                            }
-                except ChainError:
-                    pass
+            creation_evidence = await self.creation_evidence(address)
             return {
                 "network": self.id, "address": address,
                 "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,

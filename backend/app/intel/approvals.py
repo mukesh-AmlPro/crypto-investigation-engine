@@ -71,10 +71,8 @@ def _block(v) -> int | None:
         return None
 
 
-async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_index: int = 1) -> tuple[list, dict]:
-    """Logs for one event where topic[owner_topic_index] is the owner. Tries full-history explorer APIs,
-    then falls back to the public RPC over a recent block window (disclosed as partial)."""
-    topics = {"topic0": topic0, f"topic{owner_topic_index}": _topic_addr(owner), f"topic0_{owner_topic_index}_opr": "and"}
+def explorer_apis(adapter: EVMChain) -> list[tuple[str, str, dict]]:
+    """(name, url, extra params) of the Etherscan-style explorer APIs usable for this network."""
     candidates = []
     if adapter.etherscan_key:
         candidates.append(("Etherscan API V2", "https://api.etherscan.io/v2/api",
@@ -83,6 +81,19 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_ind
         candidates.append(("Routescan", adapter.history_url, {}))
     if adapter.history_kind == "blockscout":
         candidates.append(("Blockscout", f"{adapter.history_url}/api", {}))
+    return candidates
+
+
+async def fetch_logs(adapter: EVMChain, topic0: str, owner: str | None = None, owner_topic_index: int = 1,
+                     address: str | None = None, window: int = RPC_WINDOW_BLOCKS) -> tuple[list, dict]:
+    """Logs for one event, by owner topic[owner_topic_index] and/or emitting contract. Tries full-history explorer
+    APIs, then falls back to the public RPC over a recent block window (disclosed as partial)."""
+    topics = {"topic0": topic0}
+    if owner:
+        topics.update({f"topic{owner_topic_index}": _topic_addr(owner), f"topic0_{owner_topic_index}_opr": "and"})
+    if address:
+        topics["address"] = address
+    candidates = explorer_apis(adapter)
     errors = []
     for name, url, extra in candidates:
         try:
@@ -93,21 +104,26 @@ async def fetch_logs(adapter: EVMChain, topic0: str, owner: str, owner_topic_ind
             errors.append(f"{name}: {exc}")
             continue
         result = d.get("result") if isinstance(d, dict) else None
-        if isinstance(result, list):
+        # An empty list with status 0 is an error answer unless the message says there was nothing to find.
+        if isinstance(result, list) and (result or str(d.get("status")) != "0" or
+                                         str(d.get("message") or "").lower().startswith("no ")):
             return result, {"source": name, "complete": len(result) < 1000, "window": "full history",
                             "note": None if len(result) < 1000 else "1,000 events returned; older events may be missing."}
-        msg = str(result or d.get("message") or "")
+        msg = str(result or (d.get("message") if isinstance(d, dict) else "") or "")
         if "no records" in msg.lower() or "no logs" in msg.lower():
             return [], {"source": name, "complete": True, "window": "full history", "note": None}
         errors.append(f"{name}: {msg[:120]}")
     # Public RPC fallback: recent blocks only.
     latest = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
-    start = max(0, latest - RPC_WINDOW_BLOCKS)
-    rpc_topics = [topic0] + [None] * (owner_topic_index - 1) + [_topic_addr(owner)]
-    logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics}], cache=False)
+    start = max(0, latest - window)
+    rpc_topics = [topic0] + ([None] * (owner_topic_index - 1) + [_topic_addr(owner)] if owner else [])
+    query = {"fromBlock": hex(start), "toBlock": hex(latest), "topics": rpc_topics}
+    if address:
+        query["address"] = address
+    logs = await adapter.rpc("eth_getLogs", [query], cache=False)
     return logs or [], {"source": f"{adapter.name} JSON-RPC", "complete": False, "window": f"blocks {start}–{latest}",
                         "note": f"Full-history log search unavailable ({'; '.join(errors) or 'no explorer API configured'}). "
-                                f"Only the last {RPC_WINDOW_BLOCKS:,} blocks were searched. Add a free AMLPRO_ETHERSCAN_API_KEY "
+                                f"Only the last {window:,} blocks were searched. Add a free AMLPRO_ETHERSCAN_API_KEY "
                                 "for complete approval history."}
 
 

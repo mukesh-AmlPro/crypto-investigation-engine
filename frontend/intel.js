@@ -753,6 +753,8 @@ async function investigateTx(network, hash) {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txContractOutput').textContent = '';
     $('txContractBtn').disabled = false;
+    $('txForensicsOutput').textContent = ''; $('txForensicsOutput').classList.add('hidden');
+    $('txForensicsBtn').disabled = false; $('txAbiBtn').classList.add('hidden');
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').disabled = false;
     $('txDefiBtn').textContent = 'Decode DeFi events';
@@ -1634,6 +1636,101 @@ function contractInspectionText(data, proxy) {
     clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
   ].join(' ');
 }
+// Chain text is shown with textContent only; control and direction-override characters are removed first.
+function chainText(value, max = 160) {
+  return String(value == null || value === '' ? 'unknown' : value)
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').slice(0, max);
+}
+function contractForensicsText(data) {
+  if (!data || data.is_contract !== true) {
+    return chainText(data && data.note ? data.note : 'Contract controls and history are unknown.', 300);
+  }
+  const list = value => Array.isArray(value) ? value : [];
+  const t = value => chainText(value, 300);
+  const proxy = data.proxy || {}, owner = data.owner || {}, history = data.history || {}, funding = data.deployer_funding || {};
+  const lines = [t(data.disclaimer), '', 'PRIVILEGED CONTROLS',
+    'Proxy check: ' + t(proxy.status) + (proxy.type ? ' (' + t(proxy.type) + ')' : '') + '. Implementation: '
+      + t(proxy.implementation) + '. Admin: ' + t(proxy.admin) + '.'];
+  const status = {found: 'FOUND', not_found: 'NOT FOUND (not ruled out)'};
+  for (const row of list(data.controls)) {
+    lines.push(t(row.label) + ': ' + (status[row.status] || 'UNKNOWN'));
+    for (const f of list(row.functions).slice(0, 8)) {
+      lines.push('  ' + t(f.signature) + ' · ' + t(f.role) + ' · ' + t(f.basis));
+    }
+    if (list(row.functions).length > 8) lines.push('  ' + (row.functions.length - 8) + ' more not shown.');
+    if (row.status !== 'found') lines.push('  ' + t(row.note));
+  }
+  if (list(data.controls).some(row => row.status === 'found')) {
+    lines.push('Found means the function exists. Who can call it was not checked.');
+  }
+  for (const a of list(data.analysed)) {
+    lines.push('Checked ' + t(a.role) + ' ' + t(a.address) + ': ' + t(a.basis || 'nothing could be analysed')
+      + (a.note ? '. ' + t(a.note) : ''));
+  }
+  lines.push('', 'OWNERSHIP AND UPGRADE HISTORY',
+    'Current owner(): ' + t(owner.address) + '. ' + t(owner.note),
+    'History: ' + (history.state === 'complete' ? 'full history searched' : history.state === 'incomplete' ? 'INCOMPLETE' : 'UNAVAILABLE') + '.');
+  const events = list(history.events);
+  for (const e of events.slice(-30)) {
+    lines.push('  ' + t(e.timestamp || 'time unknown') + ' · block ' + t(e.block) + ' · ' + t(e.event) + ' · '
+      + (e.from ? t(e.from) + ' -> ' : '') + t(e.to) + ' · tx ' + t(e.tx_hash));
+  }
+  if (events.length > 30 || history.events_omitted) lines.push('  Older events are not shown.');
+  if (!events.length) lines.push('  No events returned.');
+  const notes = new Set(list(history.coverage).filter(c => c.state !== 'complete').map(c => t(c.event) + ': ' + t(c.note)));
+  for (const note of notes) lines.push('  ' + note);
+  lines.push(t(history.note), '', 'DEPLOYER FUNDING',
+    'Deployer: ' + t(funding.deployer) + '. Source: ' + t(funding.source) + '.', t(funding.note));
+  for (const x of list(funding.transfers)) {
+    lines.push('  from ' + t(x.from) + ' · ' + t(x.value_wei) + ' wei · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));
+  }
+  lines.push('', 'Retrieved: ' + t(data.retrieved_at) + ' from ' + t(data.source) + '.');
+  return lines.join('\n');
+}
+// The verified ABI as the explorer returned it (the selector fields AMLPro adds are left out).
+function abiExport(data) {
+  if (!data || data.provider_verified !== true || !Array.isArray(data.abi) || !data.abi.length) return null;
+  return {
+    contract: data.address, network: data.network, contract_name: data.contract_name || null,
+    source: data.verification_source || null, source_url: data.source_url || null, retrieved_at: data.retrieved_at || null,
+    complete: !data.abi_truncated,
+    abi: data.abi.map(item => { const {signature, selector, ...entry} = item; return entry; })
+  };
+}
+let txAbi = null;
+$('txAbiBtn').addEventListener('click', () => {
+  if (!txAbi || txAbi.tx !== TX) return;
+  download('abi-' + txAbi.body.network + '-' + txAbi.body.contract + '.json', JSON.stringify(txAbi.body, null, 2), 'application/json');
+});
+$('txForensicsBtn').addEventListener('click', async () => {
+  const output = $('txForensicsOutput'), button = $('txForensicsBtn');
+  if (!TX || button.disabled) return;
+  const transaction = TX;
+  output.classList.remove('hidden');
+  if (NET_BY[TX.network]?.family !== 'EVM' || !TX.to) {
+    output.textContent = 'This check needs an EVM transaction with a destination address. Controls and history are unknown.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Checking controls and history…';
+  try {
+    const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + encodeURIComponent(TX.to) + '?section=forensics');
+    if (TX !== transaction) return;
+    output.textContent = contractForensicsText(data);
+    const record = data.implementation_abi;
+    const implementation = record && abiExport({...record, network: data.network, provider_verified: true});
+    if (implementation) {
+      // Behind a proxy the implementation holds most functions, so it goes into the same download.
+      const own = txAbi && txAbi.tx === transaction ? txAbi.body : {contract: data.address, network: data.network, abi: null};
+      txAbi = {tx: transaction, body: {...own, implementation}};
+      $('txAbiBtn').classList.remove('hidden');
+    }
+  } catch (err) {
+    if (TX === transaction) output.textContent = 'Controls and history could not be checked, so they are unknown. ' + chainText(err && err.message, 200);
+  } finally {
+    if (TX === transaction) button.disabled = false;
+  }
+});
 $('txContractBtn').addEventListener('click', async () => {
   const output = $('txContractOutput'), button = $('txContractBtn');
   if (!TX || button.disabled) return;
@@ -1658,6 +1755,12 @@ $('txContractBtn').addEventListener('click', async () => {
       if (metadata.status === 'rejected' && proxy.status === 'rejected') {
         output.textContent = 'Provider contract and on-chain proxy evidence are unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
       } else {
+        const body = metadata.status === 'fulfilled' ? abiExport(metadata.value) : null;
+        if (body) {
+          const kept = txAbi && txAbi.tx === transaction ? txAbi.body.implementation : null;
+          txAbi = {tx: transaction, body: kept ? {...body, implementation: kept} : body};
+          $('txAbiBtn').classList.remove('hidden');
+        }
         output.textContent = contractInspectionText(
           metadata.status === 'fulfilled' ? metadata.value : {},
           proxy.status === 'fulfilled' ? proxy.value : null
