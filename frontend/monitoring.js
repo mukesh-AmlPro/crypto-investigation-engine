@@ -344,8 +344,12 @@
     catch (err) { $('dnNotices').innerHTML = ''; }
   }
 
+  // Used by alertcampaigns.js: open one alert, or (null) read the list again.
+  globalThis.openAlert = id => { if (id && /^[0-9a-f-]{36}$/i.test(id)) focusAlert = id; loadAlerts(true); };
+
   async function loadAlerts(reset = false) {
     loadNotices();
+    globalThis.loadAlertCampaigns?.();
     try {
       if (focusAlert) {
         let one;

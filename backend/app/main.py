@@ -36,6 +36,7 @@ from app.intel.custom_rules import router as custom_rules_router
 from app.intel.alert_cases import router as alert_cases_router
 from app.intel.shared_watches import router as shared_watches_router
 from app.intel.monitoring_groups import router as monitoring_groups_router
+from app.intel.alert_campaigns import router as alert_campaigns_router
 from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
@@ -262,6 +263,7 @@ app.include_router(stablecoins_router, prefix=settings.API_PREFIX, dependencies=
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(smart_account_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_campaigns_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_escalation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(custom_rules_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
