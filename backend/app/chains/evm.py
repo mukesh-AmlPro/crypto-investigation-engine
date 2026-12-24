@@ -891,7 +891,7 @@ class EVMChain(ChainAdapter):
         return result
 
     async def creation_evidence(self, address: str) -> dict:
-        """Creator and deployment transaction as the public Blockscout address endpoint reports them."""
+        """Creator and deployment transaction from the public Blockscout address endpoint, or from Etherscan when a key is set."""
         address = self.validate(address)
         # Contract creator and deployment transaction are separate provider facts from ABI verification.
         # Use the same public Blockscout instance where possible; never require a paid fallback.
@@ -901,7 +901,7 @@ class EVMChain(ChainAdapter):
             "status": "unavailable",
             "creator_address": None,
             "creation_transaction_hash": None,
-            "note": "The public Blockscout address endpoint did not provide validated creation metadata.",
+            "note": "No explorer source provided validated creation metadata.",
         }
         if public_base:
             address_url = f"{public_base}/addresses/{address}"
@@ -925,6 +925,22 @@ class EVMChain(ChainAdapter):
                         }
             except ChainError:
                 pass
+        if evidence["status"] == "unavailable" and self.etherscan_key:
+            url = "https://api.etherscan.io/v2/api"
+            try:
+                data = await self.request("GET", url, source="Etherscan API V2", params={
+                    "chainid": self.chain_id, "module": "contract", "action": "getcontractcreation",
+                    "contractaddresses": address, "apikey": self.etherscan_key})
+            except ChainError:
+                return evidence
+            rows = data.get("result") if isinstance(data, dict) else None
+            row = next((r for r in rows if isinstance(r, dict) and str(r.get("contractAddress")).lower() == address.lower()),
+                       None) if isinstance(rows, list) else None
+            creator, creation_hash = str((row or {}).get("contractCreator")), str((row or {}).get("txHash"))
+            if EVM_ADDRESS_RE.fullmatch(creator) and EVM_TX_HASH_RE.fullmatch(creation_hash):
+                evidence = {"status": "available", "creator_address": creator.lower(), "creation_transaction_hash": creation_hash.lower(),
+                            "source": "Etherscan API V2", "source_url": url, "retrieved_at": now_iso(),
+                            "note": "Provider-reported deployment metadata; creator does not establish beneficial ownership or control."}
         return evidence
 
     async def inspect_contract(self, address: str) -> dict:

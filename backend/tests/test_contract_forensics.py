@@ -221,3 +221,27 @@ def test_route_serves_the_forensics_section(chain):
     response = client.get(path + "?section=forensics")
     assert response.status_code == 200 and response.json()["controls"][0]["status"] == "unknown"
     assert client.get(path + "?section=other").status_code == 422
+
+
+def test_creation_falls_back_to_etherscan_and_ignores_an_answer_about_another_contract(monkeypatch):
+    import asyncio
+    from app.chains.base import SourceUnavailable
+    from app.chains.evm import EVMChain
+    contract, other, creator, tx = "0x" + "a" * 40, "0x" + "b" * 40, "0x" + "c" * 40, "0x" + "d" * 64
+    adapter, answer = EVMChain("ethereum"), {}
+
+    async def request(method, url, params=None, **kw):
+        if "etherscan" not in url:
+            raise SourceUnavailable("TEST FIXTURE refused")
+        assert params["action"] == "getcontractcreation"
+        return answer
+    monkeypatch.setattr(adapter, "request", request)
+    adapter.etherscan_key = ""
+    assert asyncio.run(adapter.creation_evidence(contract))["status"] == "unavailable"
+    adapter.etherscan_key = "TEST-KEY"
+    answer.update(result=[{"contractAddress": contract, "contractCreator": creator, "txHash": tx}])
+    good = asyncio.run(adapter.creation_evidence(contract))
+    assert (good["creator_address"], good["creation_transaction_hash"]) == (creator, tx) and "TEST-KEY" not in str(good)
+    for bad in ([{"contractAddress": other, "contractCreator": creator, "txHash": tx}], [{"contractAddress": contract, "contractCreator": "<b>", "txHash": tx}], "Max rate limit reached", None):
+        answer.update(result=bad)
+        assert asyncio.run(adapter.creation_evidence(contract))["creator_address"] is None
