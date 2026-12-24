@@ -65,6 +65,14 @@ FAMILIES = {
         "escalate": "If the funds are suspected proceeds of crime, act quickly: ask the exchange to preserve records through your "
                     "legal or law-enforcement channel. AMLPro never sends the request for you.",
     },
+    "stablecoin": {
+        "types": {"stablecoin_anomaly", "stablecoin_anomaly_serious"},
+        "why": "The price of a stablecoin left one dollar, or its supply on this network jumped within about a day.",
+        "verify": ["Compare the price on two exchanges and check the time of the quote.",
+                   "Look for a notice from the issuer about minting, burning or a move between networks.",
+                   "Check whether the watched wallet holds this coin at all."],
+        "escalate": "Escalate if customer funds are held in the coin and the price stays away from one dollar.",
+    },
     "control": {
         "types": {"safe_config_changed", "safe_execution_failed", "safe_pending_transaction", "safe_executed",
                   "stablecoin_frozen", "stablecoin_unfrozen"},

@@ -595,8 +595,9 @@
         const t = await api('/api/v1/monitoring/watches/' + encodeURIComponent(id) + '/targets');
         $('mrTargetFreezeRow').style.display = t.targets.stablecoin_freeze.available ? '' : 'none';
         $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
+        $('mrTargetStableRow').style.display = t.targets.stablecoin_anomaly?.available ? '' : 'none'; $('mrTargetStable').checked = !!t.targets.stablecoin_anomaly?.enabled;
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
-      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; }
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; }
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
@@ -614,10 +615,10 @@
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
         alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
-      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none';
-      if (freezeShown || approvalsShown) {
+      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none';
+      if (freezeShown || approvalsShown || stableShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
-          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked})});
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked})});
       }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }

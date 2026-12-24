@@ -27,6 +27,33 @@ WRAP_TOPICS = {"0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc910
                "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65": "unwrap"}
 
 
+def evm_tx_fields(tx: dict) -> dict | None:
+    """One form for a node, Blockscout or Etherscan transaction record: what a replacement check compares."""
+    def number(*keys):
+        for key in keys:
+            value = tx.get(key)
+            if value not in (None, ""):
+                return int(value, 16) if isinstance(value, str) and value.startswith("0x") else int(value)
+        return None
+
+    def address(key):
+        value = tx.get(key)
+        value = value.get("hash") if isinstance(value, dict) else value
+        return str(value).lower() if value else None
+    try:
+        data = str(tx.get("input") or tx.get("raw_input") or "0x").lower()
+        out = {"from": address("from"), "to": address("to"), "nonce": number("nonce"), "value": number("value") or 0,
+               "empty_data": data in ("0x", ""), "data_sha256": hashlib.sha256(data.encode()).hexdigest(),
+               "data_label": "none" if data in ("0x", "") else f"method {data[:10]}, {(len(data) - 2) // 2} bytes",
+               # ERC-20 transfer(address,uint256): the person paid is inside the data
+               "token_to": "0x" + data[34:74] if data.startswith("0xa9059cbb") and len(data) >= 138 else None,
+               "gas_price": number("gasPrice", "gas_price"), "max_fee": number("maxFeePerGas", "max_fee_per_gas"),
+               "priority_fee": number("maxPriorityFeePerGas", "max_priority_fee_per_gas"), "gas": number("gas", "gas_limit")}
+    except (TypeError, ValueError):
+        return None
+    return out if out["from"] and out["nonce"] is not None else None
+
+
 def _decode_erc1155_single(data):
     try:
         raw = (data or "0x").removeprefix("0x")
@@ -361,7 +388,8 @@ class EVMChain(ChainAdapter):
                     tok = row.get("token") or {}
                     if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
                         tokens.append({"asset": tok.get("symbol") or "?", "contract": (tok.get("address") or tok.get("address_hash") or "").lower(),
-                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0))})
+                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0)),
+                                       **({"decimals_known": False} if tok.get("decimals") in (None, "") else {})})
             except Exception:
                 tokens = []
                 token_note = "Token balances could not be retrieved in time from Blockscout; the native balance is shown."
@@ -576,7 +604,8 @@ class EVMChain(ChainAdapter):
                                           amount=scaled(raw, decimals) if decimals is not None else str(raw),
                                           asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
-                              url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
+                              url=self.rpc_url, extra={**({"unmined": evm_tx_fields(tx)} if block_no is None else {}),
+                                                       "from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress"), "wrap_events": wraps,

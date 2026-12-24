@@ -4,7 +4,8 @@ Transactions are never linked because amounts are similar. A correlation
 requires evidence that the source transaction interacted with a bridge
 contract/address labelled with a documented source; amount and time
 consistency only raise confidence once that evidence exists. A matching message
-identifier from documented bridge contracts (bridge_ids.py) is such evidence on both sides.
+identifier from documented bridge contracts (bridge_ids.py) is such evidence on both sides. So are the same
+message contents (CCTP v2, which has no shared identifier), but they never give more than "Medium".
 
 Every result lists the exact supporting evidence and the counter-evidence
 that was found. Without an identifier, "High" additionally requires both sides to be labelled as
@@ -19,7 +20,7 @@ from app.chains.evm_config import EVM_CONFIG
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel.asset_registry import asset_identity
-from app.intel.bridge_ids import decode_receipt, match_ids
+from app.intel.bridge_ids import CCTP2, SAME_CONTENTS, decode_receipt, match_ids
 from app.intel.labels import CURRENT_LABEL, labels_for
 
 MAX_DELAY_MINUTES = 24 * 60
@@ -238,15 +239,20 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
             counter.append({"type": "hyperlane_message_unconfirmed", "severity": "hard",
                             "detail": f"Hyperlane message evidence is {message['result']}."})
 
-    matched = []
+    matched, same_contents = [], []
     for row in message_ids or []:
-        checks.append({"check": f"{row['protocol']} message ID", "result": row["result"],
+        compared = "message contents" if row["protocol"] == CCTP2 else "message ID"
+        checks.append({"check": f"{row['protocol']} {compared}", "result": row["result"],
                        "detail": f"{row['detail']} {row['id'] or ''}".strip()})
         if row["result"] == "matched":
             matched.append(row)
             evidence.append({"type": "bridge_message_id", "strength": "strong",
                              "detail": f"{row['protocol']}: {row['id']}. {row['detail']}"})
-        elif row["result"] in ("different", "ambiguous", "finalised, call failed"):
+        elif row["result"] == SAME_CONTENTS:
+            same_contents.append(row)
+            evidence.append({"type": "bridge_message_contents", "strength": "moderate",
+                             "detail": f"{row['protocol']}: {row['detail']}"})
+        elif row["result"] in ("different", "ambiguous", "finalised, call failed", "included, call failed"):
             counter.append({"type": "bridge_message_unconfirmed", "severity": "hard",
                             "detail": f"{row['protocol']}: {row['detail']}"})
     if matched:
@@ -258,6 +264,9 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         for item in counter:
             if item["type"] in ("amount_exceeds_source", "bridge_does_not_serve_destination"):
                 item["severity"] = "soft"
+    for item in counter:  # documented contracts on both sides outweigh gaps in label coverage
+        if same_contents and item["type"] == "bridge_does_not_serve_destination":
+            item["severity"] = "soft"
 
     # -- decision
     hard = [c for c in counter if c["severity"] == "hard"]
@@ -265,6 +274,12 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         confidence = "High"
         rationale = (f"Matched by message ID ({matched[0]['protocol']}). This links the two bridge messages; "
                      "it does not show that every transfer in these transactions belongs to them.")
+    elif same_contents and not hard:  # decided before the label rules, so it can never reach High
+        confidence = "Medium" if time_ok else "Low"
+        rationale = (f"Same message contents ({same_contents[0]['protocol']}), not a matched ID: CCTP v2 puts no shared ID "
+                     "in the source event, so two identical burns cannot be told apart.")
+        if not time_ok:
+            rationale += " The time order or delay is also not confirmed."
     elif not bridge_src:
         confidence = "Insufficient evidence"
         rationale = "No documented bridge contract on the source side; amount and time similarity alone never link transactions."
@@ -341,5 +356,6 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
             "assets": _assets(source_network, "source", src["transfers"]) + _assets(dest_network, "destination", dst["transfers"]),
             "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. A matching message ID from "
                     "documented contracts is enough. Without one, High confidence needs the same documented bridge on both sides "
-                    "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane and OP Mainnet/Base withdrawals only.",
+                    "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane and OP Mainnet/Base deposits and withdrawals only. "
+                    "CCTP v2 has no shared ID, so its messages are compared by contents and give at most Medium.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}

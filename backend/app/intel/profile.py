@@ -1,5 +1,7 @@
 """Wallet intelligence: one profile built from normalised chain data,
 labels, sanctions screening, behaviour and risk."""
+import asyncio
+import time
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
@@ -20,7 +22,11 @@ def _d(v):
         return Decimal(0)
 
 
+HISTORY_SECONDS = 60  # a slow source gives what it has; the page must not wait without end
+
+
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
+    deadline = time.monotonic() + HISTORY_SECONDS
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
     sources = set()
     source_retrievals = []
@@ -28,7 +34,10 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
     partial_note = None
     for _ in range(pages):
         try:
-            page = await adapter.history(address, 50, cursor)
+            page = await asyncio.wait_for(adapter.history(address, 50, cursor), timeout=max(0.001, deadline - time.monotonic()))
+        except asyncio.TimeoutError:
+            error = "The history source took too long. What is shown was read before that; the rest is unknown."
+            break
         except NotSupported as exc:
             error = str(exc)
             break

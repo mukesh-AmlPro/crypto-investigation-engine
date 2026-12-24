@@ -262,13 +262,8 @@ async def deployer_funding(adapter: EVMChain, address: str) -> dict:
     return out
 
 
-async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
-    address = adapter.validate(address).lower()
-    code = await adapter.rpc("eth_getCode", [address, "latest"])
-    base = {"network": network, "address": address, "retrieved_at": now_iso()}
-    if code in (None, "", "0x", "0x0"):
-        return {**base, "is_contract": False if code else None,
-                "note": "No contract code was returned for this address, so controls and history are unknown."}
+async def control_evidence(network: str, address: str, adapter: EVMChain) -> dict:
+    """Proxy check and controls of a contract (and of the implementation behind a proxy)."""
     try:
         proxy = await detect_proxy(network, address, adapter)
     except ChainError:
@@ -279,8 +274,21 @@ async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
     if implementation:
         targets.append(await _analyse(adapter, implementation, "implementation"))
     proxy_known = proxy is not None and not (is_proxy and not implementation)
+    return {"proxy": proxy, "targets": targets, "proxy_known": proxy_known,
+            "controls": summarise_controls(targets, proxy_known)}
+
+
+async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
+    address = adapter.validate(address).lower()
+    code = await adapter.rpc("eth_getCode", [address, "latest"])
+    base = {"network": network, "address": address, "retrieved_at": now_iso()}
+    if code in (None, "", "0x", "0x0"):
+        return {**base, "is_contract": False if code else None,
+                "note": "No contract code was returned for this address, so controls and history are unknown."}
+    found = await control_evidence(network, address, adapter)
+    proxy, targets, proxy_known, controls = (found[k] for k in ("proxy", "targets", "proxy_known", "controls"))
+    implementation, is_proxy = (proxy or {}).get("implementation"), bool((proxy or {}).get("is_proxy"))
     emitters = [address] + ([proxy["beacon"]] if proxy and proxy.get("beacon") else [])
-    controls = summarise_controls(targets, proxy_known)
     return {**base, "is_contract": True,
             "proxy": {"status": "unknown" if proxy is None else "standard proxy" if is_proxy else "no standard pattern",
                       "type": (proxy or {}).get("proxy_type"), "implementation": implementation,

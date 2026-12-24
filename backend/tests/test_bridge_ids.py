@@ -176,3 +176,136 @@ def test_correlate_reads_receipts_and_reports_unreadable_ones(monkeypatch, fails
     assert check["result"] == ("unknown" if fails else "matched")
     assert result["basis"] == ("correlation" if fails else "message ID")
     assert {a["side"] for a in result["assets"]} == {"source", "destination"}
+
+
+# Public chain data, not a fixture: the TransactionDeposited log of Ethereum transaction
+# 0x796c3877293d2688b9b4674d6cd3e232a0bc81ddaa06522b456ded0df30819dc and the OP Mainnet transaction it became.
+DEPOSIT_L2 = "0xec209629e2fcade525eb46bba70feeaf77d40663ec36dc7665e92f661bcdd5aa"
+DEPOSIT_LOG = {
+    "address": "0xbeb5fc579115071764c7423a4f12edde41f106ed",
+    "blockHash": "0x285cb0a25bb3789adafa62cbdad3f3ffd456e42d8cdfcf5c997a214e7c8c043f",
+    "logIndex": "0x170",
+    "topics": [b.T_L2_DEPOSIT, *("0x" + t for t in (
+        "00000000000000000000000036bde71c97b33cc4729cf772ae268934f7ab70b2",
+        "0000000000000000000000004200000000000000000000000000000000000007",
+        "0000000000000000000000000000000000000000000000000000000000000000"))],
+    "data": ("0x"
+             "0000000000000000000000000000000000000000000000000000000000000020"
+             "00000000000000000000000000000000000000000000000000000000000001ed"
+             "000000000000000000000000000000000000000000000000299f5865c53505d7"
+             "000000000000000000000000000000000000000000000000299f5865c53505d7"
+             "000000000007e93a00d764ad0b00010000000000000000000000000000000000"
+             "00000000000000000000044c0900000000000000000000000099c9fc46f92e8a"
+             "1c0dec1b1747d010903e884be100000000000000000000000042000000000000"
+             "0000000000000000000000001000000000000000000000000000000000000000"
+             "0000000000299f5865c53505d700000000000000000000000000000000000000"
+             "00000000000000000000030d4000000000000000000000000000000000000000"
+             "000000000000000000000000c000000000000000000000000000000000000000"
+             "000000000000000000000000a41635f5fd00000000000000000000000008b00c"
+             "eee2fb66029b53d76110b19eeaabfd1e650000000000000000000000005b5c62"
+             "f6140fdc5fc19105dccd89dfb1b4d66429000000000000000000000000000000"
+             "000000000000000000299f5865c53505d7000000000000000000000000000000"
+             "0000000000000000000000000000000080000000000000000000000000000000"
+             "0000000000000000000000000000000000000000000000000000000000000000"
+             "0000000000000000000000000000000000000000000000000000000000000000"),
+}
+
+
+def deposit(log_change=None, l2=DEPOSIT_L2, status="0x1", kind="0x7e"):
+    done = {**receipt(status=status), "type": kind, "transactionHash": l2}
+    return receipt({**DEPOSIT_LOG, **(log_change or {})}), done
+
+
+def test_op_deposit_hash_is_derived_from_the_l1_log():
+    row, = rows(deposit(), "ethereum", "optimism")
+    assert (row["result"], row["id"]) == ("matched", DEPOSIT_L2)
+    assert rows(deposit(status="0x0"), "ethereum", "optimism")[0]["result"] == "included, call failed"
+
+
+@pytest.mark.parametrize(("pair", "network", "result"), [
+    (deposit(l2=HASH), "optimism", "different"),
+    (deposit({"logIndex": "0x171"}), "optimism", "different"),           # another log position, another hash
+    (deposit(kind="0x2"), "optimism", "not matched"),                     # not a deposit transaction
+    (deposit(), "base", "not matched"),                                   # that portal serves OP Mainnet only
+    (deposit({"address": FAKE}), "optimism", "not matched"),
+    (deposit({"blockHash": None}), "optimism", "not matched"),
+    (deposit({"logIndex": "<img>"}), "optimism", "not matched"),
+    (deposit({"data": "0x" + word(32) + word(4) + word(0)}), "optimism", "not matched"),
+])
+def test_op_deposit_negatives(pair, network, result):
+    found = rows(pair, "ethereum", network)
+    assert found[0]["result"] == result and "<img" not in str(found)
+
+
+def test_op_deposit_failed_or_missing_receipt():
+    source, done = deposit()
+    assert rows(({**source, "status": "0x0"}, done), "ethereum", "optimism")[0]["result"] == "not matched"
+    assert rows((source, None), "ethereum", "optimism")[0]["result"] == "unknown"
+
+
+V2 = b.CCTP_V2_TRANSMITTER
+
+
+def burn(amount=100, fee=0, hook="", expiry=0):
+    body = "00000001" + "".join(word(v) for v in (USDC_ARB, USER, amount, USER, 5, fee, expiry)) + hook
+    return body
+
+
+def cctp2(sent_bodies=None, done_bodies=None, emitter_src=V2, emitter_dst=V2, source_domain=3):
+    sent_bodies = sent_bodies or [burn()]
+    done_bodies = done_bodies or [burn(fee=4, expiry=9)]
+    messenger = word(b.CCTP_V2_MESSENGER)
+
+    def dynamic(raw):
+        return word(len(raw) // 2) + raw + "0" * (-len(raw) % 64)
+
+    def sent(body):
+        message = "".join(f"{v:08x}" for v in (1, source_domain, 6)) + word(0) + messenger * 2 + word(0) + "0" * 16 + body
+        return {"address": emitter_src, "topics": [b.T_CCTP_SENT], "data": "0x" + word(32) + dynamic(message)}
+
+    def done(body, nonce):
+        return {"address": emitter_dst, "topics": [b.T_CCTP2_RECEIVED, "0x" + word(USER), "0x" + word(nonce), "0x" + word(2000)],
+                "data": "0x" + word(source_domain) + messenger + word(96) + dynamic(body)}
+
+    return receipt(*map(sent, sent_bodies)), receipt(*(done(body, i + 1) for i, body in enumerate(done_bodies)))
+
+
+def test_cctp_v2_same_contents_reports_the_fee_and_is_not_called_an_id_match():
+    row, = rows(cctp2())
+    assert row["result"] == "same message contents"
+    assert "Fee taken on the destination: 4 " in row["detail"] and "cannot be told apart" in row["detail"]
+    two = rows(cctp2([burn(), burn(amount=7)], [burn(amount=7, fee=1)]))
+    assert two[0]["result"] == "same message contents"
+
+
+@pytest.mark.parametrize(("pair", "result"), [
+    (cctp2(done_bodies=[burn(amount=101)]), "different"),
+    (cctp2(done_bodies=[burn(hook="ab")]), "different"),
+    (cctp2([burn()] * 2, [burn()] * 2), "ambiguous"),   # identical twin messages
+    (cctp2([burn()] * 2, [burn()]), "ambiguous"),
+    (cctp2(done_bodies=[burn()] * 2), "ambiguous"),
+    (cctp2(emitter_src=FAKE), "not matched"),
+    (cctp2(emitter_dst=FAKE), "not matched"),
+    (cctp2(source_domain=2), "not matched"),                  # message claims another domain
+    (cctp2(sent_bodies=["00000001"]), "not matched"),         # malformed burn body
+    ((receipt(*cctp2()[0]["logs"], status="0x0"), cctp2()[1]), "not matched"),
+    ((cctp2()[0], None), "unknown"),
+    ((cctp2()[0], receipt(*cctp2()[1]["logs"], *[{}] * 500)), "unknown"),
+])
+def test_cctp_v2_negatives(pair, result):
+    assert [r["result"] for r in rows(pair)] == [result]
+
+
+def test_cctp_v2_is_never_above_medium():
+    src = leg("arbitrum-one", USDC_ARB, "USDC", "2026-01-01T00:00:00+00:00")
+    dst = leg("base", USDC_BASE, "USDC", "2026-01-01T00:20:00+00:00", "99")
+    ids = rows(cctp2())
+    labels = [{"address": FAKE, "labels": ["CCTP"], "entities": ["Circle"], "classifications": [], "sources": ["x"],
+               "verified_hyperlane_mailbox": False}]
+    for bridges in ([], labels):
+        result = assess(src, dst, "arbitrum-one", "base", bridges, bridges, {}, ids)
+        assert (result["correlation_confidence"], result["basis"]) == ("Medium", "correlation")
+        assert "cannot be told apart" in result["rationale"]
+    assert any(c["check"] == "Circle CCTP v2 message contents" for c in result["checks"])
+    early = {**dst, "timestamp": "2025-12-31T00:00:00+00:00"}
+    assert assess(src, early, "arbitrum-one", "base", labels, labels, {}, ids)["correlation_confidence"] == "Low"

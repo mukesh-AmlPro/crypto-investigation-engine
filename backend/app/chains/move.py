@@ -86,14 +86,17 @@ class Sui(ChainAdapter):
         a = self.validate(address)
         d = await self.gql('{ address(address: "%s") { balances(first: 50) { nodes { coinType { repr } totalBalance } } } }' % a)
         native, tokens = "0", []
-        for r in (((d.get("address") or {}).get("balances") or {}).get("nodes") or []):
+        nodes = ((d.get("address") or {}).get("balances") or {}).get("nodes") or []
+        for r in nodes:
             coin, total = _sui_coin((r.get("coinType") or {}).get("repr")), int(r.get("totalBalance") or 0)
             if coin == SUI_COIN:
                 native = scaled(total, 9)
             elif total:
                 sym, dec = await self._meta(coin)
-                tokens.append({"asset": sym, "contract": coin, "balance": scaled(total, dec) if dec is not None else str(total)})
-        return self.balance_result(a, native, tokens=tokens[:25], url=self.base_url)
+                tokens.append({"asset": sym, "contract": coin, "balance": scaled(total, dec) if dec is not None else str(total),
+                               **({} if dec is not None else {"decimals_known": False})})
+        partial = {"token_balances_note": "Only the first coins were read."} if len(nodes) >= 50 or len(tokens) > 25 else {}
+        return self.balance_result(a, native, tokens=tokens[:25], url=self.base_url, extra=partial)
 
     async def _normalise(self, tx, address):
         effects = tx.get("effects") or {}
@@ -189,7 +192,7 @@ class Aptos(ChainAdapter):
         d = await self.request("POST", f"{self.base_url}/view",
                                json={"function": "0x1::coin::balance", "type_arguments": [self.APT], "arguments": [a]})
         native = scaled(int(d[0]), 8) if isinstance(d, list) and d else "0"
-        tokens = []
+        tokens, partial = [], {}
         try:
             rows = (await self.gql("query($a:String){current_fungible_asset_balances(where:{owner_address:{_eq:$a},amount:{_gt:0}},limit:25)"
                                    "{asset_type amount metadata{symbol decimals}}}", {"a": a})).get("current_fungible_asset_balances") or []
@@ -198,10 +201,14 @@ class Aptos(ChainAdapter):
                     continue
                 m = r.get("metadata") or {}
                 tokens.append({"asset": m.get("symbol") or r["asset_type"].split("::")[-1], "contract": r["asset_type"],
-                               "balance": scaled(int(r["amount"]), m["decimals"]) if m.get("decimals") is not None else str(r["amount"])})
+                               "balance": scaled(int(r["amount"]), m["decimals"]) if m.get("decimals") is not None else str(r["amount"]),
+                               **({} if m.get("decimals") is not None else {"decimals_known": False})})
+            if len(rows) >= 25:
+                partial = {"token_balances_note": "Only the first 25 token balances were read."}
         except ChainError:
-            pass  # indexer unavailable or rate limited: the native balance from the node still stands
-        return self.balance_result(a, native, tokens=tokens, url=f"{self.base_url}/view")
+            # indexer unavailable or rate limited: the native balance from the node still stands
+            partial = {"token_balances_note": "Token balances could not be retrieved."}
+        return self.balance_result(a, native, tokens=tokens, url=f"{self.base_url}/view", extra=partial)
 
     def _changes(self, rows):
         out = []
