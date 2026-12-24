@@ -16,7 +16,7 @@ import time
 from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import completeness, sanctions
+from app.intel import completeness, received_check, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for, norm
 from app.intel.poisoning import is_noise
@@ -70,6 +70,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
     complete_history = None
     seen_items, duplicates_removed = set(), 0
     non_object_records = 0
+    reads, fees = [], []
 
     while len(pages) < MAX_HISTORY_PAGES_PER_ADDRESS:
         if page_budget["remaining"] <= 0:
@@ -134,6 +135,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
             "provider_requests": page.get("provider_requests"),
             "provider_endpoints": page.get("provider_endpoints"),
         })
+        reads.append(page.get("read_from"))
+        fees += page.get("fees_paid") or []
         page_keys = set()
         for item in page_items:
             if not isinstance(item, dict):
@@ -184,6 +187,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
         "non_object_records": non_object_records,
         "raw_records_returned": sum(page["returned_transfers"] for page in pages),
         "complete_history": complete_history,
+        "read_from": reads,
+        "fees_paid": fees,
         "next_page_available": next_page_available,
         "source": last.get("source") or adapter.source_name(),
         "source_url": last.get("source_url"),
@@ -208,7 +213,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
 
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
     edges, seen_edges, errors = [], set(), []
-    history_pages = []
+    history_pages, received_reads = [], []
     reconciliation = {
         "provider_records_returned": 0,
         "non_object_records_skipped": 0,
@@ -304,6 +309,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["next_page_available"] = page_meta["next_page_available"]
         nodes[address]["history_truncation_reasons"] = page_meta["truncation_reasons"]
         nodes[address]["coverage_note"] = page_meta["coverage_note"]
+        if len(received_reads) < received_check.MAX_WALLETS and (read := received_check.digest(address, collected)):
+            received_reads.append(read)
         # Preserve repeated same-page movements when the provider supplies separate rows,
         # while suppressing the same movement fetched again through another address.
         movement_occurrences = {}
@@ -439,6 +446,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                     "coverage_status": coverage["status"], "history_requests": coverage["history_requests"],
                     "failed_histories": coverage["failed_histories"]},
         "errors": errors, "source": adapter.source_name(), "data_coverage": coverage,
+        "received_reads": received_reads,  # what the history of each opened wallet had, for the check against a node (S3.21)
         "record_reconciliation": reconciliation,
         "limitations": [
             "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",

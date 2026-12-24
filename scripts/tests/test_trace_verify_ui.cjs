@@ -31,5 +31,18 @@ test('wallet counts are sent only when known; a possible gap is marked, escaped 
     {address: 'a', read: 3, total: 3, state: 'ALL_READ', detail: 'ok'}, {address: '<i>', read: 2, total: 5, state: 'MISSING', detail: '<b>gap'}]}});
   assert.match(html, /1 of 2 checked wallets were read in full/); assert.match(html, /1 more wallets were not checked/); assert.match(html, /b-bad">May be missing/); assert.ok(!html.includes('<b>gap') && !html.includes('<i>'));
   assert.match(render({...base, histories: {second_source: 'N', counts: 'sent', wallets_checked: 1, wallets_in_trace: 1, note: 'n', results: [{address: 'a', read: 3, total: 3, state: 'ALL_READ', detail: 'ok'}]}}), /For 1 of 1 checked wallets every sent transaction was read/);
-  assert.match(render({...base, histories: null}), /does not show whether the trace missed/);
+  assert.match(render({...base, histories: null}), /was not compared with a second source/);
+});
+test('received transfers: each state has its own words, lists are escaped and an unread part is never called complete', () => {
+  const row = {address: 'a', blocks_searched: 10, blocks_in_range: 10, same: 2, missing_count: 0, missing: [], extra_count: 0, extra: [], left_out: 0, unclear: 0, rows_not_searched: 0, detail: null};
+  const base = {network: 'ethereum', second_source: 'S', first_sources: [], results: [], checked_at: 'now', note: 'n', summary: {...zero, CONFIRMED: 1, compared: 1, transfers_checked: 1, transfers_in_trace: 1, transactions_checked: 1}};
+  const show = (...results) => render({...base, received: {second_source: 'node', wallets_checked: results.length, wallets_in_trace: 6, note: 'tokens only', results}});
+  const html = show({...row, state: 'SAME', native: {state: 'SAME', detail: 'sum agrees'}}, {...row, state: 'PARTIAL', blocks_in_range: 26000000, rows_not_searched: 1},
+    {...row, state: 'MISSING', missing_count: 22, missing: [{tx_hash: 't1', from: 'p', asset: '<b>X', amount: '5', possible_fake: true}]},
+    {...row, state: 'EXTRA', extra_count: 1, extra: [{tx_hash: 't2', from: 'q'}]}, {address: 'z', state: 'NOT_CHECKABLE', detail: 'no answer', native: {state: 'NOT_CHECKED', detail: 'old balance'}});
+  assert.match(html, /1 the same, 1 the same in the part that was read, 1 with missing transfers, 1 with extra transfers, 1 not checkable\. 1 more wallet not checked/);
+  assert.match(html, /10 of 26,000,000 blocks were searched; 1 known transfer lie/); assert.match(html, /21 more are not listed/); assert.match(html, /possible fake token/);
+  assert.match(html, /Extra in the trace: 1/); assert.match(html, /b-warn">Coin not checked/); assert.ok(!html.includes('<b>X') && !html.includes('undefined'));
+  assert.match(render({...base, received: {results: [], message: 'nodes refuse'}}), /nodes refuse/);
+  assert.equal(request({network: 'e', edges: [], nodes: [], received_reads: [1]}).received.length, 1); assert.equal('received' in request({network: 'e', edges: [], nodes: []}), false);
 });
