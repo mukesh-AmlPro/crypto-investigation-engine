@@ -293,6 +293,7 @@ PACING = True        # tests switch pacing and retry sleeps off
 # Etherscan API V2 free keys allow 3 calls per second in total.
 HOST_MIN_INTERVAL = {
     "mempool.space": 0.25,  # limits are not published and repeat offenders are banned; used only for trace checks
+    "api.blockscout.com": 0.21,  # free plan: 5 requests per second (docs.blockscout.com/rate-limits, read 2026-12-24)
     "api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36")),
 }
 RETRY_DELAY_SCALE = 1.0

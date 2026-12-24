@@ -30,5 +30,6 @@ test('wallet counts are sent only when known; a possible gap is marked, escaped 
   const html = render({...base, histories: {second_source: 'S', wallets_checked: 2, wallets_in_trace: 3, note: 'only opened wallets', results: [
     {address: 'a', read: 3, total: 3, state: 'ALL_READ', detail: 'ok'}, {address: '<i>', read: 2, total: 5, state: 'MISSING', detail: '<b>gap'}]}});
   assert.match(html, /1 of 2 checked wallets were read in full/); assert.match(html, /1 more wallets were not checked/); assert.match(html, /b-bad">May be missing/); assert.ok(!html.includes('<b>gap') && !html.includes('<i>'));
+  assert.match(render({...base, histories: {second_source: 'N', counts: 'sent', wallets_checked: 1, wallets_in_trace: 1, note: 'n', results: [{address: 'a', read: 3, total: 3, state: 'ALL_READ', detail: 'ok'}]}}), /For 1 of 1 checked wallets every sent transaction was read/);
   assert.match(render({...base, histories: null}), /does not show whether the trace missed/);
 });

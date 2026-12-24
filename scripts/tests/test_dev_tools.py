@@ -27,8 +27,13 @@ class MergeTracker(unittest.TestCase):
         self.assertEqual((items[0]["status"], items[1]["evidence"], clashes), ("CODE COMPLETE", "y", []))
 
     def test_the_same_field_changed_twice_is_named(self):
-        _, clashes = merge(BASE, edit(S1_1={"evidence": "mine"}), edit(S1_1={"evidence": "theirs"}))
-        self.assertEqual(clashes, ["/sections/S1/items/S1.1/evidence"])
+        _, clashes = merge(BASE, edit(S1_1={"next": "mine"}), edit(S1_1={"next": "theirs"}))
+        self.assertEqual(clashes, ["/sections/S1/items/S1.1/next"])
+
+    def test_evidence_added_on_both_sides_is_kept_from_both_but_a_rewrite_is_not_guessed(self):
+        result, clashes = merge(BASE, edit(S1_2={"evidence": "x mine"}), edit(S1_2={"evidence": "x theirs"}))
+        self.assertEqual((result["sections"][0]["items"][1]["evidence"], clashes), ("x theirs mine", []))
+        self.assertEqual(merge(BASE, edit(S1_2={"evidence": "new"}), edit(S1_2={"evidence": "x theirs"}))[1], ["/sections/S1/items/S1.2/evidence"])
 
     def test_new_entries_of_both_sides_survive_and_a_removed_one_stays_removed(self):
         ours, theirs = copy.deepcopy(BASE), copy.deepcopy(BASE)

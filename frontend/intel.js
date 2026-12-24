@@ -30,7 +30,7 @@ function netName(id) { return (NET_BY[id] || {}).name || id; }
 // Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).
 const STOP_REASON = {
   per_address_page_cap_exhausted: 'page limit per address reached', trace_page_budget_exhausted: 'page limit for this trace reached',
-  trace_time_budget_exhausted: 'time limit for this trace reached', repeated_cursor: 'provider repeated a page',
+  trace_time_budget_exhausted: 'time limit for this trace reached', address_time_budget_exhausted: 'time limit for this wallet reached', repeated_cursor: 'provider repeated a page',
   invalid_cursor: 'provider returned an invalid page pointer', provider_rate_limited: 'provider rate limit (retry later)',
   provider_error: 'provider error', provider_record_limit: 'provider record limit (older activity not listed)',
 };
@@ -776,6 +776,10 @@ async function investigateTx(network, hash) {
     $('txContractBtn').disabled = false;
     $('txForensicsOutput').textContent = ''; $('txForensicsOutput').classList.add('hidden');
     $('txForensicsBtn').disabled = false; $('txAbiBtn').classList.add('hidden');
+    const nft = (t.transfers || []).find(x => x.token_standard === 'ERC-721');
+    $('txNftContract').value = nft?.contract || ''; $('txNftId').value = nft?.token_id || '';
+    $('txNftOutput').textContent = ''; $('txNftOutput').classList.add('hidden');
+    $('txPreview').textContent = ''; $('txPreview').classList.add('hidden');
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').disabled = false;
     $('txDefiBtn').textContent = 'Decode DeFi events';
@@ -1399,7 +1403,9 @@ $('ccForm').addEventListener('submit', async e => {
   try { const r = await api('/api/v1/intel/crosschain', {method: 'POST', body: JSON.stringify({source_network: $('ccSrcNet').value, source_tx: $('ccSrcTx').value.trim(), dest_network: $('ccDstNet').value, dest_tx: $('ccDstTx').value.trim()})});
     $('ccMessage').classList.add('hidden');
     $('ccResult').innerHTML = `<p><b>Correlation confidence:</b> <span class="badge ${r.correlation_confidence === 'High' ? 'b-ok' : r.correlation_confidence === 'Insufficient evidence' ? 'b-Insufficient' : 'b-warn'}">${esc(r.correlation_confidence)}</span></p>` +
+      (r.basis === 'message ID' ? '<p><span class="badge b-ok">Matched by message ID</span></p>' : '<p class="hint">No matching message ID. This is a correlation, not a confirmed link.</p>') +
       (r.rationale ? `<p>${esc(r.rationale)}</p>` : '') +
+      ((r.assets || []).length ? `<h4>Assets</h4><div class="tablewrap">${table(['Side', 'Asset identity', 'Contract'], r.assets.map(a => [esc(a.side), esc(a.identity), a.contract ? `<span class="mono" title="${esc(a.contract)}">${esc(short(a.contract))}</span>` : '—']))}</div>` : '') +
       `<div class="tablewrap">${table(['Check', 'Result', 'Detail'], r.checks.map(c => [esc(c.check), esc(c.result), esc(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail))]))}</div>` +
       `<h4>Supporting evidence</h4>` + ((r.evidence || []).length ? `<div class="tablewrap">${table(['Evidence', 'Strength', 'Detail', 'Source'], r.evidence.map(e => [esc(e.type.replace(/_/g, ' ')), esc(e.strength), esc(e.detail), esc((e.sources || []).join(' '))]))}</div>` : '<p class="hint">None.</p>') +
       `<h4>Counter-evidence</h4>` + ((r.counter_evidence || []).length ? `<div class="tablewrap">${table(['Counter-evidence', 'Severity', 'Detail'], r.counter_evidence.map(c => [esc(c.type.replace(/_/g, ' ')), `<span class="badge ${c.severity === 'hard' ? 'b-bad' : 'b-warn'}">${esc(c.severity)}</span>`, esc(c.detail)]))}</div>` : '<p class="hint">None found.</p>') +
@@ -1669,7 +1675,9 @@ function contractForensicsText(data) {
   const list = value => Array.isArray(value) ? value : [];
   const t = value => chainText(value, 300);
   const proxy = data.proxy || {}, owner = data.owner || {}, history = data.history || {}, funding = data.deployer_funding || {};
-  const lines = [t(data.disclaimer), '', 'PRIVILEGED CONTROLS',
+  const sc = data.source_confidence || {};
+  const lines = [t(data.disclaimer), '', 'SOURCE CONFIDENCE: ' + t(sc.label), ...list(sc.reasons).map(t), t(sc.limits),
+    '', 'PRIVILEGED CONTROLS',
     'Proxy check: ' + t(proxy.status) + (proxy.type ? ' (' + t(proxy.type) + ')' : '') + '. Implementation: '
       + t(proxy.implementation) + '. Admin: ' + t(proxy.admin) + '.'];
   const status = {found: 'FOUND', not_found: 'NOT FOUND (not ruled out)'};
@@ -1687,6 +1695,17 @@ function contractForensicsText(data) {
   for (const a of list(data.analysed)) {
     lines.push('Checked ' + t(a.role) + ' ' + t(a.address) + ': ' + t(a.basis || 'nothing could be analysed')
       + (a.note ? '. ' + t(a.note) : ''));
+  }
+  const signals = data.restrictions;
+  if (signals) {
+    lines.push('', 'TOKEN TRANSFER RESTRICTION INDICATORS');
+    if (signals.issuer_note) lines.push(t(signals.issuer_note));
+    const shown = {found: 'INDICATOR', not_found: 'none in verified ABI', unknown: 'UNKNOWN'};
+    for (const row of list(signals.rows)) {
+      lines.push(t(row.label) + ': ' + (shown[row.status] || 'UNKNOWN'));
+      if (list(row.functions).length) lines.push('  ' + list(row.functions).map(t).join(', '));
+    }
+    lines.push(t(signals.note), t(signals.simulation));
   }
   lines.push('', 'OWNERSHIP AND UPGRADE HISTORY',
     'Current owner(): ' + t(owner.address) + '. ' + t(owner.note),
@@ -1708,6 +1727,73 @@ function contractForensicsText(data) {
   lines.push('', 'Retrieved: ' + t(data.retrieved_at) + ' from ' + t(data.source) + '.');
   return lines.join('\n');
 }
+function nftTimelineText(data) {
+  const t = value => chainText(value, 300), list = value => Array.isArray(value) ? value : [];
+  const owner = (data && data.owner) || {};
+  const states = {complete: 'COMPLETE', incomplete: 'INCOMPLETE', not_applicable: 'NOT APPLICABLE'};
+  const state = data && states[data.state] || 'UNAVAILABLE';
+  const lines = ['Token ' + t(data && data.token_id) + ' · standard: ' + t(data && data.standard), 'Timeline: ' + state];
+  if (state !== 'NOT APPLICABLE') lines.push('Current owner: ' + t(owner.address) + (owner.note ? '. ' + t(owner.note) : ''));
+  if (data && data.events_omitted) lines.push('Older events are not shown.');
+  const kinds = {mint: 'MINT', burn: 'BURN', transfer: 'Transfer'};
+  for (const e of list(data && data.events)) {
+    lines.push(t(e.timestamp || 'time unknown') + ' · block ' + t(e.block) + ' · ' + (kinds[e.kind] || 'Transfer') + ' · '
+      + (e.kind === 'mint' ? 'new token' : t(e.from)) + ' -> ' + t(e.to) + (e.kind === 'burn' ? ' (burn address)' : '')
+      + ' · tx ' + t(e.tx_hash));
+  }
+  lines.push(...list(data && data.notes).map(t));
+  if (data && data.source) lines.push('Source: ' + t(data.source) + '; retrieved: ' + t(data.retrieved_at) + '.');
+  return lines.join('\n');
+}
+function txPreviewText(data) {
+  const t = value => chainText(value, 200);
+  const lines = [t(data.note), 'Status: ' + t(data.status) + ' · block ' + t(data.block) + ' · ' + t(data.timestamp),
+    'From: ' + t(data.from), 'To: ' + t(data.to), 'Fee: ' + t(data.fee) + ' ' + (data.fee_asset ? t(data.fee_asset) : ''),
+    'Transfers: ' + t(data.transfer_count)];
+  for (const x of data.transfers || []) lines.push('  ' + t(x.amount) + ' ' + t(x.asset) + ': ' + t(x.from_address) + ' -> ' + t(x.to_address));
+  if (data.transfer_count > (data.transfers || []).length) lines.push('  More transfers are not shown.');
+  lines.push('Source: ' + t(data.source));
+  return lines.join('\n');
+}
+$('txPreviewBtn').addEventListener('click', async () => {
+  const output = $('txPreview'), button = $('txPreviewBtn');
+  const network = $('txNetwork').value, hash = $('txHash').value.trim();
+  if (button.disabled) return;
+  output.classList.remove('hidden');
+  if (!hash) { output.textContent = 'Enter a transaction hash first.'; return; }
+  $('txResult').classList.add('hidden'); $('txMessage').classList.add('hidden');
+  button.disabled = true;
+  output.textContent = 'Loading preview…';
+  try {
+    output.textContent = txPreviewText(await api('/api/v1/intel/tx/' + encodeURIComponent(network) + '/' + encodeURIComponent(hash) + '?preview=true'));
+  } catch (err) {
+    output.textContent = 'Preview unavailable. ' + chainText(err && err.message, 200);
+  } finally {
+    button.disabled = false;
+  }
+});
+$('txNftForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const output = $('txNftOutput'), button = $('txNftBtn');
+  const contract = $('txNftContract').value.trim(), token = $('txNftId').value.trim();
+  if (!TX || button.disabled) return;
+  const transaction = TX;
+  output.classList.remove('hidden');
+  if (NET_BY[TX.network]?.family !== 'EVM' || !/^0x[0-9a-fA-F]{40}$/.test(contract) || !/^\d{1,78}$/.test(token)) {
+    output.textContent = 'Enter an NFT contract address and a numeric token ID on an EVM network.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Reading transfer events…';
+  try {
+    const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + contract + '?section=nft&token_id=' + token);
+    if (TX === transaction) output.textContent = nftTimelineText(data);
+  } catch (err) {
+    if (TX === transaction) output.textContent = 'The NFT timeline is unavailable. ' + chainText(err && err.message, 200);
+  } finally {
+    button.disabled = false;
+  }
+});
 // The verified ABI as the explorer returned it (the selector fields AMLPro adds are left out).
 function abiExport(data) {
   if (!data || data.provider_verified !== true || !Array.isArray(data.abi) || !data.abi.length) return null;

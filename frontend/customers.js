@@ -89,14 +89,14 @@
   async function loadPolicy(id) {
     const box = el('cuPolicy'); if (!box) return;
     try { const d = await api(`/api/v1/customers/${encodeURIComponent(id)}/policy`); if (current && current.id === id) box.innerHTML = policyHtml(d); }
-    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    catch (err) { box.innerHTML = `<div class="message error">This part could not be loaded, so do not read it as empty. ${e(err.message)}</div>`; }
   }
 
   async function loadRisk(id) {
     const box = el('cuRisk'); if (!box) return;
     box.innerHTML = '<p class="hint">Loading consolidated risk…</p>';
     try { const r = await api(`/api/v1/customers/${encodeURIComponent(id)}/risk`); if (current && current.id === id) box.innerHTML = riskHtml(r); }
-    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    catch (err) { box.innerHTML = `<div class="message error">This part could not be loaded, so do not read it as empty. ${e(err.message)}</div>`; }
   }
 
   function show(text, kind) { const m = el('cuMsg'); m.textContent = text; m.className = 'message ' + (kind || ''); }
@@ -117,7 +117,7 @@
 
   async function loadList() {
     try { el('cuList').innerHTML = listHtml((await api('/api/v1/customers')).items || []); }
-    catch (err) { el('cuList').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    catch (err) { el('cuList').innerHTML = `<div class="message error">Your customers could not be loaded, so do not read this as an empty list. ${e(err.message)}</div>`; }
   }
 
   async function open(id) {

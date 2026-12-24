@@ -2,7 +2,8 @@
 """Merge the tracker entry by entry. Two branches that change different entries never conflict, although git sees the counted totals clash.
 
 git merge origin/main; python scripts/dev/merge_tracker.py     after a merge that stopped on tracker files only
-Takes both sides' changes; when both changed the same field of one entry differently, it stops and names it. Then it rebuilds the pages.
+Takes both sides' changes; evidence added on both sides is kept from both. When both changed another field of one entry, it stops and names it;
+run it again with --prefer ours or --prefer theirs after reading that entry. Then it rebuilds the pages.
 """
 import json
 import subprocess
@@ -12,6 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TRACKER = "docs/roadmap/roadmap.json"
 BUILT = {"ROADMAP.md", "docs/AMLPRO_MASTER_PROGRESS.md", "docs/roadmap/UI_FEATURE_MATRIX.md", "docs/roadmap/ui_feature_matrix.json"}
+
+
+PREFER = None  # chosen on the command line for fields that both sides changed
 
 
 def merge(base, ours, theirs, path="", clashes=None):
@@ -43,11 +47,16 @@ def merge(base, ours, theirs, path="", clashes=None):
                   for i in [*t, *(i for i in o if i not in t)]
                   if (i in o and i in t) or (o.get(i) or t.get(i)) != b.get(i)]
         return merged, clashes
+    if path.endswith("/evidence") and all(isinstance(x, str) for x in (base, ours, theirs)) and ours.startswith(base) and theirs.startswith(base):
+        return (theirs.rstrip() + " " + ours[len(base):].strip()).strip(), clashes  # both added to it: keep both additions
     clashes.append(path)
-    return ours, clashes
+    return PREFER(ours, theirs) if PREFER else ours, clashes
 
 
 def main():
+    global PREFER
+    if sys.argv[1:2] == ["--prefer"] and sys.argv[2:] in (["ours"], ["theirs"]):
+        PREFER = (lambda ours, theirs: ours) if sys.argv[2] == "ours" else (lambda ours, theirs: theirs)
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     stopped = set(filter(None, git("diff", "--name-only", "--diff-filter=U").split("\n")))
     other = stopped - BUILT - {TRACKER}
@@ -59,7 +68,7 @@ def main():
     result, clashes = merge(base, ours, theirs)
     counted = [c for c in clashes if "/summary" in c or "counts" in c or "_pct" in c or "generated" in c]
     real = [c for c in clashes if c not in counted]
-    if real:
+    if real and not PREFER:
         sys.exit("Both sides changed: " + "; ".join(real))
     (ROOT / TRACKER).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     for name in BUILT & stopped:

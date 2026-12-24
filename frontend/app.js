@@ -26,11 +26,16 @@ function errorText(data,status){const d=data&&data.detail;
  if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');
  if(Array.isArray(d)&&d.length)return d.map(x=>typeof x==='object'?fieldError(x):String(x)).join('; ');
  return (data&&data.message)||STATUS_TEXT[status]||('Unexpected response from the server (HTTP '+status+').');}
+// A request that never ends would leave "Loading" on the page for good. Long checks stay well below these limits.
+const API_LIMIT_MS = {read: 120000, write: 300000};
 async function api(path, options={}, retried=false) {
-  let response;
-  try { response = await apiRaw(path, options); }
-  catch (e) { const err=new Error(navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
-  const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
+  let response, text, late=false;
+  const reads=!options.method||options.method==='GET', stop=typeof AbortController==='function'&&!options.signal?new AbortController():null;
+  const timer=stop?setTimeout(()=>{late=true;stop.abort();},reads?API_LIMIT_MS.read:API_LIMIT_MS.write):null;
+  try { response = await apiRaw(path, stop?{...options,signal:stop.signal}:options); text = await response.text(); }
+  catch (e) { const err=new Error(late?(reads?'AMLPro did not answer in time, so nothing was loaded. Try again.':'AMLPro did not answer in time. The action may still have been carried out: reload and check before you repeat it.'):navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
+  finally { if (timer) clearTimeout(timer); }
+  let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
   if (response.status===403 && data.detail && data.detail.code==='step_up_required' && !retried) {
     if (await requestStepUp()) return api(path, options, true);
   }

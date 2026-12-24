@@ -1,6 +1,7 @@
 """EVM chains: balances and transaction detail from JSON-RPC (independent,
 any provider), address history from Blockscout (open source explorer) or an
 Etherscan-compatible API."""
+import asyncio
 import base64
 import hashlib
 import json
@@ -159,6 +160,7 @@ TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
 MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide", "reward"}
 INTERNAL_MISSING = "The source did not return transfers made inside contract calls, so some native coin movements may be missing."
+INTERNAL_SECONDS = 8  # most answers take one or two seconds
 RECORD_LOOKUPS = {"eth_getTransactionReceipt", "eth_getTransactionByHash"}  # nodes prune these; another node may still have them
 
 
@@ -633,7 +635,6 @@ class EVMChain(ChainAdapter):
                 request = fetch(a, limit, state.get("c"), url)
                 if self.id == "ethereum" and not continuing:
                     # Keep time for RPC fallback inside the 60s live check, even after retries.
-                    import asyncio
                     try:
                         result = await asyncio.wait_for(request, timeout=18)
                     except asyncio.TimeoutError as exc:
@@ -767,9 +768,28 @@ class EVMChain(ChainAdapter):
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
         items, nxt = [], {"tx": False, "tok": False, "int": False}  # an exhausted stream stays exhausted on every later page
         src = "Blockscout PRO API" if key else "Blockscout"
+        # A cursor from before the internal stream existed has no position for it: its history continues without internal transfers.
+        with_internal = state.get("int") is not False and not (state and "int" not in state)
+
+        async def read(url, params, wanted, seconds=None):
+            if not wanted:
+                return None
+            call = self.request("GET", url, params=params or None, not_found_ok=True, source=src)
+            return await (asyncio.wait_for(call, timeout=seconds) if seconds else call) or {}
+        # The three lists are independent, so they are read together. The internal list of a very busy contract can take half a minute;
+        # it gets its own limit and is then reported as missing.
+        tx_page, tok_page, int_page = await asyncio.gather(
+            read(url_tx, {**(state.get("tx") or {}), **key}, state.get("tx") is not False),
+            read(url_tok, {**(state.get("tok") or {}), "type": "ERC-20", **key}, state.get("tok") is not False),
+            read(f"{api_base}/addresses/{a}/internal-transactions", {**(state.get("int") or {}), **key}, with_internal, INTERNAL_SECONDS),
+            return_exceptions=True)
+        for page in (tx_page, tok_page):
+            if isinstance(page, BaseException):
+                raise page
+        sent = 0  # an exhausted list adds none
         if state.get("tx") is not False:
-            d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
-                                   source=src) or {}
+            d = tx_page
+            sent = len({t.get("hash") for t in d.get("items", []) if str((t.get("from") or {}).get("hash") or "").lower() == a.lower()})
             for t in d.get("items", []):
                 if int(t.get("value") or 0) == 0:
                     continue
@@ -781,8 +801,7 @@ class EVMChain(ChainAdapter):
                                       source=src, address=a))
             nxt["tx"] = d.get("next_page_params") or False
         if state.get("tok") is not False:
-            d = await self.request("GET", url_tok, params={**(state.get("tok") or {}), "type": "ERC-20", **key}, not_found_ok=True,
-                                   source=src) or {}
+            d = tok_page
             for t in d.get("items", []):
                 tok, total = t.get("token") or {}, t.get("total") or {}
                 dec = token_decimals(total.get("decimals"), tok.get("decimals"))
@@ -796,19 +815,17 @@ class EVMChain(ChainAdapter):
                     block=t.get("block_number"), source=src, address=a), total.get("value"), dec))
             nxt["tok"] = d.get("next_page_params") or False
         internal_error = None
-        # A cursor from before this stream existed has no position for it: its history continues without internal transfers.
-        if state.get("int") is not False and not (state and "int" not in state):
-            try:
-                d = await self.request("GET", f"{api_base}/addresses/{a}/internal-transactions", params={**(state.get("int") or {}), **key} or None,
-                                       not_found_ok=True, source=src) or {}
-                for t in d.get("items", []):
-                    if t.get("success") is not False and not t.get("error"):
-                        items += self._internal_transfer(a, t.get("transaction_hash"), t.get("type"), (t.get("from") or {}).get("hash"),
-                                                         (t.get("to") or t.get("created_contract") or {}).get("hash"), t.get("value"),
-                                                         t.get("timestamp"), t.get("block_number"), src, t.get("index"))
-                nxt["int"] = d.get("next_page_params") or False
-            except (SourceUnavailable, RateLimited) as exc:  # the two main streams are still worth showing
-                internal_error, nxt["int"] = str(exc), state.get("int") or False
+        if isinstance(int_page, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):  # the two main streams are still worth showing
+            internal_error, nxt["int"] = str(int_page) or "no answer in time", state.get("int") or False
+        elif isinstance(int_page, BaseException):
+            raise int_page
+        elif int_page is not None:
+            for t in int_page.get("items", []):
+                if t.get("success") is not False and not t.get("error"):
+                    items += self._internal_transfer(a, t.get("transaction_hash"), t.get("type"), (t.get("from") or {}).get("hash"),
+                                                     (t.get("to") or t.get("created_contract") or {}).get("hash"), t.get("value"),
+                                                     t.get("timestamp"), t.get("block_number"), src, t.get("index"))
+            nxt["int"] = int_page.get("next_page_params") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(v for v in nxt.values())
         result = self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
@@ -816,6 +833,7 @@ class EVMChain(ChainAdapter):
                                      note=INTERNAL_MISSING if internal_error else None)
         if internal_error:
             result["history_coverage"] = "bounded"
+        result["transactions_in_page"] = sent
         result["source"] = src  # not the node this adapter uses for balances: evidence must name who said it
         return result
 
@@ -841,15 +859,18 @@ class EVMChain(ChainAdapter):
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
         src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
-        items, full_pages = [], False
+        items, full_pages, sent = [], False, 0
         internal_error = None
-        for action in ("txlist", "tokentx", "txlistinternal"):
-            try:
-                d = await self.request("GET", api_url, params={**base, "action": action}, source=src)
-            except (SourceUnavailable, RateLimited) as exc:
-                if action != "txlistinternal":
-                    raise
-                internal_error = str(exc)
+        actions = ("txlist", "tokentx", "txlistinternal")
+
+        async def read(action):
+            call = self.request("GET", api_url, params={**base, "action": action}, source=src)
+            return await (asyncio.wait_for(call, timeout=INTERNAL_SECONDS) if action == "txlistinternal" else call)
+        for action, d in zip(actions, await asyncio.gather(*(read(x) for x in actions), return_exceptions=True)):
+            if isinstance(d, BaseException):
+                if action != "txlistinternal" or not isinstance(d, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):
+                    raise d
+                internal_error = str(d) or "no answer in time"
                 continue
             result = d.get("result")
             if d.get("status") == "0" and isinstance(result, str):
@@ -863,6 +884,8 @@ class EVMChain(ChainAdapter):
                 raise SourceUnavailable(f"Explorer API error: {result}")
             rows = result or []
             full_pages = full_pages or len(rows) >= offset
+            if action == "txlist":
+                sent = len({t.get("hash") for t in rows if str(t.get("from") or "").lower() == a.lower()})
             for t in rows:
                 if action == "txlistinternal":
                     if t.get("isError") != "1":
@@ -896,6 +919,7 @@ class EVMChain(ChainAdapter):
                                            "is not listed here.") if bounded else INTERNAL_MISSING if internal_error else None)
         if bounded or internal_error:
             result["history_coverage"] = "bounded"
+        result["transactions_in_page"] = sent
         result["source"] = src
         return result
 
@@ -998,6 +1022,8 @@ class EVMChain(ChainAdapter):
                 "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,
                 "contract_name": data.get("name") or data.get("file_path"),
                 "compiler_version": data.get("compiler_version"),
+                "match_flags": {k: data[k] for k in ("is_partially_verified", "is_fully_verified", "is_changed_bytecode")
+                                if isinstance(data.get(k), bool)},
                 "optimization_enabled": data.get("optimization_enabled"),
                 "proxy_type": data.get("proxy_type"),
                 "implementations": (data.get("implementations") or [])[:20],

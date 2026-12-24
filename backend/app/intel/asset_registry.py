@@ -171,6 +171,24 @@ def issuer_asset_records() -> list[dict]:
     return _load_assets()[1]
 
 
+def asset_identity(network: str, contract: str | None, symbol: str | None) -> dict:
+    """Which asset a transfer is. ``key`` is set only when two networks may be compared through it."""
+    symbol = str(symbol or "")[:40]
+    if not contract:
+        return {"key": None, "identity": f"{symbol}: native coin of the network"}
+    records = issuer_asset_records()
+    for r in records:
+        if r["network"] == network and r["identifier"].lower() == str(contract).lower():
+            return {"key": (r["issuer"], r["symbol"]), "identity": f"{r['symbol']} issued by {r['issuer']} (issuer-listed contract)"}
+    base = symbol.upper().split(".")[0]
+    issuer = next((r["issuer"] for r in records if r["symbol"] == base), None)
+    listed_here = any(r["symbol"] == base and r["network"] == network for r in records)
+    if issuer and (listed_here or "." in symbol):
+        return {"key": None, "identity": f"{symbol}: not a contract {issuer} lists on this network. "
+                                         f"A different asset from issuer-listed {base} (bridged or copied)."}
+    return {"key": None, "identity": f"{symbol}: no issuer listing recorded for this contract; identity unknown"}
+
+
 def registry_snapshot() -> dict:
     asset_data, assets = _load_assets()
     bridge_version, bridges = _load_bridges()

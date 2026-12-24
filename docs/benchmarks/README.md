@@ -27,14 +27,15 @@ two hops forward through Blockstream, and up to 25 transactions per trace are re
 | ~~Ethereum, 2026-12-24, on production, before #769~~ (withdrawn) | 6 | 190 | 171 (90%) | not measured | not measured |
 | ~~Ethereum, 2026-12-24, same seeds after #769~~ (withdrawn) | 6 | 176 | 176 (100%) | not measured | not measured |
 | Ethereum, 2026-12-24, on production after #774, explorer history against a node | 6 | 152 | 136 (89%) | not measured | not measured |
+| Ethereum, 2026-12-24, same seeds after #775, explorer history against a node | 6 | 177 | 177 (100%) | not measured | not measured |
 | TRON, 2026-12-24, exchange wallets | 6 | 51 | 51 (100%) | not measured | not measured |
 | TRON, 2026-12-24, on production with a Tronscan key, all packs | 6 | 150 | 150 (100%) | not measured | not measured |
 
 **Ethereum, first independent result (2026-12-24):** 136 of 152 compared transfers agree. All 16 differences are in one trace. The four that
 were listed are WETH; two of them were read from a node and are wrapped coins, which the explorer lists as a transfer from the zero address while
 the chain records a Deposit event. They also showed a real fault: the trace had followed the zero address into the wallets of strangers. A trace
-now ends at mint and burn addresses, and the check reads the wrap events. 25 more transfers could not be compared and 3 had no answer. The run
-must be repeated after the fix is live.
+now ends at mint and burn addresses, and the check reads the wrap events. 25 more transfers could not be compared and 3 had no answer. Repeated
+after the fix (#775): 177 of 177 the same, no transfer from the zero address, 17 not comparable, 2 without an answer. Three of the six traces hit the time limit.
 
 **Withdrawn on 2026-12-24:** the two Ethereum rows are not an independent check. AMLPro labelled the history as coming from a node, although
 Blockscout had supplied it, so the check asked Blockscout about Blockscout. The label is fixed and the run has to be repeated against nodes. History

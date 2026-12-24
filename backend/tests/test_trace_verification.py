@@ -244,7 +244,7 @@ def test_history_counts_come_from_the_other_operator_and_an_unclear_answer_is_no
     r = asyncio.run(tv.verify_histories("bitcoin", rows))
     assert [x["state"] for x in r["results"]] == ["ALL_READ", "UNAVAILABLE", "UNAVAILABLE"]
     assert r["second_source"] == "mempool.space" and len(asked) == 2 and all(u.startswith("https://mempool.space/api/address/1") for u in asked)
-    assert asyncio.run(tv.verify_histories("ethereum", rows)) is None  # no source counts there: say nothing rather than "complete"
+    assert asyncio.run(tv.verify_histories("solana", rows)) is None  # no source counts there: say nothing rather than "complete"
 
 
 def test_trace_counts_whole_transactions_only_when_the_source_does(monkeypatch):
@@ -256,3 +256,38 @@ def test_trace_counts_whole_transactions_only_when_the_source_does(monkeypatch):
     seed = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
     t = asyncio.run(trace_module.trace("bitcoin", seed, max_hops=1))
     assert t["nodes"][0]["transactions_read"] == 2  # a payment to itself is a transaction too, although it is no transfer
+
+
+def test_a_node_counts_what_an_evm_wallet_sent_and_contracts_are_not_compared(monkeypatch):
+    from app.chains.evm import EVMChain
+    full, short, contract, delegated, silent = ("0x" + c * 40 for c in "12345")
+
+    async def rpc(self, method, params, cache=True):
+        if method == "eth_getCode":
+            return {contract: "0x6080", delegated: "0xef0100" + "a" * 40, silent: None}.get(params[0].lower(), "0x")
+        return hex({full: 7, short: 9, delegated: 3}[params[0].lower()])
+    monkeypatch.setattr(EVMChain, "rpc", rpc)
+    rows = [{"address": a, "transactions_read": n, "history_complete": done} for a, n, done in
+            ((full, 7, True), (short, 7, True), (short, 7, False), (contract, 0, True), (delegated, 3, True), (silent, 1, True))]
+    r = asyncio.run(tv.verify_histories("ethereum", rows))
+    assert [x["state"] for x in r["results"]] == ["ALL_READ", "MISSING", "PARTIAL", "NOT_COMPARABLE", "ALL_READ", "UNAVAILABLE"]
+    assert "sent transactions" in r["results"][0]["detail"] and "Received coins and tokens are not counted" in r["note"]
+
+
+@pytest.mark.parametrize("path", ["blockscout", "etherscan"])
+def test_only_transactions_the_wallet_sent_are_counted_even_without_value(monkeypatch, path):
+    from app.chains.evm import EVMChain
+    me, you = "0x" + "a" * 40, "0x" + "b" * 40
+
+    async def request(self, method, url, params=None, **kw):
+        if path == "blockscout":
+            rows = [{"hash": "0x1", "from": {"hash": me.upper().replace("X", "x")}, "to": {"hash": you}, "value": "0"},
+                    {"hash": "0x2", "from": {"hash": you}, "to": {"hash": me}, "value": "5"}]
+            return {"items": rows if url.endswith("/transactions") else []}
+        rows = [{"hash": "0x1", "from": me, "to": you, "value": "0"}, {"hash": "0x2", "from": you, "to": me, "value": "5"}]
+        return {"status": "1", "message": "OK", "result": rows if params["action"] == "txlist" else []}
+    monkeypatch.setattr(EVMChain, "request", request)
+    adapter = EVMChain("ethereum")
+    adapter.etherscan_key = "TEST"
+    page = asyncio.run(adapter._blockscout_history(me, 50, None, "https://b.test/api/v2") if path == "blockscout" else adapter._etherscan_history(me, 50, None, "https://e.test/api"))
+    assert page["transactions_in_page"] == 1 and page["count"] == 1

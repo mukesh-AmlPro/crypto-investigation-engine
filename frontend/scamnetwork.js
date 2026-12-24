@@ -37,7 +37,7 @@
         max_hops: Number($('snHops').value), max_addresses_per_victim: Number($('snMax').value), asset: $('snAsset').value.trim() || null,
         date_from: $('snFrom').value || null, date_to: $('snTo').value || null})});
       render(last); $('snJson').classList.remove('hidden');
-    } catch (err) { $('snResult').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    } catch (err) { $('snResult').innerHTML = `<div class="message error">The analysis did not finish, so nothing is known about shared wallets. ${e(err.message)}</div>`; }
     finally { b.disabled = false; b.textContent = 'Analyse'; }
   }
 
