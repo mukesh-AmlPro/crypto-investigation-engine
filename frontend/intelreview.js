@@ -28,7 +28,7 @@
           <button class="btn secondary" type="submit">Withdraw label</button>
         </form>`);
       }
-      $('lbHistory').scrollIntoView({behavior: 'smooth'});
+      $('lbHistory').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto'});
     } catch (err) { notify(err.message, 'error'); }
   }
 
