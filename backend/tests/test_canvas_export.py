@@ -19,3 +19,15 @@ def test_canvas_pdf_export():
 
 def test_empty_canvas_rejected():
     assert TestClient(app).post("/api/v1/intel/canvas/pdf", json={"nodes": []}).status_code == 422
+
+
+def test_canvas_graphml_export_holds_what_was_sent_and_is_audited():
+    import xml.etree.ElementTree as ET
+    c = TestClient(app)
+    r = c.post("/api/v1/intel/canvas/graphml", json=CANVAS)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/graphml+xml")
+    ns = "{http://graphml.graphdrawing.org/xmlns}"
+    root = ET.fromstring(r.content)
+    assert len(list(root.iter(ns + "edge"))) == len(CANVAS["transfers"]) + len(CANVAS.get("links", []))
+    assert "not included" in root.find(ns + "desc").text and r.headers["x-content-sha256"]
+    assert c.post("/api/v1/intel/canvas/graphml", json={"nodes": []}).status_code == 422

@@ -1,7 +1,9 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import asyncio
 import logging
 import re
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import Response
@@ -359,12 +361,15 @@ async def _pending_adapter(network: str):
 
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                              section: str = Query("", pattern="^(forensics|nft|holders)?$"),
+                              section: str = Query("", pattern="^(forensics|nft|holders|compare)?$"),
                               token_id: str = Query("", pattern="^[0-9]{0,78}$"),
+                              other: str = Query("", pattern="^(0x[0-9a-fA-F]{40})?$"),
+                              other_network: str = Query("", pattern="^([a-z0-9-]{2,40})?$"),
                               user=Depends(get_current_user)):
     """Read-only verified ABI metadata from the configured EVM explorer. section=forensics returns privileged
     controls, ownership and upgrade events and deployer funding instead; section=nft with token_id returns the
-    owner timeline of one ERC-721 token; section=holders returns supply, largest holders and concentration."""
+    owner timeline of one ERC-721 token; section=holders returns supply, largest holders and concentration;
+    section=compare compares the code with the contract in other (on other_network)."""
     adapter = get_adapter(network)
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
@@ -381,6 +386,12 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     elif section == "holders":
         from app.intel.token_holders import holders
         lookup = lambda a: holders(network, a, adapter, user.get("tenant_id", "default"))
+    elif section == "compare":
+        second = get_adapter(other_network) if other_network else adapter
+        if not other or getattr(second, "family", None) != "EVM":
+            raise HTTPException(status_code=422, detail="Enter another contract address on an EVM network")
+        from app.intel.contract_compare import compare
+        lookup = lambda a: compare((network, a, adapter), (other_network or network, other, second))
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(lookup(address))
@@ -612,18 +623,36 @@ class TraceHistoryIn(BaseModel):
     history_complete: bool | None = None
 
 
+HexHash, HexAddress = Annotated[str, Field(pattern=r"^0x[0-9a-f]{64}$")], Annotated[str, Field(pattern=r"^(0x[0-9a-f]{40})?$")]
+BlockNumber = Annotated[int, Field(ge=0, le=10**12)]
+
+
+class TraceReceivedIn(BaseModel):
+    """What the history of one opened wallet had, as the trace returned it (received_check.digest)."""
+    model_config = {"extra": "forbid"}
+    address: str = Field(pattern=r"^0x[0-9a-fA-F]{40}$")
+    source: str = Field(max_length=120)
+    source_url: str = Field(max_length=300)
+    read_at: str = Field(max_length=40)
+    tokens_after: BlockNumber
+    tokens: list[tuple[BlockNumber, HexHash, HexAddress, HexAddress, bool]] = Field(max_length=1000)
+    native_after: BlockNumber | None = None
+    native: list[tuple[BlockNumber, Annotated[str, Field(pattern=r"^-?[0-9]{1,40}$")]]] = Field(default_factory=list, max_length=2000)
+
+
 class TraceVerifyIn(BaseModel):
     model_config = {"extra": "forbid"}
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     edges: list[TraceEdgeIn] = Field(min_length=1, max_length=3000)
     priority: list[str] = Field(default_factory=list, max_length=100)
     histories: list[TraceHistoryIn] = Field(default_factory=list, max_length=60)
+    received: list[TraceReceivedIn] = Field(default_factory=list, max_length=10)
 
 
 @router.post("/trace/verify")
 async def verify_trace(payload: TraceVerifyIn, user=Depends(get_current_user)):
     """Read the transfers of a trace again from a second, independent source. Uses one transaction search, returned when nothing could be compared."""
-    from app.intel import trace_verification
+    from app.intel import received_check, trace_verification
     if payload.network not in ORDER:
         raise HTTPException(status_code=404, detail="Unknown network")
     edges = [e.model_dump(by_alias=True) for e in payload.edges]
@@ -631,7 +660,10 @@ async def verify_trace(payload: TraceVerifyIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="A transfer has no valid transaction hash for this network")
     reservation = reserve_search(user, "transaction_searches")
     try:
-        result = await _guard(trace_verification.verify(payload.network, edges, payload.priority))
+        result, received = await asyncio.gather(  # different servers, so both at once
+            _guard(trace_verification.verify(payload.network, edges, payload.priority)),
+            _guard(received_check.check(payload.network, [r.model_dump() for r in payload.received], len(payload.histories))))
+        result["received"] = received
         result["histories"] = await _guard(trace_verification.verify_histories(payload.network, [h.model_dump() for h in payload.histories]))
     except Exception:
         finish_search(reservation, False)

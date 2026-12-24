@@ -21,6 +21,7 @@ def test_free_users_cannot_download_pro_and_admin_can(client, monkeypatch):
     r = client.post("/api/v1/audit/client-exports", json=ev)
     assert r.status_code == 402 and "Pro plan" in r.json()["detail"]
     assert client.post("/api/v1/intel/canvas/pdf", json=canvas).status_code == 402
+    assert client.post("/api/v1/intel/canvas/graphml", json=canvas).status_code == 402
     assert client.get(f"/api/v1/intel/wallet/bitcoin/{ADDR}/transfers.csv").status_code == 402
     me = client.get("/api/v1/entitlements/me").json()
     assert me["capabilities"]["downloads_and_reports"] is False

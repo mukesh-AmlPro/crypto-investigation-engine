@@ -1,11 +1,12 @@
 // AMLPro fund-flow canvas, advanced features (master prompt section 11):
 // minimap, multi-node selection bar, network filter options, ranked path discovery with
-// transaction-level evidence and relationship types, and PDF export.
+// transaction-level evidence and relationship types, replay in time order, and PDF and GraphML export.
 'use strict';
 const FCP_VERIFIED = new Set(['OFFICIALLY CONFIRMED', 'INDEPENDENTLY VERIFIED']);
 
 // ------------------------------------------------------------------ after each render
 function fcAfterRender() {
+  fcReplaySync();
   const sel = $('fcNetFilter'), cur = sel.value, nets = [...new Set([...FC.nodes.values()].map(n => n.net))];
   const html = '<option value="">All networks</option>' + nets.map(n => `<option value="${escapeHtml(n)}" ${n === cur ? 'selected' : ''}>${escapeHtml(netName(n))}</option>`).join('');
   if (sel.innerHTML !== html) sel.innerHTML = html;
@@ -87,6 +88,96 @@ function fcRankPaths(targetId) {
     '<p class="hint">Ranking: directed flows first, then fewer hops, then paths whose weakest step has more transfers. Paths describe fund movement only; they never prove common ownership. "Shared counterparty" means both addresses sent to, or both received from, the same address.</p>';
 }
 
+// ------------------------------------------------------------------ replay in time order
+// The transfers now shown, oldest first. Two transfers in the same second are ordered by block and hash only, so
+// their real order is not known. A transfer without a usable time cannot be placed: it is counted, never guessed.
+function fcReplayList(transfers) {
+  const timed = transfers.map(t => ({t, at: Date.parse(t.timestamp || '')})).filter(r => Number.isFinite(r.at));
+  timed.sort((a, b) => a.at - b.at || (Number(a.t.block) || 0) - (Number(b.t.block) || 0) || String(a.t.tx_hash).localeCompare(String(b.t.tx_hash)) || fcKey(a.t).localeCompare(fcKey(b.t)));
+  return {list: timed.map(r => r.t), untimed: transfers.length - timed.length};
+}
+const fcReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+function fcReplayPause() { if (FC.replay) { clearInterval(FC.replay.timer); FC.replay.timer = null; } }
+// Emphasise the transfer at this step, keep the earlier ones as they are, and dim the later ones.
+function fcReplayHighlight(list, i) {
+  const seen = new Set();
+  list.slice(0, i).forEach(t => { const f = tFrom(t), to = tTo(t); seen.add(f).add(to).add(f + '>' + to); });
+  const f = tFrom(list[i]), to = tTo(list[i]);
+  return {nodes: new Set([f, to]), edges: new Set([f + '>' + to]), seen, replay: true};
+}
+function fcReplayShow(i) {
+  const r = FC.replay; if (!r) return;
+  r.i = Math.max(0, Math.min(r.list.length - 1, i));
+  FC.hl = fcReplayHighlight(r.list, r.i);
+  // Only classes change between steps: drawing everything again would lose the keyboard focus and the table position.
+  $('fcSvg').querySelectorAll('[data-edge], [data-node]').forEach(el => {
+    const key = el.dataset.edge || el.dataset.node, on = (el.dataset.edge ? FC.hl.edges : FC.hl.nodes).has(key);
+    el.classList.toggle('hl', on); el.classList.toggle('fc-dim', !on && !FC.hl.seen.has(key)); el.classList.remove('hot');
+  });
+  const t = r.list[r.i], a = FC.nodes.get(tFrom(t)), b = FC.nodes.get(tTo(t)), wrap = $('fcWrap'), v = FC.view;
+  const inside = n => { const x = n.x * v.k + v.x, y = n.y * v.k + v.y; return x > 40 && x < wrap.clientWidth - 40 && y > 20 && y < wrap.clientHeight - 20; };
+  if (![a, b].every(inside)) { v.x = wrap.clientWidth / 2 - (a.x + b.x) / 2 * v.k; v.y = wrap.clientHeight / 2 - (a.y + b.y) / 2 * v.k; fcApplyView(); }
+  if (r.i === r.list.length - 1) fcReplayPause();
+  fcReplayBar();
+}
+function fcReplayBar() {
+  const r = FC.replay, box = $('fcReplay');
+  box.classList.toggle('hidden', !r); $('fcReplayBtn').setAttribute('aria-pressed', String(Boolean(r)));
+  if (!r) return;
+  const t = r.list[r.i], still = fcReducedMotion();
+  $('fcReplayPrev').disabled = r.i === 0; $('fcReplayNext').disabled = r.i === r.list.length - 1;
+  $('fcReplayPlay').classList.toggle('hidden', still); $('fcReplayPlay').textContent = r.timer ? 'Pause' : 'Play';
+  $('fcReplaySpeed').classList.toggle('hidden', still);
+  const range = $('fcReplayRange'); range.max = r.list.length; range.value = r.i + 1;
+  $('fcReplayText').textContent = `Transfer ${r.i + 1} of ${r.list.length} · ${fmtTime(t.timestamp)} · ${fcTitle(FC.nodes.get(tFrom(t)))} → ${fcTitle(FC.nodes.get(tTo(t)))} · ${fcAmt(fcNum(t.amount))} ${t.asset || 'unknown asset'}`;
+  // Every step is read out when the reader moves; while it plays that would never stop.
+  $('fcReplayText').setAttribute('aria-live', r.timer ? 'off' : 'polite');
+  $('fcReplayNote').textContent = 'Plays the transfers shown on the canvas, oldest first. Order in time does not prove that the same money moved on.' +
+    (r.untimed ? ` ${r.untimed} transfer(s) have no usable time and are not played.` : '') + (still ? ' Your device asks for less motion, so use the step buttons.' : '');
+}
+function fcReplayStop(render = true) { fcReplayPause(); FC.replay = null; if (FC.hl?.replay) FC.hl = null; fcReplayBar(); if (render) fcRender(); }
+function fcReplayStart() {
+  if (FC.replay) return fcReplayStop();
+  const {list, untimed} = fcReplayList(fcVisibleTx());
+  if (!list.length) return notify(untimed ? 'None of the transfers shown has a usable time, so they cannot be played in order.' : 'There are no transfers on the canvas to play', 'error');
+  if (typeof FC3D !== 'undefined' && FC3D.on) fc3dToggle(false);
+  FC.replay = {list, untimed, i: 0, timer: null, keys: list.map(fcKey).join()};
+  fcReplayShow(0);
+}
+function fcReplayToggle() {
+  const r = FC.replay; if (!r || fcReducedMotion()) return;
+  if (r.timer) { fcReplayPause(); return fcReplayBar(); }
+  if (r.i === r.list.length - 1) fcReplayShow(0);
+  r.timer = setInterval(() => fcReplayShow(r.i + 1), Number($('fcReplaySpeed').value) || 1000);
+  fcReplayBar();
+}
+// The canvas was drawn again. End the replay when another highlight took over; start its list again when the transfers changed.
+function fcReplaySync() {
+  const r = FC.replay; if (!r) return;
+  if (!FC.hl?.replay) return fcReplayStop(false);
+  const {list, untimed} = fcReplayList(fcVisibleTx()), keys = list.map(fcKey).join();
+  if (keys === r.keys) return;
+  fcReplayPause();
+  if (!list.length) { FC.hl = null; fcReplayStop(false); return void setTimeout(fcRender); }
+  const at = list.findIndex(t => fcKey(t) === fcKey(r.list[r.i]));
+  Object.assign(r, {list, untimed, keys}); fcReplayShow(Math.max(0, at));
+}
+
+// ------------------------------------------------------------------ PDF and GraphML of what is shown
+const FC_EXPORT_NODES = 400, FC_EXPORT_TRANSFERS = 3000;
+async function fcExportShown(kind) {
+  if (!FC.nodes.size) return notify('Start a canvas first', 'error');
+  const g = fcExportObject(), nodes = g.nodes.filter(n => kind === 'graphml' ? FC.visible.has(n.id) : !FC.hidden.has(n.id)), transfers = fcVisibleTx();
+  const over = nodes.length > FC_EXPORT_NODES || transfers.length > FC_EXPORT_TRANSFERS;
+  if (over && kind === 'graphml') return notify(`Too large for one file: ${nodes.length} addresses and ${transfers.length} transfers are shown, and the limit is ${FC_EXPORT_NODES} and ${FC_EXPORT_TRANSFERS}. Use the filters first.`, 'error');
+  try {
+    await downloadPost('/api/v1/intel/canvas/' + kind, {title: `Fund flow ${netName(FC.net)} ${short(splitId(FC.seed)[1])}`, network: FC.net, seed: FC.seed,
+      nodes: nodes.slice(0, FC_EXPORT_NODES), transfers: transfers.slice(0, FC_EXPORT_TRANSFERS), links: g.links}, 'amlpro-canvas.' + kind);
+    notify(over ? `PDF downloaded, but it is not complete: it holds the first ${Math.min(nodes.length, FC_EXPORT_NODES)} of ${nodes.length} addresses and ${Math.min(transfers.length, FC_EXPORT_TRANSFERS)} of ${transfers.length} transfers`
+      : `${kind === 'pdf' ? 'PDF' : 'GraphML'} downloaded (visible addresses and transfers, with transaction hashes)`, over ? 'error' : 'success');
+  } catch (err) { notify(err.message, 'error'); }
+}
+
 // ------------------------------------------------------------------ wiring
 document.addEventListener('DOMContentLoaded', () => {
   $('fcMini').addEventListener('click', e => {
@@ -109,15 +200,17 @@ document.addEventListener('DOMContentLoaded', () => {
     FC.hl = {nodes: new Set([FC.seed, ...r.steps.map(s => s.to)]), edges: new Set(r.steps.map(s => s.edge.key))}; fcRender();
     notify('Path highlighted — press Esc to clear', 'success');
   });
-  $('fcPdf').addEventListener('click', async () => {
-    if (!FC.nodes.size) return notify('Start a canvas first', 'error');
-    const g = fcExportObject();
-    try {
-      await downloadPost('/api/v1/intel/canvas/pdf', {title: `Fund flow ${netName(FC.net)} ${short(splitId(FC.seed)[1])}`, network: FC.net, seed: FC.seed,
-        nodes: g.nodes.filter(n => !FC.hidden.has(n.id)).slice(0, 400), transfers: fcVisibleTx().slice(0, 3000), links: g.links}, 'amlpro-canvas.pdf');
-      notify('PDF downloaded (visible addresses and transfers, with transaction hashes)', 'success');
-    } catch (err) { notify(err.message, 'error'); }
-  });
+  $('fcPdf').addEventListener('click', () => fcExportShown('pdf'));
+  $('fcGraphml').addEventListener('click', () => fcExportShown('graphml'));
+  $('fcReplayBtn').addEventListener('click', fcReplayStart);
+  $('fcReplayClose').addEventListener('click', () => { fcReplayStop(); $('fcReplayBtn').focus(); });
+  $('fcReplayPlay').addEventListener('click', fcReplayToggle);
+  const step = to => { fcReplayPause(); fcReplayShow(to); };
+  $('fcReplayPrev').addEventListener('click', () => step(FC.replay.i - 1));
+  $('fcReplayNext').addEventListener('click', () => step(FC.replay.i + 1));
+  $('fcReplayRange').addEventListener('input', () => step(Number($('fcReplayRange').value) - 1));
+  $('fcReplaySpeed').addEventListener('change', () => { if (FC.replay?.timer) { fcReplayPause(); fcReplayToggle(); } });
+  window.addEventListener('hashchange', () => { if (FC.replay?.timer && !location.hash.startsWith('#flow')) { fcReplayPause(); fcReplayBar(); } });
   const css = document.createElement('style');
   css.textContent = `#fcMini{position:absolute;left:12px;top:10px;background:#0d0b07e6;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:none}
 #fcSelBar{position:absolute;left:204px;top:10px;max-width:calc(100% - 420px);flex-wrap:wrap;display:flex;gap:6px;align-items:center;background:#0d0b07f0;border:1px solid #ffd16655;border-radius:10px;padding:6px 10px;font-size:12px}

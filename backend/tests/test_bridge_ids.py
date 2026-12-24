@@ -407,3 +407,180 @@ def test_wormhole_malformed_publication_is_ignored(data):
     source["logs"][0]["data"] = data
     assert b.decode_receipt("arbitrum-one", source)["malformed"] == 1
     assert rows((source, done))[0]["result"] == "not matched"
+
+
+# Public chain data, not fixtures. ETH deposit: Ethereum transaction
+# 0x4083a79bf0fd44d87869d7ea93ecf437690ebed7d40b026ff5c699995bcb5fe6 became ARB_ETH_L2. Retryable: Ethereum transaction
+# 0x5ed69f3cd7bdfbe67f93df9908a2256d0d002902e8ddb0a9363ea343d8af7669 created ticket ARB_TICKET, executed by ARB_EXECUTION.
+# Withdrawal: Arbitrum transaction 0x8edd7c17624dc042c38cecc9d563ac54a0b9c6b3425dc16795cd8b6b7b81d4b9, executed by
+# Ethereum transaction 0xe34b066c837440a4c50425cd21f19f0949dd22170085199eab798c4c85dd9b87.
+ARB_ETH_L2 = "0x79106b20f2a68aebe9d4bf20a2a74cb3ab15ce9496838094d86c427834874aae"
+ARB_TICKET = "0xa5ea58a8320c9f3a0d9401265b693d10bde5a67a549d53582a4f5d3262d1c797"
+ARB_EXECUTION = "0x69f3d318b12ef6a644186df03323447c94dd4160105fbc9c4a55e6dea5fbd115"
+ARB_ETH_NUMBER = 2658619
+ARB_ETH_BRIDGE_DATA = ("0x0000000000000000000000004dbd4fc535ac27206064b68ffcf827b0a60bab3f"
+    "000000000000000000000000000000000000000000000000000000000000000c"
+    "000000000000000000000000f349fae9b5870147ff813ba141d1ba2e10c76bc2"
+    "4d77b5861944782f457e0b5a237d88f19c76a28ec42b0cc629e6927f71470770"
+    "0000000000000000000000000000000000000000000000000000000008c445d5"
+    "000000000000000000000000000000000000000000000000000000006b2cecef")
+ARB_ETH_INBOX_DATA = ("0x0000000000000000000000000000000000000000000000000000000000000020"
+    "0000000000000000000000000000000000000000000000000000000000000034"
+    "e238fae9b5870147ff813ba141d1ba2e10c75ab1000000000000000000000000"
+    "000000000000000000000000002b54bfd9ef5aef000000000000000000000000")
+ARB_RETRY_NUMBER = 2658622
+ARB_RETRY_BRIDGE_DATA = ("0x0000000000000000000000004dbd4fc535ac27206064b68ffcf827b0a60bab3f"
+    "0000000000000000000000000000000000000000000000000000000000000009"
+    "000000000000000000000000d297fa914353c44b2e33ebe05f21846f1048cfeb"
+    "2027f1cd84c42ed79ecda11e800e99ab1d5f5296baace9d98973914deeea5e88"
+    "0000000000000000000000000000000000000000000000000000000007b9e939"
+    "000000000000000000000000000000000000000000000000000000006b2cee1b")
+ARB_RETRY_INBOX_DATA = ("0x0000000000000000000000000000000000000000000000000000000000000020"
+    "0000000000000000000000000000000000000000000000000000000000000164"
+    "000000000000000000000000e35e9842fceaca96570b734083f4a58e8f7c5f2a"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000000000000000000000000000000000000470de4df820000"
+    "000000000000000000000000000000000000000000000000002386f26fc10000"
+    "00000000000000000000000007ae8551be970cb1cca11dd7a11f47ae82e70e67"
+    "00000000000000000000000007ae8551be970cb1cca11dd7a11f47ae82e70e67"
+    "00000000000000000000000000000000000000000000000000000000001e8480"
+    "000000000000000000000000000000000000000000000000000000012a05f200"
+    "0000000000000000000000000000000000000000000000000000000000000044"
+    "493a4f84fd87440d48a4b7a603cae3605bced55f2ac742442f784f1318db6136"
+    "f87c95f900000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000")
+ARB_L1_GATEWAY, ARB_L2_GATEWAY = "0xa3a7b6f88361f48403514059f1f16c8e78d60eec", "0x09e9222e96e7b4ae2a407b98d48e330053351eee"
+ARB_MESSAGE_HASH, ARB_POSITION = "0x2a27005dfa6d99e9b21e4ed8219d51662053af041a1c49367cf447c8c1c55a1d", 168943
+ARB_SENT_DATA = ("0x00000000000000000000000009e9222e96e7b4ae2a407b98d48e330053351eee"
+    "000000000000000000000000000000000000000000000000000000001fd49baa"
+    "0000000000000000000000000000000000000000000000000000000001969a69"
+    "000000000000000000000000000000000000000000000000000000006b234c62"
+    "0000000000000000000000000000000000000000000000000000000000000000"
+    "00000000000000000000000000000000000000000000000000000000000000c0"
+    "0000000000000000000000000000000000000000000000000000000000000124"
+    "2e567b36000000000000000000000000514910771af9ca656af840dff83e8264"
+    "ecf986ca000000000000000000000000823de6b63f9cb010cbb58951c90eea30"
+    "bf02bd36000000000000000000000000823de6b63f9cb010cbb58951c90eea30"
+    "bf02bd3600000000000000000000000000000000000000000000001b27dba5c0"
+    "cf1994e700000000000000000000000000000000000000000000000000000000"
+    "000000a000000000000000000000000000000000000000000000000000000000"
+    "0000006000000000000000000000000000000000000000000000000000000000"
+    "0000b9b200000000000000000000000000000000000000000000000000000000"
+    "0000004000000000000000000000000000000000000000000000000000000000"
+    "0000000000000000000000000000000000000000000000000000000000000000")
+
+
+def arb_deposit(l2=ARB_ETH_L2, kind="0x64", status="0x1", retryable=False, bridge=b.ARB_BRIDGE, inbox=b.ARB_INBOX, number=None,
+                data=None, bridge_data=None, done_logs=()):
+    n, bridge_default, inbox_default = ((ARB_RETRY_NUMBER, ARB_RETRY_BRIDGE_DATA, ARB_RETRY_INBOX_DATA) if retryable
+                                        else (ARB_ETH_NUMBER, ARB_ETH_BRIDGE_DATA, ARB_ETH_INBOX_DATA))
+    sent = receipt({**log(bridge, b.T_ARB_MESSAGE, [n, 0]), "data": bridge_data or bridge_default},
+                   {**log(inbox, b.T_ARB_INBOX, [number or n]), "data": data or inbox_default})
+    return sent, {**receipt(*done_logs, status=status), "type": kind, "transactionHash": l2}
+
+
+def arb_rows(pair, ticket=None):
+    return b.match_ids(b.decode_receipt("ethereum", pair[0]), b.decode_receipt("arbitrum-one", pair[1], ticket=ticket),
+                       "ethereum", "arbitrum-one")
+
+
+REDEEM = log(b.ARB_RETRYABLE, b.T_ARB_REDEEM, [ARB_TICKET, ARB_EXECUTION, 0], [0, USER, 0, 0])
+
+
+def test_arbitrum_deposit_hashes_are_worked_out_from_real_ethereum_logs():
+    row, = arb_rows(arb_deposit())
+    assert (row["result"], row["id"]) == ("matched", ARB_ETH_L2)
+    row, = arb_rows(arb_deposit(ARB_TICKET, "0x69", retryable=True, done_logs=[REDEEM]))
+    assert (row["result"], row["id"]) == ("matched", ARB_TICKET)
+    assert "does not execute it" in row["detail"] and ARB_EXECUTION in row["detail"]
+    row, = arb_rows(arb_deposit(ARB_TICKET, "0x69", retryable=True))
+    assert "No execution was scheduled" in row["detail"]
+
+
+def test_arbitrum_retryable_execution_is_named_apart_from_its_creation():
+    pair = arb_deposit(ARB_EXECUTION, "0x68", retryable=True)
+    row, = arb_rows(pair, ARB_TICKET)
+    assert row["result"] == "matched" and "executed the retryable ticket" in row["detail"]
+    failed, = arb_rows(arb_deposit(ARB_EXECUTION, "0x68", "0x0", retryable=True), ARB_TICKET)
+    assert failed["result"] == "included, call failed" and "A later one may succeed" in failed["detail"]
+    assert arb_rows(pair)[0]["result"] == "unknown"                    # ticket number not read
+    assert arb_rows(pair, HASH)[0]["result"] == "different"            # another ticket
+    request, = arb_rows(arb_deposit(HASH, "0x2", retryable=True, done_logs=[REDEEM]))  # a user's call that only asks for it
+    assert request["result"] == "not matched" and ARB_EXECUTION in request["detail"]
+
+
+@pytest.mark.parametrize(("pair", "result"), [
+    (arb_deposit(HASH), "different"),
+    (arb_deposit(kind="0x2"), "not matched"),
+    (arb_deposit(status="0x0"), "included, call failed"),
+    (arb_deposit(ARB_TICKET, "0x69", "0x0", retryable=True), "included, call failed"),
+    (arb_deposit(bridge=FAKE), "not matched"),
+    (arb_deposit(inbox=FAKE), "not matched"),
+    (arb_deposit(number=5), "not matched"),                                            # no Bridge log with that number
+    (arb_deposit(data=ARB_ETH_INBOX_DATA.replace("e238fae9", "e238fae8")), "not matched"),  # not what the Bridge hashed
+    (arb_deposit(data="0x12"), "not matched"),
+    (arb_deposit(bridge_data=ARB_ETH_BRIDGE_DATA.replace(word(12), word(3))), "not matched"),  # another message type
+    ((receipt(*arb_deposit()[0]["logs"], status="0x0"), arb_deposit()[1]), "not matched"),
+    ((arb_deposit()[0], None), "unknown"),
+    ((arb_deposit()[0], {**arb_deposit(HASH, "0x2")[1], "logs": [{}] * 501}), "unknown"),
+])
+def test_arbitrum_deposit_negatives(pair, result):
+    assert [r["result"] for r in arb_rows(pair)] == [result]
+
+
+def arb_withdrawal(position=ARB_POSITION, outbox=b.ARB_OUTBOX, sender=ARB_L2_GATEWAY, to=ARB_L1_GATEWAY, arb_sys=b.ARB_SYS, times=1):
+    sent = {**log(arb_sys, b.T_ARB_SENT, [ARB_L1_GATEWAY, ARB_MESSAGE_HASH, ARB_POSITION]), "data": ARB_SENT_DATA}
+    return receipt(sent), receipt(*[log(outbox, b.T_ARB_EXECUTED, [to, sender, 0], [position])] * times)
+
+
+def test_arbitrum_withdrawal_matches_by_its_real_position():
+    row, = rows(arb_withdrawal(), "arbitrum-one", "ethereum")
+    assert (row["result"], row["id"]) == ("matched", f"position {ARB_POSITION}")
+    assert "not which tokens it moved" in row["detail"]
+
+
+@pytest.mark.parametrize(("pair", "result"), [
+    (arb_withdrawal(position=ARB_POSITION + 1), "started, not finalised"),
+    ((arb_withdrawal()[0], receipt()), "started, not finalised"),
+    (arb_withdrawal(outbox=FAKE), "started, not finalised"),
+    (arb_withdrawal(sender=FAKE), "different"),
+    (arb_withdrawal(to=FAKE), "different"),
+    (arb_withdrawal(arb_sys=FAKE), "not matched"),
+    (arb_withdrawal(times=2), "ambiguous"),
+    ((receipt(*arb_withdrawal()[0]["logs"] * 2), arb_withdrawal()[1]), "ambiguous"),
+    ((receipt(*arb_withdrawal()[0]["logs"], status="0x0"), arb_withdrawal()[1]), "not matched"),
+    ((arb_withdrawal()[0], None), "unknown"),
+    ((arb_withdrawal()[0], receipt(*[{}] * 501)), "unknown"),
+    ((receipt(log(b.ARB_SYS, b.T_ARB_OLD_SENT, [USER, 1, 2], [USER, 0, 0, 0, 0, 0, 0])), arb_withdrawal()[1]), "unknown"),  # before Nitro
+])
+def test_arbitrum_withdrawal_negatives(pair, result):
+    assert [r["result"] for r in rows(pair, "arbitrum-one", "ethereum")] == [result]
+
+
+def test_two_withdrawals_finalised_together_still_match():
+    other = "0x" + "cd" * 32
+    sent, done = withdrawal("final")
+    for logs, topic in ((sent["logs"], b.T_PASSED), (done["logs"], b.T_FINALIZED)):
+        logs.append({k: ([t.replace(HASH, other) for t in v] if k == "topics" else v.replace(HASH[2:], other[2:]))
+                     for k, v in logs[0].items()})
+        assert logs[1]["topics"][0] == topic
+    assert rows((sent, done), "base", "ethereum")[0]["result"] == "matched"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_receipt_reader_asks_for_the_ticket_of_an_execution_only(fails):
+    asked = []
+
+    class Adapter:
+        async def rpc(self, method, params):
+            asked.append(method)
+            if method == "eth_getTransactionReceipt":
+                return arb_deposit(ARB_EXECUTION, "0x68")[1]
+            if fails:
+                raise ChainError("down")
+            return {"ticketId": ARB_TICKET}
+
+    event, = asyncio.run(crosschain._receipt_ids(Adapter(), "arbitrum-one", ARB_EXECUTION))["events"]
+    assert event["id"] == (None if fails else ARB_TICKET)
+    asyncio.run(crosschain._receipt_ids(Adapter(), "ethereum", ARB_EXECUTION))
+    assert asked == ["eth_getTransactionReceipt", "eth_getTransactionByHash", "eth_getTransactionReceipt"]

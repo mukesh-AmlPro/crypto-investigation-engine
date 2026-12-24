@@ -132,6 +132,7 @@ body:not(.light) .fcn.risk rect.card{fill:#2a2018}body:not(.light) .fcn.bad rect
 body:not(.light) .fce rect.lb{fill:#16181b;stroke:#33363d}
 body:not(.light) .fce path.ln{stroke:#b58d4c}
 body:not(.light) #fcLegend,body:not(.light) #fcStatus{background:rgba(14,15,17,.88);color:#c9cbd0}
+body.light #fcStatus,body.light #fcStatus .hint{background-color:#0d0b07;color:#e6dcc8}
 body:not(.light) .fc-item{border-bottom-color:var(--line-soft)}
 body:not(.light) .fc-tabs button{background:#1b1e22;border-color:#33363d;color:#c9cbd0}body:not(.light) .fc-tabs button.on{background:var(--gold-soft);color:var(--gold-strong);border-color:var(--gold-line)}
 body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178,91,.06),transparent 60%),#0e0f11!important}

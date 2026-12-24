@@ -213,3 +213,6 @@ jobs:
 
       - name: Run wallet label evidence regressions
         run: node --test scripts/tests/test_label_evidence_ui.cjs
+
+      - name: Run canvas expansion, saved view, replay and signer history regressions
+        run: node --test scripts/tests/test_flow_studio_ui.cjs

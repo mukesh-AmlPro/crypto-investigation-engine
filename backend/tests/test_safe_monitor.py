@@ -302,7 +302,7 @@ def test_background_run_includes_safe_watches(service):
 def test_no_write_methods_exist_on_the_safe_client():
     """Read-only guarantee: the client exposes only GET helpers."""
     public = {n for n in dir(sm.SafeService) if not n.startswith("_")} - set(dir(base.ChainAdapter))
-    assert public == {"about", "safe_info", "transactions"}
+    assert public == {"about", "creation", "safe_info", "transactions"}
 
 
 # ------------------------------------------------------------------ current threshold and owners (Phase B A16)

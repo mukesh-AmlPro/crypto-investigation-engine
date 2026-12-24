@@ -7,14 +7,13 @@ as saved investigations. A balance is what an address holds, not what a person o
 """
 from __future__ import annotations
 
-import asyncio
 import re
 from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains.base import ChainError, now_iso
 from app.intel import usd_value
 from app.intel.poisoning import FLAGS, _fake_symbol, _unlisted_contract
-from app.intel.profile import collect_history, summarise
+from app.intel.profile import balance_and_history, summarise
 
 KIND = "balance_volume"
 MAX_ROWS = 200          # per list, so a wallet stuffed with spam tokens stays readable and saveable
@@ -173,17 +172,11 @@ def volume(adapter, items: list, coverage: dict, address: str) -> dict:
 
 async def build(adapter, address: str, pages: int = 2) -> dict:
     address = adapter.validate(address)
-    try:
-        balance = await asyncio.wait_for(adapter.balance(address), timeout=BALANCE_SECONDS)
-    except asyncio.TimeoutError:
-        balance = {"error": "The balance source took too long."}
-    except ChainError as exc:
-        balance = {"error": str(exc)}
     if pages == 2:
         pages = getattr(adapter, "first_view_pages", pages)
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        items, coverage = await collect_history(adapter, address, pages)
+        balance, items, coverage = await balance_and_history(adapter, address, pages, BALANCE_SECONDS)
         ok = not balance.get("error")
         assets, spam = holdings(adapter, balance) if ok else ([], [])
         value = await value_now(adapter, assets)

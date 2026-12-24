@@ -10,7 +10,8 @@ operator and compared: does the transaction exist, did it succeed, did this send
   NOT_CHECKABLE  the source cannot show this kind of transfer, or listed only part of the transaction
 
 Where the second source counts the transactions of an address (Bitcoin, Litecoin) or a node counts those it sent (EVM networks), that count is
-compared with the number the trace read, which shows a history with missing transactions. Elsewhere the check cannot say whether the trace missed something.
+compared with the number the trace read, which shows a history with missing transactions. What a wallet received on
+EVM networks is checked in received_check.py. Elsewhere the check cannot say whether the trace missed something.
 """
 from __future__ import annotations
 
@@ -193,7 +194,7 @@ class ContractAccount(Exception):
 
 
 NONCE_NOTE = ("A node counts the transactions that a wallet sent. Equal numbers mean that the trace read every one of those. Received coins and tokens are "
-              "not counted, and a signed account delegation (EIP-7702) can raise the count without a transaction. Only wallets that the trace opened are covered.")
+              "not counted here, and a signed account delegation (EIP-7702) can raise the count without a transaction. Only wallets that the trace opened are covered.")
 
 
 def _nonce_reader(adapter):

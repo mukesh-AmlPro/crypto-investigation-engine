@@ -313,11 +313,17 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
 async def _receipt_ids(adapter, network: str, tx_hash: str) -> dict | None:
     if network not in EVM_CONFIG or not hasattr(adapter, "rpc"):
         return None
+    ticket = None
     try:
         receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash])
     except ChainError:
         receipt = None
-    return decode_receipt(network, receipt)
+    if network == "arbitrum-one" and isinstance(receipt, dict) and receipt.get("type") == "0x68":
+        try:  # only the transaction names the retryable ticket that it executes
+            ticket = (await adapter.rpc("eth_getTransactionByHash", [tx_hash]) or {}).get("ticketId")
+        except ChainError:
+            pass
+    return decode_receipt(network, receipt, ticket=ticket)
 
 
 def _assets(network: str, side: str, transfers: list) -> list[dict]:
@@ -357,6 +363,6 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
             "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. A matching message ID from "
                     "documented contracts is enough. Without one, High confidence needs the same documented bridge on both sides "
                     "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane, LayerZero v2, the Wormhole Token Bridge and "
-                    "OP Mainnet/Base deposits and withdrawals only. "
+                    "OP Mainnet/Base/Arbitrum One deposits and withdrawals only. "
                     "CCTP v2 has no shared ID, so its messages are compared by contents and give at most Medium.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}

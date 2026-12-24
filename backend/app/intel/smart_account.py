@@ -248,10 +248,12 @@ async def transaction_view(network: str, tx_hash: str, adapter: EVMChain | None 
         receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()])
     except ChainError:
         receipt = None
+    from app.intel import timelock
     is_7702 = str(tx.get("type") or "").lower() == "0x4"
     return {"network": network, "tx_hash": tx_hash.lower(), "paid_by": str(tx.get("from") or "").lower() or None,
             "authorizations": await authorizations(adapter, tx) if is_7702 else None,
             "user_operations": await user_operations(adapter, tx, receipt) if isinstance(receipt, dict) else None,
+            "timelock": await timelock.steps(adapter, receipt) if isinstance(receipt, dict) else None,
             "retrieved_at": now_iso(), "source": adapter.source_name()}
 
 

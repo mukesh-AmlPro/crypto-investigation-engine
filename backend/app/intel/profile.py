@@ -143,18 +143,35 @@ def defi_exposure(counterparties: list[dict]) -> dict:
         "ownership or intent.")}
 
 
+async def balance_and_history(adapter, address: str, pages: int, balance_seconds: float | None = None) -> tuple[dict, list, dict]:
+    """Balance and history at the same time. A failed balance is an {"error"}; an incomplete token list is filled with tokens the history shows."""
+    async def balance():
+        try:
+            return await asyncio.wait_for(adapter.balance(address), balance_seconds)
+        except asyncio.TimeoutError:
+            return {"error": "The balance source took too long."}
+        except ChainError as exc:
+            return {"error": str(exc), "code": exc.code}
+    reading = asyncio.create_task(balance())
+    try:
+        items, coverage = await collect_history(adapter, address, pages)
+        result = await reading
+    finally:
+        reading.cancel()
+    if result.get("token_balances_note") and hasattr(adapter, "add_tokens_seen"):
+        seen = [(t["contract"].lower(), t.get("asset")) for t in items if t.get("contract") and t.get("direction") in ("in", "out") and not is_noise(t)]
+        result = await adapter.add_tokens_seen(address, result, seen)
+    return result, items, coverage
+
+
 async def build_profile(network: str, address: str, pages: int = 2, tenant_id: str = "default") -> dict:
     adapter = get_adapter(network)
     a = adapter.validate(address)
     result = {"network": network, "network_name": adapter.name, "address": a, "generated_at": now_iso(),
               "family": adapter.family, "sources": adapter.sources}
-    try:
-        result["balance"] = await adapter.balance(a)
-    except ChainError as exc:
-        result["balance"] = {"error": str(exc), "code": exc.code}
     if pages == 2:  # the default first view; slow sources (one RPC call per transaction) show one short page first
         pages = getattr(adapter, "first_view_pages", pages)
-    items, coverage = await collect_history(adapter, a, pages)
+    result["balance"], items, coverage = await balance_and_history(adapter, a, pages)
     summary = summarise(items, a)
     coverage["transfers"] = len(items)
     result.update(summary)

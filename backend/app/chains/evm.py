@@ -182,6 +182,19 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     ))
 
 
+TOKEN_HEAD_START = 3.0  # seconds the full list gets before the paged one is asked as well
+TOKEN_PAGES_SECONDS = 15.0  # all pages together
+MAX_TOKENS_SEEN = 25  # tokens from the history that are read from the node
+
+
+def _read_from(rows: list, more, *keys) -> int | None:
+    """Oldest block that one list of a history page reached: 0 when the list ended, None when its rows do not say."""
+    try:
+        return min(int(next((t[k] for k in keys if t.get(k) not in (None, "")), None)) for t in rows) if more else 0
+    except (TypeError, ValueError):
+        return None
+
+
 TOKEN_PAGES = 2  # 50 tokens each, only when the full list does not arrive
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
@@ -378,16 +391,24 @@ class EVMChain(ChainAdapter):
         tokens, token_note = [], None
         bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
         if bases:
+            full = spare = None
             try:
                 api_base = bases[0][1]
                 key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
                 # Wallets holding thousands of (mostly spam) tokens make this list slow; the native balance must not
                 # wait for it. One attempt, bounded time; on failure say so instead of showing "no tokens".
-                rows = await self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
-                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or []
-                tokens = self._token_rows(rows)
+                full = asyncio.create_task(self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
+                                                        source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1))
+                await asyncio.wait({full}, timeout=TOKEN_HEAD_START)
+                if not full.done():
+                    spare = asyncio.create_task(self._first_tokens(a, api_base, key or {}))
+                tokens = self._token_rows(await full or [])
             except Exception:
-                tokens, token_note = await self._first_tokens(a, api_base, key or {})
+                tokens, token_note = await (spare or self._first_tokens(a, api_base, key or {}))
+            finally:
+                for task in (full, spare):
+                    if task and not task.done():
+                        task.cancel()
         extra = {"token_balances_source": "Blockscout" if tokens else None}
         if token_note:
             extra["token_balances_note"] = token_note
@@ -409,15 +430,24 @@ class EVMChain(ChainAdapter):
         node itself, the stablecoins that issuers list. The note says that the rest is missing."""
         from app.intel.asset_registry import issuer_asset_records  # local: keeps the chains importable without the registry
 
+        rows = []
+
         async def pages():
-            rows, params = [], {}
+            params = {}
             for _ in range(TOKEN_PAGES):
                 page = await self.request("GET", f"{api_base}/addresses/{a}/tokens", params={"type": "ERC-20", **params, **key}, not_found_ok=True,
-                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or {}
-                rows += page["items"]
+                                          source="Blockscout", timeout=TOKEN_PAGES_SECONDS, attempts=1) or {}
+                rows.extend(page["items"])
                 params = page.get("next_page_params")
                 if not params:
                     break
+
+        async def first_pages():
+            try:
+                await asyncio.wait_for(pages(), TOKEN_PAGES_SECONDS)
+            except Exception:
+                if not rows:
+                    raise
             return self._token_rows(rows)
 
         async def listed(record):
@@ -426,7 +456,7 @@ class EVMChain(ChainAdapter):
             _, decimals = await self._token_meta(record["identifier"])
             return {"asset": record["symbol"], "contract": record["identifier"].lower(), "balance": scaled(raw, decimals)} if raw and decimals is not None else None
         records = [r for r in issuer_asset_records() if r["network"] == self.id]
-        first, *stable = await asyncio.gather(pages(), *(listed(r) for r in records), return_exceptions=True)
+        first, *stable = await asyncio.gather(first_pages(), *(listed(r) for r in records), return_exceptions=True)
         for other in (first, *stable):
             if isinstance(other, BaseException) and not isinstance(other, Exception):
                 raise other
@@ -438,6 +468,26 @@ class EVMChain(ChainAdapter):
                 + (f"Shown are the first {len(first)} tokens of its paged list; there may be more." if isinstance(first, list) and first else "Token balances could not be retrieved in time.")
                 + (f" {' and '.join(read)} were read from the node." if read else ""))
         return tokens, note
+
+    async def add_tokens_seen(self, address: str, balance: dict, seen: list[tuple[str, str]]) -> dict:
+        """When the token list is incomplete: read the tokens (contract, symbol) that the wallet's history shows from the node."""
+        have = {t["contract"] for t in balance.get("tokens") or []}
+        wanted = [(c, s) for c, s in dict(seen).items() if c not in have][:MAX_TOKENS_SEEN]
+
+        async def read(contract, symbol):
+            raw = int(await self.rpc("eth_call", [{"to": contract, "data": "0x70a08231" + address[2:].lower().rjust(64, "0")}, "latest"], cache=False), 16)
+            if not raw:
+                return None
+            _, decimals = await self._token_meta(contract)
+            if decimals is None:
+                raise SourceUnavailable("The token does not state its decimals")
+            return {"asset": symbol or "?", "contract": contract, "balance": scaled(raw, decimals)}
+        got = await asyncio.gather(*(read(c, s) for c, s in wanted), return_exceptions=True)
+        answered = [g for g in got if not isinstance(g, BaseException)]
+        if not answered:
+            return balance
+        return {**balance, "tokens": [*(balance.get("tokens") or []), *(g for g in answered if g)],
+                "token_balances_note": f"{balance['token_balances_note']} {len(answered)} more token(s) seen in the history that was read were also checked on the node."}
 
     async def _token_meta(self, contract: str) -> tuple[str | None, int | None]:
         try:
@@ -856,10 +906,13 @@ class EVMChain(ChainAdapter):
         for page in (tx_page, tok_page):
             if isinstance(page, BaseException):
                 raise page
-        sent = 0  # an exhausted list adds none
+        sent, fees = 0, []  # an exhausted list adds none
+        read_from = {"native": 0, "token": 0, "internal": 0 if state.get("int") is False else None}
         if state.get("tx") is not False:
             d = tx_page
             sent = len({t.get("hash") for t in d.get("items", []) if str((t.get("from") or {}).get("hash") or "").lower() == a.lower()})
+            fees = [[t.get("block_number", t.get("block")), (t.get("fee") or {}).get("value")] for t in d.get("items", [])
+                    if str((t.get("from") or {}).get("hash") or "").lower() == a.lower()]
             for t in d.get("items", []):
                 if int(t.get("value") or 0) == 0:
                     continue
@@ -870,6 +923,7 @@ class EVMChain(ChainAdapter):
                                       status="success" if t.get("status") == "ok" else (t.get("status") or None),
                                       source=src, address=a))
             nxt["tx"] = d.get("next_page_params") or False
+            read_from["native"] = _read_from(d.get("items", []), nxt["tx"], "block_number", "block")
         if state.get("tok") is not False:
             d = tok_page
             for t in d.get("items", []):
@@ -884,6 +938,7 @@ class EVMChain(ChainAdapter):
                     kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
                     block=t.get("block_number"), source=src, address=a), total.get("value"), dec))
             nxt["tok"] = d.get("next_page_params") or False
+            read_from["token"] = _read_from(d.get("items", []), nxt["tok"], "block_number")
         internal_error = None
         if isinstance(int_page, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):  # the two main streams are still worth showing
             internal_error, nxt["int"] = str(int_page) or "no answer in time", state.get("int") or False
@@ -896,6 +951,7 @@ class EVMChain(ChainAdapter):
                                                      (t.get("to") or t.get("created_contract") or {}).get("hash"), t.get("value"),
                                                      t.get("timestamp"), t.get("block_number"), src, t.get("index"))
             nxt["int"] = int_page.get("next_page_params") or False
+            read_from["internal"] = _read_from(int_page.get("items", []), nxt["int"], "block_number")
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(v for v in nxt.values())
         result = self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
@@ -904,6 +960,7 @@ class EVMChain(ChainAdapter):
         if internal_error:
             result["history_coverage"] = "bounded"
         result["transactions_in_page"] = sent
+        result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
         result["source"] = src  # not the node this adapter uses for balances: evidence must name who said it
         return result
 
@@ -930,7 +987,7 @@ class EVMChain(ChainAdapter):
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
         src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
         items, full_pages, sent = [], False, 0
-        internal_error = None
+        internal_error, fees, read_from = None, [], {"native": 0, "token": 0, "internal": 0}
         actions = ("txlist", "tokentx", "txlistinternal")
 
         async def read(action):
@@ -940,22 +997,25 @@ class EVMChain(ChainAdapter):
             if isinstance(d, BaseException):
                 if action != "txlistinternal" or not isinstance(d, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):
                     raise d
-                internal_error = str(d) or "no answer in time"
+                internal_error, read_from["internal"] = str(d) or "no answer in time", None
                 continue
             result = d.get("result")
             if d.get("status") == "0" and isinstance(result, str):
                 if "no transactions" in (d.get("message", "") + result).lower():
                     continue
                 if action == "txlistinternal":
-                    internal_error = result
+                    internal_error, read_from["internal"] = result, None
                     continue
                 if "key" in result.lower():
                     raise NotConfigured(f"Explorer API rejected the key: {result}")
                 raise SourceUnavailable(f"Explorer API error: {result}")
             rows = result or []
             full_pages = full_pages or len(rows) >= offset
+            read_from[{"txlist": "native", "tokentx": "token"}.get(action, "internal")] = _read_from(rows, len(rows) >= offset, "blockNumber")
             if action == "txlist":
                 sent = len({t.get("hash") for t in rows if str(t.get("from") or "").lower() == a.lower()})
+                fees = [[t.get("blockNumber"), int(t.get("gasUsed") or 0) * int(t.get("gasPrice") or 0)] for t in rows
+                        if str(t.get("from") or "").lower() == a.lower()]
             for t in rows:
                 if action == "txlistinternal":
                     if t.get("isError") != "1":
@@ -990,6 +1050,7 @@ class EVMChain(ChainAdapter):
         if bounded or internal_error:
             result["history_coverage"] = "bounded"
         result["transactions_in_page"] = sent
+        result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
         result["source"] = src
         return result
 
