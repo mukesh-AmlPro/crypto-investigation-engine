@@ -11,6 +11,7 @@ S1.11 is **IN PROGRESS**. Export audit records are tamper-evident entries in the
 | Wallet investigation PDF | `POST /api/v1/intel/reports/wallet` | `report.generated` |
 | Wallet history CSV, XLSX, PDF | `POST /api/v1/intel/history/export` | `history.exported` |
 | Fund-flow canvas PDF | `POST /api/v1/intel/canvas/pdf` | `canvas.exported_pdf` |
+| Fund-flow canvas GraphML | `POST /api/v1/intel/canvas/graphml` | `canvas.exported_graphml` |
 | Evidence file download | `GET /api/v1/cases/{case_id}/evidence/files/{file_id}/download` | Existing integrity verification/download audit event |
 
 The wallet CSV event stores its SHA-256 digest and row count, not transaction rows or source payloads. Failed wallet-profile retrieval does not reach the export/audit step.

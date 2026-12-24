@@ -2,7 +2,7 @@
 // Keep provider observations separate from imported records and bridge correlations.
 'use strict';
 const FC = {net: null, seed: null, nodes: new Map(), tx: new Map(), links: [], memos: [], hl: null, timeline: false, cache: new Map(), view: {k: 1, x: 0, y: 0},
-  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), compareSelection: new Set(), compareResultVisible: false, collapsed: new Set(), hidden: new Set(), hlMode: ''};
+  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), compareSelection: new Set(), compareResultVisible: false, collapsed: new Set(), hidden: new Set(), hlMode: '', expanded: new Map()};
 const FC_W = 200, FC_H = 58, FC_COL = 350, FC_ROW = 84;
 const FC_BAD_CATEGORIES = new Set(['sanctioned', 'mixer', 'darknet', 'darknet_market', 'scam', 'fraud', 'ransomware', 'hack', 'hacker', 'stolen_funds', 'terrorist_financing', 'phishing']);
 const FC_COLOURS = ['', '#7a4f1f', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
@@ -18,6 +18,10 @@ const FC_CSS = `
 .fce.hl path.ln{stroke:#ffd166;opacity:1;stroke-width:4}.fcn.hl rect.card{stroke:#ffd166;stroke-width:2.6}.fc-dim{opacity:.25}
 .fc-day{margin:14px 0 4px;font-weight:800;color:#c9bba2;font-size:12px}.fc-step{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-left:3px solid #4a3820;margin-left:6px;font-size:12px}
 .fcn.sel rect.card{stroke:#ffd166;stroke-width:2.6}.fcn.msel rect.card{stroke:#ffd166;stroke-dasharray:5 3;stroke-width:2.4}.fce.hot path.ln{stroke:#ff9f43;opacity:1}.fcn .col{fill:#ffd166;font:800 11px Inter,system-ui,sans-serif}
+#fcPanel .fc-expansion{margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px}#fcPanel .fc-expansion summary{min-height:24px;cursor:pointer}#fcPanel .fc-expansion ol{margin:6px 0;padding-left:22px}
+#fcPanel .fc-item a[data-fcgo]{display:inline-block;min-height:24px;line-height:24px}#fcPanel .fc-expansion li{overflow-wrap:anywhere;margin:4px 0}#fcPanel .fc-expansion .link{min-height:24px;text-align:left}
+.fc-replay{grid-column:1/-1;box-sizing:border-box;min-width:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px}.fc-replay.hidden{display:none}.fc-replay input[type=range]{flex:1 1 160px;min-width:0;min-height:24px}
+.fc-replay .btn{min-height:32px;padding:4px 12px}.fc-replay output,.fc-replay p{flex:1 1 100%;margin:0;overflow-wrap:anywhere;font-size:12.5px}
 .fcn:focus-visible rect.card,.fce:focus-visible path.ln{stroke:#fff;stroke-width:4;opacity:1}.fc-dim:focus-visible{opacity:1}
 #fcBand{position:absolute;border:1px dashed #ffd166;background:#ffd16614;pointer-events:none;display:none}.fcn text{pointer-events:none}.fcn .t1{fill:#eaf3ff;font:700 12px Inter,system-ui,sans-serif}
 .fcn .t2{fill:#8fa6c4;font:10.5px ui-monospace,Menlo,monospace}.fcn .sym{fill:#221307;font:800 8.5px Inter,system-ui,sans-serif}
@@ -119,7 +123,7 @@ async function fcLoad(id, more) {
   const q = more && c ? '?cursor=' + encodeURIComponent(c.next_cursor) : '';
   setFcStatus('Retrieving transfers for ' + short(address) + '…');
   const d = fcNormalise(await api(`/api/v1/intel/flow/${net}/${encodeURIComponent(address)}${q}`));
-  if (c && more) { c.transfers = c.transfers.concat(d.transfers); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.pages++; }
+  if (c && more) { c.transfers = c.transfers.concat(d.transfers); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.spam_hidden = (c.spam_hidden || 0) + (d.spam_hidden || 0); c.pages++; }
   else FC.cache.set(id, {...d, pages: 1});
   const n = FC.nodes.get(id); if (n) { n.labels = d.labels; n.sanctions = d.sanctions; }
   for (const [a, info] of Object.entries(d.node_info || {})) { const m = FC.nodes.get(nid(net, a)); if (m) { m.labels = info.labels; m.sanctions = info.sanctions; } }
@@ -297,7 +301,7 @@ function fcRender() {
     const first = fcFirstTime(e);
     const label = `#${order.get(e.key) || '?'} · ` + parts.slice(0, 2).map(([s, v]) => `${fcAmt(v.sum)} ${s}`).join(' + ') + (parts.length > 2 ? ` +${parts.length - 2}` : '') + ` · ${e.txs.length} tx` + (first ? ` · ${first.slice(0, 10)}` : '');
     const compact = `#${order.get(e.key) || '?'} · ${e.txs.length} tx`;
-    let hl = FC.hl ? (FC.hl.edges.has(e.key) ? 'hl' : 'fc-dim') : '';
+    let hl = FC.hl ? (FC.hl.edges.has(e.key) ? 'hl' : FC.hl.seen?.has(e.key) ? '' : 'fc-dim') : '';
     if (!FC.hl && FC.hlMode === 'risk') hl = [a, b].some(n => ['bad', 'risk'].includes(fcNodeClass(n))) ? 'hot' : 'fc-dim';
     if (!FC.hl && hot.size) hl = hot.has(e.key) ? 'hot' : 'fc-dim';
     const gaps = e.txs.some(tx => fcEvidenceGaps(tx).length > 0);
@@ -318,7 +322,7 @@ function fcRender() {
   FC.nodes.forEach((n, a) => {
     if (!visibleNodes.has(a)) return;
     const cls = ['fcn', a === FC.seed ? 'seed' : '', fcNodeClass(n), fcIsBridge(n) ? 'bridge' : '', FC.sel === a ? 'sel' : '', FC.multi.has(a) ? 'msel' : '',
-      FC.hl ? (FC.hl.nodes.has(a) ? 'hl' : 'fc-dim') : (!FC.hl && FC.hlMode === 'risk' && !['bad', 'risk'].includes(fcNodeClass(n)) && a !== FC.seed ? 'fc-dim' : '')].join(' ');
+      FC.hl ? (FC.hl.nodes.has(a) ? 'hl' : FC.hl.seen?.has(a) ? '' : 'fc-dim') : (!FC.hl && FC.hlMode === 'risk' && !['bad', 'risk'].includes(fcNodeClass(n)) && a !== FC.seed ? 'fc-dim' : '')].join(' ');
     const fill = n.color ? ` style="fill:${escapeHtml(n.color)}"` : '';
     const sub = (n.alias || (n.labels || []).length) ? short(n.address) : (n.sanctions && !/No match|Insufficient/.test(n.sanctions) ? n.sanctions : netName(n.net));
     const name = `${fcTitle(n)} · ${netName(n.net)} · ${n.address}`;
@@ -336,7 +340,8 @@ function fcRender() {
   $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
   fcApplyView(); fcRenderTable(); fcRenderComparePicker();
   const bad = [...FC.nodes.values()].filter(n => fcNodeClass(n) === 'bad').length, nets = new Set([...FC.nodes.values()].map(n => n.net));
-  $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${fcVisibleTx().length} transfers` + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
+  const shownTx = fcVisibleTx().length;
+  $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${shownTx} transfers` + (FC.tx.size > shownTx ? ` (${FC.tx.size - shownTx} hidden by filters or collapsed branches)` : '') + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
 }
 function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); if (typeof fcMinimap === 'function') fcMinimap(); }
 function fcFit() {
@@ -457,10 +462,11 @@ async function fcSelectNode(id) {
   p.innerHTML = head() + '<p class="hint">Retrieving transfers…</p>';
   let d; try { d = await fcLoad(id); } catch (e) { if (FC.sel === id) p.innerHTML = head() + `<div class="message error">${escapeHtml(e.message)}</div>` + fcBridgeTools(n) + fcNodeTools(n); return; }
   if (FC.sel !== id) return; fcRender();
-  const list = d.transfers.filter(t => FC.panelDir === 'all' || (FC.panelDir === 'in' ? t.to_address === a : t.from_address === a)).slice(0, 300);
+  const matching = d.transfers.filter(t => FC.panelDir === 'all' || (FC.panelDir === 'in' ? t.to_address === a : t.from_address === a)), list = matching.slice(0, 300);
   const ins = d.transfers.filter(t => t.to_address === a).length, outs = d.transfers.filter(t => t.from_address === a).length;
   p.innerHTML = head() +
-    `<div class="formrow"><input class="field" id="fcN" type="number" min="1" max="50" value="5" style="width:64px" title="How many counterparties"><button class="btn" data-fc="in">⇠ Expand in</button><button class="btn" data-fc="out">Expand out ⇢</button></div>` +
+    `<div class="formrow"><input class="field" id="fcN" type="number" min="1" max="50" value="${Number(FC.expandN) || 5}" style="width:64px" title="How many counterparties" aria-label="How many counterparties to add"><button class="btn" data-fc="in">⇠ Expand in</button><button class="btn" data-fc="out">Expand out ⇢</button></div>` +
+    '<p class="hint">Flagged addresses are added first, then labelled ones, then the largest totals of each token.</p>' + fcExpansionHtml(n, d) +
     `<p class="hint">${d.transfers.length} transfers retrieved (${ins} in / ${outs} out)${d.next_cursor ? ' · more available' : d.complete_history ? ' · full history' : ''}. ${escapeHtml(d.coverage_note || '')}</p>` +
     (d.next_cursor ? '<button class="btn secondary" data-fc="more">Load more history</button> ' : '') +
     `<div class="sectionhead mt"><div class="fc-tabs">${['addr', 'all', 'in', 'out'].map(x => `<button data-fcdir="${x}" class="${FC.panelDir === x ? 'on' : ''}">${x === 'addr' ? 'Addresses' : x === 'all' ? 'All' : x === 'in' ? 'Incoming' : 'Outgoing'}</button>`).join(' ')}</div>${FC.panelDir === 'addr' ? '' : '<button class="btn secondary" data-fc="addsel">Add selected</button>'}</div>` +
@@ -473,6 +479,7 @@ async function fcSelectNode(id) {
       return `<div class="fc-item ${on ? 'on' : ''}"><input type="checkbox" data-fci="${i}" ${on ? 'checked disabled' : ''}><span class="fc-dir ${inc ? 'fc-in' : 'fc-out'}">${inc ? 'IN' : 'OUT'}</span>` +
         `<span><b>${escapeHtml(fcAmt(fcNum(t.amount)))} ${escapeHtml(t.asset)}</b><br><span class="mono" title="${escapeHtml(cp || '')}">${escapeHtml(fcTitle(cpn))}</span>${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}${(info.labels || []).some(l => l.category === 'bridge') ? ' <span class="badge b-warn">bridge</span>' : ''}</span>` +
         `<span class="hint" style="text-align:right">${escapeHtml(t.timestamp ? new Date(t.timestamp).toLocaleDateString() : '')}<br>${txLink(n.net, t.tx_hash)}</span></div>`; }).join('') +
+    (matching.length > list.length ? `<p class="hint">Showing the first ${list.length} of ${matching.length} transfers.</p>` : '') +
     (list.length ? '' : '<p class="hint">No transfers in this direction in the retrieved sample.</p>'))) +
     '<div class="mt">' + fcBridgeTools(n) + fcNodeTools(n) + '</div>';
   p.fcList = list;
@@ -583,7 +590,7 @@ function fcRelatedHtml(n, d, filter) {
   const rows = fcRelated(d, n.address).filter(r => !filter || r.address.includes(filter) ||
     fcTitle(FC.nodes.get(nid(n.net, r.address)) || {address: r.address, labels: fcInfo(n.net, r.address).labels || []}).toLowerCase().includes(filter));
   if (!rows.length) return '<p class="hint">No counterparties in the retrieved transfers. Use Load more history.</p>';
-  return `<p class="hint">${rows.length} counterparties in the retrieved transfers. ➕ adds every transfer with that address to the canvas; click a name on the canvas to continue from it.</p>` +
+  return `<p class="hint">${rows.length} counterparties in the retrieved transfers. ➕ adds every transfer with that address to the canvas; click a name on the canvas to continue from it.${rows.length > 300 ? ' Only the 300 busiest are listed; use the filter box to find another.' : ''}</p>` +
     rows.slice(0, 300).map(r => {
       const info = fcInfo(n.net, r.address), cid = nid(n.net, r.address), node = FC.nodes.get(cid);
       const shown = r.txs.every(t => FC.tx.has(fcKey({...t, net: n.net})));
@@ -650,15 +657,81 @@ function fcEditMemo(id) {
   if (!text.trim()) FC.memos = FC.memos.filter(x => x.id !== id); else m.text = text.trim().slice(0, 500);
   fcRender();
 }
+// Which counterparties an expansion adds, and why: flagged addresses first, then labelled ones, then the largest
+// totals. Totals of different tokens are not comparable, so the largest of every token comes before any second largest.
+// Two tokens can share a symbol, so a token is its contract and symbol together.
+const FC_TIERS = ['sanctions match', 'high-risk label', 'labelled', 'ranked by amount', 'no ranked amount'];
+// The letters of USDT or USDC in another order ("UDST", seen live on TRON in an exchange wallet's history).
+const fcScrambled = symbol => { const x = String(symbol || '').trim().toUpperCase(), key = [...x].sort().join(''); return x !== 'USDT' && x !== 'USDC' && (key === 'DSTU' || key === 'CDSU'); };
+function fcRankCounterparties(transfers, address, dir, info) {
+  const rows = new Map(), tokens = new Map();
+  for (const t of transfers) {
+    const own = dir === 'in' ? t.to_address : t.from_address, cp = dir === 'in' ? t.from_address : t.to_address;
+    if (own !== address || !cp || cp === address) continue;
+    const r = rows.get(cp) || rows.set(cp, {address: cp, txs: [], sums: new Map(), lookalike: false}).get(cp), flags = t.flags || [];
+    r.txs.push(t);
+    if (flags.includes('lookalike_address')) r.lookalike = true;
+    // The amount of a token that only borrows or imitates a known symbol says nothing, so it does not earn a place.
+    if (flags.includes('unlisted_token_contract') || fcScrambled(t.asset) || !(fcNum(t.amount) > 0)) continue;
+    const key = String(t.contract || '').toLowerCase() + '|' + t.asset;
+    r.sums.set(key, (r.sums.get(key) || 0) + fcNum(t.amount));
+    const token = tokens.get(key) || tokens.set(key, {asset: String(t.asset || '?'), transfers: 0, order: []}).get(key);
+    token.transfers++;
+  }
+  tokens.forEach((token, key) => { token.order = [...rows.values()].filter(r => r.sums.has(key))
+    .sort((x, y) => y.sums.get(key) - x.sums.get(key) || x.address.localeCompare(y.address));
+    // Anyone can send a worthless token in. One that a single address sent waits behind the others, unless it is the native coin or a known stablecoin.
+    token.once = dir === 'in' && !key.startsWith('|') && token.order.length === 1 && !/^USD[TC]$/i.test(token.asset); });
+  for (const r of rows.values()) {
+    const i = info(r.address) || {}, cls = fcNodeClass(i), label = (i.labels || [])[0];
+    const best = [...r.sums].map(([key, sum]) => ({token: tokens.get(key), sum, place: tokens.get(key).order.indexOf(r) + 1, late: tokens.get(key).once}))
+      
+      .sort((x, y) => x.late - y.late || x.place - y.place || y.token.transfers - x.token.transfers)[0];
+    r.tier = cls === 'bad' ? 0 : cls === 'risk' ? 1 : (i.labels || []).length ? 2 : best ? 3 : 4;
+    r.place = best ? best.place : Infinity; r.late = Boolean(best?.late); r.busy = best ? best.token.transfers : 0;
+    const amount = best ? `number ${best.place} of ${best.token.order.length} by ${best.token.asset} total (${fcAmt(best.sum)})${best.late ? ', a token that only this address sent' : ''}` : 'its amounts could not be ranked: missing, or in a token that imitates a known one';
+    r.why = (r.tier === 0 ? 'sanctions screening: ' + i.sanctions + '; ' : r.tier === 1 ? 'high-risk label: ' + (i.labels.find(l => FC_BAD_CATEGORIES.has(String(l.category || '').toLowerCase())) || label).label + '; '
+      : r.tier === 2 ? 'label: ' + label.label + '; ' : '') + amount + (r.lookalike ? '; its address looks like another one in this history, so check it carefully' : '');
+  }
+  return [...rows.values()].sort((x, y) => x.tier - y.tier || x.late - y.late || (x.place === y.place ? 0 : x.place - y.place) || y.busy - x.busy || y.txs.length - x.txs.length || x.address.localeCompare(y.address));
+}
+// The candidates of one direction that are not on the canvas yet, after the Analyze options.
+function fcExpansionPlan(n, d, dir) {
+  const info = a => fcInfo(n.net, a), on = new Set();
+  FC.tx.forEach(t => { if (tNet(t) === n.net && (dir === 'in' ? t.to_address : t.from_address) === n.address) on.add(dir === 'in' ? t.from_address : t.to_address); });
+  const all = fcRankCounterparties(d.transfers, n.address, dir, info), pool = fcRankCounterparties(fcOptFilter(d.transfers), n.address, dir, info), kept = new Set(pool.map(r => r.address));
+  return {next: pool.filter(r => !on.has(r.address)), filtered: all.filter(r => !kept.has(r.address) && !on.has(r.address)).length};
+}
+function fcApplyExpansion(id, d, dir, count) {
+  const n = FC.nodes.get(id), picked = fcExpansionPlan(n, d, dir).next.slice(0, count);
+  const added = fcAddTransfers(picked.flatMap(r => r.txs), id);
+  FC.expanded.set(id + '>' + dir, {count, picked: picked.map(r => ({id: nid(n.net, r.address), why: r.why}))});
+  return {picked, added};
+}
+function fcExpansionHtml(n, d) {
+  return ['in', 'out'].map(dir => {
+    const last = FC.expanded.get(n.id + '>' + dir); if (!last) return '';
+    const side = dir === 'in' ? 'sources' : 'destinations', named = k => k === 1 ? side.slice(0, -1) : side, {next, filtered} = fcExpansionPlan(n, d, dir), shown = last.picked.filter(p => FC.nodes.has(p.id));
+    const kinds = FC_TIERS.map((name, i) => [name, next.filter(r => r.tier === i).length]).filter(([, k]) => k).map(([name, k]) => `${k} ${name}`).join(', ');
+    return `<details class="fc-expansion" open><summary>${shown.length} ${named(shown.length)} added last, ${next.length} left out</summary>` +
+      (shown.length ? '<ol>' + shown.map(p => `<li><button type="button" class="link" data-fcgo="${escapeHtml(p.id)}">${escapeHtml(fcTitle(FC.nodes.get(p.id)))}</button> <span class="hint">${escapeHtml(p.why)}</span></li>`).join('') + '</ol>' : '') +
+      `<p class="hint">${next.length ? `Left out: ${escapeHtml(kinds)}.` : `All ${side} in the transfers read are on the canvas.`}` +
+      (filtered ? ` ${filtered} more excluded by the Analyze options.` : '') + (d.spam_hidden ? ` ${Number(d.spam_hidden)} suspected spam or fake-token transfers hidden, in both directions.` : '') +
+      (d.next_cursor ? ' Older transfers are not read yet, so there can be more: use Load more history.' : '') + '</p>' +
+      (next.length ? `<button type="button" class="btn secondary" data-fcnext="${dir}">Add next ${Math.min(last.count, next.length)} ${named(Math.min(last.count, next.length))}</button>` : '') + '</details>';
+  }).join('');
+}
 async function fcExpand(id, dir, count) {
-  const d = await fcLoad(id); const p = FC.nodes.get(id), a = p.address; fcPush();
-  const has = c => [...FC.tx.values()].some(t => tNet(t) === p.net && (dir === 'in' ? t.from_address === c && t.to_address === a : t.from_address === a && t.to_address === c));
-  const pool = fcOptFilter(d.transfers);
-  const touched = new Set(pool.map(t => dir === 'in' ? (t.to_address === a ? t.from_address : null) : (t.from_address === a ? t.to_address : null)).filter(Boolean));
-  const cps = d.counterparties.filter(c => dir === 'in' ? c.in_count > 0 : c.out_count > 0).filter(c => touched.has(c.address) && !has(c.address)).slice(0, count).map(c => c.address);
-  const pick = new Set(cps);
-  const added = fcAddTransfers(pool.filter(t => dir === 'in' ? t.to_address === a && pick.has(t.from_address) : t.from_address === a && pick.has(t.to_address)), id);
-  fcRender(); notify(added ? `Added ${cps.length} ${dir === 'in' ? 'source' : 'destination'} address(es), ${added} transfer(s)` : `No more ${dir === 'in' ? 'incoming' : 'outgoing'} counterparties in the retrieved sample${d.next_cursor ? ' — use Load more history' : ''}`, added ? 'success' : '');
+  const d = await fcLoad(id); if (!FC.nodes.has(id)) return;
+  fcPush();
+  const {picked, added} = fcApplyExpansion(id, d, dir, count), side = dir === 'in' ? 'source' : 'destination';
+  fcRender();
+  const hidden = fcFilteredOut(picked.flatMap(r => r.txs).map(t => ({...t, net: FC.nodes.get(id).net})));
+  notify(added ? `Added ${picked.length} ${side} address(es), ${added} transfer(s)` + (hidden ? `; ${hidden} hidden by the Show filters` : '')
+    : `No more ${dir === 'in' ? 'incoming' : 'outgoing'} counterparties in the retrieved sample${d.next_cursor ? ' — use Load more history' : ''}`, added ? 'success' : '');
+}
+function fcFilteredOut(list) {
+  const seen = new Set(fcVisibleTx().map(fcKey)); return list.filter(t => !seen.has(fcKey(t))).length;
 }
 function fcRemoveNode(id) {
   if (id === FC.seed) return notify('The root address cannot be removed. Use Clear to start again.', 'error');
@@ -679,6 +752,8 @@ $('fcPanel').addEventListener('click', async e => {
   const id = FC.sel, n = FC.nodes.get(id);
   const dirb = e.target.closest('[data-fcdir]'); if (dirb) { FC.panelDir = dirb.dataset.fcdir; return fcSelectNode(id); }
   const go = e.target.closest('[data-fcgo]'); if (go) { e.preventDefault(); return fcSelectNode(go.dataset.fcgo); }
+  const next = e.target.closest('[data-fcnext]');
+  if (next && n) { try { await fcExpand(id, next.dataset.fcnext, FC.expanded.get(id + '>' + next.dataset.fcnext)?.count || 5); return fcSelectNode(id); } catch (err) { return notify(err.message, 'error'); } }
   const rel = e.target.closest('[data-fcrel]');
   if (rel && n) {
     const d = FC.cache.get(id); if (!d) return;
@@ -705,7 +780,7 @@ $('fcPanel').addEventListener('click', async e => {
   const act = e.target.closest('[data-fc]')?.dataset.fc; if (!act) return;
   try {
     if (act === 'close') return fcCloseEvidence();
-    if (act === 'in' || act === 'out') { await fcExpand(id, act, Math.max(1, Math.min(50, Number($('fcN').value) || 5))); return fcSelectNode(id); }
+    if (act === 'in' || act === 'out') { FC.expandN = Math.max(1, Math.min(50, Math.floor(Number($('fcN').value)) || 5)); await fcExpand(id, act, FC.expandN); return fcSelectNode(id); }
     if (act === 'more') { await fcLoad(id, true); return fcSelectNode(id); }
     if (act === 'bridge') return await fcFollowBridge(n);
     if (act === 'watch') return addToWatch(n.net, n.address, 'watch');
@@ -830,7 +905,7 @@ async function openCanvas(network, address, opts = {}) {
   if (opts.focusIfPresent && network && FC.nodes.has(nid(network, address))) { fcSelectNode(nid(network, address)); return; }
   try { FC.net = network || await fcDetect(address); } catch (err) { return notify(err.message, 'error'); }
   $('fcNet').value = FC.net;
-  FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.multi.clear(); FC.collapsed.clear();
+  FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.multi.clear(); FC.collapsed.clear();
   let seed = fcEnsureNode(FC.net, address); FC.seed = seed.id; fcRender();
   FC.view = {k: 1, x: $('fcWrap').clientWidth / 2, y: $('fcWrap').clientHeight / 2}; fcApplyView();
   try {
@@ -838,11 +913,8 @@ async function openCanvas(network, address, opts = {}) {
     if (d.address !== address) { FC.nodes.delete(seed.id); FC.cache.delete(seed.id); seed.address = d.address; seed.id = nid(FC.net, d.address);
       FC.nodes.set(seed.id, seed); FC.cache.set(seed.id, d); FC.seed = seed.id; }
     if (opts.empty) { fcRender(); return fcSelectNode(FC.seed); }
-    const a = seed.address, pool = fcOptFilter(d.transfers), want = $('fcOptDir').value, n = Math.max(1, Math.min(50, Number($('fcOptN').value) || 6));
-    const top = dir => { const seen = new Set(pool.map(t => dir === 'in' ? (t.to_address === a ? t.from_address : null) : (t.from_address === a ? t.to_address : null)).filter(Boolean));
-      return want !== 'both' && want !== dir ? new Set() : new Set(d.counterparties.filter(c => seen.has(c.address)).slice(0, n).map(c => c.address)); };
-    const ins = top('in'), outs = top('out');
-    fcAddTransfers(pool.filter(t => (t.to_address === a && ins.has(t.from_address)) || (t.from_address === a && outs.has(t.to_address))), FC.seed);
+    const want = $('fcOptDir').value, n = Math.max(1, Math.min(50, Math.floor(Number($('fcOptN').value)) || 6));
+    ['in', 'out'].filter(dir => want === 'both' || want === dir).forEach(dir => fcApplyExpansion(FC.seed, d, dir, n));
     fcLayout(); FC.undo = []; fcSelectNode(FC.seed); fcFit();
     if (!d.transfers.length) notify('No transfers retrieved for this address. ' + (d.coverage_note || ''), 'error');
   } catch (err) { setFcStatus(''); fcRender(); notify(err.message, 'error'); }
@@ -858,7 +930,7 @@ async function openCanvasFromTx(net, hash) {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(net)}/${encodeURIComponent(hash)}`); setFcStatus('');
     const transfers = (t.transfers || []).filter(x => x.from_address && x.to_address);
     if (!transfers.length) return notify('This transaction has no address-to-address transfers to draw.', 'error');
-    FC.net = net; FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.hl = null;
+    FC.net = net; FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.hl = null;
     const sender = t.from || transfers[0].from_address; const root = fcEnsureNode(net, sender); FC.seed = root.id;
     FC.cache.set('tx|' + hash, {network: net, transfers: [], counterparties: [], node_info: Object.fromEntries((t.parties || []).map(q => [q.address, {labels: q.labels, sanctions: q.sanctions}]))});
     transfers.forEach(x => {
@@ -911,9 +983,33 @@ $('fcNodes').addEventListener('keydown', e => { const m = e.target.closest && e.
 $('fcZoomIn').addEventListener('click', () => { FC.view.k = Math.min(3, FC.view.k * 1.2); fcApplyView(); });
 $('fcZoomOut').addEventListener('click', () => { FC.view.k = Math.max(0.15, FC.view.k / 1.2); fcApplyView(); });
 $('fcClear').addEventListener('click', () => { if (FC.nodes.size && !confirm('Clear the canvas?')) return; fcPush(); FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.seed = null; FC.invId = null; fcToggleDrawer(false); fcRender(); });
+// The Show filters are saved with the canvas, so a reopened canvas shows what was on screen when it was saved.
+const FC_FILTERS = {fcAsset: 'asset', fcMin: 'minimum amount', fcNoZero: 'hide zero-value', fcFrom: 'from date', fcTo: 'to date', fcNetFilter: 'network', fcRisk: 'risk level', fcHlMode: 'highlight'};
+function fcFilterState() {
+  return Object.fromEntries(Object.keys(FC_FILTERS).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
+}
+// A canvas saved without filters, or with one this page does not know, clears them. Returns the names of those now on.
+function fcApplyFilters(saved) {
+  const f = saved && typeof saved === 'object' ? saved : {};
+  return Object.entries(FC_FILTERS).filter(([id]) => {
+    const el = $(id);
+    if (el.type === 'checkbox') return (el.checked = f[id] === true);
+    el.value = typeof f[id] === 'string' ? f[id].slice(0, 80) : '';
+    if (el.selectedIndex === -1) el.value = '';
+    if (id === 'fcHlMode') FC.hlMode = el.value;
+    return Boolean(el.value);
+  }).map(([, name]) => name);
+}
+// Same scale and same point in the middle, also when the canvas is now wider or narrower. False: nothing usable was saved.
+function fcApplySavedView(v) {
+  if (!v || !['k', 'x', 'y', 'w', 'h'].every(p => Number.isFinite(v[p])) || !(v.k > 0 && v.w > 0 && v.h > 0)) return false;
+  const k = Math.max(0.15, Math.min(3, v.k)), w = $('fcWrap').clientWidth, h = $('fcWrap').clientHeight;
+  FC.view = {k, x: w / 2 - (v.w / 2 - v.x) / v.k * k, y: h / 2 - (v.h / 2 - v.y) / v.k * k};
+  fcApplyView(); return true;
+}
 function fcExportObject() {
   return {kind: 'canvas', version: 2, network: FC.net, seed: FC.seed, exported_at: new Date().toISOString(),
-    nodes: [...FC.nodes.values()], transfers: [...FC.tx.values()], links: FC.links, memos: FC.memos, view: FC.view, collapsed: [...FC.collapsed],
+    nodes: [...FC.nodes.values()], transfers: [...FC.tx.values()], links: FC.links, memos: FC.memos, view: {...FC.view, w: $('fcWrap').clientWidth, h: $('fcWrap').clientHeight}, filters: fcFilterState(), collapsed: [...FC.collapsed],
     statement: 'Transfer source and retrieval time are recorded when available. Imported records require independent verification. Bridge links require bridge-contract evidence. Fund movement does not establish ownership or control.'};
 }
 $('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json', 'fund_flow_canvas'));
@@ -926,7 +1022,7 @@ $('fcFile').addEventListener('change', async () => {
 function fcLoadObject(g, imported = false) {
   if (g.kind !== 'canvas' || !Array.isArray(g.nodes) || !Array.isArray(g.transfers)) throw new Error('missing canvas data');
   // Version 1 canvases held a single network and keyed nodes by address.
-  const nodes = g.nodes.map(n => ({...n, net: n.net || g.network, id: n.id || nid(n.net || g.network, n.address)}));
+  const nodes = g.nodes.map(n => ({...n, net: n.net || g.network, id: n.id || nid(n.net || g.network, n.address), x: Number(n.x) || 0, y: Number(n.y) || 0}));
   const transfers = g.transfers.map(t => ({...t, net: t.net || g.network}));
   if (imported) {
     transfers.forEach(t => { t.imported = true; });
@@ -936,15 +1032,18 @@ function fcLoadObject(g, imported = false) {
   fcToggleDrawer(false);
   location.hash = '#flow'; FC.net = g.network; FC.seed = g.seed && g.seed.includes('|') ? g.seed : nid(g.network, g.seed);
   $('fcNet').value = g.network; $('fcAddr').value = splitId(FC.seed)[1] || '';
-  FC.nodes = new Map(nodes.map(n => [n.id, n])); FC.tx = new Map(transfers.map(t => [fcKey(t), t])); FC.links = g.links || []; FC.memos = (Array.isArray(g.memos) ? g.memos : []).filter(m => m && typeof m.text === 'string').map(m => ({id: String(m.id || Math.random().toString(36).slice(2)), x: Number(m.x) || 0, y: Number(m.y) || 0, text: m.text.slice(0, 500)})); FC.cache = new Map(); FC.undo = []; FC.multi.clear(); FC.collapsed = new Set(g.collapsed || []);
-  setTimeout(() => { fcRender(); fcFit(); }, 30);
+  FC.nodes = new Map(nodes.map(n => [n.id, n])); FC.tx = new Map(transfers.map(t => [fcKey(t), t])); FC.links = g.links || []; FC.memos = (Array.isArray(g.memos) ? g.memos : []).filter(m => m && typeof m.text === 'string').map(m => ({id: String(m.id || Math.random().toString(36).slice(2)), x: Number(m.x) || 0, y: Number(m.y) || 0, text: m.text.slice(0, 500)})); FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.multi.clear(); FC.collapsed = new Set(g.collapsed || []);
+  FC.hl = null; fcRefreshAssets(); fcAfterRender();
+  const active = fcApplyFilters(g.filters);
+  if (active.length && $('fcFilterRow').classList.contains('hidden')) $('fcFiltersBtn').click();
+  setTimeout(() => { fcRender(); if (!fcApplySavedView(g.view)) fcFit(); if (active.length) notify('Filters saved with this canvas are on: ' + active.join(', ')); }, 30);
 }
 function openCanvasFromInvestigation(i) { fcLoadObject(i.graph); FC.invId = i.id; }
 function openCanvasFromTrace(network, seed, edges) {
   FC.sel = FC.selEdge = null;
   fcToggleDrawer(false);
   location.hash = '#flow'; FC.net = network; $('fcNet').value = network; $('fcAddr').value = seed;
-  FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.undo = []; FC.invId = null; FC.seed = fcEnsureNode(network, seed).id;
+  FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.invId = null; FC.seed = fcEnsureNode(network, seed).id;
   edges.forEach(e => { const t = fcTransfer(network, e);
     fcEnsureNode(network, e.from); fcEnsureNode(network, e.to); FC.tx.set(fcKey(t), t); });
   if (typeof G !== 'undefined') G.nodes.forEach((n, a) => { const m = FC.nodes.get(nid(network, a)); if (m) { m.labels = (n.labels || []).map(l => typeof l === 'string' ? {label: l} : l); m.sanctions = n.sanctions; } });
@@ -1053,3 +1152,5 @@ function fcShowCompareResults() {
   output.innerHTML = '<p class="hint">Coverage is limited to transfer records loaded in this graph. Shared address overlap is not evidence of common ownership or causal connection.</p>' + blocks;
 }
 function initFlowCanvas() { fillNetworkSelect('fcNet', true); fcInitCompare(); }
+// With a saved session the network list can arrive before this file has run; then nobody else fills the list here.
+if (typeof NETS !== 'undefined' && NETS.length) initFlowCanvas();

@@ -7,8 +7,12 @@ GET /api/v1/workspace/investigations/{id}/export?format=graphml|json
            snapshot's SHA-256 so the recipient can check it against AMLPro.
 Read-only: nothing is imported, nothing is sent anywhere. Case reports already export as JSON (format=json);
 STIX is not offered until an approved mapping exists.
+
+A saved fund-flow canvas keeps its movements in "transfers" and its bridge correlations in "links"; both become edges, and
+"movement" says which one an edge is. The whole saved canvas is exported, also what its filters hide.
 """
 import json
+import re
 from xml.sax.saxutils import escape, quoteattr
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -20,6 +24,8 @@ from app.db import connect
 
 router = APIRouter(prefix="/api/v1/workspace/investigations", tags=["Personal workspace"])
 ATTRS = ("label", "address", "network", "type", "category", "risk", "amount", "asset", "value", "tx_hash", "hash", "timestamp", "time")
+XML_ILLEGAL = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")  # a token symbol can hold any character
+EVM_ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
 
 
 def _lists(obj: dict) -> tuple[list, list]:
@@ -35,7 +41,65 @@ def _plain(d: dict) -> dict:
     return {k: d[k] for k in ATTRS if k in d and isinstance(d[k], (str, int, float, bool))}
 
 
+def _text(value, limit: int = 500) -> str:
+    return "" if value is None or isinstance(value, (dict, list)) else str(value)[:limit]
+
+
+def _filled(row: dict) -> dict:
+    return {k: v for k, v in row.items() if v != ""}
+
+
+def canvas_graph(canvas: dict) -> dict:
+    """Nodes and edges of a fund-flow canvas: one edge per transfer, and one per bridge correlation."""
+    rows = lambda key: [r for r in canvas.get(key) or [] if isinstance(r, dict)]
+    nodes, edges = {}, []
+
+    def node_id(network, address) -> str:
+        address = _text(address)
+        return f"{_text(network)}|{address.lower() if EVM_ADDRESS.fullmatch(address) else address}"
+
+    def ensure(key: str) -> None:
+        network, _, address = key.partition("|")
+        nodes.setdefault(key, _filled({"id": key, "address": address, "network": network}))
+
+    for n in rows("nodes"):
+        network = n.get("net") or canvas.get("network")
+        labels = [x for x in n.get("labels") or [] if isinstance(x, dict)]
+        key = _text(n.get("id")) or node_id(network, n.get("address"))
+        nodes[key] = _filled({"id": key, "address": _text(n.get("address")), "network": _text(network),
+                              "label": _text(n.get("alias")) or _text(labels[0].get("label") if labels else None),
+                              "category": _text(labels[0].get("category") if labels else None),
+                              "label_source": _text(labels[0].get("source") if labels else None),
+                              "sanctions": _text(n.get("sanctions")), "note": _text(n.get("note"), 2000),
+                              "x": _text(n.get("x")), "y": _text(n.get("y"))})
+    for i, t in enumerate(rows("transfers")):
+        network = t.get("net") or canvas.get("network")
+        if not t.get("from_address") or not t.get("to_address"):
+            continue
+        ends = node_id(network, t["from_address"]), node_id(network, t["to_address"])
+        for end in ends:
+            ensure(end)
+        edges.append({"id": f"t{i}", "source": ends[0], "target": ends[1], **_filled({
+            "movement": "transfer", "network": _text(network), "imported": "yes" if t.get("imported") else "",
+            "data_source": _text(t.get("source")),
+            **{k: _text(t.get(k)) for k in ("amount", "asset", "contract", "tx_hash", "timestamp", "block", "status", "retrieved_at")}})})
+    for i, link in enumerate(rows("links")):
+        ends = _text(link.get("from")), _text(link.get("to"))
+        if not all(ends):
+            continue
+        for end in ends:
+            ensure(end)
+        edges.append({"id": f"b{i}", "source": ends[0], "target": ends[1], **_filled({
+            "movement": "bridge correlation, not a transfer", "imported": "yes" if link.get("imported") else "",
+            "confidence": _text(link.get("confidence")), "source_tx": _text(link.get("source_tx")),
+            "dest_tx": _text(link.get("dest_tx"))})})
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
 def normalise(item: dict) -> dict:
+    canvas = item.get("graph") or {}
+    if canvas.get("kind") == "canvas" and isinstance(canvas.get("transfers"), list):
+        return canvas_graph(canvas)
     nodes, edges = _lists(item)
     out_nodes, seen = [], set()
     for n in nodes:
@@ -61,10 +125,11 @@ def normalise(item: dict) -> dict:
     return {"nodes": out_nodes, "edges": out_edges}
 
 
-def to_graphml(g: dict, title: str) -> str:
+def to_graphml(g: dict, title: str, description: str = "") -> str:
     keys_n = sorted({k for n in g["nodes"] for k in n if k != "id"})
     keys_e = sorted({k for e in g["edges"] for k in e if k not in ("id", "source", "target")})
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<graphml xmlns="http://graphml.graphdrawing.org/xmlns">']
+    out += [f"  <desc>{escape(description)}</desc>"] if description else []
     out += [f'  <key id="n_{k}" for="node" attr.name="{k}" attr.type="string"/>' for k in keys_n]
     out += [f'  <key id="e_{k}" for="edge" attr.name="{k}" attr.type="string"/>' for k in keys_e]
     out.append(f'  <graph id={quoteattr(title[:100])} edgedefault="directed">')
@@ -74,7 +139,7 @@ def to_graphml(g: dict, title: str) -> str:
         out.append(f'    <edge id={quoteattr(e["id"])} source={quoteattr(e["source"])} target={quoteattr(e["target"])}>' +
                    "".join(f'<data key="e_{k}">{escape(str(e[k]))}</data>' for k in keys_e if k in e) + "</edge>")
     out += ["  </graph>", "</graphml>"]
-    return "\n".join(out) + "\n"
+    return XML_ILLEGAL.sub("\ufffd", "\n".join(out) + "\n")
 
 
 @router.get("/{iid}/export")
