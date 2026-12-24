@@ -134,7 +134,7 @@ class _Decisions:
         if a["status"] == "open":
             return None
         by, at = changes.get((a["id"], a["status"]), (None, None))
-        return {"decision": f"Alert {a['status']}", "by": by or "not recorded", "at": at or a["updated_at"], "reason": "", "open": done}
+        return {"decision": f"Alert {a['status']}", "by": by or "a person who was not recorded", "at": at or a["updated_at"], "reason": "", "open": done}
 
 
 def _breach(kind: str, rule: str, version, at: str, evidence: list[str], decision: dict | None, *, note: str = "", **subject) -> dict:
