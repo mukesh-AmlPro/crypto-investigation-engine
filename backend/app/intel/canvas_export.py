@@ -1,9 +1,11 @@
-"""PDF export of the fund-flow canvas (master prompt section 11: "Export graph image/PDF").
+"""PDF and GraphML export of the fund-flow canvas (master prompt section 11: "Export graph image/PDF").
 
 The browser sends the canvas exactly as drawn (node positions, labels, notes, transfers, bridge links).
 The PDF reproduces that drawing, then lists every address and every transfer with its transaction hash,
 so the picture is always backed by transaction-level evidence. Nothing is looked up or added server-side.
+The GraphML file (roadmap S3.19.03) holds the same addresses, transfers and bridge links for Gephi, yEd or Cytoscape.
 """
+import hashlib
 import io
 from datetime import datetime, timezone
 
@@ -15,6 +17,7 @@ from app import audit
 from app.auth import get_current_user
 from app.entitlements import download_user
 from app.intel.reports import canonical_hash
+from app.interop_export import canvas_graph, to_graphml
 
 router = APIRouter(prefix="/intel/canvas", tags=["Fund flow canvas export"])
 MAX_NODES, MAX_TRANSFERS = 400, 3000
@@ -145,3 +148,18 @@ def canvas_pdf(payload: CanvasIn, user=Depends(download_user)):
                             details={"nodes": len(payload.nodes), "transfers": len(payload.transfers), "sha256": digest})
     return Response(body, media_type="application/pdf", headers={
         "Content-Disposition": 'attachment; filename="amlpro-canvas.pdf"', "X-Content-SHA256": digest})
+
+
+@router.post("/graphml")
+def canvas_graphml(payload: CanvasIn, user=Depends(download_user)):
+    if not payload.nodes:
+        raise HTTPException(status_code=422, detail="The canvas is empty")
+    graph = canvas_graph(payload.model_dump())
+    body = to_graphml(graph, payload.title, "AMLPro fund-flow canvas as shown when it was exported: filtered or collapsed records are "
+                      "not included. Imported records need independent verification. Fund movement does not establish ownership "
+                      "or control.").encode()
+    digest = hashlib.sha256(body).hexdigest()
+    audit.record_standalone("canvas.exported_graphml", actor=user, target_type="canvas", target_id=_s(payload.seed, 160),
+                            details={"nodes": len(graph["nodes"]), "edges": len(graph["edges"]), "sha256": digest})
+    return Response(body, media_type="application/graphml+xml", headers={
+        "Content-Disposition": 'attachment; filename="amlpro-canvas.graphml"', "X-Content-SHA256": digest})

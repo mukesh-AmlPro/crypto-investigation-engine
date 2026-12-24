@@ -24,6 +24,7 @@
   async function inspect(ev) {
     ev.preventDefault();
     const net = $('sfNet').value, addr = $('sfAddr').value.trim(), out = $('sfOut');
+    $('sfHistOut').innerHTML = '';
     out.innerHTML = '<div class="message">Reading the Safe Transaction Service…</div>';
     try {
       const d = await api(`/api/v1/intel/safe/${net}/${encodeURIComponent(addr)}`);
@@ -42,6 +43,34 @@
         `<p class="hint">${e(d.screening_note || '')} Source: ${e(d.source)} · retrieved ${e(fmtTime(d.retrieved_at))} · ${e(d.methodology)}</p>` +
         `<p class="hint">${e(d.coverage)}</p>`;
     } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  const EVENT = {setup: 'Setup', owner_added: 'Owner added', owner_removed: 'Owner removed', threshold_changed: 'Threshold changed'};
+  const STATE_TEXT = {complete: 'Complete', incomplete: 'Incomplete', unavailable: 'Unknown'};
+
+  function signersHtml(d) {
+    const net = d.network, links = list => list.map(o => addrLink(net, o)).join(', ');
+    const what = x => `<strong>${e(EVENT[x.event] || x.event)}</strong> ` + (x.event === 'setup' ? `${e(x.threshold)} of ${e(x.owners.length)}: ${links(x.owners)}`
+      : x.event === 'threshold_changed' ? 'to ' + e(x.threshold) : addrLink(net, x.owner));
+    const gaps = d.unread.map(u => `<div class="message"><strong>Unknown</strong>: blocks ${e(u.from_block)} to ${e(u.to_block)} were not read.</div>`).join('');
+    const rows = d.changes.slice().reverse().map(c => [e(c.timestamp ? fmtTime(c.timestamp) : 'Not read'), e(c.block), c.events.map(what).join('<br>'),
+      c.owners_after ? `${e(c.threshold_after ?? 'unknown')} of ${e(c.owners_after.length)}` : 'Unknown', txLink(net, c.tx_hash)]);
+    return `<h3>Signer history</h3><p><span class="tag">${e(STATE_TEXT[d.state] || d.state)}</span> ` +
+      (d.read ? `Blocks ${e(d.read.from_block)} to ${e(d.read.to_block)} were read.` : 'No blocks were read.') + '</p>' + gaps +
+      (d.current.owners ? `<p class="hint">Now: ${e(d.current.threshold ?? 'unknown')} of ${e(d.current.owners.length)} · ${links(d.current.owners)}</p>` : '') +
+      (rows.length ? `<div class="tablewrap mt">${table(['Time', 'Block', 'Change', 'Threshold and owners after', 'Transaction'], rows)}</div>`
+        : `<p>${d.read ? 'No signer change in the blocks that were read.' : 'The signer history is unknown.'}</p>`) +
+      (d.changes_omitted ? `<p class="hint">${e(d.changes_omitted)} older changes are not listed.</p>` : '') +
+      d.notes.map(n => `<p class="hint">${e(n)}</p>`).join('') + `<p class="hint">Source: ${e(d.source)} · retrieved ${e(fmtTime(d.retrieved_at))}</p>`;
+  }
+
+  async function signers() {
+    const net = $('sfNet').value, addr = $('sfAddr').value.trim(), out = $('sfHistOut'), button = $('sfHistory');
+    if (!$('sfForm').reportValidity()) return;
+    button.disabled = true; out.innerHTML = '<div class="message">Reading the owner and threshold events…</div>';
+    try { out.innerHTML = signersHtml(await api(`/api/v1/intel/safe/${encodeURIComponent(net)}/${encodeURIComponent(addr)}/signers`)); }
+    catch (err) { out.innerHTML = `<div class="message error">${e(err.message)} The signer history is unknown.</div>`; }
+    finally { button.disabled = false; }
   }
 
   async function decode(ev) {
@@ -93,6 +122,7 @@
     $('sfForm').addEventListener('submit', inspect);
     $('sfDecodeForm').addEventListener('submit', decode);
     $('sfWatch').addEventListener('click', watch);
+    $('sfHistory').addEventListener('click', signers);
     $('sfRefresh').addEventListener('click', loadWatches);
     $('sfWatches').addEventListener('click', onClick);
     const open = () => {

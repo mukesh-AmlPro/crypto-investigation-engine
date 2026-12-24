@@ -347,6 +347,9 @@ class SafeService(ChainAdapter):
     async def safe_info(self, safe: str) -> dict:
         return await self.request("GET", f"{self.base_url}/api/v1/safes/{safe}/", cache=False)
 
+    async def creation(self, safe: str) -> dict:
+        return await self.request("GET", f"{self.base_url}/api/v1/safes/{safe}/creation/")
+
     async def transactions(self, safe: str, limit: int, offset: int = 0) -> dict:
         return await self.request("GET", f"{self.base_url}/api/v1/safes/{safe}/multisig-transactions/",
                                   params={"limit": limit, "offset": offset, "ordering": "-nonce"}, cache=False)
@@ -568,6 +571,28 @@ async def inspect_safe(network: str = NETWORK, address: str = Path(..., min_leng
     except ChainError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
     audit.record_standalone("safe.inspected", actor=user, details={"network": network, "safe": safe})
+    return report
+
+
+@router.get("/{network}/{address}/signers")
+async def signer_history(network: str = NETWORK, address: str = Path(..., min_length=42, max_length=42),
+                         user=Depends(get_current_user)):
+    """Owners and threshold over time, from the Safe's own events. Blocks that were not read are listed as unknown."""
+    from app.chains.registry import UnknownNetwork, get_adapter
+    from app.intel import safe_signers
+    _check_network(network)
+    safe = _check_address(network, address)
+    try:
+        report = await safe_signers.history(get_adapter(network), _service(network), safe)
+    except UnknownNetwork:
+        raise HTTPException(status_code=404, detail=f"{network} is switched off here, so its events cannot be read.")
+    except ChainError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    if report is None:
+        raise HTTPException(status_code=404, detail="There is no contract at this address on this network, so it is not a Safe.")
+    audit.record_standalone("safe.signer_history_read", actor=user, details={"network": network, "safe": safe, "state": report["state"]})
     return report
 
 
