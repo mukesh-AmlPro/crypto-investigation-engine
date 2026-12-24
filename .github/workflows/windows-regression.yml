@@ -1,0 +1,73 @@
+name: AMLPro Windows Regression
+
+# The full backend suite on Windows takes about 17 minutes. Production runs on Linux, so it runs once a week on
+# main (only when main changed) and on pull requests that touch code with Windows-specific behaviour.
+on:
+  schedule:
+    - cron: "37 20 * * 6"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/windows-regression.yml"
+      - "backend/requirements.txt"
+      - "backend/app/setup_env.py"
+      - "backend/app/evidence_vault.py"
+      - "backend/tests/test_setup_env.py"
+      - "backend/tests/test_evidence_vault.py"
+      - "**/*.ps1"
+      - "**/*.bat"
+      - "**/*.cmd"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    name: Did main change since the last weekly run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: look
+        env:
+          EVENT: ${{ github.event_name }}
+        # 8 days, not 7: GitHub starts scheduled runs late, and an overlap is safer than a gap.
+        run: |
+          if [ "$EVENT" != "schedule" ] || [ -n "$(git log -1 --since='8 days ago' --format=%H)" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows-regression:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: backend
+        run: python -m pip install -r requirements.txt
+
+      - name: Run backend tests
+        working-directory: backend
+        run: python -m pytest tests/ -q

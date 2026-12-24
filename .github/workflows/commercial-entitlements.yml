@@ -1,13 +1,10 @@
 name: AMLPro Commercial Entitlements Tests
 
+# Pull requests and main already run tests/test_entitlements.py inside the full suite (backend-tests.yml).
 on:
   push:
     branches:
-      - main
       - "amlpro/**"
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

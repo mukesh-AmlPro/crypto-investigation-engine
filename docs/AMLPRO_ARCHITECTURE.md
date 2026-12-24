@@ -8,10 +8,11 @@ This is the maintained summary. Longer background is in `ARCHITECTURE.md`, `TECH
 - **Frontend:** vanilla JavaScript served by the backend, under a strict CSP with no inline script. It lives in `frontend/` (`app.js`, `flow.js`, `flowpro.js`, `history.js`, and others).
 - **Deployment:** Railway runs a single service. Background monitoring runs in-process (`intel/monitoring.py` `background_loop`).
 - **CI:** `.github/workflows/`
-  - `backend-tests.yml`
+  - `backend-tests.yml` (Linux, every pull request and main)
+  - `windows-regression.yml` (weekly on main, and on pull requests with Windows-specific changes)
   - `security.yml`
   - `frontend-syntax.yml`
-  - `live-network-smoke.yml` (read-only live matrix, keyless and keyed)
+  - `live-network-smoke.yml` (read-only live matrix, keyless and keyed; twice a week, and on pull requests that change chain code)
   - `amlpro-free-manual-validation.yml`
 
 ## Backend modules

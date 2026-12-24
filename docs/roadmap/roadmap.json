@@ -9746,14 +9746,14 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Workspace screens for DeFi and Assistant, brand review and a manual screen-reader pass",
-          "evidence": "2026-12-24 owner audit (PR open): homepage reduced to positioning, eight products, one sample case, solutions, workflow, trust and early access; shared header and footer; new solutions, about, trust, coverage and help pages; six real workspace screens; record counts, provider names and health checks removed from public pages and from the public API. Tests: test_home_tour.py, test_site_nav.cjs. 2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
+          "evidence": "2026-12-24 owner audit (#759, live): homepage reduced to positioning, eight products, one sample case, solutions, workflow, trust and early access; shared header and footer; new solutions, about, trust, coverage and help pages; six real workspace screens; record counts, provider names and health checks removed from public pages and from the public API. Tests: test_home_tour.py, test_site_nav.cjs. 2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.17.01",
               "title": "Premium landing",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px.",
-              "next": "Production check after an approved merge."
+              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px. #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: the shorter homepage loads at 1440 and 360 px without script errors.",
+              "next": "Owner review."
             },
             {
               "id": "S12.17.02",
@@ -9779,9 +9779,9 @@
             {
               "id": "S12.17.05",
               "title": "Customer solution pages",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Customer-specific investigation workflow pages."
+              "status": "IN PROGRESS",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page.",
+              "next": "Separate page per customer group, only where there is enough real content."
             },
             {
               "id": "S12.17.06",
@@ -9793,9 +9793,9 @@
             {
               "id": "S12.17.07",
               "title": "Trust centre",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px.",
+              "next": "Owner review of the wording."
             }
           ]
         },
@@ -9805,8 +9805,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Owner approval to merge; then flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass.",
-          "evidence": "2026-12-24 (PR open, not merged): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs.",
+          "next": "Flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass.",
+          "evidence": "2026-12-24 (#754, live): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.18.01",
@@ -9891,7 +9891,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets.",
-          "evidence": "2026-12-24 (PR open): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding.",
+          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding.",
           "subtasks": [
             {
               "id": "S12.20.01",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 28.26,
+    "subtask_weighted_completion_pct": 28.53,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 22
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 137,
-      "IN PROGRESS": 41,
-      "NOT STARTED": 160,
+      "CODE COMPLETE": 138,
+      "IN PROGRESS": 42,
+      "NOT STARTED": 158,
       "TESTING": 2
     }
   }

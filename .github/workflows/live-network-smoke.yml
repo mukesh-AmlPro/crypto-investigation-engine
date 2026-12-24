@@ -1,9 +1,25 @@
 name: AMLPro Live Network Smoke Checks
 
+# Reads live public blockchains, so it runs twice a week and on pull requests that change the code it exercises.
 on:
   pull_request:
     branches:
       - main
+    paths:
+      - ".github/workflows/live-network-smoke.yml"
+      - "backend/requirements.txt"
+      - "backend/app/chains/**"
+      - "backend/app/blockchain/**"
+      - "backend/app/provider_config.py"
+      - "backend/app/zero_spend.py"
+      - "backend/app/intel/balance_changes.py"
+      - "backend/app/intel/defi*.py"
+      - "backend/app/intel/evm_execution.py"
+      - "backend/app/intel/labels.py"
+      - "backend/app/intel/mev_proxy.py"
+      - "backend/app/intel/safe_monitor.py"
+      - "backend/app/intel/trace*.py"
+      - "backend/scripts/**"
   workflow_dispatch:
     inputs:
       include_configured_providers:
@@ -11,7 +27,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 1,4"
 
 concurrency:
   group: live-network-smoke-${{ github.ref }}
