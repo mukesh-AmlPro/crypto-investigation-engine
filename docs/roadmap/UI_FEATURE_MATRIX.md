@@ -9,7 +9,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
 | AMLPro Trace | 47 | 32 | 15 | 6.4% | 0 |
-| AMLPro Explorer | 41 | 33 | 8 | 0.0% | 0 |
+| AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 14 | 21 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
 | AMLPro Risk | 70 | 56 | 14 | 0.0% | 0 |
@@ -97,7 +97,7 @@ Design reference: `docs/design/references/04-explorer.jpg`
 | S4.11.05 | Tokens | NFT wash-trading indicators | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.13.02 | Tokens | ERC-4337 UserOperation analysis | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.14 | Tokens | Historical portfolio and contract similarity | NOT STARTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
-| S4.14.01 | Tokens | Consolidated multi-chain portfolio investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S4.14.01 | Tokens | Consolidated multi-chain portfolio investigation | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.14.02 | Tokens | Contract bytecode fingerprint comparison | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.15 | Tokens | Contract privilege and upgrade forensic workbench | NOT STARTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.15.01 | Tokens | ABI export | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | date range brush, granularity switch; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |

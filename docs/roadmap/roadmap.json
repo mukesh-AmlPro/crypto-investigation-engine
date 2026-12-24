@@ -3714,9 +3714,9 @@
             {
               "id": "S4.14.01",
               "title": "Consolidated multi-chain portfolio investigation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the wallet page checks the same address on every EVM network in use (22): own coin, issuer-listed USDC and USDT, transactions sent, wallet or contract, and value; networks that do not answer are unknown, not empty. Tests: backend/tests/test_portfolio.py, scripts/tests/test_portfolio_ui.cjs. Read live for three addresses, about 2 s each with every network answering.",
+              "next": "Other tokens and non-EVM networks are not included."
             },
             {
               "id": "S4.14.02",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 41.06,
+    "subtask_weighted_completion_pct": 41.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 211,
+      "CODE COMPLETE": 212,
       "IN PROGRESS": 38,
-      "NOT STARTED": 88,
+      "NOT STARTED": 87,
       "BLOCKED": 1,
       "TESTING": 2
     }

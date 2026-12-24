@@ -40,7 +40,9 @@ NATIVE = {"bitcoin": "bitcoin", "ethereum": "ethereum", "tron": "tron", "bnb-sma
           "avalanche-c": "avalanche-2", "solana": "solana", "litecoin": "litecoin", "dogecoin": "dogecoin",
           "bitcoin-cash": "bitcoin-cash", "xrp-ledger": "ripple", "cardano": "cardano", "ton": "the-open-network",
           "stellar": "stellar", "algorand": "algorand", "cosmos": "cosmos", "near": "near", "sonic": "sonic-3",
-          "scroll": "ethereum", "zksync-era": "ethereum", "celo": "celo", "mantle": "mantle"}
+          "scroll": "ethereum", "zksync-era": "ethereum", "celo": "celo", "mantle": "mantle",
+          "rootstock": "rootstock", "fuse": "fuse-network-token", "metis": "metis-token", "flare": "flare-networks",
+          **dict.fromkeys(("unichain", "ink", "soneium", "worldchain", "manta-pacific", "boba", "shape"), "ethereum")}
 router = APIRouter(prefix="/intel/usd", tags=["USD value"])
 
 # Historical price confidence (S2.15.01). A deterministic, documented rule, not a model: it combines how far the quote's
