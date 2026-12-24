@@ -245,6 +245,13 @@ function pathEvidenceHtml(x) {
     (s.transfers.length ? s.transfers.map(t => `${txLink(G.network, t.tx_hash)} ${esc(t.amount)} ${esc(t.asset)}`).join(', ') : 'no transfer recorded') +
     (s.more ? ` (+${esc(s.more)} more)` : '') + '</div>').join('') + '</details>';
 }
+// S3.11.02: how well the retrieved records support a path, with the reasons for each transfer
+function pathConfidenceHtml(c, rule) {
+  if (!c) return '';
+  return `<details style="max-width:16rem"><summary class="hint">Path confidence: <b>${esc(c.level)}</b></summary>` +
+    c.hops.map((h, i) => `<div class="hint">${i + 1}. ${esc(short(h.from))} → ${esc(short(h.to))}: <b>${esc(h.level)}</b>. ${h.reasons.map(esc).join(' ')}</div>`).join('') +
+    `<p class="hint">${esc(rule)}</p></details>`;
+}
 // S3.22: first funder and exchange endpoints
 function fundingHtml(p) {
   const f = p.first_funder, ex = p.exchange_endpoints || [], ro = p.research_observation;
@@ -1192,9 +1199,9 @@ function recordReconciliationHtml(r) {
   return `<details><summary>${esc(state)}</summary>${table(['Record accounting', 'Count'], rows)}<p class="hint">${esc(r.note || 'Counts cover fetched provider pages only; they do not establish complete chain history or unique fund continuity.')}</p></details>`;
 }
 function renderTraceTables(t) {
-  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation) + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
-  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathEvidenceHtml(x)]))
+  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
   if (de && de.endpoints.length) $('gExposure').insertAdjacentHTML('beforeend', '<details class="mt"><summary class="hint"><b>Why the trace stops</b> (' +

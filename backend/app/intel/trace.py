@@ -430,6 +430,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     from app.intel.dead_ends import classify, path_evidence
     result["dead_ends"] = classify(result)
     path_evidence(result)
+    from app.intel.path_confidence import annotate
+    annotate(result)
     return result
 
 
