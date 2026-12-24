@@ -7,7 +7,7 @@ function txReplacementHtml(r) {
   const c = r.comparison || r, e = v => escapeHtml(v ?? '—');
   const p = (items, cls) => (items || []).map(x => `<p class="${cls}">${escapeHtml(x)}</p>`).join('');
   const code = c.outcome || r.phase;
-  let html = p(c.warnings, 'notice') + `<p><span class="tag ${TXR_WARN[code] ? 'plan' : 'live'}" data-outcome="${e(code)}">${e(c.label || r.phase)}</span></p>`;
+  let html = p(c.warnings, 'notice') + `<p><span class="tag ${TXR_WARN[code] ? 'plan' : 'live'}" data-outcome="${e(code)}">${e(c.label || ({NOT_FOUND: 'Not found', UNCONFIRMED: 'Waiting: not confirmed yet', CONFIRMED: 'Confirmed: not replaced', REPLACED: 'Replaced', UNAVAILABLE: 'Provider unavailable: nothing is claimed'})[r.phase] || 'Unknown')}</span></p>`;
   const repl = r.mined ? r.mined.tx_hash : r.replacement && r.replacement.txid;
   if (repl) html += `<p>${r.mined ? 'Mined instead' : 'Replacing transaction'}: <span class="mono" style="overflow-wrap:anywhere">${e(repl)}</span></p>`;
   if (r.mined) html += `<p>To <span class="mono" style="overflow-wrap:anywhere">${e(r.mined.to || 'new contract')}</span> · ${e(r.mined.amount)} ${e(r.mined.asset)} · data: ${e(r.mined.data_label)}` +
