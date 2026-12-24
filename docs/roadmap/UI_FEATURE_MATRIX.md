@@ -9,7 +9,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
 | AMLPro Trace | 47 | 28 | 19 | 6.4% | 0 |
-| AMLPro Explorer | 41 | 29 | 12 | 0.0% | 0 |
+| AMLPro Explorer | 41 | 30 | 11 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 9 | 26 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 38 | 17 | 0.0% | 0 |
 | AMLPro Risk | 70 | 52 | 18 | 0.0% | 0 |
@@ -108,7 +108,7 @@ Design reference: `docs/design/references/04-explorer.jpg`
 | S4.15.06 | Tokens | Ownership history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S4.2 | Tokens | Call-data decoder and contract inspector | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.10 | Transactions | Advanced transaction search and comparison | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping; Asset composition donut and protocol interaction bars | date range brush, granularity switch; group by entity, expand node, filter by label; asset filter, protocol drill-down | /api/v1/intel/tx-compare/{network}/{a}/{b}, /api/v1/intel/tx-search/{network}/{address} | 0% |
-| S4.10.01 | Transactions | Transaction replacement and cancellation history | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
+| S4.10.01 | Transactions | Transaction replacement and cancellation history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S4.10.02 | Transactions | Transaction evidence comparison report | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/intel/tx-compare/{network}/{a}/{b} | 0% |
 | S4.10.03 | Transactions | Transaction preview without full screening | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
 | S4.11.03 | Transactions | NFT buyer/seller transaction patterns | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |

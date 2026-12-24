@@ -3558,9 +3558,9 @@
             {
               "id": "S4.10.01",
               "title": "Transaction replacement and cancellation history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: \"Replaced, cancelled or dropped?\" on the transaction page: the same sender and nonce (EVM) or the same spent input (Bitcoin, Litecoin) decide between speed-up, cancelled and different; a changed recipient is a warning. It also corrects a fault: providers answer \"unconfirmed\" for hashes they have never seen, so a replaced Bitcoin transaction was shown as waiting. Tests: backend/tests/test_tx_replacement.py, scripts/tests/test_txreplace_ui.cjs; one real Bitcoin replacement checked.",
+              "next": "Check a real EVM speed-up and cancellation on production."
             },
             {
               "id": "S4.10.02",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.45,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 35.85,
+    "subtask_weighted_completion_pct": 36.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 84,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 180,
+      "CODE COMPLETE": 181,
       "IN PROGRESS": 41,
-      "NOT STARTED": 116,
+      "NOT STARTED": 115,
       "BLOCKED": 1,
       "TESTING": 2
     }
