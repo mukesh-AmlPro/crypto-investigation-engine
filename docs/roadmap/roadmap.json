@@ -2466,15 +2466,15 @@
               "id": "S3.17.01",
               "title": "L1/L2 settlement evidence",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked.",
-              "next": "OP-stack deposits and the Arbitrum bridge."
+              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier.",
+              "next": "The Arbitrum bridge."
             },
             {
               "id": "S3.17.02",
               "title": "Bridge message-ID verification",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py.",
-              "next": "CCTP v2 (v1 deposits stopped on 1 December 2026), LayerZero and Wormhole."
+              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py. 2026-12-24: CCTP v2 is compared by message contents, because its nonce is assigned off the chain: at most Medium, twins are ambiguous. Four real pairs checked.",
+              "next": "LayerZero and Wormhole."
             },
             {
               "id": "S3.17.03",
@@ -3585,7 +3585,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Holders, concentration, collection profile and wash-trading indicators.",
+          "next": "Check the holder list on production; balances below the first page.",
           "subtasks": [
             {
               "id": "S4.11.01",
@@ -3597,16 +3597,16 @@
             {
               "id": "S4.11.02",
               "title": "NFT collection risk profile",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: collection profile: supply, holders, concentration, controls and strength of the evidence, without a score.",
+              "next": "Check on production."
             },
             {
               "id": "S4.11.03",
               "title": "NFT buyer/seller transaction patterns",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: the owner timeline counts moves, owners and addresses that received the token more than once; prices are not read and it says so.",
+              "next": "Sales and prices need marketplace data."
             },
             {
               "id": "S4.11.04",
@@ -3618,12 +3618,12 @@
             {
               "id": "S4.11.05",
               "title": "NFT wash-trading indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: three indicators from the owner timeline (back to an earlier owner, repeated moves between two addresses, back within 7 days), each with ordinary explanations; unknown when the history is incomplete.",
+              "next": "Not calibrated on labelled cases; one token at a time."
             }
           ],
-          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04)."
+          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine."
         },
         {
           "id": "S4.12",
@@ -3667,10 +3667,10 @@
         {
           "id": "S4.13",
           "title": "Smart account and signature forensics",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "UserOperation, paymaster, EIP-712, Permit2, batch and multisig context",
+          "next": "Delegation history, bundler and paymaster roles.",
           "subtasks": [
             {
               "id": "S4.13.01",
@@ -3682,9 +3682,9 @@
             {
               "id": "S4.13.02",
               "title": "ERC-4337 UserOperation analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24: already built: UserOperation events of a receipt are decoded with their success flag; the emitter is not verified. backend/tests/test_defi.py.",
+              "next": "Verify the EntryPoint contract and decode the calls inside."
             },
             {
               "id": "S4.13.03",
@@ -3696,11 +3696,12 @@
             {
               "id": "S4.13.04",
               "title": "EIP-712 intent decoding",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: covered by the signing preview (S4.12): typed messages are read strictly through their declared types; permits, Permit2, Safe transactions and forwarded calls are explained.",
+              "next": "Marketplace orders are reported as not decoded."
             }
-          ]
+          ],
+          "evidence": "2026-12-24: EIP-712 requests are decoded (S4.13.04) and account abstraction events are read from receipts (S4.13.02)."
         },
         {
           "id": "S4.14",
@@ -3997,9 +3998,9 @@
             {
               "id": "S5.8.03",
               "title": "NFT collection contract security checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: covered by the contract checks of a collection: mint, pause, blacklist, upgrade and owner functions, transfer restrictions, strength of the evidence, ownership and upgrade history.",
+              "next": "It lists capabilities; it is not a code audit."
             },
             {
               "id": "S5.8.04",
@@ -4073,19 +4074,19 @@
             {
               "id": "S5.10.06",
               "title": "Collection holder concentration analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services.",
+              "next": "Check on production."
             }
           ]
         },
         {
           "id": "S5.11",
           "title": "Protocol invariant and stablecoin monitoring",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Document expected conditions, depeg and supply alerts; integrate Monitor",
+          "next": "Oracle divergence, bridge reserves and protocol invariants.",
           "subtasks": [
             {
               "id": "S5.11.01",
@@ -4097,9 +4098,9 @@
             {
               "id": "S5.11.02",
               "title": "Stablecoin peg and supply anomalies",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: \"Stablecoin check\" on the DeFi page and an opt-in watch: issuer-listed USDT and USDC against one dollar and against a reading from about a day ago. 11 contracts read live. Unknown values stay unknown; a move between networks is explained. Tests: backend/tests/test_stablecoin_health.py, scripts/tests/test_stablecoin_check_ui.cjs.",
+              "next": "The supply comparison starts one day after the merge. Limits are not calibrated."
             },
             {
               "id": "S5.11.03",
@@ -4115,7 +4116,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-24: stablecoin price and supply checks exist (S5.11.02)."
         },
         {
           "id": "S5.12",
@@ -4171,9 +4173,9 @@
             {
               "id": "S5.12.07",
               "title": "Multisig threshold alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: already built: a watched Safe raises an alert when owners, threshold, modules or guard change. backend/tests/test_safe_monitor.py passed.",
+              "next": "Review with a real Safe."
             },
             {
               "id": "S5.12.08",
@@ -5949,9 +5951,9 @@
             {
               "id": "S7.18.04",
               "title": "Risk policy impact simulator",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: already built: a draft risk rule is run against a stored sample of categorised transfers next to the active rules, only for the Super Admin, and audited. backend/tests/test_rule_versions_backtest.py passed.",
+              "next": "The sample is bounded; it is not a full history."
             }
           ]
         },
@@ -7923,9 +7925,9 @@
             {
               "id": "S10.8.01",
               "title": "Public advisory wallet matching",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: already built: exact wallet matches with threat reports and public advisories; a reference counts only for the exact address. backend/tests/test_wallet_ioc.py passed.",
+              "next": "Threat reports need the free abuse.ch key."
             }
           ],
           "evidence": "2026-12-18: GET /api/v1/osint/wallet-ioc (app/intel/osint.py): ThreatFox search for a wallet address, keeping only entries whose IOC is exactly that address; shown as a separate threat-intelligence evidence class (malware, threat type, confidence, dates, ThreatFox id), never as blockchain attribution or identity; needs the free abuse.ch key already used by OSINT (reports not_configured otherwise); wallet input in the OSINT tool. Tests: backend/tests/test_wallet_ioc.py"
@@ -8053,9 +8055,9 @@
             {
               "id": "S10.14.02",
               "title": "Official advisory change detection",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24: scripts/advisory_changes.py compares two saved versions of an official notice and names the changed fields; its tests passed.",
+              "next": "It is a script; a scheduled check and a page are missing."
             },
             {
               "id": "S10.14.03",
@@ -10414,22 +10416,22 @@
     "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 60.28,
+    "parent_weighted_completion_pct": 60.56,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 45.06,
+    "v2_parent_weighted_completion_pct": 45.45,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 33.91,
+    "subtask_weighted_completion_pct": 35.85,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 84,
-      "IN PROGRESS": 46,
+      "IN PROGRESS": 48,
       "TESTING": 4,
-      "NOT STARTED": 18
+      "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 170,
-      "IN PROGRESS": 39,
-      "NOT STARTED": 128,
+      "CODE COMPLETE": 180,
+      "IN PROGRESS": 41,
+      "NOT STARTED": 116,
       "BLOCKED": 1,
       "TESTING": 2
     }
