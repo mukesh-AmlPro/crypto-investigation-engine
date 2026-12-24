@@ -55,6 +55,7 @@ from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
 from app.intel.safe_monitor import router as safe_router
+from app.intel.signing_preview import router as signing_preview_router
 from app.intel.screening import router as screening_router
 from app.intel.evm_execution import router as execution_router
 from app.intel.defi import router as defi_router
@@ -277,6 +278,7 @@ app.include_router(customers_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("scam_network")])
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("safe_monitor")])
+app.include_router(signing_preview_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("safe_monitor")])
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
