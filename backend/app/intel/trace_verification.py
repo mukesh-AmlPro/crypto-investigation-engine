@@ -113,8 +113,8 @@ def _utxo_reader(network: str, adapter):
 
 
 def _tron_reader(adapter):
-    from app.chains.account import TronSecondNode
-    second = TronSecondNode()
+    from app.chains.account import Tronscan, TronSecondNode
+    second = Tronscan() if Tronscan().api_key else TronSecondNode()
     if second.base_url == adapter.base_url:
         return None, None
 
@@ -154,7 +154,7 @@ def reader_for(network: str, sources: set[str]):
 
 
 # Second sources that keep only recent transactions (measured 2026-12-24: 16 days yes, 43 days no). The newest are read first.
-RECENT_ONLY = {"tron": "The second source does not have this transaction; it keeps only the last few weeks."}
+RECENT_ONLY = {"tron": "The second source does not have this transaction; without a Tronscan key it keeps only the last few weeks."}
 
 
 def choose(edges: list[dict], priority: list[str] | None = None, newest_first: bool = False) -> tuple[list[tuple[str, list[int]]], int]:
@@ -181,7 +181,7 @@ async def verify(network: str, edges: list[dict], priority: list[str] | None = N
     if read is None:
         return {**base, "status": "NO_SECOND_SOURCE", "results": [], "summary": {},
                 "message": "AMLPro has no second, independent source for this network or this trace, so it was not checked."}
-    chosen, total = choose(edges, priority, newest_first=network in RECENT_ONLY)
+    chosen, total = choose(edges, priority, newest_first=network in RECENT_ONLY and name != "Tronscan")
     gate, deadline = asyncio.Semaphore(PARALLEL), time.monotonic() + TIME_BUDGET_SECONDS
 
     async def one(indexes):

@@ -219,6 +219,38 @@ class TronSecondNode(Tron):
         return ChainAdapter.headers(self)
 
 
+class Tronscan(Tron):
+    """The Tronscan explorer: single transactions of any age, to check TRON traces. Used only with the owner's own Tronscan key, which
+    Tronscan asks for; the key is sent to Tronscan only."""
+    env_url, default_url, api_key_env = None, "https://apilist.tronscanapi.com", "AMLPRO_TRONSCAN_API_KEY"
+    min_interval = min_interval_with_key = 0.25
+    sources = [{"name": "Tronscan", "url": "https://apilist.tronscanapi.com", "type": "explorer API",
+                "terms": "https://docs.tronscan.org", "notes": "Needs AMLPRO_TRONSCAN_API_KEY from a Tronscan account."}]
+
+    async def transaction(self, tx_hash):
+        if not self.api_key:
+            raise NotConfigured("Tronscan needs an API key (AMLPRO_TRONSCAN_API_KEY).")
+        h = tx_hash.strip().lower().removeprefix("0x")
+        url = f"{self.base_url}/api/transaction-info"
+        d = await self.request("GET", url, params={"hash": h})
+        if not isinstance(d, dict) or str(d.get("hash") or "").lower() != h:
+            raise NotFound("Transaction not found on Tronscan")
+        common = dict(timestamp=ts_iso(d.get("timestamp")), block=d.get("block"), source="Tronscan",
+                      status="success" if d.get("contractRet") == "SUCCESS" and not d.get("revert") else "failed" if d.get("contractRet") else None)
+        transfers, value = [], d.get("contractData") or {}
+        if d.get("contractType") == 1:  # TransferContract: native TRX
+            transfers.append(transfer(self.id, h, from_address=d.get("ownerAddress"), to_address=value.get("to_address") or d.get("toAddress"),
+                                      amount=scaled(value.get("amount"), 6), asset="TRX", **common))
+        for t in d.get("trc20TransferInfo") or []:
+            dec, raw = token_decimals(t.get("decimals")), t.get("amount_str")
+            transfers.append(transfer(self.id, h, from_address=t.get("from_address"), to_address=t.get("to_address"),
+                                      amount=scaled(raw, dec) if dec is not None and raw is not None else str(raw), kind="token",
+                                      asset=(t.get("symbol") or "TRC20") if dec is not None else "TRC20", contract=t.get("contract_address"), **common))
+        result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=common["status"], transfers=transfers, url=url)
+        result["source"] = "Tronscan"
+        return result
+
+
 # ===================================================================== SOLANA
 SOL_TOKENS = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"}
 
