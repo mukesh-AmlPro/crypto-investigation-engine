@@ -249,7 +249,12 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         elif row["result"] in ("different", "ambiguous", "finalised, call failed"):
             counter.append({"type": "bridge_message_unconfirmed", "severity": "hard",
                             "detail": f"{row['protocol']}: {row['detail']}"})
-    if matched:  # an identifier outweighs inferences from amounts and label coverage, not execution facts
+    if matched:
+        for check in checks:  # withdrawals take days by design; the usual window is for transfers without an identifier
+            if check["check"] == "timestamp order" and check["result"] == "inconsistent" and any(c["type"] == "delay_exceeds_window" for c in counter):
+                check.update(result="consistent", detail=check["detail"].split(" (expected")[0] + " (no time limit applies to a matched message ID)")
+        counter = [c for c in counter if c["type"] != "delay_exceeds_window"]
+        # An identifier outweighs inferences from amounts and label coverage, not execution facts.
         for item in counter:
             if item["type"] in ("amount_exceeds_source", "bridge_does_not_serve_destination"):
                 item["severity"] = "soft"

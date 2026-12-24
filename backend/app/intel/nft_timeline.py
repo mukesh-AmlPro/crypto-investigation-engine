@@ -96,8 +96,9 @@ async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain
     if None in decoded:
         problems.append("Some records from the provider were malformed and are not shown.")
     if not events:
-        problems.append("No Transfer event for this token was returned. It may not exist, or the contract records "
-                        "transfers in another way.")
+        problems.append("The token has an owner, so its transfers are older than what was searched, or the contract records them in "
+                        "another way." if out["owner"]["status"] == "available" else
+                        "No Transfer event for this token was returned. It may not exist, or the contract records transfers in another way.")
     else:
         if events[0]["from"] != ZERO:
             problems.append("The first event shown is not the mint, so earlier owners are missing.")

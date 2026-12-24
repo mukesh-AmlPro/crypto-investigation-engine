@@ -1,19 +1,20 @@
 """Bridge message identifiers read from EVM receipt logs: CCTP v1, Across and OP-stack withdrawals.
 
 Any contract can emit an event of the same shape, so a log counts only when the emitting address is the
-one the bridge's operator documents for that network. Each address below was found on the operator's
-documentation site and checked read-only on chain (2026-12-24): it has code and has emitted the event.
+one the bridge's operator documents for that network. Each address below was compared with the operator's
+documentation page and checked read-only on chain (2026-12-24): it has code and has emitted the event.
 CCTP domain numbers were read from each contract's localDomain().
 
 Sources:
   CCTP v1   developers.circle.com/cctp/v1/evm-smart-contracts
             developers.circle.com/cctp/v1/message-format
-  Across    docs.across.to/chains-and-contracts
+  Across    docs.across.to/developer-docs/developers/contract-addresses (one page per network)
             docs.across.to/introduction/tracking-deposits
   OP-stack  specs.optimism.io/protocol/withdrawals.html
             specs.optimism.io/protocol/predeploys.html
             portal addresses: label_packs/official_bridges.json
 
+Circle switched deposits through CCTP v1 off on 1 December 2026 (except Noble), so v1 covers older transfers only.
 Not read: CCTP v2 (its nonce is not in the source log), OP-stack and Arbitrum deposits, Arbitrum
 withdrawals, LayerZero, Wormhole. Hyperlane is in evm_bridge.py.
 """

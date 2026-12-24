@@ -166,7 +166,7 @@ def test_timeline_complete_with_mint_and_burn_named(chain):
     ([move(ZERO, B, 10), move(C, A, 20)], A, "gap"),
     ([move(ZERO, B, 10)], C, "does not match"),
     ([move(ZERO, B, 10)], None, "could not be confirmed"),
-    ([], B, "No Transfer event"),
+    ([], B, "The token has an owner"),
     ([move(ZERO, B, 10), {**move(B, C, 20), "topics": [TRANSFER, "<img src=x>", word(C), ID]}], B, "malformed"),
     ([move(ZERO, B, 10), "junk", move(B, C, 11, address=B)], B, "malformed"),
     ([move(ZERO, B, 10, timeStamp="0x" + "f" * 40)] * 1000, B, "maximum number")])

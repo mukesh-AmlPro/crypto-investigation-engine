@@ -131,6 +131,8 @@ def test_match_is_high_without_labels_but_not_over_a_failed_or_earlier_transacti
     ids = rows(across())
     result = assess(src, dst, "arbitrum-one", "base", [], [], {}, ids)
     assert (result["correlation_confidence"], result["basis"]) == ("High", "message ID")
+    order = next(c for c in result["checks"] if c["check"] == "timestamp order")  # eight days later: normal for a withdrawal
+    assert order["result"] == "consistent" and not any(c["type"] == "delay_exceeds_window" for c in result["counter_evidence"])
     for bad in ({**dst, "status": "failed"}, {**dst, "timestamp": "2025-12-31T00:00:00+00:00"}):
         result = assess(src, bad, "arbitrum-one", "base", [], [], {}, ids)
         assert result["correlation_confidence"] != "High" and result["basis"] == "correlation"
