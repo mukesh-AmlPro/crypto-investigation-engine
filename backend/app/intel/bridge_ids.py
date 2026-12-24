@@ -1,27 +1,39 @@
-"""Bridge message identifiers read from EVM receipt logs: CCTP v1, Across and OP-stack withdrawals.
+"""Bridge message identifiers read from EVM receipt logs: CCTP v1 and v2, Across, OP-stack deposits and withdrawals.
 
 Any contract can emit an event of the same shape, so a log counts only when the emitting address is the
 one the bridge's operator documents for that network. Each address below was compared with the operator's
-documentation page and checked read-only on chain (2026-12-24): it has code and has emitted the event.
+documentation page and checked read-only on chain (2026-12-24): it has code and has emitted the event
+(World Chain's CCTP v2 contracts: code, version and domain only; no event was read there).
 CCTP domain numbers were read from each contract's localDomain().
+
+CCTP v2 has no identifier that both sides share: Circle assigns the nonce off chain, so the source event
+does not carry it. Its two events can only be compared by contents ("same message contents"), which cannot
+tell two identical burns apart.
+
+An OP-stack deposit's L2 transaction hash is worked out from the L1 block hash, the log index and the event
+itself, so finding that hash on L2 is an exact match.
 
 Sources:
   CCTP v1   developers.circle.com/cctp/v1/evm-smart-contracts
             developers.circle.com/cctp/v1/message-format
+  CCTP v2   developers.circle.com/cctp/evm-smart-contracts
+            developers.circle.com/cctp/technical-guide
   Across    docs.across.to/developer-docs/developers/contract-addresses (one page per network)
             docs.across.to/introduction/tracking-deposits
-  OP-stack  specs.optimism.io/protocol/withdrawals.html
+  OP-stack  specs.optimism.io/protocol/deposits.html
+            specs.optimism.io/protocol/withdrawals.html
             specs.optimism.io/protocol/predeploys.html
             portal addresses: label_packs/official_bridges.json
 
 Circle switched deposits through CCTP v1 off on 1 December 2026 (except Noble), so v1 covers older transfers only.
-Not read: CCTP v2 (its nonce is not in the source log), OP-stack and Arbitrum deposits, Arbitrum
-withdrawals, LayerZero, Wormhole. Hyperlane is in evm_bridge.py.
+Not read: Arbitrum deposits and withdrawals, LayerZero, Wormhole. Hyperlane is in evm_bridge.py.
 """
 from app.chains.abi import keccak256
 from app.chains.evm_config import EVM_CONFIG
 
 CCTP, ACROSS, OP = "Circle CCTP v1", "Across", "OP-stack withdrawal"
+CCTP2, OP_DEPOSIT = "Circle CCTP v2", "OP-stack deposit"
+SAME_CONTENTS = "same message contents"
 
 CCTP_V1 = {  # network: (MessageTransmitter, domain)
     "ethereum": ("0x0a992d191deec32afe36203ad87d7d289a738f81", 0),
@@ -31,6 +43,10 @@ CCTP_V1 = {  # network: (MessageTransmitter, domain)
     "base": ("0xad09780d193884d503182ad4588450c416d6f9d4", 6),
     "polygon": ("0xf3be9355363857f3e001be68856a2f96b4c39ba9", 7),
 }
+CCTP_V2_MESSENGER = "0x28b5a0e9c621a5badaa536219b3a228c8168cf5d"  # TokenMessengerV2, the sender of a burn
+CCTP_V2_TRANSMITTER = "0x81d40f21f12a8f0e3252bccb954d722d4c464b64"  # MessageTransmitterV2, emits both events
+CCTP_V2 = {"ethereum": 0, "avalanche-c": 1, "optimism": 2, "arbitrum-one": 3, "base": 6, "polygon": 7,
+           "unichain": 10, "sonic": 13, "worldchain": 14}  # network: domain
 ACROSS_SPOKE = {
     "ethereum": "0x5c7bcd6e7de5423a257d81b442095a1a6ced35c5",
     "optimism": "0x6f26bf09b1c792e3228e5467807a900a503c0281",
@@ -51,6 +67,8 @@ def _topic(signature: str) -> str:
 
 T_CCTP_SENT = _topic("MessageSent(bytes)")
 T_CCTP_RECEIVED = _topic("MessageReceived(address,uint32,uint64,bytes32,bytes)")
+T_CCTP2_RECEIVED = _topic("MessageReceived(address,uint32,bytes32,bytes32,uint32,bytes)")
+T_L2_DEPOSIT = _topic("TransactionDeposited(address,address,uint256,bytes)")
 T_DEPOSITED = _topic("FundsDeposited(bytes32,bytes32,uint256,uint256,uint256,uint256,uint32,uint32,uint32,bytes32,bytes32,bytes32,bytes)")
 T_FILLED = _topic("FilledRelay(bytes32,bytes32,uint256,uint256,uint256,uint256,uint256,uint32,uint32,bytes32,bytes32,bytes32,bytes32,bytes32,(bytes32,bytes32,uint256,uint8))")
 T_PASSED = _topic("MessagePassed(uint256,address,address,uint256,uint256,bytes,bytes32)")
@@ -87,8 +105,64 @@ def _chain_id(network: str) -> int:
     return EVM_CONFIG[network][2]
 
 
-def _decode(network: str, topic: str, emitter: str, topics: list[bytes], data: bytes) -> dict | None:
+def _rlp(item) -> bytes:
+    if isinstance(item, list):
+        payload, base = b"".join(map(_rlp, item)), 0xc0
+    elif len(item) == 1 and item[0] < 0x80:
+        return item
+    else:
+        payload, base = item, 0x80
+    if len(payload) < 56:
+        return bytes([base + len(payload)]) + payload
+    size = len(payload).to_bytes((len(payload).bit_length() + 7) // 8, "big")
+    return bytes([base + 55 + len(size)]) + size + payload
+
+
+def _deposit_tx_hash(log: dict, topics: list[bytes], data: bytes) -> str:
+    """The L2 hash of a user deposit (type 0x7E), from its L1 TransactionDeposited log."""
+    block, index = _hex(log.get("blockHash")), log.get("logIndex")
+    opaque = _dynamic(data, 0)
+    if len(block) != 32 or not isinstance(index, str) or len(opaque) < 73 or _int(topics[3]) != 0 or opaque[72] > 1:
+        raise ValueError("not a version 0 deposit")
+    source_hash = keccak256(bytes(32) + keccak256(block + int(index, 16).to_bytes(32, "big")))
+    number = lambda raw: raw.lstrip(b"\0")  # RLP integers carry no leading zeros
+    fields = [source_hash, topics[1][12:], b"" if opaque[72] else topics[2][12:], number(opaque[:32]),
+              number(opaque[32:64]), number(opaque[64:72]), b"", opaque[73:]]  # mint, value, gas, not a system tx, input
+    return "0x" + keccak256(b"\x7e" + _rlp(fields)).hex()
+
+
+def _cctp2_contents(sender: bytes, body: bytes) -> tuple[bytes, int | None]:
+    """The parts of a v2 message body that are the same on both sides, and the fee taken on the destination.
+
+    For a burn, feeExecuted and expirationBlock (bytes 164 to 228) are filled in after the source event."""
+    if sender != bytes.fromhex(CCTP_V2_MESSENGER[2:]).rjust(32, b"\0"):
+        return body, None
+    if len(body) < 228 or _int(body[:4]) != 1:
+        raise ValueError("not a v2 burn message")
+    return body[:164] + body[228:], _int(body[164:196])
+
+
+def _decode_cctp2(network: str, topic: str, topics: list[bytes], data: bytes) -> dict:
+    domain = CCTP_V2[network]
+    if topic == T_CCTP_SENT:
+        message = _dynamic(data, 0)
+        if len(message) < 148 or _int(message[:4]) != 1 or _int(message[4:8]) != domain:
+            raise ValueError("not a v2 message from this domain")
+        contents, _ = _cctp2_contents(message[44:76], message[148:])
+        return {"protocol": CCTP2, "kind": "sent", "id": None, "from_domain": domain, "to_domain": _int(message[8:12]),
+                "match": (message[44:76], contents)}
+    words = _words(data, 4)
+    contents, fee = _cctp2_contents(words[1], _dynamic(data, 2))
+    return {"protocol": CCTP2, "kind": "done", "id": f"domain {_int(words[0])} nonce 0x{topics[2].hex()}",
+            "from_domain": _int(words[0]), "fee": fee, "match": (words[1], contents)}
+
+
+def _decode(network: str, topic: str, emitter: str, topics: list[bytes], data: bytes, log: dict) -> dict | None:
     """One event, None when the emitter is not the documented contract, ValueError when malformed."""
+    if topic in (T_CCTP_SENT, T_CCTP2_RECEIVED) and emitter == CCTP_V2_TRANSMITTER and network in CCTP_V2:
+        return _decode_cctp2(network, topic, topics, data)
+    if topic == T_CCTP2_RECEIVED:
+        return None
     if topic in (T_CCTP_SENT, T_CCTP_RECEIVED):
         transmitter, domain = CCTP_V1.get(network, (None, None))
         if emitter != transmitter:
@@ -117,8 +191,10 @@ def _decode(network: str, topic: str, emitter: str, topics: list[bytes], data: b
             return None
         return {"protocol": OP, "kind": "sent", "id": "0x" + _words(data, 4)[3].hex(), "l2": network}
     l2 = next((name for name, portal in OP_PORTAL.items() if portal == emitter), None)
-    if network != "ethereum" or not l2 or len(topics[1]) != 32:
+    if network != "ethereum" or not l2:
         return None
+    if topic == T_L2_DEPOSIT:
+        return {"protocol": OP_DEPOSIT, "kind": "sent", "id": _deposit_tx_hash(log, topics, data), "l2": l2}
     if topic == T_PROVEN:
         return {"protocol": OP, "kind": "proven", "id": "0x" + topics[1].hex(), "l2": l2}
     return {"protocol": OP, "kind": "done", "id": "0x" + topics[1].hex(), "l2": l2, "success": _int(_words(data, 1)[0]) == 1}
@@ -130,12 +206,18 @@ def decode_receipt(network: str, receipt, max_logs: int = 500) -> dict:
     if not isinstance(receipt, dict) or not isinstance(receipt.get("logs"), list) or receipt.get("status") not in ("0x0", "0x1"):
         out["receipt"] = "unavailable"
         return out
+    tx_hash = receipt.get("transactionHash")
+    if network in OP_PORTAL and receipt.get("type") == "0x7e" and isinstance(tx_hash, str) and len(tx_hash) == 66:
+        # a deposit transaction is on L2 even when its call failed there
+        out["events"].append({"protocol": OP_DEPOSIT, "kind": "done", "id": tx_hash.lower(), "l2": network,
+                              "success": receipt["status"] == "0x1"})
     if receipt["status"] != "0x1":
         out["receipt"] = "failed"
         return out
     logs = receipt["logs"]
     out["truncated"] = len(logs) > max_logs
-    known = {T_CCTP_SENT, T_CCTP_RECEIVED, T_DEPOSITED, T_FILLED, T_PASSED, T_PROVEN, T_FINALIZED}
+    known = {T_CCTP_SENT, T_CCTP_RECEIVED, T_DEPOSITED, T_FILLED, T_PASSED, T_PROVEN, T_FINALIZED,
+             T_CCTP2_RECEIVED, T_L2_DEPOSIT}
     for log in logs[:max_logs]:
         if not isinstance(log, dict) or log.get("removed"):
             continue
@@ -146,7 +228,7 @@ def decode_receipt(network: str, receipt, max_logs: int = 500) -> dict:
             topics = [_hex(t) for t in raw[:4]]
             if any(len(t) != 32 for t in topics):
                 raise ValueError("bad topic")
-            event = _decode(network, raw[0].lower(), str(log.get("address") or "").lower(), topics, _hex(log.get("data")))
+            event = _decode(network, raw[0].lower(), str(log.get("address") or "").lower(), topics, _hex(log.get("data")), log)
         except (ValueError, IndexError):
             out["malformed"] += 1
             continue
@@ -166,7 +248,7 @@ def match_ids(source: dict | None, dest: dict | None, source_network: str, dest_
         return [{"protocol": "Bridge", "result": "unknown", "id": None,
                  "detail": f"The {' and '.join(missing)} receipt could not be read, so no message ID was compared."}]
     rows = []
-    for protocol in (CCTP, ACROSS, OP):
+    for protocol in (CCTP, CCTP2, ACROSS, OP, OP_DEPOSIT):
         sent = [e for e in source["events"] if e["protocol"] == protocol and e["kind"] == "sent"]
         done = [e for e in dest["events"] if e["protocol"] == protocol and e["kind"] in ("done", "proven")]
         if not sent and not done:
@@ -188,6 +270,10 @@ def _compare(protocol, sent, done, source_network, dest_network, truncated) -> d
 
     if not sent:
         return row("not matched", "The source transaction has no identifier from the documented contract.")
+    if protocol == CCTP2:
+        return _compare_contents(sent, done, dest_network, truncated)
+    if protocol == OP_DEPOSIT:
+        return _compare_deposit(sent, done, source_network, dest_network, truncated)
     if protocol == OP:
         sent_to_l1 = dest_network == "ethereum"
         pairs = [(s, [d for d in done if d["id"] == s["id"] and d["l2"] == source_network]) for s in sent] if sent_to_l1 else []
@@ -225,3 +311,45 @@ def _compare(protocol, sent, done, source_network, dest_network, truncated) -> d
     if truncated:
         return row("unknown", "Only part of a receipt was read, so uniqueness is not established.", s["id"])
     return row("matched", "The documented contract on each network recorded the same identifier and contents.", s["id"])
+
+
+def _compare_contents(sent, done, dest_network, truncated) -> dict:
+    def row(result, detail, identifier=None):
+        return {"protocol": CCTP2, "result": result, "id": identifier, "detail": detail}
+
+    if not done:
+        return row("not matched", "The destination transaction has no message from the documented contract.")
+    domain = CCTP_V2.get(dest_network)
+    hits = [(s, i) for s in sent for i, d in enumerate(done)
+            if s["to_domain"] == domain and s["from_domain"] == d["from_domain"] and s["match"] == d["match"]]
+    if not hits:
+        return row("different", "The domains or the message contents differ.", done[0]["id"])
+    if len({i for _, i in hits}) != len(hits) or len({id(s) for s, _ in hits}) != len(hits):
+        return row("ambiguous", "More than one message in these receipts has the same contents, so none can be paired.")
+    if truncated:
+        return row("unknown", "Only part of a receipt was read, so uniqueness is not established.")
+    first = done[hits[0][1]]
+    fees = [str(done[i]["fee"]) for _, i in hits if done[i]["fee"] is not None]
+    compared = ("Domains, sender, burned token, recipient, amount, burning account, maximum fee and hook data are the same"
+                if fees else "Domains, sender and message body are the same")
+    fee = f" Fee taken on the destination: {', '.join(fees)} (smallest token units)." if fees else ""
+    return row(SAME_CONTENTS, f"{compared}. CCTP v2 puts no shared ID in the source event, so two identical "
+                              f"messages cannot be told apart.{fee}", first["id"])
+
+
+def _compare_deposit(sent, done, source_network, dest_network, truncated) -> dict:
+    def row(result, detail, identifier):
+        return {"protocol": OP_DEPOSIT, "result": result, "id": identifier, "detail": detail}
+
+    wanted = {s["id"] for s in sent if source_network == "ethereum" and s["l2"] == dest_network}
+    found = next((d for d in done if d["id"] in wanted), None)
+    if found and not found["success"]:
+        return row("included, call failed", "This is the deposit's own L2 transaction, but its call failed there.", found["id"])
+    if found:
+        return row("matched", "The L2 transaction hash worked out from the L1 deposit log is this destination transaction.",
+                   found["id"])
+    if truncated:
+        return row("unknown", "Only part of a receipt was read.", sent[0]["id"])
+    if done and wanted:
+        return row("different", f"Source deposit becomes {sent[0]['id']}; destination is {done[0]['id']}.", sent[0]["id"])
+    return row("not matched", "The destination transaction is not the L2 transaction of this deposit.", sent[0]["id"])
