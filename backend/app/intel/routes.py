@@ -18,7 +18,7 @@ from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
 from app.intel import tx_replacement
-from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, wallet_snapshot, workspace
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -94,6 +94,33 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
         finish_search(trace_reservation, True)
         result = _apply_trace_exposure(result, traced)
     return result
+
+
+@router.get("/balance-volume/{network}/{address}")
+async def balance_volume(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                         pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    """S2.15.04: balance per asset with its value now, and volume over the history read (one wallet search)."""
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        async def run():
+            return await wallet_snapshot.build(get_adapter(network), address, pages)
+        result = await _guard(run())
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, result["balance"]["available"] or result["volume"]["available"])
+    return result
+
+
+@router.get("/balance-volume-compare")
+def balance_volume_compare(first: str = Query(min_length=4, max_length=80), second: str = Query(min_length=4, max_length=80),
+                           user=Depends(get_current_user)):
+    """Change per asset between two of the caller's saved balance snapshots. No provider is called."""
+    items = [workspace.get_investigation(i, user) for i in (first, second)]
+    try:
+        return wallet_snapshot.compare(*items)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.get("/tx-search/{network}/{address}")

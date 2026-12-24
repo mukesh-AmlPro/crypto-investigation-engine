@@ -1304,9 +1304,9 @@
             {
               "id": "S2.15.04",
               "title": "Consolidated wallet balance and volume snapshots",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live.",
+              "next": "Check an Ethereum wallet with tokens on production."
             }
           ]
         },
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.45,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 36.03,
+    "subtask_weighted_completion_pct": 36.21,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 84,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 181,
+      "CODE COMPLETE": 182,
       "IN PROGRESS": 41,
-      "NOT STARTED": 115,
+      "NOT STARTED": 114,
       "BLOCKED": 1,
       "TESTING": 2
     }
