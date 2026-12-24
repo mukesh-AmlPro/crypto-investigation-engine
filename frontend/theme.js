@@ -1,4 +1,6 @@
-// Follow the system until the user chooses a theme. Graph canvases stay dark.
+// AMLPro theme switch (S12.18.02). Until the user picks a theme with the toggle, the workspace follows the operating system's light/dark setting and
+// changes with it; where the light preference cannot be read, the black-and-gold enterprise theme (enterprise.css) stays. A manual choice is remembered in this
+// browser and wins over the system. Light colours live in light.css (scoped to body.light). Graph canvases keep a dark background for contrast.
 'use strict';
 (function () {
   const store = {get() { try { return localStorage.getItem('amlpro_theme'); } catch { return null; } },
