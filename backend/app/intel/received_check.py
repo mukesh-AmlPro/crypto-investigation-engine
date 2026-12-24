@@ -76,6 +76,8 @@ def digest(address: str, collected: dict) -> dict | None:
             changes[int(block)] -= int(fee)
     except (TypeError, ValueError):
         native = False
+    if len(rows) > 1000 or len(changes) > 2000:  # more than the check takes back
+        return None
     return {"address": address, "source": collected["source"], "source_url": collected["source_url"], "read_at": collected["pages"][0]["retrieved_at"],
             "tokens_after": last["token"], "tokens": rows,
             "native_after": max(last["native"], last["internal"]) if native else None,

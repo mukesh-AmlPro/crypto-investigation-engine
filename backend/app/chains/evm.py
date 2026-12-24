@@ -185,6 +185,8 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
 TOKEN_HEAD_START = 3.0  # seconds the full list gets before the paged one is asked as well
 TOKEN_PAGES_SECONDS = 15.0  # all pages together
 MAX_TOKENS_SEEN = 25  # tokens from the history that are read from the node
+
+
 def _read_from(rows: list, more, *keys) -> int | None:
     """Oldest block that one list of a history page reached: 0 when the list ended, None when its rows do not say."""
     try:
