@@ -52,6 +52,7 @@
       loadPreservation(id, panel);
       loadAuthority(id, panel);
       loadCounsel(id, panel);
+      loadIntake(id, panel);
       loadScope(id, panel);
       loadReferralDocs(id, panel);
       loadPursuit(id, panel);
@@ -916,6 +917,115 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.01: structured client intake, versioned, holding no person identifiers, compared with what the case holds.
+  const intakeUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/client-intake';
+  const INTAKE_TYPE = {investment_scam: 'Investment scam', romance_investment_scam: 'Romance investment scam', impersonation: 'Impersonation',
+    phishing_or_wallet_drainer: 'Phishing or wallet drainer', account_takeover: 'Account takeover', fake_exchange_or_app: 'Fake exchange or app',
+    recovery_scam: 'Recovery scam', extortion_or_ransomware: 'Extortion or ransomware', theft_or_hack: 'Theft or hack', other: 'Other'};
+  const INTAKE_BY = {victim: 'Victim', family_member: 'Family member', legal_representative: 'Legal representative', company: 'Company', law_firm: 'Law firm', other: 'Other'};
+  const INTAKE_AUTH = {client_instruction: 'Client instruction', power_of_attorney: 'Power of attorney', company_authorisation: 'Company authorisation',
+    authority_request: 'Request from an authority', other: 'Other (describe)'};
+  const INTAKE_CHANNEL = {social_media: 'Social media', messaging_app: 'Messaging app', dating_app: 'Dating app', email: 'E-mail', phone_or_sms: 'Phone or SMS',
+    search_or_advert: 'Search result or advert', website: 'Website', in_person: 'In person', unknown: 'Unknown'};
+  const INTAKE_PAY = {own_wallet_transfer: 'From own wallet', exchange_withdrawal: 'Exchange withdrawal', crypto_atm: 'Crypto ATM',
+    bank_transfer_to_seller: 'Bank transfer to a seller', card_purchase: 'Card purchase', peer_to_peer_trade: 'Peer-to-peer trade', other: 'Other'};
+  const INTAKE_BODY = {police: 'Police', national_cybercrime_portal: 'National cybercrime portal', exchange: 'Exchange', bank: 'Bank', regulator: 'Regulator', other: 'Other'};
+  const INTAKE_FIELD = {incident_type: 'incident type', reported_by: 'reported by', authority_basis: 'authority', authority_note: 'authority note',
+    client_reference: 'client reference', first_contact_channel: 'first contact channel', first_contact_on: 'first contact date',
+    first_payment_on: 'first payment date', last_payment_on: 'last payment date', discovered_on: 'discovery date', payment_methods: 'payment methods',
+    networks_mentioned: 'networks mentioned', reported_elsewhere: 'reported elsewhere', prior_reports: 'prior reports', narrative: 'narrative'};
+  const INTAKE_WHY = {before_first_payment: 'before the first reported payment', after_last_payment: 'after the last reported payment'};
+  const INTAKE_REPORT_ROWS = 3;
+  const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  function intakeHtml(d) {
+    const cur = d.current, chk = d.checks, nets = (d.options || {}).networks || [];
+    let view = '<p class="hint">No client intake recorded yet.</p>';
+    if (cur) {
+      const reports = cur.prior_reports || [];
+      view = `<p><b>V${esc(cur.version)}</b> · ${esc(INTAKE_TYPE[cur.incident_type] || cur.incident_type)} · reported by ${esc(INTAKE_BY[cur.reported_by] || cur.reported_by)}` +
+        ` · authority: ${esc(INTAKE_AUTH[cur.authority_basis] || cur.authority_basis)}${cur.authority_note ? ' (' + esc(cur.authority_note) + ')' : ''}` +
+        `${cur.client_reference ? ' · ref ' + esc(cur.client_reference) : ''} · saved ${esc(String(cur.created_at || '').slice(0, 10))} by ${esc(cur.created_by)}</p>` +
+        `<p>First contact: ${esc(INTAKE_CHANNEL[cur.first_contact_channel] || cur.first_contact_channel)} on ${esc(cur.first_contact_on || 'not given')}` +
+        ` · payments ${esc(cur.first_payment_on || 'not given')} to ${esc(cur.last_payment_on || 'not given')} · discovered ${esc(cur.discovered_on || 'not given')}</p>` +
+        `<p>Paid by: ${(cur.payment_methods || []).map(m => esc(INTAKE_PAY[m] || m)).join(', ')}` +
+        ` · networks mentioned: ${(cur.networks_mentioned || []).length ? cur.networks_mentioned.map(esc).join(', ') : 'none'}</p>` +
+        '<p>Reported elsewhere: ' + (cur.reported_elsewhere === 'yes' ? reports.map(r => esc(INTAKE_BODY[r.body] || r.body) +
+          (r.reference ? ' ref ' + esc(r.reference) : '') + (r.reported_on ? ' on ' + esc(r.reported_on) : '')).join('; ') : esc(cur.reported_elsewhere)) + '</p>' +
+        `<p><b>Client's account (unverified, as told)</b>: ${esc(cur.narrative)}</p>`;
+      if (chk) {
+        const outE = chk.losses_outside_payment_period || [], outN = chk.networks_not_mentioned || [], miss = chk.missing_details || [];
+        view += '<p><b>Follow-up with the client</b>: ' + (chk.follow_up_needed ? 'questions to ask before relying on the intake' : 'nothing to follow up from these checks') + '</p>' +
+          '<ul style="margin:2px 0 0 18px">' +
+          (chk.no_loss_entries ? '<li>No loss schedule entries yet</li>' : '') +
+          outE.map(e => `<li>Loss ${esc(e.occurred_on)} ${esc(e.asset)}: ${e.reasons.map(r => esc(INTAKE_WHY[r] || r)).join(', ')}</li>`).join('') +
+          outN.map(n => `<li>${esc(n.kind === 'loss_entry' ? 'Loss entry' : n.kind)} on ${esc(n.network)}: network the client did not mention</li>`).join('') +
+          (chk.payments_after_discovery ? '<li>Payments reported after the loss was discovered (ask whether a recovery or release fee was requested)</li>' : '') +
+          (miss.length ? `<li>Not given yet: ${miss.map(f => esc(INTAKE_FIELD[f] || f)).join(', ')}</li>` : '') + '</ul>';
+      }
+      if ((d.versions || []).length > 1) {
+        view += '<details><summary>Earlier versions</summary><ul style="margin:2px 0 0 18px">' + d.versions.slice(1).map(v =>
+          `<li>V${esc(v.version)} · ${esc(String(v.created_at || '').slice(0, 10))} by ${esc(v.created_by)}` +
+          `${v.changed && v.changed.length ? ' · changed ' + v.changed.map(c => esc(INTAKE_FIELD[c] || c)).join(', ') : ''}${v.change_reason ? ' · ' + esc(v.change_reason) : ''}</li>`).join('') + '</ul></details>';
+      }
+      if (cur.version > 1) view += `<p class="hint">V${esc(cur.version)} changed ${(cur.changed || []).map(c => esc(INTAKE_FIELD[c] || c)).join(', ')}: ${esc(cur.change_reason)}</p>`;
+    }
+    const v = cur || {payment_methods: [], networks_mentioned: [], prior_reports: [], reported_elsewhere: 'unknown'};
+    const date = (role, label, val) => `<label>${label} <input class="field" type="date" aria-label="${label}" data-role="${role}" value="${esc(val || '')}"></label>`;
+    const reportRow = i => { const r = (v.prior_reports || [])[i] || {};
+      return `<div style="display:flex;gap:6px;flex-wrap:wrap" data-intake-report="${i}"><select class="field" aria-label="Reported to ${i + 1}" data-role="r-body"><option value="">Reported to…</option>${opts(INTAKE_BODY, r.body)}</select>` +
+        `<input class="field" maxlength="80" placeholder="Acknowledgement reference" aria-label="Report reference ${i + 1}" data-role="r-ref" value="${esc(r.reference || '')}">` +
+        `<input class="field" type="date" aria-label="Report date ${i + 1}" data-role="r-date" value="${esc(r.reported_on || '')}"></div>`; };
+    const form = '<form data-role="intake-form" style="display:grid;gap:6px;margin-top:6px">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      `<select class="field" aria-label="Incident type" data-role="i-type">${opts(INTAKE_TYPE, v.incident_type)}</select>` +
+      `<select class="field" aria-label="Reported by" data-role="i-by">${opts(INTAKE_BY, v.reported_by)}</select>` +
+      `<select class="field" aria-label="Authority to act" data-role="i-auth">${opts(INTAKE_AUTH, v.authority_basis)}</select>` +
+      `<input class="field" maxlength="500" placeholder="Authority note (required for Other)" aria-label="Authority note" data-role="i-auth-note" value="${esc(v.authority_note || '')}">` +
+      `<input class="field" maxlength="60" placeholder="Client file reference (no names)" aria-label="Client reference" data-role="i-ref" value="${esc(v.client_reference || '')}"></div>` +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+      `<select class="field" aria-label="First contact channel" data-role="i-channel">${opts(INTAKE_CHANNEL, v.first_contact_channel)}</select>` +
+      date('i-contact', 'First contact', v.first_contact_on) + date('i-first', 'First payment', v.first_payment_on) +
+      date('i-last', 'Last payment', v.last_payment_on) + date('i-found', 'Discovered', v.discovered_on) + '</div>' +
+      '<fieldset style="display:flex;gap:10px;flex-wrap:wrap"><legend>How the client paid</legend>' + Object.entries(INTAKE_PAY).map(([k, t]) =>
+        `<label><input type="checkbox" data-intake-pay="${k}"${v.payment_methods.includes(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('') + '</fieldset>' +
+      `<select class="field" multiple size="4" aria-label="Networks the client mentioned" data-role="i-networks">${nets.map(n => `<option value="${esc(n)}"${v.networks_mentioned.includes(n) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` +
+      `<label>Reported elsewhere <select class="field" aria-label="Reported elsewhere" data-role="i-reported">${opts({unknown: 'Unknown', no: 'No', yes: 'Yes'}, v.reported_elsewhere)}</select></label>` +
+      Array.from({length: INTAKE_REPORT_ROWS}, (_, i) => reportRow(i)).join('') +
+      `<textarea class="field" required minlength="20" maxlength="5000" rows="3" placeholder="Client's account in their own words (no names, phone numbers, e-mails, ID numbers or seed phrases)" aria-label="Client's account" data-role="i-narrative">${esc(v.narrative || '')}</textarea>` +
+      (cur ? '<input class="field" required minlength="5" maxlength="1000" placeholder="Why the intake changed" aria-label="Why the intake changed" data-role="i-reason">' : '') +
+      `<button type="submit">${cur ? 'Save as V' + esc(cur.version + 1) : 'Save intake V1'}</button></form>`;
+    return '<details' + (cur ? ' open' : '') + '><summary>Client intake</summary>' + view +
+      `<details${cur ? '' : ' open'}><summary>${cur ? 'Update intake' : 'Record intake'}</summary>${form}</details>` +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="intake-msg"></div></details>`;
+  }
+  function intakeBody(get, networks, methods, reports) {
+    const body = {incident_type: get('i-type'), reported_by: get('i-by'), authority_basis: get('i-auth'), first_contact_channel: get('i-channel'),
+      payment_methods: methods, networks_mentioned: networks, reported_elsewhere: get('i-reported'), narrative: get('i-narrative'),
+      prior_reports: get('i-reported') === 'yes' ? reports.filter(r => r.body).map(r => {
+        const out = {body: r.body}; if (r.reference) out.reference = r.reference; if (r.reported_on) out.reported_on = r.reported_on; return out; }) : []};
+    for (const [role, key] of [['i-auth-note', 'authority_note'], ['i-ref', 'client_reference'], ['i-contact', 'first_contact_on'], ['i-first', 'first_payment_on'],
+      ['i-last', 'last_payment_on'], ['i-found', 'discovered_on'], ['i-reason', 'change_reason']]) if (get(role)) body[key] = get(role);
+    return body;
+  }
+  async function loadIntake(id, panel) {
+    let box = panel.querySelector('[data-role="client-intake"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'client-intake'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = intakeHtml(await api(intakeUrl(id)));
+      const f = box.querySelector('[data-role="intake-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => { const el = f.querySelector(`[data-role="${r}"]`); return el ? el.value.trim() : ''; };
+        const networks = [...f.querySelector('[data-role="i-networks"]').selectedOptions].map(o => o.value);
+        const methods = [...f.querySelectorAll('[data-intake-pay]')].filter(c => c.checked).map(c => c.dataset.intakePay);
+        const reports = [...f.querySelectorAll('[data-intake-report]')].map(row => ({body: row.querySelector('[data-role="r-body"]').value,
+          reference: row.querySelector('[data-role="r-ref"]').value.trim(), reported_on: row.querySelector('[data-role="r-date"]').value}));
+        try { await api(intakeUrl(id), {method: 'POST', body: JSON.stringify(intakeBody(get, networks, methods, reports))}); loadIntake(id, panel); }
+        catch (e) { const m = box.querySelector('[data-role="intake-msg"]'); m.className = 'message error'; m.textContent = e.message; }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S8.19.12: investigation scope and engagement record, versioned, compared with what the case holds.
   const scopeUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/scope';
   const SCOPE_ENG = {victim_recovery_support: 'Victim recovery support', exchange_compliance_review: 'Exchange compliance review',
@@ -1119,7 +1229,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
