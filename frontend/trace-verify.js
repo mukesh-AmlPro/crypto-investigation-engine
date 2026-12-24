@@ -18,7 +18,7 @@
   function renderHistories(h, network) {
     if (!h) return '<p class="hint">This check does not show whether the trace missed transfers.</p>';
     const all = h.results.filter(r => r.state === 'ALL_READ').length, rest = h.wallets_in_trace - h.wallets_checked;
-    return `<h4>Did the trace miss anything?</h4><p>${esc(all)} of ${esc(h.wallets_checked)} checked wallets were read in full, by the count of ${esc(h.second_source)}.${rest > 0 ? ` ${esc(rest)} more wallets were not checked.` : ''}</p>` +
+    return `<h4>Did the trace miss anything?</h4><p>${h.counts === 'sent' ? `For ${esc(all)} of ${esc(h.wallets_checked)} checked wallets every sent transaction was read` : `${esc(all)} of ${esc(h.wallets_checked)} checked wallets were read in full`}, by the count of ${esc(h.second_source)}.${rest > 0 ? ` ${esc(rest)} more wallets were not checked.` : ''}</p>` +
       '<div class="tablewrap">' + table(['Wallet', 'Result'], h.results.map(r => [addrLink(network, r.address),
         `<span class="badge ${(HISTORY[r.state] || HISTORY.UNAVAILABLE)[0]}">${esc((HISTORY[r.state] || HISTORY.UNAVAILABLE)[1])}</span><br>${esc(r.detail)}`])) + `</div><p class="hint">${esc(h.note)}</p>`;
   }

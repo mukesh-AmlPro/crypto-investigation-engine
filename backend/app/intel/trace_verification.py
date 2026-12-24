@@ -9,8 +9,8 @@ operator and compared: does the transaction exist, did it succeed, did this send
   UNAVAILABLE    the second source did not answer
   NOT_CHECKABLE  the source cannot show this kind of transfer, or listed only part of the transaction
 
-Where the second source counts the transactions of an address (Bitcoin, Litecoin), that count is compared with the number the trace read,
-which shows a history with missing transactions. Elsewhere the check cannot say whether the trace missed something.
+Where the second source counts the transactions of an address (Bitcoin, Litecoin) or a node counts those it sent (EVM networks), that count is
+compared with the number the trace read, which shows a history with missing transactions. Elsewhere the check cannot say whether the trace missed something.
 """
 from __future__ import annotations
 
@@ -188,21 +188,41 @@ def _count_reader(network: str, adapter):
     return name, count
 
 
-def compare_history(read: int, total: int, said_complete: bool) -> tuple[str, str]:
+class ContractAccount(Exception):
+    pass
+
+
+NONCE_NOTE = ("A node counts the transactions that a wallet sent. Equal numbers mean that the trace read every one of those. Received coins and tokens are "
+              "not counted, and a signed account delegation (EIP-7702) can raise the count without a transaction. Only wallets that the trace opened are covered.")
+
+
+def _nonce_reader(adapter):
+    async def count(address):
+        code = await adapter.rpc("eth_getCode", [address, "latest"])
+        if not isinstance(code, str):
+            raise ValueError("no code answer")
+        if code not in ("0x", "0x0", "") and not code.lower().startswith("0xef0100"):  # a delegated wallet is still a wallet
+            raise ContractAccount
+        return int(await adapter.rpc("eth_getTransactionCount", [address, "latest"], cache=False), 16)
+    return count
+
+
+def compare_history(read: int, total: int, said_complete: bool, noun: str = "transactions") -> tuple[str, str]:
     if read == total:
-        return "ALL_READ", f"All {total} transactions were read."
+        return "ALL_READ", f"All {total} {noun} were read."
     if read > total:
-        return "NOT_COMPARABLE", f"The trace read {read} transactions and the second source counts {total}. One of them may be behind."
+        return "NOT_COMPARABLE", f"The trace read {read} {noun} and the second source counts {total}. One of them may be behind."
     if said_complete:
-        return "MISSING", (f"The first source gave {read} transactions as the full history, but the second source counts {total}. Some may be missing, "
+        return "MISSING", (f"The first source gave {read} {noun} as the full history, but the second source counts {total}. Some may be missing, "
                            "or newer than the trace. Run the trace again.")
-    return "PARTIAL", f"{read} of {total} transactions were read. Transfers in the other {total - read} are not in this trace."
+    return "PARTIAL", f"{read} of {total} {noun} were read. Transfers in the other {total - read} are not in this trace."
 
 
 async def verify_histories(network: str, histories: list[dict]) -> dict | None:
     """Compare how many transactions the trace read per wallet with the second source's own count. None where no source can count."""
     adapter = get_adapter(network)
-    name, count = _count_reader(network, adapter)
+    evm = adapter.family == "EVM"
+    name, count = ("JSON-RPC node (account nonce)", _nonce_reader(adapter)) if evm else _count_reader(network, adapter)
     if count is None or not histories:
         return None
     gate = asyncio.Semaphore(PARALLEL)
@@ -212,7 +232,10 @@ async def verify_histories(network: str, histories: list[dict]) -> dict | None:
             address = adapter.validate(row["address"])
             async with gate:
                 total = await count(address)
-            state, detail = compare_history(row["transactions_read"], total, bool(row.get("history_complete")))
+            state, detail = compare_history(row["transactions_read"], total, bool(row.get("history_complete")),
+                                            "sent transactions" if evm else "transactions")
+        except ContractAccount:
+            total, state, detail = None, "NOT_COMPARABLE", "This is a contract. A node does not count what it takes part in."
         except (ChainError, KeyError, TypeError, ValueError):
             total, state, detail = None, "UNAVAILABLE", "The second source did not give a count."
         return {"address": row["address"], "read": row["transactions_read"], "total": total, "state": state, "detail": detail}
@@ -222,7 +245,8 @@ async def verify_histories(network: str, histories: list[dict]) -> dict | None:
     except asyncio.TimeoutError:
         rows = [{"address": r["address"], "read": r["transactions_read"], "total": None, "state": "UNAVAILABLE",
                  "detail": "The second source did not answer in time."} for r in chosen]
-    return {"second_source": name, "wallets_checked": len(rows), "wallets_in_trace": len(histories), "results": rows, "note": HISTORY_NOTE}
+    return {"second_source": name, "wallets_checked": len(rows), "wallets_in_trace": len(histories), "results": rows, "counts": "sent" if evm else "all",
+            "note": NONCE_NOTE if evm else HISTORY_NOTE}
 
 
 # Second sources that keep only recent transactions (measured 2026-12-24: 16 days yes, 43 days no). The newest are read first.

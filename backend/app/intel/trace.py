@@ -54,10 +54,15 @@ MAX_HISTORY_PAGES_PER_ADDRESS = 5
 MAX_HISTORY_PAGES_PER_TRACE = 60
 HISTORY_PAGE_SIZE = 50
 TRACE_TIME_BUDGET_SECONDS = 45
+ADDRESS_TIME_BUDGET_SECONDS = 20  # one slow wallet must not use up the time of all the others
+PARALLEL_HISTORIES = 3
 
 
-async def _collect_history_pages(adapter, address, *, page_budget, deadline):
+async def _collect_history_pages(adapter, address, *, page_budget, deadline, address_seconds=None):
     """Fetch a bounded cursor chain and report honest coverage/provenance."""
+    out_of_time = "trace_time_budget_exhausted"
+    if address_seconds and time.monotonic() + address_seconds < deadline:
+        deadline, out_of_time = time.monotonic() + address_seconds, "address_time_budget_exhausted"
     cursor = None
     requested_cursors = set()
     pages, items, errors, truncation_reasons = [], [], [], []
@@ -71,7 +76,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             truncation_reasons.append("trace_page_budget_exhausted")
             break
         if time.monotonic() >= deadline:
-            truncation_reasons.append("trace_time_budget_exhausted")
+            truncation_reasons.append(out_of_time)
             break
         if cursor is not None:
             if cursor in requested_cursors:
@@ -93,12 +98,13 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             # that can vary with event-loop scheduling across operating systems.
             provider_timed_out = bool(request_task and request_task.done() and not request_task.cancelled())
             budget_expired = not provider_timed_out
-            code = "provider_timeout" if provider_timed_out else "trace_time_budget_exhausted"
+            code = "provider_timeout" if provider_timed_out else out_of_time
             message = ("Provider history request timed out" if provider_timed_out
-                       else "Trace time budget expired while fetching provider history")
+                       else "Trace time budget expired while fetching provider history" if out_of_time.startswith("trace")
+                       else "The provider took too long for this wallet, so the trace went on without the rest of its history")
             errors.append({"error": message, "code": code, "status_code": 504,
                            "page": len(pages) + 1})
-            truncation_reasons.append("trace_time_budget_exhausted" if budget_expired else "provider_error")
+            truncation_reasons.append(out_of_time if budget_expired else "provider_error")
             break
         except ChainError as exc:
             errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
@@ -225,6 +231,17 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     truncated = False
     page_budget = {"remaining": MAX_HISTORY_PAGES_PER_TRACE}
     deadline = time.monotonic() + TRACE_TIME_BUDGET_SECONDS
+    reading: dict[str, asyncio.Task] = {}
+
+    def read_ahead(first: str) -> None:
+        """Read the next wallets of the queue at the same time. They are used in queue order, so the result is the same as one by one."""
+        ahead = [a for a, h in queue if h < max_hops][: max(0, min(PARALLEL_HISTORIES - 1, max_addresses - expanded))]
+        for a in [first, *(x for x in ahead if x != first)]:
+            if a not in reading and (a == first or page_budget["remaining"] >= MAX_HISTORY_PAGES_PER_ADDRESS * (
+                    1 + sum(not t.done() for t in reading.values()))):
+                reading[a] = asyncio.create_task(_collect_history_pages(
+                    adapter, a, page_budget=page_budget, deadline=deadline, address_seconds=ADDRESS_TIME_BUDGET_SECONDS if max_hops > 1 else None))
+
     while queue:
         address, hop = queue.popleft()
         if hop >= max_hops:
@@ -234,9 +251,13 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             break
         expanded += 1
         nodes[address]["expanded"] = True
-        collected = await _collect_history_pages(
-            adapter, address, page_budget=page_budget, deadline=deadline
-        )
+        read_ahead(address)
+        try:
+            collected = await reading.pop(address)
+        except BaseException:
+            for task in reading.values():
+                task.cancel()
+            raise
         page_meta = {
             "address": address,
             "source": collected["source"],
@@ -277,6 +298,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["returned_transfers"] = page_meta["returned_transfers"]
         nodes[address]["history_page_count"] = page_meta["page_count"]
         # Known only where the source lists whole transactions; lets a second source's count show what was not read (S3.21).
+        # Bitcoin-type networks: all transactions of the address. EVM networks: those it sent, which a node counts too (the nonce).
         counted = [p["transactions"] for p in collected["pages"]]
         nodes[address]["transactions_read"] = sum(counted) if counted and None not in counted else None
         nodes[address]["next_page_available"] = page_meta["next_page_available"]

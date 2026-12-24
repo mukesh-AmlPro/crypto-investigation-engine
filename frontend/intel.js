@@ -30,7 +30,7 @@ function netName(id) { return (NET_BY[id] || {}).name || id; }
 // Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).
 const STOP_REASON = {
   per_address_page_cap_exhausted: 'page limit per address reached', trace_page_budget_exhausted: 'page limit for this trace reached',
-  trace_time_budget_exhausted: 'time limit for this trace reached', repeated_cursor: 'provider repeated a page',
+  trace_time_budget_exhausted: 'time limit for this trace reached', address_time_budget_exhausted: 'time limit for this wallet reached', repeated_cursor: 'provider repeated a page',
   invalid_cursor: 'provider returned an invalid page pointer', provider_rate_limited: 'provider rate limit (retry later)',
   provider_error: 'provider error', provider_record_limit: 'provider record limit (older activity not listed)',
 };
