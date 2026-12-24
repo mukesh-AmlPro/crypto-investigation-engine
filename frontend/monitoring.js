@@ -109,6 +109,15 @@
       case 'delegation_risky':
         basis = `Delegation before: ${d.previous_delegate || 'none'}. Now: ${d.delegate || 'none'}. ` + (Array.isArray(d.warning) && d.warning.length ? d.warning.join('. ') + '. ' : '') + 'A delegated wallet runs the contract\'s code. Changes undone between two checks are not seen.';
         break;
+      case 'contract_control_changed': {
+        const count = list => Array.isArray(list) ? list.length : 0;
+        basis = `${d.change || 'A contract control changed'}${d.to ? ': ' + (d.from ? d.from + ' -> ' : '') + d.to : ''}${d.account ? ': account ' + d.account : ''}. ` +
+          `Within 24 hours: ${count(d.nearby_changes)} other control changes and ${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
+        break;
+      }
+      case 'contract_mint_spike':
+        basis = `${n(d.mints)} NFTs were minted in blocks ${n(d.from_block)} to ${n(d.to_block)}. The fixed limit is ${n(d.limit)} per check. A planned sale also does this.`;
+        break;
       case 'exchange_deposit':
       case 'bridge_deposit':
         basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
@@ -131,7 +140,8 @@
   function alertTransaction(a) {
     if (['velocity_spike', 'possible_structuring', 'coordinated_wallets', 'correlated_alerts'].includes(a.alert_type)) return '—';
     if (String(a.tx_hash || '').startsWith('pending-nonce:')) return '—';
-    const hash = String(a.tx_hash || '').replace(/^pending:/, '');
+    if (/^control:(?!0x)/.test(a.tx_hash || '')) return '—';
+    const hash = String(a.tx_hash || '').replace(/^pending:/, '').replace(/^control:(0x[0-9a-f]{64}):\d+$/, '$1');
     return hash && hash !== 'self' ? txLink(a.network, hash) : '—';
   }
 
@@ -601,8 +611,11 @@
         $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
         $('mrTargetStableRow').style.display = t.targets.stablecoin_anomaly?.available ? '' : 'none'; $('mrTargetStable').checked = !!t.targets.stablecoin_anomaly?.enabled;
         $('mrTargetDelegationRow').style.display = t.targets.delegation?.available ? '' : 'none'; $('mrTargetDelegation').checked = !!t.targets.delegation?.enabled;
+        const control = t.targets.contract_control;
+        $('mrTargetControlRow').style.display = control?.available ? '' : 'none'; $('mrTargetControl').checked = !!control?.enabled;
+        $('mrTargetControlNote').textContent = control?.enabled ? [control.note, control.last_error && 'Last check failed: ' + control.last_error].filter(Boolean).join(' ') : '';
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
-      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; }
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; $('mrTargetControlRow').style.display = 'none'; $('mrTargetControlNote').textContent = ''; }
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
@@ -620,10 +633,10 @@
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
         alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
-      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none';
-      if (freezeShown || approvalsShown || stableShown || delegationShown) {
+      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none', controlShown = $('mrTargetControlRow').style.display !== 'none';
+      if (freezeShown || approvalsShown || stableShown || delegationShown || controlShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
-          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked})});
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked, contract_control: controlShown && $('mrTargetControl').checked})});
       }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }

@@ -1728,7 +1728,19 @@ function contractForensicsText(data) {
   if (!events.length) lines.push('  No events returned.');
   const notes = new Set(list(history.coverage).filter(c => c.state !== 'complete').map(c => t(c.event) + ': ' + t(c.note)));
   for (const note of notes) lines.push('  ' + note);
-  lines.push(t(history.note), '', 'DEPLOYER FUNDING',
+  lines.push(t(history.note));
+  const issuer = data.issuer_events;
+  if (issuer) {
+    lines.push('', 'ISSUER CONTROL EVENTS (' + t(issuer.token) + ', newest first): ' + (issuer.state === 'incomplete' ? 'INCOMPLETE' : 'UNAVAILABLE') + '.');
+    for (const e of list(issuer.events)) {
+      lines.push('  ' + t(e.timestamp || 'time unknown') + ' · block ' + t(e.block) + ' · ' + t(e.event)
+        + (e.address ? ' · ' + t(e.address) : '') + (e.amount != null ? ' · ' + t(e.amount) + ' ' + t(issuer.token) : '') + ' · tx ' + t(e.tx_hash));
+    }
+    if (issuer.state === 'incomplete' && !list(issuer.events).length) lines.push('  No events in the blocks read.');
+    if (issuer.omitted) lines.push('  ' + t(issuer.omitted) + ' more in this range are not listed.');
+    lines.push(t(issuer.note));
+  }
+  lines.push('', 'DEPLOYER FUNDING',
     'Deployer: ' + t(funding.deployer) + '. Source: ' + t(funding.source) + '.', t(funding.note));
   for (const x of list(funding.transfers)) {
     lines.push('  from ' + t(x.from) + ' · ' + t(x.value_wei) + ' wei · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));

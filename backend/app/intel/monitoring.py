@@ -56,6 +56,7 @@ STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
          "run_in_progress": False, "run_started_at": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
 ALERT_TYPES["coverage_gap"] = "medium"
+ALERT_TYPES.update({"contract_control_changed": "high", "contract_mint_spike": "medium"})
 # Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
 ALERT_TYPES["pending_transaction"] = "medium"
 # Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.

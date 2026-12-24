@@ -34,7 +34,7 @@ def _freeze_reads(monkeypatch, sequence):
 def test_targets_are_opt_in_owner_only_and_network_aware():
     client, wid = _eth_watch()
     t = client.get(f"/api/v1/monitoring/watches/{wid}/targets").json()
-    assert set(t["available"]) == {"stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation"} and not t["targets"]["approvals"]["enabled"]
+    assert set(t["available"]) == {"stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation", "contract_control"} and not t["targets"]["approvals"]["enabled"]
     on = client.put(f"/api/v1/monitoring/watches/{wid}/targets", json={"stablecoin_freeze": True}).json()
     assert on["targets"]["stablecoin_freeze"]["enabled"] is True
     as_user(INV2)
