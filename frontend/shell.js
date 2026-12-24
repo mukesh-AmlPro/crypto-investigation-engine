@@ -49,7 +49,7 @@
     try {
       const t = await api(`/api/v1/intel/tx/${encodeURIComponent(net)}/${encodeURIComponent(hash)}`);
       d.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">Transaction</h2><small class="mono">${e(t.tx_hash)}</small></div><button class="btn secondary" type="button" data-dr="close" aria-label="Close">✕</button></div>` +
-        `<p><span class="${badgeClass(t.risk.band)}">Risk: ${e(t.risk.band)}</span> · ${e(t.status || 'status unknown')} · ${e(fmtTime(t.timestamp))}${t.block ? ' · block ' + e(t.block) : ''}</p>` +
+        `<p><span class="${txRiskClass(t.risk)}">${e(t.risk.headline || 'Risk: ' + t.risk.band)}</span> · ${e(t.status || 'status unknown')} · ${e(fmtTime(t.timestamp))}${t.block ? ' · block ' + e(t.block) : ''}</p>` +
         `<p class="hint">Fee ${e(t.fee ?? '—')} ${e(t.fee_asset || '')} · source ${e(t.source || '')}</p>` +
         table(['From', 'To', 'Amount'], (t.transfers || []).slice(0, 30).map(x => [addrLink(net, x.from_address), addrLink(net, x.to_address), e(`${x.amount} ${x.asset}`)])) +
         '<p class="hint mt">Parties</p>' + table(['Address', 'Sanctions', 'Labels'], (t.parties || []).slice(0, 30).map(p => [addrLink(net, p.address), `<span class="${sancClass(p.sanctions)}">${e(p.sanctions)}</span>`,

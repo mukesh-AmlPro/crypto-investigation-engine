@@ -33,9 +33,10 @@ def cards() -> list[dict]:
          "inputs": ["sanctions screening result", "direct and trace exposure", "behaviour indicators", "own labels and their reliability",
                     "counterparty labels", "history coverage", "counterparties", "last activity time"],
          "high_risk_categories": risk.HIGH_RISK_CATEGORIES, "classification_weight": risk.CLASSIFICATION_WEIGHT, **common},
-        {"model": "ATRM", "name": "AMLPro Transaction Risk Model", "version": risk.METHODOLOGY_VERSION,
-         "inputs": ["every transfer in the transaction", "sanctions screening of every participant"],
-         "method": "The highest participant screening result sets the score; each party's result is listed.", **common},
+        {"model": "ATRM", "name": "AMLPro Transaction Risk Model", "version": risk.TX_METHODOLOGY_VERSION,
+         "inputs": ["every transfer in the transaction", "sanctions screening of every participant", "documented attack transactions",
+                    "reviewed incident reports", "labels on every participant and their reliability"],
+         "method": "The strongest single finding sets the score; every finding and every check is listed.", **common},
     ]
 
 

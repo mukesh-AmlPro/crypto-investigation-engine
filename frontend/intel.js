@@ -15,6 +15,15 @@ function notify(text, type = '') {
   clearTimeout(notify.timer); notify.timer = setTimeout(() => t.classList.add('hidden'), 6000);
 }
 function badgeClass(band) { return 'badge b-' + String(band || 'Insufficient').split(' ')[0]; }
+// "No risk finding" stays neutral: a green badge would read as "safe", which the checks cannot show.
+function txRiskClass(r) { return r.band === 'Low' ? 'badge' : badgeClass(r.band); }
+function txRiskHtml(network, r) {
+  const link = f => /^https:\/\//.test(f.source_url || '') ? `<a class="link" href="${esc(f.source_url)}" target="_blank" rel="noopener noreferrer">${esc(f.source || 'Source')} ↗</a>` : esc(f.source || '');
+  return `<p>${esc(r.explanation || '')}</p>` +
+    ((r.findings || []).length ? '<div class="tablewrap">' + table(['Finding', 'Address', 'Source'], r.findings.map(f => [esc(f.text), f.address ? addrLink(network, f.address) : '—', link(f) || '—'])) + '</div>' : '') +
+    ((r.checks || []).length ? '<h3 style="font-size:12px;margin-top:12px">What was checked</h3>' + '<div class="kv mt">' + r.checks.map(c => `<div><small>${esc(c.name)}</small><b>${esc(c.result)}</b></div>`).join('') + '</div>' : '') +
+    (r.not_checked ? `<p class="hint">${esc(r.not_checked)}</p>` : '') + `<p class="hint">${esc(r.disclaimer || '')}</p>`;
+}
 function sancClass(c) { return 'badge ' + (/Confirmed|Potential|^Direct exposure/.test(c || '') ? 'b-bad' : /^No (match|direct exposure)/i.test(c || '') ? 'b-ok' : 'b-warn'); }
 function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
 function netName(id) { return (NET_BY[id] || {}).name || id; }
@@ -78,6 +87,7 @@ document.addEventListener('click', e => {
 });
 
 async function initIntel() {
+  const lists = api('/api/v1/labels?limit=0'); lists.catch(() => {});  // asked for together with the networks; used below
   try {
     const d = await api('/api/v1/chains');
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
@@ -87,7 +97,7 @@ async function initIntel() {
     fillNetworkSelect('walletNetwork', true);
     if (typeof initFlowCanvas === 'function') initFlowCanvas();
   } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
-  try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+  try { const l = await lists; CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
     $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
     $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
   const admin = signedInUser && signedInUser.role === 'super_admin';
@@ -755,7 +765,8 @@ async function investigateTx(network, hash) {
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
     if (t.fallback_reason) msg($('txMessage'), `Data source note: ${t.fallback_reason}`, t.receipt_unavailable ? 'error' : '');
-    $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
+    $('txRiskBadge').className = txRiskClass(t.risk); $('txRiskBadge').textContent = t.risk.headline || 'Risk: ' + t.risk.band;
+    $('txChecks').innerHTML = txRiskHtml(network, t.risk);
     const kv = [['Network', netName(network)], ['Status', t.status || '—'], ['Block / ledger', t.block ?? '—'], ['Time', fmtTime(t.timestamp)],
       ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],
       ['Source', t.source]];
@@ -766,7 +777,6 @@ async function investigateTx(network, hash) {
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
-    $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
     const vis = t.visibility;
