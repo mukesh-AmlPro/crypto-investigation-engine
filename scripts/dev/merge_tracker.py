@@ -61,7 +61,7 @@ def main():
     real = [c for c in clashes if c not in counted]
     if real:
         sys.exit("Both sides changed: " + "; ".join(real))
-    (ROOT / TRACKER).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (ROOT / TRACKER).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     for name in BUILT & stopped:
         git("checkout", "--theirs", name)
     for args in ([], ["--check"]):

@@ -1290,16 +1290,16 @@
             {
               "id": "S2.15.02",
               "title": "Historical versus current valuation toggle",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: transaction page: \"Value then\" or \"Value now\", separate totals, each with price time, age and source; a missing price is \"not available\". Live on a USDT transfer.",
+              "next": "Production check after the approved merge."
             },
             {
               "id": "S2.15.03",
               "title": "Historical valuation source comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "BLOCKED",
+              "evidence": "2026-12-24: reviewed: DefiLlama is the only price source AMLPro reads, so there is nothing to compare with.",
+              "next": "Owner decision on a second free price source with usable terms."
             },
             {
               "id": "S2.15.04",
@@ -2572,8 +2572,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Repeat the Ethereum run against nodes on production; missing-transfer checks beyond the newest page; more networks and seeds.",
-          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out."
+          "next": "Repeat the Ethereum check against nodes; a missing-transfer check for account networks.",
+          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out. 2026-12-24: the second source now also counts all transactions of each opened Bitcoin and Litecoin wallet, which shows what a trace did not read. Live run over 51 wallets: 23 read in full with identical counts, 28 busy wallets marked partly read, none with an unexplained gap."
         },
         {
           "id": "S3.22",
@@ -3626,40 +3626,41 @@
         {
           "id": "S4.12",
           "title": "Pre-signing safety preview",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Unsigned transaction, recipient, network mismatch, poisoning, approvals and expected effects; no signing or custody",
+          "next": "Simulated balance changes (.02) need a free simulation source; swap routers and marketplace orders are reported as not decoded.",
           "subtasks": [
             {
               "id": "S4.12.01",
               "title": "Permit and Permit2 risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: token approvals, EIP-2612 and DAI permits and Permit2 (calldata and typed data), including the second Permit2 contract on zkSync Era, which the token permission scan had left out until now.",
+              "next": "Production check after the approved merge."
             },
             {
               "id": "S4.12.02",
               "title": "Expected versus simulated balance changes",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated.",
+              "next": "Needs a free, permitted simulation source to compare with."
             },
             {
               "id": "S4.12.03",
               "title": "Hidden permission changes",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: ownership, upgrade, admin, role, Safe owner/threshold/module/guard changes and delegatecall, also inside batches.",
+              "next": "Production check after the approved merge."
             },
             {
               "id": "S4.12.04",
               "title": "Intent mismatch detector",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: compares action, recipient or spender, token and highest amount with what the person expects; undecoded parts are listed as not compared.",
+              "next": "Production check after the approved merge."
             }
-          ]
+          ],
+          "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px."
         },
         {
           "id": "S4.13",
@@ -3735,44 +3736,44 @@
             {
               "id": "S4.15.01",
               "title": "ABI export",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: download of the verified ABI with contract, network, source, time and a complete flag; the implementation behind a proxy is included. Fixtures only: the explorer refused this development machine.",
+              "next": "Check with a verified contract in production."
             },
             {
               "id": "S4.15.02",
               "title": "Proxy upgrade timeline",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: Upgraded, AdminChanged and BeaconUpgraded events, marked complete, incomplete or unavailable. Live on USDT with the node fallback: correctly shown as incomplete.",
+              "next": "Check a full history in production."
             },
             {
               "id": "S4.15.03",
               "title": "Privileged functions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: owner, role and upgrade functions from the verified ABI, or from known selectors in the bytecode as weaker evidence. Live on USDT and USDC.",
+              "next": "Diamond proxies and role holders are not analysed."
             },
             {
               "id": "S4.15.04",
               "title": "Mint pause blacklist controls",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: mint, pause and blacklist functions, each found, not found or unknown; never presented as safe. Live on USDT and USDC.",
+              "next": "Custom function names can be missed."
             },
             {
               "id": "S4.15.05",
               "title": "Deployer funding",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: first five direct native transfers into the deployer up to the deployment, or unknown. Fixtures only.",
+              "next": "Check in production; transfers inside contract calls and tokens are not covered."
             },
             {
               "id": "S4.15.06",
               "title": "Ownership history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: OwnershipTransferred events and the current owner(). Live on USDT: owner read, history marked incomplete.",
+              "next": "Check a full history in production."
             }
           ]
         }
@@ -5577,11 +5578,11 @@
         {
           "id": "S7.12",
           "title": "Typology library: documented rules for scam, ransomware, layering and structuring-like patterns",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #453](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453), current exact head 363495df7d0beeaea18cb84c40424c0b24897089, isolates typology examples from delayed workflow responses and binds submissions to the selected case. All six exact-head hosted workflows passed: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014071); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014137); [Commercial entitlements](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014094); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014072); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014105); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014179). Windows node check on frontend/playbooks.js and focused typology UI suite passed (6/6). The PR remains open/unmerged; source completeness and remaining typology acceptance criteria are not yet established. Status remains IN PROGRESS. Current exact-head audit 2026-12-17: PR #453 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453) head 363495df7d0beeaea18cb84c40424c0b24897089, base main, state open, merged false; CI 6/6 passed. [run 49124014071](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014071): success; [run 49124014137](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014137): success; [run 49124014094](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014094): success; [run 49124014072](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014072): success; [run 49124014105](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014105): success; [run 49124014179](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014179): success.",
-          "next": "One page per typology with rule, examples and limits"
+          "evidence": "[PR #453](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453), current exact head 363495df7d0beeaea18cb84c40424c0b24897089, isolates typology examples from delayed workflow responses and binds submissions to the selected case. All six exact-head hosted workflows passed: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014071); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014137); [Commercial entitlements](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014094); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014072); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014105); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014179). Windows node check on frontend/playbooks.js and focused typology UI suite passed (6/6). The PR remains open/unmerged; source completeness and remaining typology acceptance criteria are not yet established. Status remains IN PROGRESS. Current exact-head audit 2026-12-17: PR #453 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453) head 363495df7d0beeaea18cb84c40424c0b24897089, base main, state open, merged false; CI 6/6 passed. [run 49124014071](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014071): success; [run 49124014137](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014137): success; [run 49124014094](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014094): success; [run 49124014072](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014072): success; [run 49124014105](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014105): success; [run 49124014179](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014179): success. 2026-12-24: typology library has 28 entries, one for every rule that runs, each with rule and thresholds, invented example, counterexample, ordinary explanations, limits and next checks. Tests read the thresholds from the detectors: backend/tests/test_typology_library.py, scripts/tests/test_typology_library_ui.cjs.",
+          "next": "Thresholds are documented, not calibrated on labelled cases."
         },
         {
           "id": "S7.13",
@@ -10411,22 +10412,23 @@
     "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.87,
+    "parent_weighted_completion_pct": 59.15,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 43.12,
+    "v2_parent_weighted_completion_pct": 43.51,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 29.59,
+    "subtask_weighted_completion_pct": 31.44,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 77,
+      "CODE COMPLETE": 78,
       "IN PROGRESS": 50,
       "TESTING": 4,
-      "NOT STARTED": 21
+      "NOT STARTED": 20
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 143,
-      "IN PROGRESS": 44,
-      "NOT STARTED": 151,
+      "CODE COMPLETE": 153,
+      "IN PROGRESS": 45,
+      "NOT STARTED": 139,
+      "BLOCKED": 1,
       "TESTING": 2
     }
   }
