@@ -14,6 +14,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
+from app.intel import documented_incidents
 from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
@@ -346,9 +347,13 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         matches = incidents.accepted_for_tx_hash(db, network, tx_hash) + incidents.accepted_for_addresses(db, network, parties)
     tx["incident_matches"] = list({m["id"]: m for m in matches}.values())
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
-    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties,
-                                         incomplete=risk.transfers_unknown(tx)) if dataset else {
-        "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    if not dataset:  # without a loaded list no address was screened, so nothing may read as checked
+        screens = {p: {"classification": "Insufficient data"} for p in parties}
+    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties, incomplete=risk.transfers_unknown(tx),
+                                       labels=labels, documented=documented_incidents.find(network, tx_hash),
+                                       incidents=tx["incident_matches"])
+    if not dataset:
+        tx["risk"]["explanation"] += " No sanctions dataset ingested yet."
     try:
         risk_history.record_assessment(network, tx_hash, str(user.get("tenant_id") or "default"),
                                        tx["risk"], scope="transaction")

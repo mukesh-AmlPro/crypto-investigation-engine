@@ -283,32 +283,78 @@ def transfers_unknown(tx: dict) -> bool:
     return bool(tx.get("receipt_unavailable")) or pending_call
 
 
-def transaction_risk(transfers: list[dict], screening: dict[str, dict], participants: list[str] | set[str] | None = None,
-                     incomplete: bool = False) -> dict:
-    """Score every distinct transaction participant, including top-level tx parties.
+TX_METHODOLOGY_VERSION = "tx-risk-0.5-documented-evidence"
+TX_CHECKS = {"sanctions": "Sanctions lists", "documented_incident": "Documented attack transactions",
+             "incident_reports": "Reviewed incident reports", "party_labels": "Labels on senders and receivers"}
+TX_NOT_CHECKED = ("Not checked here: earlier and later movements of the funds, behaviour of the wallets, and what a contract call was meant "
+                  "to do. No finding does not mean that the transaction is safe.")
+SANCTION_FINDINGS = {"Confirmed sanctions address match": (95, "A sender or receiver is on an official sanctions list."),
+                     "Potential match": (70, "A sender or receiver may match an official sanctions list entry."),
+                     "Historical exposure": (70, "A sender or receiver was on an official sanctions list in the past.")}
 
-    Transfers may omit the transaction sender/recipient (for example, contract
-    calls with no decoded value movement), so callers can supply all parties.
-    A finding is always reported. Without one, the result is "Insufficient data" (never "Low") when the transfers are unknown
-    or a party has no usable screening result.
+
+def transaction_risk(transfers: list[dict], screening: dict[str, dict], participants: list[str] | set[str] | None = None,
+                     incomplete: bool = False, labels: dict[str, list[dict]] | None = None, documented: dict | None = None,
+                     incidents: list[dict] | None = None) -> dict:
+    """Score one transaction from evidence about it and about every sender and receiver.
+
+    The strongest single finding sets the score; findings are never averaged away and each one is listed with its source:
+    sanctions result of a party, a public analysis that documents this transaction as part of an attack, a reviewed incident
+    report, and a high-risk label on a party (weighted by label reliability with the same minimum scores as a wallet).
+
+    Transfers may omit the transaction sender/recipient (for example, contract calls with no decoded value movement), so
+    callers can supply all parties. Without a finding, the result is "Insufficient data" (never "Low") when the transfers are
+    unknown or a party has no usable screening result.
     """
     parties = {p for t in transfers for p in (t.get("from_address"), t.get("to_address")) if p}
     parties.update(p for p in (participants or []) if isinstance(p, str) and p)
+    findings = []
     hits = {p: s for p, s in screening.items() if p in parties and
-            s.get("classification") not in ("No match found", "Insufficient data")}
-    confirmed = [p for p, s in hits.items() if s["classification"] == "Confirmed sanctions address match"]
-    score = 95 if confirmed else 70 if hits else 0
+            s.get("classification") not in (None, "No match found", "Insufficient data")}
+    for p, s in hits.items():
+        points, text = SANCTION_FINDINGS.get(s["classification"], (70, "A sender or receiver has a sanctions screening finding."))
+        findings.append({"check": "sanctions", "score": points, "text": text, "address": p, "classification": s["classification"]})
+    if documented:
+        findings.append({"check": "documented_incident", "score": 75, "source": documented["source"], "source_url": documented["source_url"],
+                         "text": f"A public analysis describes this transaction as part of an attack: {documented['incident']} ({documented['date']})."})
+    for item in incidents or []:
+        direct = item.get("match_type") == "transaction"
+        findings.append({"check": "incident_reports", "score": 60 if direct else 30, "address": None if direct else item.get("address"),
+                         "source": "Analyst-reviewed community report",
+                         "text": ("A reviewed incident report names this transaction" if direct else
+                                  "A reviewed incident report names a sender or receiver") + f" ({str(item.get('scam_type') or 'type not stated').replace('_', ' ')})."})
+    for p in sorted(parties):
+        best = None
+        for l in (labels or {}).get(p, []):
+            points = _label_floor(HIGH_RISK_CATEGORIES.get(l.get("category"), 0), CLASSIFICATION_WEIGHT.get(l.get("classification"), 0))
+            if points and (best is None or points > best[0]):
+                best = (points, l)
+        if best:
+            points, l = best
+            findings.append({"check": "party_labels", "score": points, "address": p, "source": l.get("source"), "source_url": l.get("source_url"),
+                             "classification": l.get("classification"),
+                             "text": f"A sender or receiver is labelled {str(l['category']).replace('-', ' ')}: {l.get('label')}."})
+    findings.sort(key=lambda f: -f["score"])
     unscreened = [p for p in parties if (screening.get(p) or {}).get("classification") in (None, "Insufficient data")]
-    explanation = "Transaction risk reflects sanctions screening of every sender and receiver in the transaction."
+    score = findings[0]["score"] if findings else 0
+    insufficient = not findings and (incomplete or bool(unscreened) or not parties)
+    explanation = (findings[0]["text"] + (f" {len(findings) - 1} more finding{'s' if len(findings) > 2 else ''} below." if len(findings) > 1 else "")
+                   if findings else "The data needed for a result is missing." if insufficient else "None of the checks below found anything.")
     if incomplete:
         explanation += " The transfers of this transaction could not be read, so other senders and receivers may be missing here."
     if unscreened:
         explanation += f" {len(unscreened)} of {len(parties)} parties could not be screened against current list data."
-    insufficient = not hits and (incomplete or bool(unscreened) or not parties)
-    return {"score": None if insufficient else score, "band": "Insufficient data" if insufficient else band(score),
+    checks = []
+    for key, name in TX_CHECKS.items():
+        found = sum(f["check"] == key for f in findings)
+        partial = (key != "documented_incident" and (incomplete or not parties)) or (key == "sanctions" and bool(unscreened))
+        checks.append({"check": key, "name": name, "result": f"{found} finding{'s' if found != 1 else ''}" if found else
+                       "Incomplete" if partial else "No finding"})
+    result_band = "Insufficient data" if insufficient else band(score)
+    return {"score": None if insufficient else score, "band": result_band,
+            "headline": "No risk finding" if result_band == "Low" else result_band if insufficient else f"Risk: {result_band}",
             "parties_screened": len(parties) - len(unscreened),
             "flagged_parties": [{"address": p, **{k: v for k, v in s.items() if k in ("classification", "confirmed", "potential")}}
                                 for p, s in hits.items()],
-            "methodology_version": METHODOLOGY_VERSION,
-            "explanation": explanation,
-            "disclaimer": DISCLAIMER}
+            "findings": findings[:50], "checks": checks, "not_checked": TX_NOT_CHECKED,
+            "methodology_version": TX_METHODOLOGY_VERSION, "explanation": explanation, "disclaimer": DISCLAIMER}

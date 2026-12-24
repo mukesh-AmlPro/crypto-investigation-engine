@@ -1,0 +1,53 @@
+{
+ "note": "Transactions that a named public analysis identifies as part of an attack. The same items are shown on the Transaction page. A record describes the transaction; it does not identify, or accuse, the owner of any address.",
+ "items": [
+  {
+   "network": "ethereum",
+   "tx_hash": "0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d",
+   "incident": "Euler Finance V1 exploit",
+   "date": "2023-03-13",
+   "source": "Euler Labs incident analysis",
+   "source_url": "https://euler.finance/blog/war-peace-behind-the-scenes-of-eulers-240m-exploit-recovery"
+  },
+  {
+   "network": "ethereum",
+   "tx_hash": "0xc28fad5e8d5e0ce6a2eaf67b6687be5d58113e16be590824d6cfa1a94467d0b7",
+   "incident": "Ronin Bridge security incident",
+   "date": "2022-03-23",
+   "source": "SharkTeam transaction analysis",
+   "source_url": "https://www.sharkteam.org/report/analysis/20220330001A_en.pdf"
+  },
+  {
+   "network": "ethereum",
+   "tx_hash": "0xed2c72ef1a552ddaec6dd1f5cddf0b59a8f37f82bdda5257d9c7c37db7bb9b08",
+   "incident": "Ronin Bridge security incident",
+   "date": "2022-03-23",
+   "source": "SharkTeam transaction analysis",
+   "source_url": "https://www.sharkteam.org/report/analysis/20220330001A_en.pdf"
+  },
+  {
+   "network": "ethereum",
+   "tx_hash": "0x46deef0f52e3a983b67abf4714448a41dd7ffd6d32d32da69d62081c68ad7882",
+   "incident": "Bybit cold wallet takeover",
+   "date": "2025-02-21",
+   "source": "CertiK",
+   "source_url": "https://www.certik.com/blog/bybit-incident-technical-analysis"
+  },
+  {
+   "network": "ethereum",
+   "tx_hash": "0xa5fe9d044e4f3e5aa5bc4c0709333cd2190cba0f4e7f16bcf73f49f83e4a5460",
+   "incident": "Nomad bridge copy-paste drain",
+   "date": "2022-08-01",
+   "source": "Halborn",
+   "source_url": "https://www.halborn.com/blog/post/the-nomad-bridge-hack-a-deeper-dive"
+  },
+  {
+   "network": "ethereum",
+   "tx_hash": "0xcd314668aaa9bbfebaf1a0bd2b6553d01dd58899c508d4729fa7311dc5d33ad7",
+   "incident": "Beanstalk governance attack",
+   "date": "2022-04-17",
+   "source": "CertiK",
+   "source_url": "https://www.certik.com/blog/revisiting-beanstalk-farms-exploit"
+  }
+ ]
+}
