@@ -53,6 +53,7 @@
       loadAuthority(id, panel);
       loadCounsel(id, panel);
       loadIntake(id, panel);
+      loadTriage(id, panel);
       loadScope(id, panel);
       loadReferralDocs(id, panel);
       loadPursuit(id, panel);
@@ -1026,6 +1027,58 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.19.02: case triage. Signals and gaps come from case records; the suggestion is rule-based and only a lead.
+  const triageUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/triage';
+  const TRIAGE_PRIORITY = {low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical'};
+  const TRIAGE_ROUTE = {need_more_information: 'Need more information', preservation_first: 'Preservation first', investigate: 'Investigate',
+    refer_to_authority: 'Refer to an authority', monitor_only: 'Monitor only', decline_out_of_scope: 'Decline (out of scope)'};
+  const tName = (map, k) => esc(map[k] || k);
+  function triageHtml(d) {
+    const s = d.signals || {}, sug = d.suggestion || {}, cur = d.current;
+    const losses = s.loss_entries || {};
+    const pay = s.last_payment_on ? `Last payment ${esc(s.last_payment_on)} (${esc(s.days_since_last_payment)} day(s) ago, from ${esc(String(s.last_payment_source || '').replace(/_/g, ' '))})`
+      : 'No payment date on record';
+    let html = '<p>' + pay + ` · ${esc(s.linked_wallets || 0)} wallet(s), ${esc(s.linked_transactions || 0)} transaction(s) linked` +
+      ` · loss entries: ${esc(losses.confirmed || 0)} confirmed, ${esc(losses.estimated || 0)} estimated, ${esc(losses.unknown || 0)} unknown` +
+      ` · ${esc(s.preservation_drafts || 0)} preservation draft(s)</p>`;
+    html += (d.gaps || []).length ? '<p><b>Gaps</b></p><ul>' + d.gaps.map(g => `<li data-triage-gap="${esc(g.code)}">${esc(g.text)}</li>`).join('') + '</ul>'
+      : '<p>No gaps found in the case records.</p>';
+    html += `<p><b>Suggested (rule-based lead)</b>: ${tName(TRIAGE_PRIORITY, sug.priority)} · ${tName(TRIAGE_ROUTE, sug.route)}</p>` +
+      '<ul>' + (sug.reasons || []).map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' +
+      `<details><summary>Rules</summary><p class="hint">${esc(sug.rules || '')}</p></details>`;
+    html += cur ? `<p><b>Decision V${esc(cur.version)}</b>: ${tName(TRIAGE_PRIORITY, cur.priority)} · ${tName(TRIAGE_ROUTE, cur.route)} — ${esc(cur.reason)}` +
+      (cur.overrode_suggestion ? ` <span class="badge">differs from suggestion (${tName(TRIAGE_PRIORITY, cur.suggested_priority)} · ${tName(TRIAGE_ROUTE, cur.suggested_route)})</span>` : '') +
+      ` <span class="hint">${esc(String(cur.created_at || '').slice(0, 10))} by ${esc(cur.created_by)}</span></p>` : '<p class="hint">No triage decision recorded yet.</p>';
+    const older = (d.decisions || []).slice(1);
+    if (older.length) html += '<details><summary>Earlier decisions</summary><ul>' + older.map(x =>
+      `<li>V${esc(x.version)} · ${tName(TRIAGE_PRIORITY, x.priority)} · ${tName(TRIAGE_ROUTE, x.route)} · ${esc(String(x.created_at || '').slice(0, 10))} by ${esc(x.created_by)}: ${esc(x.reason)}</li>`).join('') + '</ul></details>';
+    const pick = cur ? cur.priority : sug.priority, route = cur ? cur.route : sug.route;
+    html += '<form data-role="triage-form" style="display:grid;gap:6px;margin-top:6px">' +
+      `<select class="field" required aria-label="Priority" data-role="t-priority">${opts(TRIAGE_PRIORITY, pick)}</select>` +
+      `<select class="field" required aria-label="First route" data-role="t-route">${opts(TRIAGE_ROUTE, route)}</select>` +
+      '<input class="field" required minlength="10" maxlength="1000" placeholder="Why (no names or contact details)" aria-label="Why" data-role="t-reason">' +
+      `<label><input type="checkbox" data-role="t-apply" checked> Set the case priority (now ${tName(TRIAGE_PRIORITY, d.case_priority)})</label>` +
+      `<button type="submit">Record triage V${esc(cur ? cur.version + 1 : 1)}</button></form>`;
+    return '<details open><summary>Case triage</summary>' + html + `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="triage-msg"></div></details>`;
+  }
+  function triageBody(get, apply) {
+    return {priority: get('t-priority'), route: get('t-route'), reason: get('t-reason'), apply_to_case: Boolean(apply)};
+  }
+  async function loadTriage(id, panel) {
+    let box = panel.querySelector('[data-role="case-triage"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'case-triage'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = triageHtml(await api(triageUrl(id)));
+      const f = box.querySelector('[data-role="triage-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => f.querySelector(`[data-role="${r}"]`).value.trim();
+        try { await api(triageUrl(id), {method: 'POST', body: JSON.stringify(triageBody(get, f.querySelector('[data-role="t-apply"]').checked))}); loadTriage(id, panel); }
+        catch (e) { const m = box.querySelector('[data-role="triage-msg"]'); m.className = 'message error'; m.textContent = e.message; }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // S8.19.12: investigation scope and engagement record, versioned, compared with what the case holds.
   const scopeUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/scope';
   const SCOPE_ENG = {victim_recovery_support: 'Victim recovery support', exchange_compliance_review: 'Exchange compliance review',
@@ -1229,7 +1282,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, triageHtml, triageBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

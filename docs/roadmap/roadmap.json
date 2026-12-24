@@ -6557,9 +6557,9 @@
             {
               "id": "S8.19.02",
               "title": "Case triage",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: case triage per case (backend/app/case_triage.py). GET/POST /api/v1/cases/{id}/triage (editors record; viewers and reviewers read; other users get 404). Signals read only from records the case holds, each with its source: client intake (S8.19.01) and its follow-up checks, scope record (S8.19.12), linked wallets and transactions, loss schedule by basis (S8.19.13), latest on-chain check per loss entry (S8.19.04), preservation request drafts (S8.19.07). Days since the last payment come from the intake's last payment date, else the latest loss entry. Gaps in a fixed order: no intake, intake follow-up questions, no scope, no loss entries, no linked transactions, confirmed losses with a hash not yet checked on-chain, checks that did not match, recent payments without a preservation draft. Rule-based suggestion with every fired rule written out (7 days or fewer with a transaction or loss entry: critical; 30 days or fewer: high; else medium, never low automatically; route need more information / preservation first / investigate); it is a lead, not a decision or finding. The team records its decision (priority, route, reason; reason refused when it holds contact details or secrets, never echoed) as an append-only numbered version (database triggers block edit and delete) that keeps the suggestion and signals shown (SHA-256), flags overrides, optionally sets the case priority, and is a case event. Nothing is sent to anyone. UI 'Case triage' in the case view (frontend/case-members.js). Tests: backend/tests/test_case_triage.py (synthetic data), scripts/tests/test_case_triage_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: triage one real case after its intake; then receipt extraction (S8.19.03)."
             },
             {
               "id": "S8.19.03",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 28.44,
+    "subtask_weighted_completion_pct": 28.62,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 22
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 138,
+      "CODE COMPLETE": 139,
       "IN PROGRESS": 41,
-      "NOT STARTED": 159,
+      "NOT STARTED": 158,
       "TESTING": 2
     }
   }
