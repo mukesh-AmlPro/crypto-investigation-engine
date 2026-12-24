@@ -46,6 +46,10 @@ jobs:
         run: node --test scripts/tests/test_screening_import_ui.cjs
       - name: Check production smoke markers still exist in public pages
         run: python3 -m unittest discover -s scripts/tests -p test_production_smoke_markers.py -v
+      - name: Run development tool regressions (queue, tracker merge, test selection)
+        run: python3 -m unittest discover -s scripts/tests -p test_dev_tools.py -v
+      - name: Run typology library regressions
+        run: node --test scripts/tests/test_typology_library_ui.cjs
       - name: Run trace edge evidence and gap regressions
         run: node --test scripts/tests/test_trace_edge_evidence_ui.cjs
       - name: Run client export audit regressions
