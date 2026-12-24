@@ -23,6 +23,7 @@ from app.chains.base import FAILED_STATUSES, ChainError, NotFound, now_iso
 from app.chains.registry import get_adapter
 
 MAX_TRANSACTIONS = 25
+ZERO = "0x" + "0" * 40
 PARALLEL = 3
 TIME_BUDGET_SECONDS = 40
 STATES = ("CONFIRMED", "DIFFERENT", "NOT_FOUND", "UNAVAILABLE", "NOT_CHECKABLE")
@@ -68,6 +69,15 @@ def compare_utxo(edge: dict, inputs: list[tuple], outputs: list[tuple], complete
     return "DIFFERENT", f"The second source shows {', '.join(str(p) for p in paid[:5])} to this receiver."
 
 
+def _wrapped(edge: dict, events: list[dict]) -> bool:
+    """Explorers show wrapping as a transfer from the zero address and unwrapping as one to it; the chain has a Deposit or Withdrawal event."""
+    sender, receiver = _same(edge.get("from")), _same(edge.get("to"))
+    account, event = (receiver, "wrap") if sender == ZERO else (sender, "unwrap") if receiver == ZERO else (None, None)
+    amount = _number(edge.get("amount"))
+    return amount is not None and any(e["event"] == event and _same(e["account"]) == account and _same(e["contract"]) == _same(edge.get("contract"))
+                                      and _number(e["amount"]) == amount for e in events)
+
+
 def compare_account(edge: dict, tx: dict) -> tuple[str, str]:
     if str(tx.get("status") or "").lower() in FAILED_STATUSES:
         return "DIFFERENT", "The transaction failed, so nothing moved."
@@ -80,6 +90,8 @@ def compare_account(edge: dict, tx: dict) -> tuple[str, str]:
                     and _same(t.get("to_address")) == _same(edge.get("to")) and _same(t.get("contract")) == contract]
     if tx.get("transfers_truncated") and not any(_number(t.get("amount")) == _number(edge.get("amount")) for t in same_parties):
         return "NOT_CHECKABLE", "The second source listed only part of this transaction."
+    if not same_parties and _wrapped(edge, tx.get("wrap_events") or []):
+        return "CONFIRMED", "Wrapped or unwrapped coins: same account, contract and amount in the contract's own event."
     if not same_parties:
         return "DIFFERENT", "The second source shows no such transfer between these addresses."
     amount = _number(edge.get("amount"))

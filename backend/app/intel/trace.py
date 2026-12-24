@@ -17,6 +17,7 @@ from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, sanctions
+from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for, norm
 from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
@@ -337,7 +338,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             if other not in nodes:
                 nodes[other] = {"address": other, "hop": hop + 1, "role": "counterparty", "expanded": False}
                 parent[other] = address
-                if hop + 1 < max_hops:
+                if is_burn(network, other):
+                    nodes[other]["role"] = "mint_or_burn"  # an end, never a way to the next wallet
+                elif hop + 1 < max_hops:
                     queue.append((other, hop + 1))
     if queue:
         truncated = True

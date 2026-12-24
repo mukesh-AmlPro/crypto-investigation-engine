@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from app.chains.base import ChainError
 from app.intel import org_lists
+from app.intel.burn_addresses import is_burn
 from app.intel.labels import norm
 
 MAX_HOP_SENDERS = 5
@@ -76,7 +77,7 @@ async def sender_histories(adapter, senders: list[str]) -> dict[str, list[dict]]
     """sender -> its recent incoming transfers (one history page each, at most MAX_HOP_SENDERS senders).
     Network reads happen here, with no database connection open."""
     out: dict[str, list[dict]] = {}
-    for sender in list(dict.fromkeys(senders))[:MAX_HOP_SENDERS]:
+    for sender in [s for s in dict.fromkeys(senders) if not is_burn(getattr(adapter, "id", ""), s)][:MAX_HOP_SENDERS]:
         try:
             page = await adapter.history(sender, HOP_PAGE)
         except ChainError:

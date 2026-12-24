@@ -128,7 +128,7 @@ async def analyse(req: ScamNetworkIn, tenant_id: str = "default") -> dict:
         parent = _parents(t)
         for n in t["nodes"]:
             a = n["address"]
-            if a in victims:
+            if a in victims or n.get("role") == "mint_or_burn":  # everybody's tokens are burned to the same address
                 continue
             path = _path(parent, v, a)
             if path:

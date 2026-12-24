@@ -15,7 +15,7 @@ Columns: network, wallet_address, tx_hash, timestamp, sender, receiver, directio
 
 ## Honesty rules
 - Only data returned by the network's source is exported. Nothing is invented.
-- `usd_value` is always empty, because AMLPro has no reliable pricing source configured. AMLPro never estimates prices.
+- `usd_value` is always empty, because the export holds chain records only. The transaction page shows estimated market values with their source and time.
 - Each wallet gets a status: `complete`, `partial` (more history exists, or the source says its history is incomplete, or an error happened part-way), `empty`, or `error`. The `X-AMLPro-Partial` response header is `true` when any wallet is partial or errored.
 - When a date filter is used, transfers without a timestamp are excluded, and the summary says so.
 - Explorer URLs are public block-explorer links, given for reference only.
