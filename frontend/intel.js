@@ -1226,6 +1226,7 @@ function renderTraceTables(t) {
   $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction', 'Source', 'Retrieved'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash), esc(e.source || 'Unknown'), esc(fmtTime(e.retrieved_at))]));
   const assets = [...new Set(G.edges.map(e => e.asset))];
   $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
+  if (globalThis.traceVerify) globalThis.traceVerify.reset(t);
   $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
 }
 function layout() {

@@ -234,6 +234,9 @@ def one_form_text(text: str) -> str:
     return _EVM_ADDRESS.sub(lambda m: m.group().lower(), text)
 
 
+FAILED_STATUSES = {"failed", "error", "reverted"}  # a transaction on the ledger that moved no value
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
              amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,
@@ -246,6 +249,8 @@ def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address
         f = (from_address or "").lower()
         t = (to_address or "").lower()
         direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
+        if str(status or "").lower() in FAILED_STATUSES:
+            direction = "failed"  # listed, but nothing moved: sums, counterparties and traces only use "in" and "out"
     return {
         "network": network, "tx_hash": tx_hash, "timestamp": timestamp, "block": block,
         "from_address": from_address, "to_address": to_address, "amount": amount,
@@ -275,7 +280,10 @@ CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
 PACING = True        # tests switch pacing and retry sleeps off
 # Shared provider limits that apply across every network using the host (one key, one quota):
 # Etherscan API V2 free keys allow 3 calls per second in total.
-HOST_MIN_INTERVAL = {"api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36"))}
+HOST_MIN_INTERVAL = {
+    "mempool.space": 0.25,  # limits are not published and repeat offenders are banned; used only for trace checks
+    "api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36")),
+}
 RETRY_DELAY_SCALE = 1.0
 _HOST_STATE: dict[str, list] = {}  # host -> [asyncio.Lock, last_request_monotonic]
 

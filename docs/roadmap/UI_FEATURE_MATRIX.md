@@ -8,7 +8,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 22 | 25 | 6.4% | 0 |
+| AMLPro Trace | 47 | 23 | 24 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 7 | 34 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 38 | 17 | 0.0% | 0 |
@@ -36,7 +36,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.15.02 | Auto trace | Investigation dead-end classifier | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S3.15.03 | Auto trace | Privacy-enhanced transaction visibility assessment | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Relationship map with entity grouping; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; group by entity, expand node, filter by label; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/central | 0% |
 | S3.15.04 | Auto trace | Exposure-to-fund-path drill-down | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Stacked bar by category with denominators; 30/90/365-day trend | hop depth slider, direction toggle, asset filter, node drill-down; direction toggle, asset selector, window selector | /api/v1/intel/trace, /api/v1/intel/wallet (exposure_breakdown) | 0% |
-| S3.21 | Auto trace | Independent trace verification | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S3.21 | Auto trace | Independent trace verification | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.7 | Auto trace | Path-to-target search (does money from A reach B?) | TESTING | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.8 | Auto trace | Exposure split: direct, indirect (n hops) and value-weighted exposure | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Stacked bar by category with denominators; 30/90/365-day trend; Score gauge with contribution waterfall | hop depth slider, direction toggle, asset filter, node drill-down; direction toggle, asset selector, window selector; factor expand, model version selector | /api/v1/intel/trace, /api/v1/intel/wallet (exposure_breakdown), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S3.17 | Cross-chain | Cross-chain and multi-asset continuity expansion | NOT STARTED | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances) | 0% |

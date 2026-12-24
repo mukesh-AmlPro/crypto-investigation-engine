@@ -204,6 +204,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "provider_records_returned": 0,
         "non_object_records_skipped": 0,
         "overlapping_page_duplicates_removed": 0,
+        "failed_transaction_records": 0,
         "malformed_direction_records": 0,
         "direction_filtered_records": 0,
         "asset_filtered_records": 0,
@@ -280,6 +281,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         for t in collected["items"]:
             t = _one_identity(network, t)
             d = t.get("direction")
+            if d == "failed":
+                reconciliation["failed_transaction_records"] += 1
+                continue
             if d not in ("in", "out"):
                 reconciliation["malformed_direction_records"] += 1
                 continue
