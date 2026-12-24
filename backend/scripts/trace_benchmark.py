@@ -2,6 +2,7 @@
 
 Seeds are not chosen by hand: they are the first addresses, in SHA-256 order, of AMLPro's official label packs, so nobody could pick easy
 ones. Each seed is traced and every transfer that can be checked is read again from an independent operator.
+Where a second source counts the transactions of a wallet, that count is compared with what the trace read.
 Bitcoin also gets a completeness check: the newest page of each seed is read from the second source and compared with the trace.
 Run: PYTHONPATH=. python scripts/trace_benchmark.py [--seeds 6] [--out ../docs/benchmarks/trace_verification.json]
 """
@@ -55,6 +56,10 @@ async def main(count: int, networks: list[str], packs: str = "*") -> dict:
                     v = await trace_verification.verify(network, t["edges"])
                     row.update(status=v["status"], second_source=v["second_source"], first_sources=v["first_sources"], summary=v["summary"],
                                differences=[r for r in v["results"] if r["state"] == "DIFFERENT"][:10])
+                    counts = await trace_verification.verify_histories(network, [
+                        {k: n[k] for k in ("address", "transactions_read", "history_complete")} for n in t["nodes"] if n.get("transactions_read") is not None])
+                    if counts:
+                        row["histories"] = {"counts": counts["counts"], "results": counts["results"]}
                     if network == "bitcoin":
                         row["completeness"] = await bitcoin_missing(seed, t["edges"])
             except ChainError as exc:
@@ -66,7 +71,8 @@ async def main(count: int, networks: list[str], packs: str = "*") -> dict:
         s = [r["summary"] for r in rows if r["network"] == network and r.get("summary")]
         confirmed, different = sum(x["CONFIRMED"] for x in s), sum(x["DIFFERENT"] for x in s)
         done = [r["completeness"] for r in rows if r["network"] == network and r.get("completeness")]
-        total[network] = {"seeds": sum(r["network"] == network for r in rows), "seeds_compared": sum(bool(x["compared"]) for x in s),
+        wallets = [x["state"] for r in rows if r["network"] == network for x in (r.get("histories") or {}).get("results", [])]
+        total[network] = {"wallet_counts": {state: wallets.count(state) for state in sorted(set(wallets))}, "seeds": sum(r["network"] == network for r in rows), "seeds_compared": sum(bool(x["compared"]) for x in s),
                           "confirmed": confirmed, "different": different,
                           "not_answered": sum(x["NOT_FOUND"] + x["UNAVAILABLE"] + x["NOT_CHECKABLE"] for x in s),
                           "confirmed_pct": round(100 * confirmed / (confirmed + different), 1) if confirmed + different else None,
