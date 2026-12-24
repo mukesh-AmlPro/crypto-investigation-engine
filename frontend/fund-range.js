@@ -21,6 +21,7 @@
         .map(([name, v]) => `<div><small>${esc(name)}</small><b>${v == null ? 'Cannot be given' : esc(v)}</b></div>`).join('') + '</div>' +
       `<p>${esc(r.why)}</p>` + missing.map(([k, wallets]) => `<p>${esc(RULES[k])} cannot be given. Not read in full: ${wallets.map(w => w.startsWith('tx:') ? txLink(network, w.slice(3)) : addrLink(network, w)).join(', ')}.</p>`).join('') +
       (r.mixed_in_count ? `<p>Other money of this asset was, or may have been, in: ${few(r.mixed_in.map(w => addrLink(network, w)), r.mixed_in_count)}.</p>` : '') +
+      (r.address && r.end !== 'start' ? `<p><button type="button" class="btn secondary" data-review="${esc(r.address)}">Review this finding</button></p>` : '') +
       (r.transaction_count ? `<p>Last step: ${few(r.transactions.map(h => txLink(network, h)), r.transaction_count)}.</p>` : '') + '</details>';
   }
 
