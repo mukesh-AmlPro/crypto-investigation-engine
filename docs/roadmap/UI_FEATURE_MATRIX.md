@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 4 | 31 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 38 | 17 | 0.0% | 0 |
 | AMLPro Risk | 70 | 51 | 19 | 0.0% | 0 |
-| AMLPro Cases | 63 | 45 | 18 | 0.0% | 0 |
+| AMLPro Cases | 63 | 46 | 17 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 22 | 12 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 20 | 17 | 0.0% | 0 |
 
@@ -326,10 +326,10 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.17.07 | Case board | Legal deadline calendar | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/case-deadlines | 0% |
 | S8.17.08 | Case board | Client billing and invoice records | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S8.17.09 | Case board | Client investigation progress portal | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.19 | Case board | Professional client case intake, referral packets and report authenticity | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.19 | Case board | Professional client case intake, referral packets and report authenticity | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.19.01 | Case board | Client intake | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/client-intake | 0% |
 | S8.19.02 | Case board | Case triage | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/triage | 0% |
-| S8.19.03 | Case board | Receipt extraction | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.19.03 | Case board | Receipt extraction | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/receipts | 0% |
 | S8.19.04 | Case board | On-chain verification | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/cases/{id}/loss-verifications, /api/v1/cases/{id}/losses/{entry}/verify | 0% |
 | S8.19.05 | Case board | Loss calculation | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases/{id}/losses | 0% |
 | S8.19.06 | Case board | Exhibit register | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/exhibits | 0% |
