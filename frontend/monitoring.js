@@ -354,7 +354,7 @@
       if (focusAlert) {
         let one;
         try { one = await api('/api/v1/monitoring/alerts/' + encodeURIComponent(focusAlert)); } catch (err) { one = null; }
-        $('alPagination').innerHTML = '<span class="hint">' + (one ? 'Showing the alert from your email.' : 'That alert was not found or is not yours.') +
+        $('alPagination').innerHTML = '<span class="hint">' + (one ? 'Showing one alert.' : 'That alert was not found or is not yours.') +
           '</span> <button class="btn secondary" type="button" id="alShowAll">Show all alerts</button>';
         $('alShowAll').addEventListener('click', () => {
           focusAlert = null; history.replaceState(null, '', location.pathname + location.hash); loadAlerts(true);
