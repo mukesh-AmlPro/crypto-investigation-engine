@@ -461,12 +461,13 @@
   "id": "unsolicited-tokens",
   "group": "Token and assistant leads",
   "rules": [
-    "assistant:unsolicited_tokens"
+    "assistant:unsolicited_tokens",
+    "history_flag:advert_token"
   ],
   "title": "Unknown tokens received and never sent",
   "scope": "A list of tokens to check, not a finding about the wallet.",
   "looksLike": "Several unfamiliar tokens sit in the wallet and were never moved.",
-  "rule": "At least 3 distinct non-official token contracts received and never sent by the wallet.",
+  "rule": "At least 3 distinct non-official token contracts received and never sent by the wallet. History flag: an incoming token whose name is a web address or an offer, such as \"claim\" or \"visit\".",
   "example": "Invented example (synthetic / illustrative only): a wallet receives 3 tokens named AAA, BBB and CCC and sends none of them.",
   "counterexample": "Only 2 such token contracts were received. The lead does not appear.",
   "ordinary": [

@@ -12,7 +12,7 @@ from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains.base import ChainError, now_iso
 from app.intel import usd_value
-from app.intel.poisoning import FLAGS, _fake_symbol, _unlisted_contract
+from app.intel.poisoning import ADVERT, FLAGS, _fake_symbol, _unlisted_contract
 from app.intel.profile import balance_and_history, summarise
 
 KIND = "balance_volume"
@@ -22,7 +22,6 @@ MAX_PRICE_BATCHES = 5   # DefiLlama requests of usd_value.MAX_ASSETS coins each
 PRECISION = 200         # digits; on-chain amounts can be far longer than Decimal's default 28
 NOTE = ("A balance is what the address holds on the chain, not what a person owns. USD values are estimates from "
         "current public market prices. Volumes are per asset over the history that was read and are not valued in USD.")
-_ADVERT = re.compile(r"://|www\.|t\.me/|\.(com|io|org|net|xyz|app|gift|site)\b|\b(claim|airdrop|visit)\b", re.I)
 _PRICEABLE_CONTRACT = re.compile(r"[A-Za-z0-9]{20,70}")   # it goes into the price URL
 
 
@@ -49,7 +48,7 @@ def spam_reason(network: str, asset: str, contract: str | None, native: str) -> 
         return FLAGS["unlisted_token_contract"]
     if asset.strip().upper() == native.upper():
         return "Token uses the name of the network's own coin (possible fake token)"
-    if _ADVERT.search(asset):
+    if ADVERT.search(asset):
         return "Token name is a web address or an offer (common in spam airdrops)"
     return None
 

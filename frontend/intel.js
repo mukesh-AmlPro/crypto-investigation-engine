@@ -521,7 +521,7 @@ function renderWallet(p) {
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
 }
-const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)'};
+const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)', advert_token: 'Incoming token whose name is a web address or an offer (common in spam airdrops)'};
 // S2.16.03: the provider gave no usable decimals, so the amount cannot be shown in whole tokens.
 function amountCell(t) { return (t.data_quality || []).includes('decimals_unknown') && t.amount == null ? 'unknown decimals (' + (t.raw_amount ?? '?') + ' base units)' : t.amount; }
 function filteredRows() {

@@ -50,7 +50,7 @@ ALERT_TYPES = {
     "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
     "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
-MONITOR_NOISE_FLAGS = {"zero_value", "lookalike_address", "lookalike_token", "dust_token"}
+MONITOR_NOISE_FLAGS = {"zero_value", "lookalike_address", "lookalike_token", "dust_token", "advert_token"}
 SUPPRESSION_AUDIT_PREVIEW_LIMIT = 50
 STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
          "run_in_progress": False, "run_started_at": None}

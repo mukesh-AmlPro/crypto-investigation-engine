@@ -17,10 +17,13 @@ Three signals, all labelled "possible" because they are heuristics:
   in the asset registry, but the transfer comes from a different contract. Only checked where the registry lists
   that symbol on that network; elsewhere nothing is said.
 
+- advert_token: an incoming token whose name is a web address or an offer ("Visit website ... to claim rewards").
+
 Rows are only annotated (``flags``), never removed: the analyst still sees everything. Clustering ignores flagged rows.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -30,7 +33,10 @@ FLAGS = {"zero_value": "Zero-value transfer (common in address-poisoning spam)",
          "lookalike_token": "Token symbol uses hidden or look-alike characters (possible fake token)",
          "dust_token": "Incoming token dust below 0.000001 (common in spam-token airdrops)",
          "unlisted_token_contract": "Token uses the symbol of an issuer-listed asset on this network but comes from a "
-                                    "different contract (possible impostor token)"}
+                                    "different contract (possible impostor token)",
+         "advert_token": "Incoming token whose name is a web address or an offer (common in spam airdrops)"}
+ADVERT = re.compile(r"://|www\.|t\.me/|[a-z0-9] ?\. ?(com|io|org|net|xyz|app|gift|site|us|network|games|top|vip|club|live|info|claims?)\b"
+                    r"|\b(claim|airdrop|visit)\b", re.I)
 
 DUST = Decimal("0.000001")
 
@@ -131,6 +137,8 @@ def annotate(address: str, items: list[dict]) -> int:
             flags.append("dust_token")
         if _unlisted_contract(t):
             flags.append("unlisted_token_contract")
+        if t.get("kind") == "token" and t.get("direction") == "in" and ADVERT.search(str(t.get("asset") or "")):
+            flags.append("advert_token")
         if flags:
             t["flags"] = flags
             flagged += 1
@@ -143,7 +151,7 @@ def is_flagged(item: dict) -> bool:
 
 # Flags of rows in which nothing of value moved. A look-alike address alone is not one of them: when real money went to it, that payment is
 # the theft itself. Neither is an unlisted contract: bridged versions of a stablecoin often use the same symbol.
-NOISE_FLAGS = frozenset({"zero_value", "lookalike_token", "dust_token"})
+NOISE_FLAGS = frozenset({"zero_value", "lookalike_token", "dust_token", "advert_token"})
 
 
 def is_noise(item: dict) -> bool:

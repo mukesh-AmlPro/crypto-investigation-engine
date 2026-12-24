@@ -26,13 +26,13 @@ from app.chains.base import ChainError, SourceUnavailable, scaled, transfer
 from app.chains.evm import TRANSFER_TOPIC, _abi_string
 from app.chains.registry import get_adapter
 from app.intel.approvals import _addr, _topic_addr
-from app.intel.poisoning import annotate, is_noise
+from app.intel.poisoning import _listed_contracts, annotate, is_noise
 
 MAX_WALLETS = 10
 MAX_REQUESTS = 80        # to nodes, for one check
 MAX_LOG_REQUESTS = 30
 MAX_RECEIPTS = 6
-MAX_TOKENS = 8
+MAX_TOKENS = 20
 MAX_LISTED = 20
 PARALLEL = 3
 SECONDS = 35
@@ -257,6 +257,7 @@ async def _compare(node: _Node, read: dict, end: int, searched: list[tuple[int, 
     if total <= 0 or not done:
         return {**out, "state": "NOT_CHECKABLE", "detail": "The rows read are too new to compare." if total <= 0 else "The node did not answer the searches for this wallet."}
     chain, seen = {}, set()
+    listed = {a.lower() for (net, _), found in _listed_contracts().items() if net == node.adapter.id for a in found}
     for _, _, logs in searched:
         for log in logs or []:
             row = _log_row(log)
@@ -308,6 +309,9 @@ async def _compare(node: _Node, read: dict, end: int, searched: list[tuple[int, 
             symbol, decimals = tokens[row[1]]
             if decimals is False:  # no ERC-20 token: explorers do not list it as one
                 out["left_out"] += 1
+                continue
+            if decimals is None and row[1] not in listed:  # which token this is was not read, so nothing can be said about it
+                out["unclear"] += 1
                 continue
             item = transfer(node.adapter.id, row[0], from_address=row[2], to_address=wallet, contract=row[1], kind="token", asset=symbol or "TOKEN",
                             amount=scaled(raw, decimals) if raw is not None and decimals is not None else None, address=wallet, block=int(log["blockNumber"], 16))
