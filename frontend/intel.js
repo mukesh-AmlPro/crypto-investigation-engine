@@ -769,6 +769,7 @@ function renderTransactionAssistant(assistant) {
 }
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
+  if (typeof txReplaceClear === 'function') txReplaceClear();
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
@@ -818,7 +819,11 @@ async function investigateTx(network, hash) {
       globalThis.riskHistoryUi.attachTransaction(t);
     }
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
-  } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
+    if (typeof txReplaceOffer === 'function' && (t.status === 'pending' || (t.block == null && !t.status && NET_BY[network]?.family === 'EVM'))) txReplaceOffer(network, hash, false);
+  } catch (err) {
+    msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden');
+    if (err.status === 404 && typeof txReplaceOffer === 'function') txReplaceOffer(network, hash, true);
+  }
   finally { $('txLookup').disabled = false; }
 }
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));

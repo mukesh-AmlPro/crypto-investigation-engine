@@ -11,12 +11,13 @@ const PENDING_PHASES = {
   NOT_FOUND: ['Not found by the provider', 'plan'],
   UNAVAILABLE: ['Provider unavailable: no phase claimed', 'plan'],
 };
-const pendingState = {network: '', address: '', inputs: new Map()};
+const pendingState = {network: '', address: '', inputs: new Map(), expected: new Map()};
 
 function pendingCardFor(network, address) {
   pendingState.network = network;
   pendingState.address = address;
   pendingState.inputs.clear();
+  pendingState.expected.clear();
   $('wPending').innerHTML = '';
   if (PENDING_NETWORKS.has(network)) $('wPendingCard').classList.remove('hidden');
   else $('wPendingCard').classList.add('hidden');
@@ -30,6 +31,7 @@ function pendingPhaseHtml(result) {
     const r = result.replacement || {};
     detail = `Input ${escapeHtml(result.conflicting_input)} is now spent by <span class="mono">${escapeHtml(r.txid)}</span>` +
       (r.confirmed ? ` (confirmed in block ${escapeHtml(r.block_height)})` : ' (unconfirmed)');
+    if (result.comparison && typeof txReplacementHtml === 'function') detail += txReplacementHtml(result);
   }
   if (result.phase === 'UNAVAILABLE') detail = escapeHtml(result.reason || '');
   return `<span class="tag ${tone}" data-phase="${escapeHtml(result.phase)}">${escapeHtml(text)}</span>` +
@@ -43,7 +45,11 @@ async function loadPending() {
   $('wPendingLoad').disabled = true;
   try {
     const d = await api(`/api/v1/intel/pending/${encodeURIComponent(network)}/${encodeURIComponent(address)}`);
-    d.transactions.forEach(t => pendingState.inputs.set(t.txid, t.inputs || []));
+    d.transactions.forEach(t => {
+      pendingState.inputs.set(t.txid, t.inputs || []);
+      const paid = (t.transfers || []).find(x => x.direction === 'in');   // what the investigator saw this wallet receive
+      if (paid) pendingState.expected.set(t.txid, {expect_to: address, expect_amount: paid.amount});
+    });
     const rows = d.transactions.map(t => {
       const moved = (t.transfers || []).map(x => `${escapeHtml(x.direction || '')} ${escapeHtml(x.amount)} ${escapeHtml(x.asset || '')}`).join('<br>');
       return `<tr><td class="mono">${escapeHtml(t.txid)}</td><td>${moved || '—'}</td><td>${escapeHtml(t.fee ?? '—')}</td>` +
@@ -64,7 +70,8 @@ async function loadPending() {
 async function checkPendingLifecycle(txid) {
   const cell = $('pendingPhase-' + txid);
   const inputs = (pendingState.inputs.get(txid) || []).slice(0, 10).join(',');
-  const query = inputs ? `?inputs=${encodeURIComponent(inputs)}` : '';
+  const params = new URLSearchParams({...(inputs ? {inputs} : {}), ...pendingState.expected.get(txid)}).toString();
+  const query = params ? `?${params}` : '';
   try {
     const result = await api(`/api/v1/intel/tx-lifecycle/${encodeURIComponent(pendingState.network)}/${encodeURIComponent(txid)}${query}`);
     if (Array.isArray(result.inputs) && result.inputs.length) pendingState.inputs.set(txid, result.inputs);

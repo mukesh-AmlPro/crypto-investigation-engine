@@ -146,7 +146,18 @@ class EsploraAdapter(ChainAdapter):
                                                  "amount": scaled((v.get("prevout") or {}).get("value"), 8),
                                                  "coinbase": bool(v.get("is_coinbase"))} for v in tx.get("vin", [])],
                                      "outputs": [{"address": o.get("scriptpubkey_address"),
-                                                  "amount": scaled(o.get("value"), 8)} for o in tx.get("vout", [])]})
+                                                  "amount": scaled(o.get("value"), 8)} for o in tx.get("vout", [])],
+                                     **({} if status.get("confirmed") else {"unmined": self._observed(tx)})})
+
+    def _observed(self, tx) -> dict:
+        """What a later replacement check needs. It is written to the audit log, so it is bounded; a partial output
+        list would look like changed recipients, so a larger transaction records its inputs only."""
+        out = {"inputs": self._outpoints(tx)[:10]}
+        senders = sorted({a for v in tx.get("vin", []) if (a := (v.get("prevout") or {}).get("scriptpubkey_address"))})
+        if len(tx.get("vout", [])) <= 30 and len(senders) <= 30:
+            out.update(senders=senders, outputs=[{"address": o.get("scriptpubkey_address"), "amount": scaled(o.get("value"), 8)}
+                                                 for o in tx.get("vout", [])])
+        return out
 
 
     # ------------------------------------------------------------ pending transactions (Phase B A16)
@@ -204,13 +215,14 @@ class EsploraAdapter(ChainAdapter):
                 confirmations = int(tip) - int(height) + 1 if isinstance(height, int) and isinstance(tip, int) else None
                 return {**result, "phase": "CONFIRMED", "block_height": height, "block_hash": status.get("block_hash"),
                         "confirmations": confirmations}
-            if isinstance(status, dict):
-                tx = await self.request("GET", f"{self.base_url}/tx/{txid}", cache=False, not_found_ok=True)
-                inputs = self._outpoints(tx) if isinstance(tx, dict) else watched
-                return {**result, "phase": "UNCONFIRMED", "inputs": inputs,
-                        "note": "Seen in the provider's mempool. Keep the inputs to detect a later replacement."}
-            if status is not None:
+            if status is not None and not isinstance(status, dict):
                 raise SourceUnavailable("Esplora returned an invalid transaction status")
+            # Live Esplora answers {"confirmed": false} for ids it has never seen or has evicted, so only the
+            # transaction record itself shows that the provider still holds it.
+            tx = None if status is None else await self.request("GET", f"{self.base_url}/tx/{txid}", cache=False, not_found_ok=True)
+            if isinstance(tx, dict):
+                return {**result, "phase": "UNCONFIRMED", "inputs": self._outpoints(tx), "unmined": self._observed(tx),
+                        "note": "Seen in the provider's mempool. Keep the inputs to detect a later replacement."}
             for outpoint in watched:
                 prev, vout = outpoint.split(":")
                 spend = await self.request("GET", f"{self.base_url}/tx/{prev}/outspend/{vout}", cache=False)
