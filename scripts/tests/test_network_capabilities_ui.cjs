@@ -32,14 +32,14 @@ test('capability summaries stay plain text and matrices never inject unknown met
   assert.doesNotMatch(html, /script/);
 });
 
-test('public cards and investigator network centre both use the shared matrix helper', () => {
+test('the public table shows products only; the investigator network centre uses the matrix helper', () => {
   const home = fs.readFileSync(path.join(__dirname, '../../frontend/home.js'), 'utf8');
   const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
   const publicHtml = fs.readFileSync(path.join(__dirname, '../../frontend/home.html'), 'utf8');
   const appHtml = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
-  assert.match(home, /AMLProNetworkCapabilities\.cardSummary/);
+  assert.doesNotMatch(home + fs.readFileSync(path.join(__dirname, '../../frontend/coverage.js'), 'utf8'), /live_status|checked_at|checks/);
   assert.match(intel, /AMLProNetworkCapabilities\.matrixHtml/);
-  assert.match(publicHtml, /network-capabilities\.js[\s\S]*home\.js/);
+  assert.doesNotMatch(publicHtml, /network-capabilities\.js|Adapter contract/);
   assert.match(appHtml, /network-capabilities\.js[\s\S]*intel\.js/);
 });
 
@@ -74,11 +74,10 @@ test('loading, unavailable, unknown and unverified contract states stay explicit
   assert.match(capabilities.cardContractSummary(null,'unavailable'),/Unavailable/);
 });
 
-test('authenticated network centre and public cards consume only the validated contract endpoint', () => {
+test('only the signed-in network centre asks for adapter contracts', () => {
   const home = fs.readFileSync(path.join(__dirname, '../../frontend/home.js'), 'utf8');
   const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
-  assert.match(home,/fetch\('\/api\/v1\/chains\/capability-contracts', \{credentials: 'omit'\}\)/);
-  assert.match(home,/contractState = 'unavailable'/);
+  assert.doesNotMatch(home,/capability-contracts/);  // it needs a sign-in, so visitors only ever saw "Unavailable"
   assert.match(intel,/api\('\/api\/v1\/chains\/capability-contracts'\)/);
   assert.match(intel,/renderNetworkCentre\(d, emptyContractMap, 'loading'\)/);
   assert.match(intel,/renderNetworkCentre\(d, null, 'unavailable'\)/);

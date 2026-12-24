@@ -32,8 +32,8 @@ const FC_CSS = `
 #fcLegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
 #fcStatus{position:absolute;right:12px;top:10px;font-size:11px;color:#c9bba2;background:#0d0b07cc;padding:6px 10px;border-radius:8px}
 #fcZoom{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:4px}#fcZoom button{width:30px;height:30px;padding:0}
-.fc-item{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #482f1d;font-size:11.5px}
-.fc-item.on{opacity:.55}.fc-dir{font-weight:800;font-size:10px;border-radius:5px;padding:2px 4px;text-align:center}.fc-in{background:#14392f;color:#7ce1bb}.fc-out{background:#4a1a26;color:#ff9aaa}
+.fc-item{display:grid;grid-template-columns:36px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #482f1d;font-size:11.5px}
+.fc-item.on{background:rgba(227,178,91,.08)}.fc-dir{font-weight:800;font-size:10px;border-radius:5px;padding:2px 4px;text-align:center}.fc-in{background:#14392f;color:#7ce1bb}.fc-out{background:#4a1a26;color:#ff9aaa}
 .fc-sw{display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid #6f5034;cursor:pointer;vertical-align:middle;margin-right:4px}
 .fc-tabs button{background:#3f2816;border:1px solid #4a3820;color:#b9cbe2;border-radius:7px;padding:4px 10px;cursor:pointer;font-size:11px}.fc-tabs button.on{background:#704a2a;color:#fff}
 @media(max-width:1100px){.fc-body{grid-template-columns:1fr}#fcPanel{width:auto;min-height:0}}`;
@@ -366,7 +366,7 @@ function fcRenderTable() {
   $('fcListTitle').textContent = FC.timeline ? 'Timeline (oldest first)' : 'Transfers on canvas';
   if (FC.timeline) return fcRenderTimeline();
   const rows = fcVisibleTx().sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || ''))).slice(0, 500);
-  const cell = (net, addr) => { const id = nid(net, addr); return `<span class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</span>`; };
+  const cell = (net, addr) => { const id = nid(net, addr); return `<button type="button" class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</button>`; };
   $('fcTransfers').innerHTML = rows.length ? table(['Time', 'Network', 'From', 'To', 'Amount', 'Asset', 'Transaction'], rows.map(t => [escapeHtml(fmtTime(t.timestamp)), escapeHtml(netName(tNet(t))),
     cell(tNet(t), t.from_address), cell(tNet(t), t.to_address), escapeHtml(t.amount), escapeHtml(t.asset), txLink(tNet(t), t.tx_hash)])) : '';
 }
@@ -374,7 +374,7 @@ function fcRenderTable() {
 function fcRenderTimeline() {
   const rows = fcVisibleTx().sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
   let day = '', html = '';
-  const nm = (net, addr) => { const id = nid(net, addr); return `<span class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</span>`; };
+  const nm = (net, addr) => { const id = nid(net, addr); return `<button type="button" class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</button>`; };
   for (const t of rows) {
     const d = (t.timestamp || 'Unknown date').slice(0, 10);
     if (d !== day) { day = d; html += `<div class="fc-day">${escapeHtml(d)}</div>`; }

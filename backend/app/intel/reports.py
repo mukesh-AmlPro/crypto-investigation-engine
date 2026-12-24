@@ -130,6 +130,8 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
                     [32 * mm, 15 * mm, 15 * mm, W - 62 * mm], styles))
     for o in risk.get("overrides", []):
         s.append(_p("Override: " + o, small))
+    if profile.get("history_notice"):
+        s.append(_p("Limited history: " + profile["history_notice"]["text"], small))
     s.append(_p(risk.get("disclaimer", ""), small))
 
     s.append(_p("5. Behavioural indicators", h2))

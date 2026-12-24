@@ -11,6 +11,7 @@
     const d = a.details || {};
     const why = list => (list || []).map(x => `${e(x.source)}: ${e(x.reason)}` + (x.case_id ? ` (case ${e(x.case_id)})` : '')).join('; ');
     if (a.alert_type === 'flagged_inflow') return `<div class="hint">Sender is flagged — ${why(d.flagged)}</div>`;
+    if (a.alert_type === 'flagged_outflow') return `<div class="hint">Recipient is flagged — ${why(d.flagged)}</div>`;
     if (a.alert_type === 'flagged_inflow_indirect' && d.exposure) {
       const x = d.exposure;
       return `<div class="hint">Path: ${addrLink(a.network, x.flagged_source)} → ${addrLink(a.network, d.counterparty)} → watched address. ` +
@@ -86,16 +87,32 @@
       case 'velocity_spike':
         basis = `${n(d.transfers)} transfers on ${d.day || 'an unknown date'} against a threshold of ${n(d.limit)}. The rule uses the higher of 20 or five times the average (${n(d.average_active_day)}) over ${n(d.baseline_days)} active days in the previous 30 days.`;
         break;
-      case 'possible_structuring':
-        basis = `At least three transfers in one direction during one check reached 80% or more of the threshold while remaining below it. Threshold: ${d.threshold || 'unknown'}. Recorded count: ${n(d.transfer_count)}. ` +
-          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded.') +
-          (d.transfer_count > 20 ? ' Only the first 20 transfer references are shown in Details.' : ' Review transaction IDs in Details.');
+      case 'possible_structuring': {
+        const direction = d.direction === 'in' ? 'incoming' : d.direction === 'out' ? 'outgoing' : 'unknown';
+        const refs = Array.isArray(d.transfers) ? d.transfers.filter(hash => typeof hash === 'string' && hash.trim()).length : 0;
+        basis = `The rule looks for at least three transfers in one direction during one check, each at or above 80% and below 100% of the threshold. Threshold: ${d.threshold || 'unknown'}. Direction: ${direction}. Recorded count: ${n(d.transfer_count)}. ` +
+          (d.asset ? `Asset: ${d.asset}${d.contract ? ' · Contract: ' + d.contract : ''}.` : 'Asset grouping was not recorded. Transfers may span different assets.') +
+          (refs ? ` Transfer references in Details: ${refs}.` : ' No transfer references were recorded.') +
+          (d.transfer_count > 20 ? ' The rule saves at most the first 20 transfer references.' : '');
         break;
+      }
       case 'rapid_pass_through':
         basis = `Received ${d.first_amount || 'unknown'} ${d.asset || ''} and sent ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) within ${n(d.minutes)} minutes. The rule looks for 90% to 110% in the same asset within ${n(d.window_minutes)} minutes. Payment processors and shared services can look the same.`;
         break;
       case 'circular_flow':
         basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and loops through other addresses need a trace.`;
+        break;
+      case 'custom_rule':
+        basis = (Array.isArray(d.rules) ? d.rules.map(r => `${r.name}: ${(r.matched || []).join(' and ')}`).join('. ') : 'Rule details were not recorded') + '. You wrote this rule for the wallet; it is not an AMLPro finding.';
+        break;
+      case 'exchange_deposit':
+      case 'bridge_deposit':
+        basis = `Sent ${d.amount || 'unknown'} ${d.asset || ''} to an address labelled ${d.service || 'unknown'}. ` + (a.alert_type === 'bridge_deposit'
+          ? 'Look for the matching arrival on the destination chain.' : 'The exchange can match this deposit to an account if asked through a legal channel.') + ' Labels can be out of date; check the source in Details.';
+        break;
+      case 'coordinated_wallets':
+        basis = `${n(d.wallet_count)} wallets you watch ${d.direction === 'out' ? 'sent to' : 'received from'} ${d.counterparty || 'an unknown address'} between ${d.first_at || 'unknown'} and ${d.last_at || 'unknown'}: ${Array.isArray(d.wallets) ? d.wallets.join(', ') : 'unknown'}. ` +
+          'The address may be a popular service that AMLPro has no label for. Identify it before treating the wallets as connected.';
         break;
       case 'correlated_alerts':
         basis = 'At least three distinct medium-or-higher alert types within one hour. Recorded types: ' +
@@ -108,10 +125,16 @@
   }
 
   function alertTransaction(a) {
-    if (['velocity_spike', 'possible_structuring', 'correlated_alerts'].includes(a.alert_type)) return '—';
+    if (['velocity_spike', 'possible_structuring', 'coordinated_wallets', 'correlated_alerts'].includes(a.alert_type)) return '—';
     if (String(a.tx_hash || '').startsWith('pending-nonce:')) return '—';
     const hash = String(a.tx_hash || '').replace(/^pending:/, '');
     return hash && hash !== 'self' ? txLink(a.network, hash) : '—';
+  }
+
+  function escalationBadge(a) {
+    const x = a.escalation || {};
+    return (x.overdue ? `<br><span class="badge b-bad">Overdue since ${e(fmtTime(x.due_at))}</span>` : '') +
+      (x.escalated_at ? `<br><span class="badge b-warn" title="${e(x.reason)}">Escalated${x.kind === 'manual' ? ' by ' + e(x.by) : ''}</span>` : '');
   }
 
   function alertRow(a) {
@@ -120,7 +143,7 @@
       `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
-      e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+      e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
       assigneeSelect(a),
       `<div class="formrow">` +
         `<label><input type="checkbox" data-bulk-id="${e(a.id)}" aria-label="Select ${e(a.title)}"> Select</label>` +
@@ -130,9 +153,11 @@
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
+        (a.status !== 'resolved' && (a.escalation || {}).kind !== 'manual' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="escalate">Escalate</button>` : '') +
+        (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button><button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
     ];
   }
 
@@ -323,7 +348,7 @@
       if (reset) { alertCursor = null; alertCursorStack = []; }
       const st = $('alStatus').value;
       const params = new URLSearchParams({limit: '50'});
-      if (st) params.set('status', st);
+      if (st === 'overdue') params.set('overdue', 'true'); else if (st) params.set('status', st);
       if ($('alSeverity').value) params.set('severity', $('alSeverity').value);
       if ($('alAssigned').value) params.set('assigned', $('alAssigned').value);
       if (!assignees) {
@@ -359,6 +384,93 @@
       `<option value=""${current ? '' : ' selected'}>Unassigned</option>` +
       list.map(x => `<option value="${e(x.email)}"${x.email === current ? ' selected' : ''}>${e(x.self ? 'Me (' + x.email + ')' : x.email)}</option>`).join('') +
       '</select>';
+  }
+
+  // Mutes end by themselves, need a reason and never hide the record (S6.9.04).
+  function muteFormHtml(id) {
+    return `<form class="formrow" data-mute-form="${e(id)}"><label>Mute for <select class="field" name="days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>` +
+      `<input class="field" name="reason" minlength="5" maxlength="500" required placeholder="Reason, for example: known payroll wallet" aria-label="Reason for the mute" style="flex:1;min-width:220px">` +
+      `<button class="btn secondary" type="submit">Mute</button></form><p class="hint">Applies to this alert type on this wallet only. New alerts are still recorded as resolved, without a notification.</p>`;
+  }
+
+  function mutesHtml(items) {
+    if (!items.length) return '';
+    return `<details><summary>Active mutes (${items.length})</summary><ul>` + items.map(m =>
+      `<li>${e(m.alert_type.replaceAll('_', ' '))} · ${e(m.network)} <span class="mono">${e(m.address)}</span> until ${e(fmtTime(m.muted_until))}. ${e(m.reason)} (${e(m.created_by)}). ${Number(m.muted_alerts) || 0} muted so far. ` +
+      `<button class="btn secondary" type="button" data-unmute="${e(m.watch_id)}" data-unmute-type="${e(m.alert_type)}">Remove mute</button></li>`).join('') + '</ul></details>';
+  }
+
+  async function loadMutes() {
+    let box = $('alMutes');
+    if (!box) {
+      $('alTable').insertAdjacentHTML('beforebegin', '<div id="alMutes"></div>');
+      box = $('alMutes');
+      if (!box) return;
+      box.addEventListener('click', async ev => {
+        const b = ev.target.closest('[data-unmute]');
+        if (!b) return;
+        b.disabled = true;
+        try { await api(`/api/v1/monitoring/mutes/${encodeURIComponent(b.dataset.unmute)}/${encodeURIComponent(b.dataset.unmuteType)}`, {method: 'DELETE'}); notify('Mute removed.', 'success'); }
+        catch (err) { notify(err.message, 'error'); }
+        loadMutes();
+      });
+    }
+    try { box.innerHTML = mutesHtml((await api('/api/v1/monitoring/mutes')).items || []); }
+    catch (err) { box.innerHTML = `<p class="hint">Active mutes could not be loaded: ${e(err.message)}</p>`; }
+  }
+
+  function showEscalateForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (!box) return;
+    box.classList.remove('hidden');
+    box.innerHTML = `<form class="formrow" data-escalate-form="${e(id)}"><input class="field" name="reason" minlength="5" maxlength="300" required placeholder="Why this needs attention now" aria-label="Reason for escalating" style="flex:1;min-width:220px"><button class="btn secondary" type="submit">Escalate</button></form><p class="hint">Marks the alert for the Super Admin and the people working on it. It does not change the alert or any score.</p>`;
+  }
+
+  async function submitEscalation(form) {
+    try {
+      await api(`/api/v1/monitoring/alerts/${encodeURIComponent(form.dataset.escalateForm)}/escalate`, {method: 'POST', body: JSON.stringify({reason: form.elements.reason.value.trim()})});
+      notify('Alert escalated.', 'success'); loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  // S8.11.02: put related alerts into one open case. Nothing is grouped until the investigator submits.
+  function groupFormHtml(id, d) {
+    if (!d.cases.length) return '<p class="hint">No open case you can edit involves this wallet or transaction. Use Create case; later alerts can then be added to it.</p>';
+    return `<form data-group-form="${e(id)}"><fieldset style="border:0;padding:0;margin:0"><legend><b>Add to case</b></legend>` +
+      d.cases.map((c, i) => `<label style="display:block"><input type="radio" name="case" value="${e(c.id)}"${i ? '' : ' checked'}> ${e(c.title)} <span class="hint">${e(c.id)} · ${e(c.reasons.join('; '))}</span></label>`).join('') + '</fieldset>' +
+      (d.alerts.length ? '<fieldset style="border:0;padding:0;margin:8px 0 0"><legend><b>Also add these alerts</b></legend>' + d.alerts.map(a =>
+        `<label style="display:block"><input type="checkbox" name="alert" value="${e(a.id)}"> ${e(a.title)} <span class="hint">${e(a.severity)} · ${e(fmtTime(a.created_at))} · ${e(a.reason)}</span></label>`).join('') + '</fieldset>' : '') +
+      `<p class="hint">${e(d.note)}</p><button class="btn secondary" type="submit">Add to case</button></form>`;
+  }
+  async function showGroupForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (!box) return;
+    box.classList.remove('hidden');
+    try { box.innerHTML = groupFormHtml(id, await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/related`)); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+  async function submitGroup(form) {
+    const pick = name => [...form.querySelectorAll(`[name="${name}"]:checked`)].map(x => x.value);
+    try {
+      const r = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(form.dataset.groupForm)}/group`, {method: 'POST', body: JSON.stringify({case_id: pick('case')[0], alert_ids: pick('alert')})});
+      notify(`${r.added} alert${r.added === 1 ? '' : 's'} added to case ${r.case_id}.`, 'success');
+      loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  function showMuteForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (box) { box.classList.remove('hidden'); box.innerHTML = muteFormHtml(id); }
+  }
+
+  async function submitMute(form) {
+    const id = form.dataset.muteForm, reason = (form.elements.reason.value || '').trim();
+    if (reason.length < 5) return;
+    try {
+      const m = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/mute`, {method: 'PUT', body: JSON.stringify({days: Number(form.elements.days.value), reason})});
+      form.parentElement.innerHTML = `<p class="hint">Muted until ${e(fmtTime(m.muted_until))}.</p>`;
+      loadMutes();
+    } catch (err) { notify(err.message, 'error'); }
   }
 
   function commentsHtml(id, items) {
@@ -438,6 +550,9 @@
 
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
+    if (act === 'mute') return showMuteForm(id);
+    if (act === 'group') return showGroupForm(id);
+    if (act === 'escalate') return showEscalateForm(id);
     if (act === 'triage') {
       const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
       if (!box) return;
@@ -467,14 +582,14 @@
       const r = await api('/api/v1/monitoring/rules/' + id);
       rulesFor = id;
       $('monRulesFor').textContent = address;
-      $('mrEnabled').checked = !!r.enabled; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || '';
+      $('mrEnabled').checked = !!r.enabled; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || ''; $('mrEnds').value = r.ends_on || '';
       $('monFreshness').textContent = r.last_success_at
         ? 'Last successful check: ' + fmtTime(r.last_success_at) + (r.last_error ? ' · Latest attempt failed: ' + r.last_error : '')
         : (r.last_error ? 'No successful check yet · Latest attempt failed: ' + r.last_error : 'No successful check recorded yet');
       $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('mrPending').checked = !!r.alert_pending;
-      $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop;
+      $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop; $('mrDestinations').checked = r.alert_destinations !== 0 && r.alert_destinations !== false;
       // S6.13: extra on-chain targets, offered only where the network supports them.
       try {
         const t = await api('/api/v1/monitoring/watches/' + encodeURIComponent(id) + '/targets');
@@ -482,6 +597,7 @@
         $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
       } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; }
+      if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
       $('monRulesCard').scrollIntoView({behavior: 'smooth'});
@@ -493,11 +609,11 @@
     if (!rulesFor) return;
     try {
       await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
-        enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null,
+        enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null, ends_on: $('mrEnds').value || null,
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
-        alert_flagged_hop: $('mrFlaggedHop').checked})});
+        alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
       const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none';
       if (freezeShown || approvalsShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
@@ -586,6 +702,12 @@
     $('alTable').addEventListener('submit', ev => {
       const override = ev.target.closest && ev.target.closest('[data-priority-override-form]');
       if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
+      const up = ev.target.closest && ev.target.closest('[data-escalate-form]');
+      if (up && up.dataset && typeof up.dataset.escalateForm === 'string') { ev.preventDefault(); submitEscalation(up); return; }
+      const grouped = ev.target.closest && ev.target.closest('[data-group-form]');
+      if (grouped && grouped.dataset && typeof grouped.dataset.groupForm === 'string') { ev.preventDefault(); submitGroup(grouped); return; }
+      const mute = ev.target.closest && ev.target.closest('[data-mute-form]');
+      if (mute && mute.dataset && typeof mute.dataset.muteForm === 'string') { ev.preventDefault(); submitMute(mute); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');
       if (form) { ev.preventDefault(); addComment(form); }
     });
@@ -596,7 +718,7 @@
     $('monRun').addEventListener('click', runNow);
     $('alStatus').addEventListener('change', () => loadAlerts(true));
     $('npForm').addEventListener('submit', savePrefs);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadMutes(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); if (window.sharedWatchesUi) window.sharedWatchesUi.load(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

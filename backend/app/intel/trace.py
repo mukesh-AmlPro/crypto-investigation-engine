@@ -18,6 +18,7 @@ from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, sanctions
 from app.intel.labels import labels_for, norm
+from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
 
 
@@ -204,6 +205,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "provider_records_returned": 0,
         "non_object_records_skipped": 0,
         "overlapping_page_duplicates_removed": 0,
+        "failed_transaction_records": 0,
+        "suspected_spam_records": 0,
         "malformed_direction_records": 0,
         "direction_filtered_records": 0,
         "asset_filtered_records": 0,
@@ -280,11 +283,19 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         for t in collected["items"]:
             t = _one_identity(network, t)
             d = t.get("direction")
+            if d == "failed":
+                reconciliation["failed_transaction_records"] += 1
+                continue
             if d not in ("in", "out"):
                 reconciliation["malformed_direction_records"] += 1
                 continue
             if direction == "forward" and d != "out" or direction == "backward" and d != "in":
                 reconciliation["direction_filtered_records"] += 1
+                continue
+            # Fake tokens and zero-value rows are written into a wallet's history by strangers. Following them fills a trace with
+            # wallets that never dealt with the seed, so they are counted and left out, unless this very asset was asked for.
+            if is_noise(t) and not asset:
+                reconciliation["suspected_spam_records"] += 1
                 continue
             if asset and t.get("asset") != asset and (t.get("contract") or "") != asset:
                 reconciliation["asset_filtered_records"] += 1
@@ -404,6 +415,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",
             "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.",
             "Edges show value movement only; they do not establish ownership or control.",
+            *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
+               "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
     }

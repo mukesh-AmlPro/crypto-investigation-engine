@@ -52,7 +52,17 @@ A wallet with an officially confirmed or independently verified label in the cat
 0–24 Low · 25–59 Medium · 60–89 High · 90–100 Critical.
 
 ## Transaction risk
-Every sender and receiver is screened. Confirmed sanctioned party → 95; potential/historical → 70; otherwise 0. Without a sanctions dataset → Insufficient data.
+Version `tx-risk-0.5-documented-evidence`. The strongest single finding sets the score; findings are not averaged, and each is listed with its source.
+
+| Finding | Score |
+|---|---|
+| Sender or receiver confirmed on a sanctions list | 95 |
+| Potential or historical sanctions result | 70 |
+| A named public analysis documents this transaction as part of an attack (`documented_incidents.json`) | 75 |
+| A reviewed incident report names this transaction / a sender or receiver | 60 / 30 |
+| High-risk label on a sender or receiver | the wallet minimum for that category and label reliability (75, 60, 30 or 25) |
+
+Without a finding the band is Low and the screen says "No risk finding", with the checks that ran and what was not checked. If the transfers could not be read, a party could not be screened, or no sanctions dataset is loaded, the result is **Insufficient data** unless there is a finding. These scores are design assumptions, like the wallet weights.
 
 ## Behavioural indicators (behaviour-0.1)
 Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipients), consolidation (≥5 senders within 24 h before an outflow), peel-chain-like (UTXO, ≥3 two-output spends with one output <10%), dormant activation (≥180-day gap), unusual frequency (≥20 transfers/24 h), repeated counterparty (≥5 interactions), high relative value (≥10× median), possible layering (rapid + splitting). Each indicator shows triggering transactions, rule, calculation, period and limitations.

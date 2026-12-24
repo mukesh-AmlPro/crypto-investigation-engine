@@ -1,0 +1,65 @@
+{
+ "pack": "official-fbi-tradertraitor-2023",
+ "version": "2023-08-22",
+ "classification": "OFFICIALLY CONFIRMED",
+ "confidence": "high",
+ "last_verified": "2026-12-23",
+ "description": "Bitcoin addresses the FBI published as holding funds stolen by TraderTraitor (North Korea) from Alphapo, CoinsPaid and Atomic Wallet.",
+ "analyst_notes": "Published by the FBI on 22 August 2023. A US government publication, not a sanctions designation. The funds may have moved since.",
+ "entries": [
+  {
+   "network": "bitcoin",
+   "address": "3LU8wRu4ZnXP4UM8Yo6kkTiGHM9BubgyiG",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  },
+  {
+   "network": "bitcoin",
+   "address": "39idqitN9tYNmq3wYanwg3MitFB5TZCjWu",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  },
+  {
+   "network": "bitcoin",
+   "address": "3AAUBbKJorvNhEUFhKnep9YTwmZECxE4Nk",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  },
+  {
+   "network": "bitcoin",
+   "address": "3PjNaSeP8GzLjGeu51JR19Q2Lu8W2Te9oc",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  },
+  {
+   "network": "bitcoin",
+   "address": "3NbdrezMzAVVfXv5MTQJn4hWqKhYCTCJoB",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  },
+  {
+   "network": "bitcoin",
+   "address": "34VXKa5upLWVYMXmgid6bFM4BaQXHxSUoL",
+   "label": "Stolen funds 2023 - TraderTraitor (FBI)",
+   "category": "hack",
+   "entity": "TraderTraitor (North Korea)",
+   "source": "FBI press release, 22 Aug 2023",
+   "source_url": "https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk"
+  }
+ ]
+}

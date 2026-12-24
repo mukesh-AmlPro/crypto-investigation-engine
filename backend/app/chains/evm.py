@@ -153,6 +153,9 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
 
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
+MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
+
+
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
@@ -446,7 +449,10 @@ class EVMChain(ChainAdapter):
         if int(tx.get("value") or 0):
             transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver,
                                       amount=scaled(int(tx["value"]), 18), asset=self.symbol, fee=fee, **common))
-        for row in tx.get("token_transfers") or []:
+        rows, truncated = tx.get("token_transfers") or [], False
+        if tx.get("token_transfers_overflow"):  # the transaction record holds only its first ten; the rest are on their own pages
+            rows, truncated = await self._blockscout_token_transfers(url, key, rows)
+        for row in rows:
             token, total = row.get("token") or {}, row.get("total") or {}
             contract = (token.get("address_hash") or token.get("address") or "").lower() or None
             kind_name = token.get("type") or ""
@@ -471,9 +477,25 @@ class EVMChain(ChainAdapter):
                                        "contract_created": (tx.get("created_contract") or {}).get("hash")})
         result["source"] = "Blockscout"
         result["fallback_reason"] = f"{self.name} JSON-RPC refused the lookup: {rpc_error}"
-        if tx.get("token_transfers_overflow"):
-            result["coverage_note"] = "Blockscout returned only the first token transfers of this transaction."
+        if truncated:
+            result["transfers_truncated"] = True
+            result["coverage_note"] = f"Only {len(rows)} token transfers of this transaction could be read from Blockscout; there are more."
         return result
+
+    async def _blockscout_token_transfers(self, tx_url, key, first_rows):
+        """All token transfers of one transaction, and whether some are still missing."""
+        from app.chains.base import ChainError
+        rows, page = [], {}
+        for _ in range(MAX_TRANSFER_PAGES):
+            try:
+                data = await self.request("GET", f"{tx_url}/token-transfers", params={**page, **(key or {})} or None, source="Blockscout") or {}
+            except ChainError:
+                return (rows if len(rows) > len(first_rows) else first_rows), True
+            rows.extend(data.get("items") or [])
+            page = data.get("next_page_params")
+            if not page:
+                return rows, False
+        return rows, True
 
     async def _rpc_transaction(self, tx_hash):
         h = tx_hash.strip().lower()

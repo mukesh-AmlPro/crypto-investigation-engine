@@ -459,7 +459,7 @@ def test_flow_keeps_each_pages_provenance_without_stamping_unknown_times(fake_ch
             page["items"] = [
                 {**record, "source": None, "retrieved_at": None},
                 {**record, "source": "Row provider", "retrieved_at": "2026-12-19T18:00:00Z"},
-                {**record, "flags": ["spam"]},
+                {**record, "flags": ["zero_value"]},
             ]
             return page
 

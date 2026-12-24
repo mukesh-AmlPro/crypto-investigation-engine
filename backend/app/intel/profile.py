@@ -6,7 +6,8 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, exposure_breakdown, funding, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
+from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
+from app.intel.poisoning import is_noise
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -71,9 +72,9 @@ def summarise(items: list, address: str) -> dict:
     cps = {}
     for t in items:
         d = t.get("direction")
-        if d not in ("in", "out"):
+        if d not in ("in", "out") or is_noise(t):
             continue
-        v = volumes[t["asset"]]
+        v = volumes[(t["asset"], str(t.get("contract") or "").lower())]  # two tokens can share a symbol, one of them fake
         v["contract"] = t.get("contract")
         v["incoming" if d == "in" else "outgoing"] += _d(t.get("amount"))
         v["in_count" if d == "in" else "out_count"] += 1
@@ -96,11 +97,12 @@ def summarise(items: list, address: str) -> dict:
         c["interactions"] = c["in_count"] + c["out_count"]
     return {
         "transfers_in_sample": len(items),
+        "suspected_spam_in_sample": sum(is_noise(t) for t in items),
         "transaction_count_in_sample": len({t["tx_hash"] for t in items}),
         "first_seen_in_sample": dated[0]["timestamp"] if dated else None,
         "last_seen_in_sample": dated[-1]["timestamp"] if dated else None,
         "volumes": [{"asset": a, "contract": v["contract"], "incoming": str(v["incoming"]), "outgoing": str(v["outgoing"]),
-                     "in_count": v["in_count"], "out_count": v["out_count"]} for a, v in volumes.items()],
+                     "in_count": v["in_count"], "out_count": v["out_count"]} for (a, _), v in volumes.items()],
         "counterparties": cp_list,
     }
 
@@ -184,7 +186,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if items and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    beh = behaviour.analyse(items, a, adapter.family)
+    beh = behaviour.analyse([t for t in items if not is_noise(t)], a, adapter.family)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}
@@ -215,6 +217,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),
+        "history_notice": history_notice.assess(transfers=len(items), first_seen=summary["first_seen_in_sample"], last_seen=summary["last_seen_in_sample"],
+                                                complete_history=coverage.get("complete_history")),
         "data_freshness": data_freshness,
         "limitations": [coverage["coverage_note"],
                         "Counts, volumes, first/last seen describe the retrieved sample, not necessarily the full history."

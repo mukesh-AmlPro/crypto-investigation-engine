@@ -64,7 +64,7 @@ def figures(db) -> dict:
 @router.get("/quality")
 def public_quality():
     with connect() as db:
-        f = figures(db)
+        f = {k: v for k, v in figures(db).items() if v.get("status") != "not enough data"}
     return {"window_days": DAYS, "min_sample": MIN_SAMPLE, "figures": f, "generated_at": datetime.now(timezone.utc).isoformat(),
             "note": "Measured from AMLPro's own records across all workspaces, aggregates only. Figures below the minimum "
                     "sample are withheld. Alert outcomes are analysts' judgements."}

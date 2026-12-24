@@ -1,26 +1,26 @@
 """Database Intelligence: live figures read from the production database (Super Admin, owner request 2026-12-19 10:10).
 
 Every number here is computed by SQL against the live database (or the volume) when the page asks, never typed in.
-Heavy counts are cached for CACHE_SECONDS; the page shows when they were computed and can force a recount.
+Counts run in the background (app.count_cache), at most every CACHE_SECONDS or when the admin asks; the page shows when the figures
+were computed.
 Licence lines are the rights notes recorded with each importer, not counts.
 """
 import shutil
-import threading
 import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 
+from app import count_cache
 from app.auth import require_roles
 from app.db import connect, database_path
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/admin/database-intelligence", tags=["Data transparency"])
-CACHE_SECONDS = 300
-_cache: dict = {}
-_lock = threading.Lock()
+CACHE_SECONDS = 6 * 3600      # the count reads the whole database file, so it runs rarely
 
 LICENCES = {
+    "Ransomwhere": "CC BY 4.0 (Jack Cable, doi:10.5281/zenodo.13999026)",
     "GraphSense TagPacks": "MIT licence (Iknaio Cryptoasset Analytics GmbH)",
     "BitcoinHeist (UCI, Akcora et al.)": "Montreal labels CC BY 4.0; Padua and Princeton labels: licence not confirmed, permission requested",
     "OFAC SDN List": "Public domain (U.S. Government work)",
@@ -122,10 +122,11 @@ def compute() -> dict:
 
 @router.get("")
 def database_intelligence(refresh: bool = Query(default=False), user=Depends(require_roles(SUPER_ADMIN))):
-    with _lock:
-        hit = _cache.get("v")
-        if hit and not refresh and time.time() - hit[0] < CACHE_SECONDS:
-            return hit[1] | {"cached": True}
-        data = compute()
-        _cache["v"] = (time.time(), data)
-    return data | {"cached": False}
+    """Never waits for the count: on the production database it outlasts a web request. ``counting`` says that one is running."""
+    data = count_cache.cached("database", CACHE_SECONDS, compute, wait=False)
+    if refresh:
+        count_cache.start("database", compute)
+    counting = "database" in count_cache.refreshing
+    if data is None:
+        return {"counting": counting, "note": "The first count of the database is running. It can take a few minutes."}
+    return data | {"cached": True, "counting": counting}

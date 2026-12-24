@@ -48,7 +48,7 @@ test('public research pages resolve and are linked from public and report surfac
   assert.match(css, /:focus-visible/, 'keyboard focus indicator');
   assert.match(css, /@media\(max-width:\d+px\)/, 'small-screen layout');
   const main = fs.readFileSync(path.join(__dirname, '../../backend/app/main.py'), 'utf8');
-  assert.match(main, /app\.mount\(["']\/dashboard["'], StaticFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
+  assert.match(main, /app\.mount\(["']\/dashboard["'], static_pages\.PageFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
   const footer = read('sitefooter.js');
   for (const page of pages) assert.ok(footer.includes('/dashboard/' + page), page);
   assert.match(read('casereport.js'), /\/dashboard\/methodology\.html#how-to-read/);
@@ -62,8 +62,18 @@ test('public research pages resolve and are linked from public and report surfac
   assert.match(read('data-sources.html'), /last successful sync/i);
 });
 
+test('the public footer keeps its own links and only gains the operator line', () => {
+  const added = [], box = {children: [], style: {}, appendChild: n => added.push(n), prepend: (...n) => added.unshift(...n)};
+  const footer = {querySelector: q => q === '.fgrid' ? {} : null, appendChild() {}};
+  const document = {readyState: 'complete', querySelectorAll: () => [footer], createTextNode: textContent => ({textContent}), createElement: () => box};
+  vm.runInNewContext(read('sitefooter.js'), {document, fetch: () => new Promise(() => {}), localStorage: {getItem: () => '1'}});
+  assert.equal(added.length, 0);
+  const part = read('partials/footer.html');
+  for (const link of ['/legal#privacy', '/legal#terms', '/legal#cookies', '/legal#grievance', '/legal#contact', '/dashboard/limitations.html', '/verify-report', '/correction']) assert.ok(part.includes(`href="${link}"`), link);
+});
+
 test('no third-party scripts, embeds or tracking on public pages', () => {
-  for (const f of ['home.html', 'products.html', 'report.html', 'legal.html', 'index.html', '404.html', 'share.html',
+  for (const f of ['home.html', 'products.html', 'solutions.html', 'about.html', 'trust.html', 'coverage.html', 'help.html', 'report.html', 'legal.html', 'index.html', '404.html', 'share.html',
     'methodology.html', 'data-sources.html', 'limitations.html']) {
     assert.doesNotMatch(read(f), /<(script|iframe|img|link)[^>]+(src|href)="https?:\/\//i, f);
     assert.doesNotMatch(read(f), /google-analytics|googletagmanager|facebook\.net|hotjar|clarity\.ms/i, f);
@@ -91,71 +101,4 @@ test('research links remain usable before operator details arrive or if unavaila
     assert.deepEqual(links(), initial);
     assert.equal(children[0].textContent, info ? info.operator_name : 'Methodology');
   }
-});
-
-test('homepage has one resources collection and an eight-module tour', () => {
-  const html = read('home.html');
-  assert.equal((html.match(/id="resources"/g) || []).length, 1);
-  const resources = html.slice(html.indexOf('<section id="resources"'), html.indexOf('<section id="docs"'));
-  assert.equal((resources.match(/class="card"/g) || []).length, 4);
-  for (const heading of ['Investigation guides', 'Scam and phishing awareness', 'Official sources', 'How to read results']) {
-    assert.equal((resources.match(new RegExp('<h3>' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</h3>', 'g')) || []).length, 1, heading);
-  }
-  assert.doesNotMatch(resources, /aria-hidden="true" inert/);
-
-  const modules = ['trace', 'explorer', 'defi', 'monitor', 'risk', 'cases', 'assistant', 'utilities'];
-  const tabModules = [...html.matchAll(/<button class="ttab"[^>]*data-module="([^"]+)"/g)].map(match => match[1]);
-  const sceneModules = [...html.matchAll(/<div class="scene [^"]+" data-module="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(tabModules, modules);
-  assert.deepEqual(sceneModules, modules);
-  assert.match(html, /Illustrative demo data · not live/);
-  assert.match(html, /@media\(max-width:1000px\)\{\.resources-grid/);
-  assert.match(html, /@media\(max-width:620px\)\{\.resources-grid/);
-});
-
-
-test('tour links tabs to panels and stops scheduling frames during keyboard use and reduced motion', () => {
-  const field = () => ({
-    classList:{toggle() {}, add() {}, remove() {}},
-    style:{setProperty(k, v) { this[k] = v; }, getPropertyValue(k) { return this[k]; }},
-    setAttribute(k, v) { this[k] = v; }, addEventListener(k, fn) { this[k] = fn; },
-    focus() { this.focused = true; }
-  });
-  const tabs = Array.from({length:8}, field), scenes = Array.from({length:8}, field);
-  const root = field(), pause = field(), motion = field(), document = field();
-  root.querySelectorAll = selector => selector === '.ttab' ? tabs : scenes;
-  document.getElementById = id => id === 'tour' ? root : pause;
-  const matchMedia = query => query.includes('reduced-motion') ? motion : {matches:false};
-  const frames = new Set();
-  let next = 0;
-  vm.runInNewContext(read('tour.js'), {
-    document, window:{matchMedia}, matchMedia, performance:{now:() => 0},
-    requestAnimationFrame() { frames.add(++next); return next; },
-    cancelAnimationFrame(id) { frames.delete(id); }
-  });
-  assert.equal(frames.size, 1);
-  root.focusin({target:tabs[0]});
-  assert.equal(frames.size, 0);
-  root.keydown({target:tabs[0], key:'End', preventDefault() {}});
-  assert.equal(tabs[7].focused, true);
-  assert.equal(tabs[7]['aria-controls'], scenes[7].id);
-  assert.equal(scenes[7]['aria-labelledby'], tabs[7].id);
-  assert.equal(scenes[7].role, 'tabpanel');
-  assert.deepEqual(tabs.filter(t => t.tabIndex === 0), [tabs[7]]);
-  root.keydown({target:pause, key:'Home', preventDefault() { assert.fail('caught non-tab key'); }});
-  root.focusout({relatedTarget:null});
-  assert.equal(frames.size, 1);
-  motion.matches = true;
-  motion.change();
-  assert.equal(frames.size, 0);
-  assert.equal(pause.hidden, true);
-  motion.matches = false;
-  motion.change();
-  pause.click();
-  assert.equal(frames.size, 0);
-  pause.click();
-  assert.equal(frames.size, 1);
-  document.hidden = true;
-  document.visibilitychange();
-  assert.equal(frames.size, 0);
 });

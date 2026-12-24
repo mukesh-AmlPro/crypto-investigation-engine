@@ -82,10 +82,43 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
             s["denominator"] = f"all sampled {'incoming' if side is out['source_of_funds'] else 'outgoing'} {asset} value with a counterparty"
             s["unknown_share_pct"] = s["by_category"].get("unknown", {}).get("share_pct", 0.0 if tot else None)
     return {"methodology": METHODOLOGY, "hops": 1, "period": [min(times), max(times)] if times else None, **out,
-            "windows": windows(tagged, now),
+            "windows": windows(tagged, now), "in_out_comparison": compare(out),
             "exchange_reduces_risk": False,
             "note": ("Direct exposure in the sampled history only, each transfer counted once. Service context (for example an "
                      "exchange) is shown separately and never lowers risk. Unknown means no label, not clean. Leads, not proof.")}
+
+
+FEW_TRANSFERS = 5
+SIMILAR_POINTS = 5.0
+
+
+def compare(out: dict) -> list[dict]:
+    """S7.16.06: incoming against outgoing high-risk share, per asset, from the same figures as the breakdown. The gap is only called
+    a difference when both sides have enough transfers and mostly labelled value; it describes direction, never intent."""
+    def side(s):
+        risky = sum(c["value"] for k, c in s["by_category"].items() if k == "sanctioned" or k in HIGH_RISK_CATEGORIES)
+        return {"transfers": s["transfers"], "sanctioned_or_high_risk_pct": round(100 * risky / s["total"], 2) if s["total"] else None,
+                "unknown_pct": s["unknown_share_pct"]}
+    rows = []
+    for asset in sorted(set(out["source_of_funds"]) | set(out["use_of_funds"])):
+        i, o = (side(s) if (s := out[k].get(asset)) else None for k in ("source_of_funds", "use_of_funds"))
+        gap = None
+        if not i or not o:
+            reading = f"only {'incoming' if i else 'outgoing'} transfers were sampled"
+        elif i["sanctioned_or_high_risk_pct"] is None or o["sanctioned_or_high_risk_pct"] is None:
+            reading = "no value to compare"
+        else:
+            gap = round(o["sanctioned_or_high_risk_pct"] - i["sanctioned_or_high_risk_pct"], 2)
+            if min(i["transfers"], o["transfers"]) < FEW_TRANSFERS:
+                reading = "too few transfers to compare"
+            elif max(i["unknown_pct"], o["unknown_pct"]) > 50:
+                reading = "not conclusive: most value on one or both sides is unlabelled"
+            elif abs(gap) < SIMILAR_POINTS:
+                reading = "similar on both sides"
+            else:
+                reading = f"higher on the {'outgoing' if gap > 0 else 'incoming'} side"
+        rows.append({"asset": asset, "incoming": i, "outgoing": o, "gap_points": gap, "reading": reading})
+    return rows
 
 
 def _ts(v):

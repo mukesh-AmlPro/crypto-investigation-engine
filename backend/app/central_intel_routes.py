@@ -3,26 +3,18 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from app import central_intel as ci
+from app import central_intel as ci, count_cache
 from app.auth import get_current_user, require_roles
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.intel import licence_policy, open_lists
 from app.roles import SUPER_ADMIN
 
 admin = APIRouter(prefix="/api/v1/admin/central-intel", tags=["Central intelligence"])
 shared = APIRouter(prefix="/api/v1/intel/central", tags=["Central intelligence"])
 SA = Depends(require_roles(SUPER_ADMIN))
-_cache: dict = {}
-
-
-def _cached(key, seconds, fn):
-    hit = _cache.get(key)
-    if hit and time.time() - hit[0] < seconds:
-        return hit[1]
-    v = fn()
-    _cache[key] = (time.time(), v)
-    return v
+_cache = count_cache.memory
 
 
 def _tables(db):
@@ -58,11 +50,11 @@ def central_summaries(addresses: list[str], network: str = Path(..., max_length=
 def overview(user=SA):
     with connect() as db:
         snap = ci.latest(db)
-    quick = _cached("live", 120, _live_counts)
+    quick = count_cache.cached("central:live", 120, _live_counts)
     if snap is None and not ci.recount_running():
         ci.recount_background()
     return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
-            "note": "Consolidated counts come from the latest recount (time shown); record counts are live (refreshed every 2 minutes)."}
+            "note": "Consolidated counts come from the latest recount (time shown); record counts are refreshed in the background when the page is opened."}
 
 
 def _live_counts():
@@ -153,7 +145,7 @@ def categories(user=SA):
         rows.sort(key=lambda r: -(r["attributed_addresses"] + r["unverified_mbal_records"]))
         return {"categories": rows, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "note": "risk_weight is set only for categories that raise the AMLPro risk score; MBAL categories never do."}
-    return _cached("categories", 600, build)
+    return count_cache.cached("central:categories", 600, build)
 
 
 @admin.get("/sanctions")
@@ -197,16 +189,22 @@ def sources(user=SA):
                 rec = (mbal, None)
             elif name == "BitcoinHeist observations":
                 rec = (obs, obs)
+            elif name == "SolRPDS study":
+                rec = (open_lists.solana_meta()["tokens"],) * 2
             elif name == "Analyst and curated labels":
                 known = set(ci.POLICY)
                 rec = (sum(v[0] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")),
                        sum(v[1] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")))
             else:
                 rec = counts.get(name, (0, 0))
-            items.append({"dataset": name, **pol, "records": rec[0], "unique_addresses": rec[1]})
-        return {"datasets": items, "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
+            items.append({"dataset": name, **pol, "class": licence_policy.classify(f"{pol['licence']} {pol['commercial_use']}"),
+                          "records": rec[0], "unique_addresses": rec[1]})
+        with connect() as db:
+            bundled, fresh = licence_policy.bundled(db), licence_policy.freshness(db)
+        return {"datasets": items, "bundled": bundled, "freshness": fresh, "licence_policy": licence_policy.policy()["classes"],
+                "register": open_lists.register(), "note": "Search: investigators only ever see one exact address. Export false: kept out of downloads, "
                                             "reports and STIX sharing."}
-    return _cached("sources", 300, build)
+    return count_cache.cached("central:sources", 300, build)
 
 
 @admin.get("/imports")
@@ -272,7 +270,7 @@ def quality(user=SA):
             integ = db.execute("PRAGMA quick_check").fetchone()[0]
             add("Database integrity (quick check)", integ, integ == "ok", "SQLite structural check of the live database.")
         return {"checks": checks, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    return _cached("quality", 600, build)
+    return count_cache.cached("central:quality", 600, build)
 
 
 @admin.get("/backup")

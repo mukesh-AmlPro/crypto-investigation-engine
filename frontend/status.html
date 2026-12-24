@@ -7,7 +7,7 @@
 <title>AMLPro — Platform status</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
 <meta property="og:title" content="AMLPro — Crypto Investigation &amp; Blockchain Intelligence">
-<meta property="og:description" content="Trace crypto funds across 37 blockchains, screen sanctions exposure and build cases you can defend. Read-only and evidence-first.">
+<meta property="og:description" content="Trace crypto funds, assess risk and sanctions exposure, and build cases with their evidence. Read-only and evidence-first.">
 <meta property="og:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg"><meta name="theme-color" content="#0b0705">
@@ -34,20 +34,19 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 .msg{margin-top:12px;padding:10px 14px;border-radius:10px}.msg.ok{background:#14392f;color:#7ce1bb}.msg.err{background:#5a1f2c;color:#ff8fa3}
 .hp{position:absolute;left:-9999px}
 </style>
-<link rel="stylesheet" href="/dashboard/site-light.css">
+<link rel="stylesheet" href="/dashboard/site.css">
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a>
-<nav><a href="/">Home</a><a href="/legal">Legal</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<!--site:header-->
 <main class="wrap">
 <h1>Platform status</h1>
-<p class="muted">Component checks run live on the AMLPro server each time this page loads. Incidents are written by the AMLPro team; the last 90 days are shown.</p>
+<p class="muted">Current status of the AMLPro service and incidents from the last 90 days.</p>
 <div class="card" id="stOverall" aria-live="polite">Checking…</div>
-<h2 style="margin-top:22px">Components</h2><div class="card" id="stComponents"></div>
+<h2 style="margin-top:22px">Components</h2><div class="card" id="stComponents"></div><p class="muted" id="stNote"></p>
 <h2 style="margin-top:22px">Open incidents</h2><div id="stOpen"></div>
 <h2 style="margin-top:22px">Incident history</h2><div id="stHistory"></div>
 </main>
-<footer class="wrap">AMLPro is read-only. Indicators are leads, not proof. <a href="/legal">Privacy, terms and contact</a></footer>
+<!--site:footer-->
 <script src="/dashboard/status.js" defer></script>
 <script src="/dashboard/sitefooter.js" defer></script>
 </body>

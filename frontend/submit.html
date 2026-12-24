@@ -8,7 +8,7 @@
 <title>AMLPro — Send evidence to an investigator</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
 <meta property="og:title" content="AMLPro — Crypto Investigation &amp; Blockchain Intelligence">
-<meta property="og:description" content="Trace crypto funds across 37 blockchains, screen sanctions exposure and build cases you can defend. Read-only and evidence-first.">
+<meta property="og:description" content="Trace crypto funds, assess risk and sanctions exposure, and build cases with their evidence. Read-only and evidence-first.">
 <meta property="og:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg"><meta name="theme-color" content="#0b0705">
@@ -35,11 +35,10 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 .msg{margin-top:12px;padding:10px 14px;border-radius:10px}.msg.ok{background:#14392f;color:#7ce1bb}.msg.err{background:#5a1f2c;color:#ff8fa3}
 .hp{position:absolute;left:-9999px}
 </style>
-<link rel="stylesheet" href="/dashboard/site-light.css">
+<link rel="stylesheet" href="/dashboard/site.css">
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a>
-<nav><a href="/">Home</a><a href="/legal">Legal</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<!--site:header-->
 <main class="wrap">
 <h1>Send evidence to an investigator</h1>
 <p class="muted">An investigator sent you this link so you can upload files for their case. The link works for a limited time and number of files. You will not see the case, and nothing you upload is shown publicly.</p>
@@ -50,7 +49,7 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 <label class="muted" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="sConsent" required style="margin-top:4px"> <span>I am allowed to share this file, and I agree that AMLPro stores it for the investigator as described in the <a href="/legal#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
 <div class="notice">Never upload seed phrases, private keys or passwords. Keep your original copy.</div><button class="btn" type="submit">Upload file</button></form><div id="subMsg" class="msg" hidden></div></div>
 </main>
-<footer class="wrap">AMLPro is read-only. Indicators are leads, not proof. <a href="/legal">Privacy, terms and contact</a></footer>
+<!--site:footer-->
 <script src="/dashboard/submit.js" defer></script>
 <script src="/dashboard/sitefooter.js" defer></script>
 </body>

@@ -103,7 +103,7 @@ def test_undated_events_cannot_fabricate_a_dormancy_gap_or_daily_spike():
         monitoring.ensure_schema(db)
         events = [({"tx_hash": str(i), "timestamp": stamp}, {})
                   for i, stamp in enumerate([None, "invalid", "2026-03-02T00:00:00"])]
-        assert behaviour.analyse(db, {"id": wid}, events, (NOW - timedelta(days=200)).isoformat(), None) == 0
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, events, (NOW - timedelta(days=200)).isoformat(), None) == 0
         assert db.execute("SELECT COUNT(*) FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchone()[0] == 0
 
 
@@ -114,7 +114,7 @@ def test_velocity_groups_offset_timestamps_by_utc_day():
         monitoring.ensure_schema(db)
         events = [({"timestamp": stamp}, {}) for stamp in
                   ("2026-03-02T01:00:00+05:30", "2026-03-01T21:00:00Z")]
-        behaviour.analyse(db, {"id": wid}, events, None, None)
+        behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, events, None, None)
         rows = db.execute("SELECT day, transfers FROM monitor_daily_activity WHERE watch_id=?", (wid,)).fetchall()
         assert [tuple(row) for row in rows] == [("2026-03-01", 2)]
 
@@ -141,9 +141,9 @@ def test_structuring_keeps_units_and_contracts_separate(monkeypatch):
         mixed = [event("A"), event("a"), event(None, kind="native"), event("A", "10"),
                  event("A", "7.99"), event("A", direction="out"), event("A", "NaN"),
                  event("A", asset="OTHER")] + [event(None), event("A", kind="nft")] * 3
-        assert behaviour.analyse(db, {"id": wid}, mixed, None, Decimal("10")) == 0
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, mixed, None, Decimal("10")) == 0
         groups = [event("A", tx=str(i)) for i in range(3)] + [event("a", "9.99", tx=str(i)) for i in range(21)]
-        assert behaviour.analyse(db, {"id": wid}, groups, None, Decimal("10")) == 2
+        assert behaviour.analyse(db, {"id": wid, "network": "bitcoin", "owner_user_id": INV["id"], "tenant_id": "default"}, groups, None, Decimal("10")) == 2
     assert len(captured) == 2
     assert {(d["contract"], d["transfer_count"], len(d["transfers"])) for d in captured.values()} == {
         ("A", 3, 3), ("a", 21, 20)}
@@ -292,3 +292,37 @@ def test_flow_history_is_pruned_and_follows_the_watch():
     _feed(client, [("in2", "tb1-src", W, "3", 5)])
     with connect() as db:
         assert [r[0] for r in db.execute("SELECT tx_hash FROM monitor_recent_flow")] == ["in2"]
+
+
+def _label(address, category, classification="PUBLICLY REPORTED", label="Test Service"):
+    from app.intel.labels import add_label
+    with connect() as db:
+        add_label(db, network="bitcoin", address=address, label=label, category=category, classification=classification,
+                  source="TEST FIXTURE", source_url="https://example.test")
+
+
+def test_funds_sent_to_a_labelled_exchange_or_bridge_raise_one_alert_each():
+    client, _ = _watch()
+    client.post("/api/v1/monitoring/run")
+    _label("tb1-exchange", "exchange")
+    _label("tb1-bridge", "bridge", "OFFICIALLY CONFIRMED", "Test Bridge")
+    _label("tb1-note", "exchange", "USER-ADDED NOTE")
+    FakeChain.rows += [("d1", W, "tb1-exchange", "2"), ("d2", W, "tb1-bridge", "3"), ("d3", "tb1-exchange", W, "1"), ("d4", W, "tb1-note", "1")]
+    client.post("/api/v1/monitoring/run")
+    client.post("/api/v1/monitoring/run")
+    found = {(a["alert_type"], a["tx_hash"], a["severity"], a["details"]["service"]) for a in alerts(client) if a["alert_type"].endswith("_deposit")}
+    assert found == {("exchange_deposit", "d1", "medium", "Test Service"), ("bridge_deposit", "d2", "medium", "Test Bridge")}
+
+
+def test_destination_alerts_can_be_switched_off_and_skip_a_service_watching_itself():
+    client, _ = _watch({"alert_destinations": False})
+    client.post("/api/v1/monitoring/run")
+    _label("tb1-exchange", "exchange")
+    FakeChain.rows.append(("off1", W, "tb1-exchange", "2"))
+    client.post("/api/v1/monitoring/run")
+    assert "exchange_deposit" not in _types(client)
+    client.put(f"/api/v1/monitoring/rules/{_}", json={"alert_destinations": True})
+    _label(W, "exchange", label="Watched exchange hot wallet")
+    FakeChain.rows.append(("own1", W, "tb1-exchange", "2"))
+    client.post("/api/v1/monitoring/run")
+    assert "exchange_deposit" not in _types(client)

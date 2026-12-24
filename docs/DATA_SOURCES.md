@@ -7,6 +7,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Source | Type | URL | Terms | Notes |
 |---|---|---|---|---|
 | Blockstream Esplora | public explorer API | https://blockstream.info/api | https://blockstream.info/terms | Free, rate limited. Can be pointed at a self-hosted Esplora/mempool instance. |
+| mempool.space | public explorer API | https://mempool.space/api | https://mempool.space/terms-of-service | Free, no key, rate limits not published. Second source for checking Bitcoin traces: single transactions, only when an investigator asks. |
 | Ethereum JSON-RPC | public RPC node | https://ethereum-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ETHEREUM_RPC_URL. |
 | Blockscout | open-source explorer API | https://eth.blockscout.com | https://www.blockscout.com | Address history. |
 | TronGrid | public node API (TRON Foundation) | https://api.trongrid.io | https://www.trongrid.io | Free; an API key (TRON_API_KEY) raises rate limits. |
@@ -23,7 +24,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Solana public RPC | public RPC node | https://api.mainnet-beta.solana.com | https://solana.com/rpc | Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume. |
 | litecoinspace.org (mempool/Esplora API) | public explorer API | https://litecoinspace.org/api | https://litecoinspace.org | Free, rate limited. |
 | Blockchair | public explorer API | https://api.blockchair.com/bitcoin-cash | https://blockchair.com/terms | Free without key for light personal use (daily request limit). Optional AMLPRO_BLOCKCHAIR_KEY. |
-| BlockCypher | public explorer API | https://api.blockcypher.com/v1/doge/main | https://www.blockcypher.com/terms.html | Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN. |
+| BlockCypher | public explorer API | https://api.blockcypher.com/v1/doge/main (Litecoin trace check: /v1/ltc/main) | https://www.blockcypher.com/terms.html | Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN. |
 | XRPL Cluster public servers | public rippled cluster | https://xrplcluster.com | https://xrplcluster.com | Free community full-history servers; alternative https://s1.ripple.com:51234. |
 | Koios | community-run open API | https://api.koios.rest/api/v1 | https://koios.rest | Free public tier (rate limited); optional bearer token AMLPRO_KOIOS_TOKEN. |
 | TON Center API v3 | public indexer API | https://toncenter.com/api/v3 | https://toncenter.com | Free: 1 request/second without key; optional AMLPRO_TONCENTER_API_KEY. |
@@ -120,6 +121,35 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 | Google Safe Browsing Lookup API v4 | Google's lists of phishing and malware sites | https://safebrowsing.googleapis.com/v4/threatMatches:find | https://developers.google.com/safe-browsing/terms | OSINT: domains. Free key `AMLPRO_GOOGLE_SAFE_BROWSING_KEY`. **Non-commercial use only** (owner decision 2026-12-12: AMLPro runs non-commercially; switch to Google Web Risk if that changes). Results are never cached, warnings say "suspected" and carry Google's advisory link, as the terms require. |
 | URLhaus (abuse.ch) | malware-URL database | https://urlhaus-api.abuse.ch/v1/host/ | https://abuse.ch/terms-of-use/ | Host lookup in OSINT: domains. Needs a free `AMLPRO_ABUSECH_AUTH_KEY` (mandatory since 2025). Free under fair use; for-profit use may need abuse.ch's commercial API. |
 | ThreatFox (abuse.ch) | IOC database | https://threatfox-api.abuse.ch/api/v1/ | https://abuse.ch/terms-of-use/ | `search_ioc` for the domain. Same key and terms. |
+| polkadot-js phishing list | bundled community list, no network call | https://github.com/polkadot-js/phishing | Apache-2.0 | 54,023 crypto phishing domains at commit `4f85185881f24c14eacfdecdf32c0b038b6d0f03` (2026-09-23), in `backend/app/intel/open_lists`. Checked on every OSINT domain lookup, including parent domains; shared hosting domains are excluded. A match is a lead, not proof. |
+| SolRPDS study (Alhaidari, Kalal, Palanisamy, Sural, 2025) | bundled research data, no network call | https://huggingface.co/datasets/DeFiLab/SolRPDS | CC BY 4.0, credit required | 15,141 Solana tokens at revision `d07588475389d866ac2a7504c23dce58f5e54c88`, in `backend/app/intel/open_lists`. Kept only if never marked active and at least 95% of a pool's added liquidity was taken out. A heuristic signal, not a scam list: shown under research observations on an exact token lookup, never part of a score, screening result or alert. |
+
+With `AMLPRO_COMMERCIAL_USE=1`, Google Safe Browsing, URLhaus and ThreatFox are withheld until `AMLPRO_SAFE_BROWSING_RIGHTS_VERIFIED=1` or `AMLPRO_ABUSECH_RIGHTS_VERIFIED=1` records that commercial rights were obtained.
+
+`zenodo.org` is contacted only when the Super Admin imports Ransomwhere (CC BY 4.0, free, no key); see docs/LABEL_SOURCES.md.
+
+### Company or project profile (live, nothing stored)
+
+`GET /api/v1/osint/entity-profile?q=<name>`; at most 30 searches an hour per user; answers kept in memory for six hours.
+
+| Source | URL | Terms | Notes |
+|---|---|---|---|
+| GLEIF legal entity register | https://api.gleif.org/api/v1/lei-records | CC0, https://www.gleif.org/en/meta/lei-data-terms-of-use | Sole proprietors left out |
+| Wikidata | https://www.wikidata.org/w/api.php | CC0, https://www.wikidata.org/wiki/Wikidata:Licensing | People left out; an exact match with a person stops the search |
+| US CFPB complaint database | https://www.consumerfinance.gov/data-research/consumer-complaints/ | CC0 (stated in the API answer) | Counts, issue, product and date. Postcode and personal tags are not read. Complaint texts are no longer published |
+| US CFPB complaints about virtual currency | bundled counts, no network call; https://www.consumerfinance.gov/data-research/consumer-complaints/ | CC0 | 23,500 complaints, 356 companies, 2014 to 2026-12-23, per company, issue and year. No row about a consumer is kept. Rebuild with `scripts/build_crypto_complaints.py` |
+| US SEC company filings | https://data.sec.gov/submissions/ | US government data, at most 10 requests a second, https://www.sec.gov/about/webmaster-frequently-asked-questions | Read only through the SEC number Wikidata records; insider filings (3, 4, 5, 144) left out. The request names AMLPro and the published contact address |
+| US SEC litigation releases | https://www.sec.gov/enforcement-litigation/litigation-releases/rss | As above | Recent releases only; number, date and link shown, because titles often name people |
+| US SEC litigation releases naming a company | bundled index, no network call; https://www.sec.gov/enforcement-litigation/litigation-releases | US government work | Releases from 1995 to 2026-12-22 whose caption names a company: number, date, link and company name. Names of people are left out. Rebuild with `scripts/build_sec_cases.py` |
+| GDELT DOC 2.0 | https://api.gdeltproject.org/api/v2/doc/doc | Free with credit, https://www.gdeltproject.org/about.html | Titles and links for the last 3 months; one request every five seconds |
+
+`www.gdeltproject.org`, `www.gleif.org` and `search.gleif.org` are shown as links only.
+
+### Licence classes
+
+`backend/app/intel/licence_policy.py` sorts every licence text into A (preferred), B (review first) or C (not for commercial use). Text it does not recognise is C. A test fails if a list shipped in the repository is not class A or an official publication. The classes appear in Central Intelligence, Data sources.
+
+The reviewed off-chain sources, including those that need permission or must not be collected, are in `backend/app/intel/open_lists/source_register.json` (`GET /api/v1/osint/source-register`).
 
 ## Exchange wallets (labels)
 

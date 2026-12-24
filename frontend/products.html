@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="AMLPro product modules: Trace, Explorer, Monitor, DeFi, Assistant, Suite, Risk and Cases.">
+<meta name="description" content="AMLPro product modules: Trace, Explorer, DeFi, Monitor, Risk &amp; KYT, Cases, Assistant and OSINT.">
 <meta name="theme-color" content="#050505">
 <title>AMLPro products</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
 <meta property="og:title" content="AMLPro — Crypto Investigation &amp; Blockchain Intelligence">
-<meta property="og:description" content="Trace crypto funds across 37 blockchains, screen sanctions exposure and build cases you can defend. Read-only and evidence-first.">
+<meta property="og:description" content="Trace crypto funds, assess risk and sanctions exposure, and build cases with their evidence. Read-only and evidence-first.">
 <meta property="og:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg"><meta name="theme-color" content="#0b0705">
@@ -43,21 +43,32 @@ h2{font-size:26px;letter-spacing:-.6px;margin:46px 0 16px}
 footer{margin:60px 0 30px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 @media(max-width:600px){.bar .acts .ghost{display:none}.phero{padding-top:40px}}
 </style>
-<link rel="stylesheet" href="/dashboard/site-light.css">
+<link rel="stylesheet" href="/dashboard/site.css">
+<link rel="stylesheet" href="/dashboard/home.css">
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a><div class="acts"><a class="btn ghost sm" href="/#modules">All modules</a><a class="btn sm" href="/dashboard/">Sign in</a></div></div>
-<nav id="prodNav" aria-label="Products"></nav></header>
+<!--site:header-->
+<nav id="prodNav" class="docnav wrap" aria-label="Products"></nav>
 <main class="wrap" id="prod"><noscript><p>Enable JavaScript to view this page, or go to the <a href="/">home page</a>.</p></noscript></main>
-<section class="wrap" aria-labelledby="caseStudyHeading" style="margin:34px auto 0">
-<div class="cap">
-<span class="st part">Public-source walkthrough</span>
-<h2 id="caseStudyHeading">Bybit security incident · February 2025</h2>
-<p>A source-led example that separates official reporting from blockchain observations and states what this walkthrough has not independently verified.</p>
-<p style="margin-top:14px"><a class="btn ghost sm" href="/dashboard/bybit-case-study-2025.html">Read the case-study walkthrough</a></p>
+<section class="wrap" id="traceDemo" hidden><h2>Try the sample case in 2D and 3D</h2><p class="sub">The graph opens in 2D; switch to 3D to rotate. Select a wallet or labeled transfer to inspect its illustrative details.</p>
+<div class="ff" id="ff3d">
+<div class="ff-bar"><div class="ff-seg" role="group" aria-label="View"><button type="button" data-view="2d" class="on" aria-pressed="true">2D graph</button><button type="button" data-view="3d" aria-pressed="false">3D spatial</button><button type="button" data-view="4d" aria-pressed="false">Timeline replay</button></div>
+<div class="ff-seg" role="group" aria-label="Layout"><button type="button" data-layout="flow" class="on">Left → right</button><button type="button" data-layout="orbit">Constellation</button></div>
+<span class="ff-case">Case · approval phishing</span><a class="ff-export" href="/dashboard/#cases" title="Sign in to export a hashed report">Export report · PDF / JSON · SHA-256</a></div>
+<div class="ff-stage" role="group" aria-label="Illustrative 2D fund-flow graph. Select a wallet or transfer label for details; switch to 3D to rotate."></div>
+<div class="ff-labels"></div>
+<div class="ff-badges"><span>Illustrative visualisation · not live data</span><span>Read-only · never holds funds or keys</span></div>
+<aside class="ff-drawer" aria-label="Investigation details"><button class="ff-close" type="button" aria-label="Close inspector">✕</button><div class="ff-dbody"></div></aside>
+<div class="ff-timeline"><button type="button" data-act="play" aria-label="Pause replay">❚❚</button>
+<div class="ff-track"><div class="ff-hist" aria-hidden="true"></div><input type="range" min="0" max="1000" value="0" aria-label="Replay time"></div>
+<div class="ff-speed" role="group" aria-label="Speed"><button type="button" data-speed="1" class="on">1x</button><button type="button" data-speed="2">2x</button><button type="button" data-speed="4">4x</button></div>
+<div class="ff-hops" role="group" aria-label="Hops"></div></div>
+<div class="ff-fallback"><p><b>Interactive 3D view unavailable on this device.</b> The trace: Victim → Drainer (High, 72) → Tornado Cash pool and peel chain → Bridge Ethereum → Arbitrum → Exchange deposit, with one unresolved gap listed, not guessed.</p></div>
 </div>
 </section>
-<div class="wrap"><footer>© AMLPro · Read-only: AMLPro never stores private keys or seed phrases. · <a href="/">Home</a> · <a href="/legal">Privacy &amp; terms</a></footer></div>
+<section class="ctaband"><div class="wrap endcta"><div><h2>See the connections others overlook</h2><p>AMLPro is in early access. Request an account and start with one address.</p></div><a class="btn" href="/dashboard/#signup">Request early access</a></div></section>
+<!--site:footer-->
+<script src="/dashboard/product-visuals.js" defer></script>
 <script src="/dashboard/products.js" defer></script>
 <script src="/dashboard/sitefooter.js" defer></script>
 </body>

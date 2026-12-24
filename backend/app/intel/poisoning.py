@@ -139,3 +139,13 @@ def annotate(address: str, items: list[dict]) -> int:
 
 def is_flagged(item: dict) -> bool:
     return bool(item.get("flags"))
+
+
+# Flags of rows in which nothing of value moved. A look-alike address alone is not one of them: when real money went to it, that payment is
+# the theft itself. Neither is an unlisted contract: bridged versions of a stablecoin often use the same symbol.
+NOISE_FLAGS = frozenset({"zero_value", "lookalike_token", "dust_token"})
+
+
+def is_noise(item: dict) -> bool:
+    """True for a row that strangers wrote into the history without moving value: left out of sums, traces and the canvas."""
+    return bool(NOISE_FLAGS.intersection(item.get("flags") or ()))

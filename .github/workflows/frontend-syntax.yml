@@ -137,8 +137,8 @@ jobs:
 
       - name: Run legal pages regressions
         run: node --test scripts/tests/test_legal_ui.cjs
-      - name: Run public entry path regressions
-        run: node --test scripts/tests/test_public_entry_paths.cjs
+      - name: Run shared navigation regressions
+        run: node --test scripts/tests/test_site_nav.cjs
 
       - name: Run organisation lists UI regressions
         run: node --test scripts/tests/test_org_lists_ui.cjs
@@ -192,8 +192,8 @@ jobs:
       - name: Run network capability matrix UI regressions
         run: node --test scripts/tests/test_network_capabilities_ui.cjs
 
-      - name: Run public network coverage link regression
-        run: node --test scripts/tests/test_public_coverage_link.cjs
+      - name: Run homepage graph regressions
+        run: node --test scripts/tests/test_hero_flow.cjs
 
       - name: Run network source health UI regressions
         run: node --test scripts/tests/test_source_health_ui.cjs

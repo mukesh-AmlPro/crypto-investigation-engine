@@ -40,6 +40,11 @@ def home(user=Depends(get_current_user)):
             where, ap = _alert_scope(user)
             out["open_alerts_by_severity"] = {r[0]: r[1] for r in db.execute(
                 f"SELECT severity, COUNT(*) FROM monitor_alerts WHERE {where} AND status<>'resolved' GROUP BY severity", ap)}
+        from app.intel.workspace import ensure_schema as ensure_workspace, investigation_summary
+        ensure_workspace(db)
+        investigations = investigation_summary(db, user, limit=5)
+        out["saved_investigations_count"] = investigations["total"]
+        out["recent_investigations"] = investigations["items"]
         if _table(db, "saved_queries"):
             out["saved_searches"] = [dict(r) for r in db.execute(
                 "SELECT id, name FROM saved_queries WHERE owner_user_id=? ORDER BY name LIMIT 10", (user["id"],))]

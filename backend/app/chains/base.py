@@ -218,17 +218,39 @@ def token_transfer_quality(item: dict, raw: Any, decimals: int | None) -> dict:
     return item
 
 
+_EVM_ADDRESS = re.compile(r"(?<![0-9a-zA-Z])0[xX][0-9a-fA-F]{40}(?![0-9a-zA-Z])")
+
+
+def one_form(address):
+    """EVM addresses in lower case, the form AMLPro stores. Explorers answer in checksum case and nodes in lower case, so
+    without this one wallet or token counts as two. Other address formats are case-sensitive and stay as they are."""
+    if isinstance(address, str) and len(address) == 42 and address[:2] in ("0x", "0X"):
+        return address.lower()
+    return address
+
+
+def one_form_text(text: str) -> str:
+    """The same for every EVM address inside a stored key, so records saved before one_form still match."""
+    return _EVM_ADDRESS.sub(lambda m: m.group().lower(), text)
+
+
+FAILED_STATUSES = {"failed", "error", "reverted"}  # a transaction on the ledger that moved no value
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
              amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,
              kind: str = "native", source: str = "", address: str | None = None) -> dict:
     """One normalised value movement. ``direction`` is relative to ``address``."""
+    from_address, to_address, contract = one_form(from_address), one_form(to_address), one_form(contract)
     direction = None
     if address:
         a = address.lower()
         f = (from_address or "").lower()
         t = (to_address or "").lower()
         direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
+        if str(status or "").lower() in FAILED_STATUSES:
+            direction = "failed"  # listed, but nothing moved: sums, counterparties and traces only use "in" and "out"
     return {
         "network": network, "tx_hash": tx_hash, "timestamp": timestamp, "block": block,
         "from_address": from_address, "to_address": to_address, "amount": amount,
@@ -258,7 +280,10 @@ CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
 PACING = True        # tests switch pacing and retry sleeps off
 # Shared provider limits that apply across every network using the host (one key, one quota):
 # Etherscan API V2 free keys allow 3 calls per second in total.
-HOST_MIN_INTERVAL = {"api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36"))}
+HOST_MIN_INTERVAL = {
+    "mempool.space": 0.25,  # limits are not published and repeat offenders are banned; used only for trace checks
+    "api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36")),
+}
 RETRY_DELAY_SCALE = 1.0
 _HOST_STATE: dict[str, list] = {}  # host -> [asyncio.Lock, last_request_monotonic]
 

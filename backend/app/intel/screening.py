@@ -22,10 +22,12 @@ from app.chains.base import ChainError, NotSupported, history_coverage_confidenc
 from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import sanctions
+from app.intel import documented_incidents, sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
 from app.intel import kyt_decisions, kyt_report, screening_case_evidence, transfer_screenings
 from app.intel import exposure_breakdown, risk_tiers
+from app.intel.poisoning import is_noise
+from app.intel.risk import transfers_unknown
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -107,7 +109,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                 "transfer_count": len(page.get("items", [])),
             }
             cps = sorted({(t.get("to_address") if t.get("direction") == "out" else t.get("from_address"))
-                          for t in page.get("items", []) if t.get("direction") in ("in", "out")} - {None, "coinbase"})
+                          for t in page.get("items", []) if t.get("direction") in ("in", "out") and not is_noise(t)}
+                         - {None, "coinbase"})  # anyone can write a zero-value row between two wallets; that is not exposure
             with connect() as db:
                 cp_labels = labels_for(db, network, cps, tenant_id)
                 cp_lists = org_lists.lookup(db, tenant_id, network, cps)
@@ -373,7 +376,8 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             "addresses_screened": len(results), "addresses_truncated": addresses_truncated,
             "results": results, "invalid_addresses": invalid,
             "counts": counts,
-            "overall": transaction_screenings.overall(results, addresses_truncated),
+            "overall": transaction_screenings.overall(results, addresses_truncated, transfers_unknown(tx),
+                                                     documented_incidents.find(payload.network, payload.tx_hash)),
             "scope": transaction_screenings.SCOPE,
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }

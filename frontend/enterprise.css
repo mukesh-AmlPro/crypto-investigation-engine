@@ -26,7 +26,7 @@ body:not(.light) .pill{border-color:var(--line);color:#c9cbd0;background:#121316
 /* Surfaces */
 body:not(.light) .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.28)}
 body:not(.light) .card .card{background:var(--panel2);box-shadow:none}
-body:not(.light) .sectionhead h2{font-size:15.5px;font-weight:700;letter-spacing:-.1px}
+body:not(.light) .sectionhead h2{font-size:16px;font-weight:700;letter-spacing:-.1px}
 body:not(.light) .statlabel{color:var(--muted);font-size:12px}
 body:not(.light) .statvalue{font-size:28px;font-weight:760;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
 body:not(.light) .statnote{color:#8d9098}
@@ -45,7 +45,7 @@ body:not(.light) :is(a,button,input,select,textarea,[tabindex]):focus-visible{ou
 body:not(.light) .link{color:var(--gold-strong)}
 /* Tables */
 body:not(.light) table{font-variant-numeric:tabular-nums}
-body:not(.light) th{color:#9a9da4;text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;background:#121316;border-bottom:1px solid var(--line)}
+body:not(.light) th{color:#9a9da4;text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;background:#121316;border-bottom:1px solid var(--line)}
 body:not(.light) td{color:#d9dade;border-bottom:1px solid var(--line-soft)}
 body:not(.light) tr:hover td{background:#191b1f}
 /* Badges: risk levels and states */
@@ -64,9 +64,9 @@ body:not(.light) #nodePanel{background:rgba(21,23,26,.97);border-color:var(--lin
 .ds-kpi.is-primary{border-color:var(--gold-line,#c98d2e)}
 .ds-kpi-icon{flex:0 0 42px;height:42px;border-radius:10px;display:grid;place-items:center;background:var(--gold-soft,#fff4ec);color:var(--gold,#e8590c)}
 .ds-kpi-icon svg{width:21px;height:21px}
-.ds-kpi-label{font-size:12.5px;color:var(--muted)}
+.ds-kpi-label{font-size:13px;color:var(--muted)}
 .ds-kpi-value{font-size:27px;font-weight:760;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
-.ds-kpi-note{font-size:11.5px;color:var(--muted)}
+.ds-kpi-note{font-size:12px;color:var(--muted)}
 .ds-delta-up{color:var(--green)}.ds-delta-down{color:var(--red)}
 .ds-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 16px}
 .ds-tabs [role="tab"],.ds-tabs a,.ds-tabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;margin-bottom:-1px}
@@ -75,7 +75,7 @@ body:not(.light) #nodePanel{background:rgba(21,23,26,.97);border-color:var(--lin
 .ds-strip{display:flex;flex-wrap:wrap;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg,14px);margin-bottom:16px}
 .ds-strip>div{padding:12px 18px;border-right:1px solid var(--line-soft,var(--line));min-width:120px;flex:1 1 auto}
 .ds-strip>div:last-child{border-right:0}
-.ds-strip small{display:block;color:var(--muted);font-size:11.5px}
+.ds-strip small{display:block;color:var(--muted);font-size:12px}
 .ds-strip b{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ds-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .ds-panel-head h3{margin:0;font-size:15px}
@@ -92,7 +92,7 @@ body.light .ds-bar-track{background:#eef0f3}
 .ds-timeline>div{position:relative;padding:0 0 14px}
 .ds-timeline>div:before{content:"";position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--gold,var(--accent));box-shadow:0 0 0 3px var(--panel)}
 .ds-timeline>div.pending:before{background:transparent;border:2px solid var(--muted)}
-.ds-timeline time{font-size:11.5px;color:var(--muted)}
+.ds-timeline time{font-size:12px;color:var(--muted)}
 .ds-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .ds-donut svg{flex:0 0 auto}
 .ds-empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-md,12px)}
@@ -139,7 +139,6 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 #fcForm.fc-toolbar{background:var(--panel2,#fafbfc);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px}
 #fcForm .fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
 #fcForm .fc-filters{padding-top:8px;border-top:1px solid var(--line-soft,var(--line))}
-||||||| parent of 7ae68b8a (feat(explorer): wallet dashboard with profile strip, activity, assets, funding, counterparty map and heatmap (S12.21.02))
 
 /* AMLPro Explorer wallet dashboard (S12.21.02, reference 04-explorer.jpg) */
 .xv-dash .ds-strip b{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
@@ -149,12 +148,13 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 .xv-chart{width:100%;height:auto;display:block}
 .xv-base{stroke:var(--line)}.xv-ax{fill:var(--muted);font:10.5px Inter,system-ui,sans-serif}
 .xv-big{fill:var(--text);font:760 20px Inter,system-ui,sans-serif}
-.xv-mini{font-size:12.5px}.xv-mini td{padding:5px 8px;border-bottom:1px solid var(--line-soft,var(--line))}
+.xv-mini{font-size:13px}.xv-mini td{padding:5px 8px;border-bottom:1px solid var(--line-soft,var(--line))}
 .xv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 .xv-fund{display:grid;grid-template-columns:1fr 1fr;gap:12px}.xv-fund small{display:block}
 .xv-edge{stroke:var(--gold-line,#c9a15a);opacity:.7}
 .xv-cp circle{fill:#2a2d33;stroke:#6b6f78;stroke-width:2}.xv-cp.lab circle{fill:rgba(227,178,91,.18);stroke:#e3b25b}.xv-cp.bad circle{fill:rgba(240,106,106,.2);stroke:#f06a6a}
 .xv-centre{fill:var(--gold,#e3b25b)}.xv-lbl{fill:var(--text);font:600 11px Inter,system-ui,sans-serif}.xv-n{fill:var(--text);font:700 10.5px Inter,system-ui,sans-serif}.xv-n.dark{fill:#17120a}
+table.xv-heat,table.xv-mini{min-width:0}#wCoverage{overflow-x:auto}
 .xv-heat{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
 .xv-heat th{font-size:10px;color:var(--muted);font-weight:500;padding:0;background:none;border:0;text-align:center}
 .xv-heat tbody th{text-align:left;width:34px}
@@ -181,7 +181,7 @@ a.ds-kpi{color:inherit;text-decoration:none}a.ds-kpi:hover{border-color:var(--go
 .dash-kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto}
 .dash-col{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px;display:grid;gap:8px;align-content:start;min-height:160px}
 .dash-col-head{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
-.dash-card{all:unset;box-sizing:border-box;display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel);cursor:pointer;font-size:12.5px;width:100%}
+.dash-card{all:unset;box-sizing:border-box;display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel);cursor:pointer;font-size:13px;width:100%}
 .dash-card:hover,.dash-card:focus-visible{border-color:var(--gold-line,var(--accent));outline:none;box-shadow:0 0 0 2px var(--gold-soft,#fff4ec)}
 .dash-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .dash-tasks{display:grid;gap:8px}
@@ -189,6 +189,11 @@ a.ds-kpi{color:inherit;text-decoration:none}a.ds-kpi:hover{border-color:var(--go
 .dash-task svg{width:18px;height:18px;color:var(--gold,var(--accent))}.dash-task .hint{display:block}
 .dash-task:hover{border-color:var(--gold-line,var(--accent));background:var(--gold-soft,#fff4ec)}
 button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+/* Addresses and transactions are buttons, so they work from the keyboard; they keep the look of text. */
+button.link.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;text-align:left;white-space:normal;max-width:100%;overflow-wrap:anywhere;user-select:text}
+.skipmain{position:fixed;left:12px;top:-80px;clip-path:inset(50%);z-index:90;padding:10px 16px;border:0;border-radius:8px;background:#e6c078;color:#14100a;font-weight:700;cursor:pointer}
+.skipmain:focus{top:12px;clip-path:none}
+#mainContent:focus{outline:none}
 @media(max-width:1100px){.dash-grid3,.dash-grid3.assistant{grid-template-columns:1fr}.dash-kanban{grid-template-columns:repeat(4,minmax(240px,1fr))}}
 /* Central intelligence in the enterprise palette */
 body:not(.light) .ci{--ci-gold:#e3b25b;--ci-gold-2:#f0c46e;--ci-panel:#15171a;--ci-panel-2:#1b1e22;--ci-line:#2b2e34;--ci-mute:#a3a6ad}
@@ -247,3 +252,75 @@ body.light #fcPanel .link{text-decoration:underline;color:#704211}
   #fcWrap #fcMini svg{width:78px;height:52px;display:block}
   #fcWrap #fcLegend{font-size:10px;gap:3px 8px}
 }
+
+/* Interface audit, December 2026. Findings were checked against two public review checklists (Hallmark, MIT; unslop by Damir
+   Sokolovsky, CC BY 4.0); the rules below are AMLPro's own. Structure applies to both themes, colours only to the dark one. */
+/* The header stays on one line; a long name is cut with the full text in its tooltip. */
+header.top{padding-block:12px}
+header.top .h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .pill,header.top .btn{white-space:nowrap;flex:none}
+#currentUser{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+/* The title gives way first, so the account controls stay on screen. */
+header.top>div:not(.topright){min-width:0;flex:1 1 0}
+@media(min-width:1151px){
+  header.top>div:not(.topright){flex:1 0 auto!important;max-width:44%}
+  header.top>.topright{min-width:0;flex:0 1 auto;flex-wrap:nowrap}
+  header.top #globalSearch{flex:0 1 300px;min-width:110px}
+  header.top #globalQ{min-width:0;width:100%}
+}
+@media(min-width:1151px) and (max-width:1460px){#currentUser{max-width:130px}header.top .h1{font-size:23px}}
+@media(min-width:951px) and (max-width:1150px){
+  header.top{flex-wrap:wrap!important}
+  header.top>div:not(.topright){flex:1 1 calc(100% - 70px)!important}
+  header.top>.topright{flex:1 1 100%;min-width:0;flex-wrap:nowrap}
+  header.top #globalSearch{flex:1 1 200px;min-width:110px}
+  header.top #globalQ{min-width:0;width:100%}
+}
+/* The guide and the exact-address lookup share one row until one is opened. */
+#workspaceGuide:not([open]),details.ci-lookup:not([open]){display:inline-block;vertical-align:top;margin:0 8px 16px 0}
+#workspaceGuide:not([open]){padding:9px 14px}
+#workspaceGuide[open],details.ci-lookup[open]{display:block;margin:0 0 16px}
+details.ci-lookup>summary{padding:9px 14px}
+#workspaceGuide>summary,details.ci-lookup>summary{font-size:13px;font-weight:600;line-height:1.5}
+/* Readable group names instead of spaced capitals. */
+.navlabel{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600}
+.subbrand{letter-spacing:.2px;text-transform:none;font-size:12px}
+.ov-kpis .card .statlabel{letter-spacing:0;font-size:12px}
+/* A state is one word or phrase: never split it over two lines. */
+.badge,.tag,.ci-pill,header.top .pill{white-space:nowrap}
+/* Figures lead by size, not by extra weight. */
+body .h1{font-weight:650}
+body .statvalue,.ds-kpi-value,.xv-score{font-weight:650}
+.btn{font-weight:650}
+/* One neutral surface for figures: the accent is kept for actions and the current page. */
+.ds-kpi.is-primary{border-color:var(--line)}
+.ov-kpis .card{padding-left:18px;background-image:none}
+.ov-kpis .card::before{content:none}
+/* No lift on hover: controls answer with colour and a small press. */
+.btn:hover{transform:none}
+.btn:active:not(:disabled){transform:scale(.98)}
+body:not(.light){background:var(--bg)}
+body:not(.light) .mark{background:var(--gold);box-shadow:none}
+body:not(.light) .top{background:#0c0d0fef;border-bottom-color:var(--line)}
+body:not(.light) .navlabel,body:not(.light) .subbrand{color:#9a9da4}
+body:not(.light) .tablewrap{border-color:var(--line)}
+body:not(.light) .empty{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.btn:active:not(:disabled){transform:none}}
+@media(max-width:950px){header.top .h1{white-space:normal}#currentUser{max-width:46vw}}
+/* Buttons and links that older modules draw without a class get the same look as the rest. */
+/* :where keeps them weaker than any component's own rule, so tabs and toolbars are untouched. */
+:where(.main) :where(button:not([class]),button.secondary:not(.btn)){border:1px solid var(--line);border-radius:8px;padding:8px 14px;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+:where(.main) :where(button:not([class]),button.secondary:not(.btn)):where(:hover){border-color:var(--gold-line,#f2b544)}
+:where(.main) :where(button:not([class]),button.secondary:not(.btn)):where(:disabled){opacity:.55;cursor:not-allowed}
+:where(body:not(.light) .main) :where(a:not([class])){color:var(--gold,#f2b544);text-underline-offset:3px}
+/* Tables: words stay whole and the table scrolls inside its box; only addresses and hashes may break. */
+.main td{overflow-wrap:break-word}
+.main td :is(.mono,.link){overflow-wrap:anywhere}
+.main td:has(>:is(a.link,button.link:not(.mono))){min-width:140px}
+.main :is(td,th) :is(button,.btn){white-space:nowrap}
+.main div:has(>table){overflow-x:auto;max-width:100%}
+.ci-card table{min-width:0}
+/* Small links in dense lists keep a 24 px target. */
+.modlinks a,.main td a.link{display:inline-block;min-height:24px;line-height:24px}
+.main summary{min-height:24px}
+[data-scroll-stop]:focus-visible{outline:2px solid var(--gold,#f2b544);outline-offset:2px}

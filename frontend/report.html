@@ -7,7 +7,7 @@
 <title>AMLPro — Report a scam</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
 <meta property="og:title" content="AMLPro — Crypto Investigation &amp; Blockchain Intelligence">
-<meta property="og:description" content="Trace crypto funds across 37 blockchains, screen sanctions exposure and build cases you can defend. Read-only and evidence-first.">
+<meta property="og:description" content="Trace crypto funds, assess risk and sanctions exposure, and build cases with their evidence. Read-only and evidence-first.">
 <meta property="og:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg"><meta name="theme-color" content="#0b0705">
@@ -34,16 +34,15 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 .msg{margin-top:12px;padding:10px 14px;border-radius:10px}.msg.ok{background:#14392f;color:#7ce1bb}.msg.err{background:#5a1f2c;color:#ff8fa3}
 .hp{position:absolute;left:-9999px}
 </style>
-<link rel="stylesheet" href="/dashboard/site-light.css">
+<link rel="stylesheet" href="/dashboard/site.css">
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a>
-<nav><a href="/">Home</a><a href="/legal">Legal</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<!--site:header-->
 <main class="wrap">
 <h1>Report a scam or share an attribution reference</h1>
 <p>For an attribution reference, explain who controls the address and include one HTTPS source. <a href="/correction">Correct an existing attribution</a>.</p>
 <p class="muted" id="communityStats" hidden></p>
-<p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro Super Admin before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
+<p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro team before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
 <div class="card"><form id="reportForm" class="grid" style="gap:10px"><div class="grid g2"><select class="field" id="rNet" required aria-label="Network"><option value="">Network…</option></select><select class="field" id="rType" required aria-label="Contribution type"><option value="">Contribution type…</option></select></div>
 <input class="field" id="rAddr" required placeholder="Wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
 <textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (required for attribution references)" maxlength="2000">
@@ -53,7 +52,7 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 <div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div>
 <div class="card" id="victimGuidance" style="margin-top:18px" hidden></div>
 </main>
-<footer class="wrap">AMLPro is read-only. Indicators are leads, not proof. <a href="/legal">Privacy, terms and contact</a></footer>
+<!--site:footer-->
 <script src="/dashboard/report.js" defer></script>
 <script src="/dashboard/sitefooter.js" defer></script>
 </body>

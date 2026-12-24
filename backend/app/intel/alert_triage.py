@@ -32,7 +32,7 @@ FAMILIES = {
                     "AMLPro never files a report for you.",
     },
     "exposure": {
-        "types": {"high_risk_counterparty", "flagged_inflow", "flagged_inflow_indirect", "counterparty_flagged_illicit",
+        "types": {"high_risk_counterparty", "flagged_inflow", "flagged_inflow_indirect", "flagged_outflow", "counterparty_flagged_illicit",
                   "safe_pending_high_risk", "new_risky_approval", "risk_band_increased", "correlated_alerts"},
         "why": "The wallet interacted, directly or within a few hops, with an address carrying a risk indicator.",
         "verify": ["Read the label's source, classification and date; weak or old sources carry little weight.",
@@ -42,12 +42,28 @@ FAMILIES = {
     },
     "behaviour": {
         "types": {"large_transaction", "dormant_reactivated", "velocity_spike", "possible_structuring", "pending_transaction",
-                  "rapid_pass_through", "circular_flow"},
+                  "rapid_pass_through", "circular_flow", "coordinated_wallets"},
         "why": "The wallet's activity changed pattern: size, speed, timing or splitting of amounts.",
         "verify": ["Compare with the customer's expected activity and any explanation already on file.",
                    "For pending transfers, wait for confirmation: they can be replaced or dropped.",
                    "Check whether several small transfers add up to one purpose (possible structuring is only a pattern)."],
         "escalate": "Escalate when the pattern has no business explanation or repeats.",
+    },
+    "custom": {
+        "types": {"custom_rule"},
+        "why": "A transfer matched a rule you wrote for this wallet.",
+        "verify": ["Read which rule and conditions matched in the alert.",
+                   "Check that the transfer is what the rule was meant to find; adjust the rule if it is not."],
+        "escalate": "Escalate according to why you wrote the rule.",
+    },
+    "destination": {
+        "types": {"exchange_deposit", "bridge_deposit"},
+        "why": "Funds left the watched wallet for a labelled exchange or bridge, so the next step is off this chain's public trail.",
+        "verify": ["Check the label's source and date; exchanges rotate deposit addresses.",
+                   "For an exchange, note the deposit transaction, amount and time: the exchange can match them to an account.",
+                   "For a bridge, look for the matching arrival on the destination chain with the cross-chain search."],
+        "escalate": "If the funds are suspected proceeds of crime, act quickly: ask the exchange to preserve records through your "
+                    "legal or law-enforcement channel. AMLPro never sends the request for you.",
     },
     "control": {
         "types": {"safe_config_changed", "safe_execution_failed", "safe_pending_transaction", "safe_executed",
@@ -63,6 +79,13 @@ FAMILIES = {
         "why": "AMLPro could not read part of the wallet's history, so transfers may be missing from monitoring.",
         "verify": ["Use 'Read missed transfers' to fill the window.", "Check the wallet on an explorer for the missing period."],
         "escalate": "Escalate only if the gap persists or covers a period you must report on.",
+    },
+    "ended": {
+        "types": {"monitoring_ended"},
+        "why": "This watch had a last day and that day has passed, so AMLPro no longer checks the wallet.",
+        "verify": ["Decide whether the incident still needs monitoring; if so, set a new last day or clear it in the wallet's rules.",
+                   "Transfers made while checks were off are not in the alerts; check that period on the wallet page."],
+        "escalate": "No escalation is needed for the end itself.",
     },
     "osint": {
         "types": {"domain_changed", "domain_disappeared"},

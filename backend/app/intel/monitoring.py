@@ -9,7 +9,7 @@ How it works (disclosed to users in the dashboard and at /monitoring/status):
   NOT real-time monitoring.
 * The first check of an address records a baseline and raises no activity
   alerts for existing history.
-* Incoming funds from a flagged address (organisation blacklist, accepted incident report, open case subject) raise
+* Funds from or to a flagged address (organisation blacklist, accepted incident report, open case subject) raise
   an alert; optionally also one hop back (app.intel.flagged_inflow).
 Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
@@ -23,18 +23,18 @@ import logging
 import os
 import uuid
 from urllib.parse import urlsplit
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import audit
 from app.auth import get_current_user
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import finality, flagged_inflow, sanctions
+from app.intel import alert_escalation, alert_mutes, custom_rules, finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -61,6 +61,7 @@ ALERT_TYPES["pending_transaction"] = "medium"
 # Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.
 ALERT_TYPES["flagged_inflow"] = "high"
 ALERT_TYPES["flagged_inflow_indirect"] = "medium"
+ALERT_TYPES["flagged_outflow"] = "high"   # S7.16.05: the watched wallet sent funds to a flagged address.
 # KYT rescreening (S6.19.01): a counterparty of a watched wallet appears in a new sanctions designation.
 ALERT_TYPES["counterparty_designated"] = "critical"
 # S6.11: a new assessment moved a watched wallet into a higher risk band.
@@ -68,13 +69,20 @@ ALERT_TYPES["risk_band_increased"] = "high"
 # S6.14 behavioural and multi-event detection (app.intel.behaviour).
 ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
                     "rapid_pass_through": "medium", "circular_flow": "medium",
-                    "correlated_alerts": "high"})
+                    "correlated_alerts": "high", "coordinated_wallets": "medium"})
+# S6.14.01 / S6.14.05: funds sent to a labelled exchange or bridge, where the trail changes hands.
+ALERT_TYPES.update({"exchange_deposit": "medium", "bridge_deposit": "medium"})
+DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled exchange address"),
+                "bridge": ("bridge_deposit", "Funds sent to a labelled bridge contract")}
+DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL"}
+ALERT_TYPES["custom_rule"] = "medium"     # S6.16: a rule the investigator wrote (app.intel.custom_rules)
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})
 # S6.17 crime early warning (app.intel.early_warning).
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).
 ALERT_TYPES["domain_changed"] = "medium"
+ALERT_TYPES["monitoring_ended"] = "low"   # S6.15.01: a temporary watch passed its last day; checks stopped.
 ALERT_TYPES["domain_disappeared"] = "high"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
@@ -295,6 +303,10 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_inflow INTEGER NOT NULL DEFAULT 1")
     if "alert_flagged_hop" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_hop INTEGER NOT NULL DEFAULT 0")
+    if "alert_destinations" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_destinations INTEGER NOT NULL DEFAULT 1")
+    if "ends_on" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN ends_on TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -314,6 +326,9 @@ def ensure_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS notification_prefs (
         user_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 0,
         min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
+    alert_mutes.ensure_table(db)
+    custom_rules.ensure_table(db)
+    alert_escalation.ensure_table(db)
 
 
 def _rules(db, watch_id: str) -> dict:
@@ -322,26 +337,27 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
-            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None}
+            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
+            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None, "ends_on": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,baseline_done,last_checked_at,last_attempt_at,last_success_at,
-                  last_error,updated_at)
+                  alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,alert_destinations,baseline_done,last_checked_at,last_attempt_at,last_success_at,
+                  last_error,ends_on,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:baseline_done,:last_checked_at,:last_attempt_at,
-                  :last_success_at,:last_error,:updated_at)
+                  :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:alert_destinations,:baseline_done,:last_checked_at,:last_attempt_at,
+                  :last_success_at,:last_error,:ends_on,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
                   alert_sanctions=excluded.alert_sanctions, alert_pending=excluded.alert_pending,
-                  alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop,
+                  alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop, alert_destinations=excluded.alert_destinations,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
-                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
-               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, **r, "updated_at": now_iso()})
+                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, ends_on=excluded.ends_on,
+                  updated_at=excluded.updated_at""",
+               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -401,6 +417,9 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
         else:
             details["alert_delay_seconds"] = round(measured_delay, 3)
             details["alert_delay_basis"] = "observed transfer timestamp to AMLPro alert insertion"
+    mute = alert_mutes.active(db, watch["id"], alert_type, severity)
+    if mute:
+        details["muted"] = mute
     alert = {"id": str(uuid.uuid4()), "tenant_id": watch["tenant_id"], "owner_user_id": watch["owner_user_id"],
              "watch_id": watch["id"], "network": watch["network"], "address": watch["address"], "alert_type": alert_type,
              "severity": severity, "title": title, "details_json": json.dumps(details, default=str), "tx_hash": tx_hash or "",
@@ -415,8 +434,12 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
                           WHERE watch_id=?""", (round(measured_delay, 3), created_at, watch["id"]))
         audit.record(db, "monitoring.alert_raised", actor={"email": "system:monitoring"}, tenant_id=watch["tenant_id"],
                      target_type="alert", target_id=alert["id"],
-                     details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash})
-        _notify(db, watch["owner_user_id"], alert)
+                     details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash,
+                              **({"muted_until": mute["muted_until"]} if mute else {})})
+        if mute:
+            db.execute("UPDATE monitor_alerts SET status='resolved', resolved_at=? WHERE id=?", (created_at, alert["id"]))
+        else:
+            _notify(db, watch["owner_user_id"], alert)
     return bool(cur.rowcount)
 
 
@@ -450,7 +473,10 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
                     db, watch, "sanctions_match", "Watched address was added to an official sanctions list",
                     {"matches": [hit], "sanctions_version": version_id, "found_by": "rescreening after sanctions update"},
                     "self")
-            for (cp,) in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch["id"],)):
+            stored = sorted((r[0] for r in db.execute(
+                "SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch["id"],))), reverse=True)
+            # One row per wallet. The checksum form sorts first and wins, so earlier alert keys stay the same.
+            for cp in {one_form_text(a): a for a in stored}.values():
                 hit = designated.get((watch["network"], sanctions.key_for(cp)))
                 if hit:
                     raised["counterparty_designated"] += _raise_alert(
@@ -481,7 +507,7 @@ async def check_watch(watch_id: str) -> dict:
     if not rules["enabled"]:
         return {"watch_id": watch_id, "status": "disabled"}
     with connect() as db:
-        seen_before = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
+        seen_before = {one_form_text(r[0]) for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
     try:
         page = await read_since_last_check(get_adapter(watch["network"]), watch["address"], seen_before,
                                            _parse_time(rules.get("last_success_at")), not rules["baseline_done"])
@@ -507,8 +533,8 @@ async def check_watch(watch_id: str) -> dict:
         items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
         assets = {a.strip().lower() for a in (rules["assets"] or "").split(",") if a.strip()}
         threshold = _d(rules["large_threshold"])
-        known = {r[0] for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
-        seen = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
+        known = {one_form_text(r[0]) for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
+        seen = {one_form_text(r[0]) for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
         baseline = not rules["baseline_done"]
         confirmation_by_tx = {}
         if not baseline and items:
@@ -527,8 +553,11 @@ async def check_watch(watch_id: str) -> dict:
                 }
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
-        senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
-        flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
+        # An exchange or bridge moving funds between its own wallets is not a deposit.
+        own_labels = labels_for(db, watch["network"], [watch["address"]], watch["tenant_id"])
+        own_service = any(l.get("category") in DESTINATIONS for group in own_labels.values() for l in group)
+        own_rules = custom_rules.load(db, watch_id)
+        flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], [cp for cp in cps if cp], watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates = []
         behaviour_events = []
@@ -570,6 +599,10 @@ async def check_watch(watch_id: str) -> dict:
                 if isinstance(raw_noise_flags, (list, tuple, set)) else []
             if not noise_flags:
                 behaviour_events.append((t, info))
+                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp)
+                if matched:
+                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
+                                           {**info, "rules": matched}, t["tx_hash"])
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
@@ -577,6 +610,9 @@ async def check_watch(watch_id: str) -> dict:
                                            {**info, "matches": s["confirmed"]}, t["tx_hash"])
             if t["direction"] == "in" and cp in flags:
                 raised += _raise_alert(db, watch, "flagged_inflow", "Incoming funds from a flagged address",
+                                       {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
+            elif t["direction"] == "out" and cp in flags and not noise_flags:  # a spoofed zero-value "outgoing" transfer sent nothing
+                raised += _raise_alert(db, watch, "flagged_outflow", "Funds sent to a flagged address",
                                        {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
             elif t["direction"] == "in" and cp and rules.get("alert_flagged_hop"):
                 hop_candidates.append((t, cp, info))
@@ -586,6 +622,13 @@ async def check_watch(watch_id: str) -> dict:
                                        {**info, "labels": [{"label": l["label"], "category": l["category"],
                                                             "classification": l["classification"], "source": l.get("source")}
                                                            for l in risky]}, t["tx_hash"])
+            if rules.get("alert_destinations", 1) and t["direction"] == "out" and cp and not noise_flags and not own_service:
+                for category, (kind, title) in DESTINATIONS.items():
+                    named = [l for l in labels.get(cp, []) if l.get("category") == category and l.get("classification") in DESTINATION_EVIDENCE]
+                    if named:
+                        raised += _raise_alert(db, watch, kind, title, {**info, "service": named[0].get("entity") or named[0]["label"],
+                                               "labels": [{"label": l["label"], "classification": l["classification"], "source": l.get("source")}
+                                                          for l in named[:5]]}, t["tx_hash"])
             amount = _d(t.get("amount"))
             if threshold is not None and amount is not None and amount >= threshold:
                 raised += _raise_alert(db, watch, "large_transaction",
@@ -699,6 +742,18 @@ async def _pending_alerts(watch, rules: dict) -> dict:
     return {"status": "checked", "transactions": snapshot.get("transaction_count", 0), "alerts": raised}
 
 
+def end_expired(db, today: str | None = None) -> int:
+    """S6.15.01: switch off temporary watches whose last day (UTC) has passed and tell the owner, so the stop is never silent."""
+    today = today or datetime.now(timezone.utc).date().isoformat()
+    rows = db.execute("""SELECT w.*, r.ends_on FROM watchlist w JOIN monitor_rules r ON r.watch_id=w.id
+                         WHERE w.kind='watch' AND r.enabled=1 AND r.ends_on IS NOT NULL AND r.ends_on<?""", (today,)).fetchall()
+    for w in rows:
+        db.execute("UPDATE monitor_rules SET enabled=0, updated_at=? WHERE watch_id=?", (now_iso(), w["id"]))
+        _raise_alert(db, w, "monitoring_ended", f"Temporary monitoring ended after {w['ends_on']}",
+                     {"last_day": w["ends_on"], "note": "This wallet is no longer checked. Set a new last day, or clear it, to continue."}, f"ended:{w['ends_on']}")
+    return len(rows)
+
+
 async def run_monitoring(owner_user_id: str | None = None, network_id: str | None = None) -> dict:
     full_cycle = owner_user_id is None and network_id is None
     if full_cycle:
@@ -706,6 +761,7 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
     try:
         with connect() as db:
             ensure_schema(db)
+            end_expired(db)
             sql = """SELECT w.id FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
                      WHERE w.kind='watch' AND COALESCE(r.enabled,1)=1"""
             params = []
@@ -864,6 +920,10 @@ async def background_loop():
             await asyncio.to_thread(retry_due)
         except Exception as exc:
             log.warning("alert delivery retry failed: %s", type(exc).__name__)
+        try:  # S6.18.01: open critical and high alerts past their deadline
+            await asyncio.to_thread(alert_escalation.escalate_overdue)
+        except Exception as exc:
+            log.warning("alert escalation failed: %s", type(exc).__name__)
         try:  # S6.19.03: once per UTC day, only for investigators who asked for it
             from app.intel import digest
             await asyncio.to_thread(digest.send_due)
@@ -974,6 +1034,15 @@ class RulesIn(BaseModel):
     alert_pending: bool = False
     alert_flagged_inflow: bool = True
     alert_flagged_hop: bool = False
+    alert_destinations: bool = True
+    ends_on: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")   # last day of temporary monitoring (UTC)
+
+    @field_validator("ends_on")
+    @classmethod
+    def real_date(cls, value):
+        if value:
+            date.fromisoformat(value)
+        return value
 
 
 def _own_watch(db, watch_id: str, user: dict):
@@ -1228,8 +1297,12 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         ensure_schema(db)
         _own_watch(db, watch_id, user)
         r = _rules(db, watch_id)
+        kept_end = r.get("ends_on")
         r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
         r["large_threshold"] = payload.large_threshold or None
+        r["ends_on"] = (payload.ends_on or None) if "ends_on" in payload.model_fields_set else kept_end
+        if r["enabled"] and r["ends_on"] and r["ends_on"] < datetime.now(timezone.utc).date().isoformat():
+            raise HTTPException(status_code=422, detail="The last day has passed. Choose a later day or clear it")
         _save_rules(db, r)
         audit.record(db, "monitoring.rules_updated", actor=user, target_type="watchlist", target_id=watch_id,
                      details=payload.model_dump())
@@ -1287,9 +1360,12 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
                 network: str | None = Query(default=None, max_length=40),
                 severity: str | None = Query(default=None, pattern="^(low|medium|high|critical)$"),
                 assigned: str | None = Query(default=None, pattern="^(me|unassigned|any)$"),
-                limit: int = Query(default=100, ge=1, le=500),
+                overdue: bool = False, limit: int = Query(default=100, ge=1, le=500),
                 cursor: str | None = Query(default=None, max_length=512), user=Depends(get_current_user)):
     where, params = _alert_scope(user)
+    late, late_params = alert_escalation.overdue_clause()
+    if overdue:
+        where += f" AND {late}"; params.extend(late_params)
     if status:
         where += " AND status=?"; params.append(status)
     if severity:
@@ -1311,12 +1387,16 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
         counts_where, counts_params = _alert_scope(user)
         counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {counts_where} GROUP BY status",
                                  counts_params).fetchall())
+        overdue_count = db.execute(f"SELECT COUNT(*) FROM monitor_alerts WHERE {counts_where} AND {late}",
+                                       (*counts_params, *late_params)).fetchone()[0]
         has_more = len(rows) > limit
         page = rows[:limit]
+        escalations = alert_escalation.for_alerts(db, [dict(r) for r in page])
         extra = _alert_extras(db, [r["id"] for r in page])
     next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
-    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {})} for r in page],
-            "counts": counts, "next_cursor": next_cursor, "has_more": has_more,
+    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {}),
+                       "escalation": escalations[r["id"]]} for r in page],
+            "counts": counts, "overdue_count": overdue_count, "next_cursor": next_cursor, "has_more": has_more,
             "coverage": coverage_statement()}
 
 

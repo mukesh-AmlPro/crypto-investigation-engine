@@ -15,7 +15,16 @@ function notify(text, type = '') {
   clearTimeout(notify.timer); notify.timer = setTimeout(() => t.classList.add('hidden'), 6000);
 }
 function badgeClass(band) { return 'badge b-' + String(band || 'Insufficient').split(' ')[0]; }
-function sancClass(c) { return 'badge ' + (/Confirmed|Potential/.test(c || '') ? 'b-bad' : /Historical|Insufficient/.test(c || '') ? 'b-warn' : 'b-ok'); }
+// "No risk finding" stays neutral: a green badge would read as "safe", which the checks cannot show.
+function txRiskClass(r) { return r.band === 'Low' ? 'badge' : badgeClass(r.band); }
+function txRiskHtml(network, r) {
+  const link = f => /^https:\/\//.test(f.source_url || '') ? `<a class="link" href="${esc(f.source_url)}" target="_blank" rel="noopener noreferrer">${esc(f.source || 'Source')} ↗</a>` : esc(f.source || '');
+  return `<p>${esc(r.explanation || '')}</p>` +
+    ((r.findings || []).length ? '<div class="tablewrap">' + table(['Finding', 'Address', 'Source'], r.findings.map(f => [esc(f.text), f.address ? addrLink(network, f.address) : '—', link(f) || '—'])) + '</div>' : '') +
+    ((r.checks || []).length ? '<h3 style="font-size:12px;margin-top:12px">What was checked</h3>' + '<div class="kv mt">' + r.checks.map(c => `<div><small>${esc(c.name)}</small><b>${esc(c.result)}</b></div>`).join('') + '</div>' : '') +
+    (r.not_checked ? `<p class="hint">${esc(r.not_checked)}</p>` : '') + `<p class="hint">${esc(r.disclaimer || '')}</p>`;
+}
+function sancClass(c) { return 'badge ' + (/Confirmed|Potential|^Direct exposure/.test(c || '') ? 'b-bad' : /^No (match|direct exposure)/i.test(c || '') ? 'b-ok' : 'b-warn'); }
 function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
 function netName(id) { return (NET_BY[id] || {}).name || id; }
 // Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).
@@ -30,11 +39,11 @@ function stopReasons(p) {
   if (p.duplicates_removed) parts.push(`${p.duplicates_removed} repeated transfer(s) removed`);
   return parts.join('; ') || '—';
 }
-function addrLink(net, a, label) { return a ? `<span class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</span>` : '—'; }
-function txLink(net, h) { return h ? `<span class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</span>` : '—'; }
+function addrLink(net, a, label) { return a ? `<button type="button" class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</button>` : '—'; }
+function txLink(net, h) { return h ? `<button type="button" class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</button>` : '—'; }
 function table(headers, rows) {
   if (!rows.length) return '<div class="empty">No records</div>';
-  return '<table><thead><tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+  return '<table><thead><tr>' + headers.map(h => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
 }
 function fillNetworkSelect(id, includeDetect) {
@@ -78,6 +87,7 @@ document.addEventListener('click', e => {
 });
 
 async function initIntel() {
+  const lists = api('/api/v1/labels?limit=0'); lists.catch(() => {});  // asked for together with the networks; used below
   try {
     const d = await api('/api/v1/chains');
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
@@ -87,7 +97,7 @@ async function initIntel() {
     fillNetworkSelect('walletNetwork', true);
     if (typeof initFlowCanvas === 'function') initFlowCanvas();
   } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
-  try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+  try { const l = await lists; CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
     $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
     $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
   const admin = signedInUser && signedInUser.role === 'super_admin';
@@ -109,7 +119,7 @@ async function loadOverview() {
   $('statSanctionsNote').textContent = sanc.last_successful_update ? `OFAC published ${sanc.last_successful_update.publish_date || '?'}${sanc.stale ? ' · STALE' : ''}` : 'Admin: Sanctions data → Update';
   $('statAlerts').textContent = wl.items.filter(i => i.alert).length;
   $('statWatch').textContent = `${wl.items.length} watched addresses`;
-  $('statInv').textContent = inv.items.length;
+  $('statInv').textContent = inv.total ?? 'Unavailable';
 }
 // Networks whose transaction identifiers have the shape of q (EVM and Aptos: 0x + 64 hex; UTXO and others: 64 hex).
 function txNetworksFor(q) {
@@ -215,7 +225,15 @@ function exposureBreakdownHtml(b) {
   const winHtml = win.length ? '<details><summary class="hint">Exposure over time</summary>' +
     table(['Window', 'Direction', 'Asset', 'Denominator', 'Sanctioned or high-risk', 'Unknown'], win) +
     `<p class="hint">Transfers without a date are left out of every window (${esc(b.windows[0].undated_transfers_excluded)} here).</p></details>` : '';
-  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
+  // S7.16.06
+  const pct = (s, k) => !s || s[k] === null ? '—' : esc(s[k]) + '%';
+  const all = b.in_out_comparison || [], cmp = all.filter(c => c.incoming && c.outgoing), oneWay = all.length - cmp.length;
+  const cmpHtml = all.length ? '<details><summary class="hint">Incoming compared with outgoing</summary>' +
+    (cmp.length ? table(['Asset', 'High-risk in', 'High-risk out', 'Unknown in', 'Unknown out', 'Reading'], cmp.map(c => [esc(c.asset), pct(c.incoming, 'sanctioned_or_high_risk_pct'),
+      pct(c.outgoing, 'sanctioned_or_high_risk_pct'), pct(c.incoming, 'unknown_pct'), pct(c.outgoing, 'unknown_pct'), esc(c.reading)])) : '') +
+    (oneWay ? `<p class="hint">${esc(oneWay)} asset${oneWay === 1 ? '' : 's'} moved in one direction only in this sample, so there is nothing to compare.</p>` : '') +
+    '<p class="hint">Share of sampled value sent to or received from sanctioned or high-risk labelled addresses. It shows direction, not intent.</p></details>' : '';
+  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + cmpHtml + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
 function txAddr(a) { return `<span class="mono">${esc(short(a))}</span>`; }
@@ -300,6 +318,8 @@ function renderTraceExposure(network, trace) {
       '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
     '</section>';
 }
+// S7.15.08: a low score on a new or barely read wallet is missing information, not reassurance.
+function historyNotice(h) { return h && h.text ? `<div class="notice"><b>Limited history.</b> ${esc(h.text)}</div>` : ''; }
 function walletRiskNotice(sanctions) {
   if (sanctions?.classification === 'Insufficient data' || sanctions?.dataset_available === false) {
     return '<p class="notice">Sanctions coverage is incomplete. A risk score can still reflect other evidence. Review the list status before making a decision.</p>';
@@ -324,9 +344,9 @@ function renderWallet(p) {
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
   const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
-  $('wRisk').innerHTML = walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
+  $('wRisk').innerHTML = historyNotice(p.history_notice) + walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
-    r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
+    r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + (r.sensitivity ? `<p class="hint"><b>How firm is this band?</b> ${esc(r.sensitivity.text)}</p>` : '') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
   // Sanctions & exposure
   const s = p.sanctions; $('wSancBadge').className = sancClass(s.classification); $('wSancBadge').textContent = s.classification;
   const matches = (s.confirmed || []).concat(s.potential || []).map(m => `<div class="ind on"><b>${esc(m.entity_name)}</b> · ${esc(m.source)} · ${esc((m.programs || []).join(', '))}<br><span class="hint">Listed as ${esc(m.currency_code)} address on ${esc((m.listed_networks || []).join(', '))}. ${esc(m.reason || '')}</span> <a class="link" href="${esc(m.source_url)}" target="_blank" rel="noopener">source</a></div>`).join('');
@@ -386,7 +406,7 @@ function renderWallet(p) {
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
-  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) + (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
@@ -434,7 +454,7 @@ function renderWallet(p) {
     `<span title="${esc(dp.note)}">(context only)</span></p>`);
   // Investigation assistant
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
-  $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
+  $('wAsstBadge').textContent = `${ast.findings.length} ${ast.findings.length === 1 ? 'lead' : 'leads'}`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
   const confClass = c => c === 'High' ? 'b-bad' : c === 'Medium' ? 'b-warn' : 'b-ok';
   const engine = ast.engine && ast.engine.type === 'rules' ? 'Rules-based (not generative AI)' : '';
   $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(engine)} · ${esc(ast.methodology_version || '')}</p>` +
@@ -451,7 +471,7 @@ function renderWallet(p) {
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
     ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
-    `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
+    `<p class="hint">Checks run: ${esc(ast.checked.map(c => String(c).replace(/_/g, ' ')).join(', '))}</p>`;
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   if ($('wClusterOut')) $('wClusterOut').textContent = 'Press Find related wallets (UTXO and EVM networks).';
   // Labels & coverage
@@ -745,7 +765,8 @@ async function investigateTx(network, hash) {
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
     if (t.fallback_reason) msg($('txMessage'), `Data source note: ${t.fallback_reason}`, t.receipt_unavailable ? 'error' : '');
-    $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
+    $('txRiskBadge').className = txRiskClass(t.risk); $('txRiskBadge').textContent = t.risk.headline || 'Risk: ' + t.risk.band;
+    $('txChecks').innerHTML = txRiskHtml(network, t.risk);
     const kv = [['Network', netName(network)], ['Status', t.status || '—'], ['Block / ledger', t.block ?? '—'], ['Time', fmtTime(t.timestamp)],
       ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],
       ['Source', t.source]];
@@ -756,7 +777,6 @@ async function investigateTx(network, hash) {
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
-    $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
     const vis = t.visibility;
@@ -1152,6 +1172,8 @@ function recordReconciliationHtml(r) {
     ['Provider records returned', r.provider_records_returned],
     ['Non-object rows skipped', r.non_object_records_skipped],
     ['Overlapping-page duplicates removed', r.overlapping_page_duplicates_removed],
+    ['Failed transactions (nothing moved)', r.failed_transaction_records],
+    ['Suspected spam left out', r.suspected_spam_records],
     ['Malformed direction rows', r.malformed_direction_records],
     ['Rows excluded by trace direction', r.direction_filtered_records],
     ['Rows excluded by asset', r.asset_filtered_records],
@@ -1206,6 +1228,7 @@ function renderTraceTables(t) {
   $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction', 'Source', 'Retrieved'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash), esc(e.source || 'Unknown'), esc(fmtTime(e.retrieved_at))]));
   const assets = [...new Set(G.edges.map(e => e.asset))];
   $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
+  if (globalThis.traceVerify) globalThis.traceVerify.reset(t);
   $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
 }
 function layout() {
@@ -1226,8 +1249,9 @@ function renderGraph(fit) {
   const edges = G.edges.filter(visible), shown = new Set([G.seed]); edges.forEach(e => { shown.add(e.from); shown.add(e.to); });
   const q = $('gSearch').value.trim().toLowerCase();
   let out = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#a07a40"/></marker></defs>';
+  const position = new Map(G.edges.map((e, i) => [e, i]));
   edges.forEach(e => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = G.edges.indexOf(e);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = position.get(e);
     const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
     const label = `${e.amount} ${e.asset} · ${e.timestamp || 'time unavailable'} · ${e.tx_hash}`;
     out += `<g class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" data-edge="${idx}" role="button" tabindex="0" aria-label="Open transaction evidence: ${esc(label)}" style="cursor:pointer"><path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(label)}</title></path></g>`; });
@@ -1241,7 +1265,7 @@ function renderGraph(fit) {
     const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#f2b544';
     const match = q && a.toLowerCase().includes(q);
     const cls = `gnode ${G.highlight.has(a) || match ? 'hl' : ''} ${(G.highlight.size && !G.highlight.has(a)) || (q && !match) ? 'dim' : ''}`;
-    out += `<g class="${cls}" data-node="${esc(a)}" transform="translate(${n.x},${n.y})"><circle r="${a === G.seed ? 18 : 13}" fill="${fill}" stroke="${stroke}"></circle><text y="30" text-anchor="middle">${esc(short(a))}</text>${n.flagged ? '<text y="4" text-anchor="middle" style="font-weight:800">!</text>' : ''}</g>`; });
+    out += `<g class="${cls}" data-node="${esc(a)}" role="button" tabindex="0" aria-label="Open wallet ${esc(a)}${n.flagged ? ', flagged' : ''}" style="cursor:pointer" transform="translate(${n.x},${n.y})"><circle r="${a === G.seed ? 18 : 13}" fill="${fill}" stroke="${stroke}"></circle><text y="30" text-anchor="middle">${esc(short(a))}</text>${n.flagged ? '<text y="4" text-anchor="middle" style="font-weight:800">!</text>' : ''}</g>`; });
   vp.innerHTML = out; applyView(fit);
 }
 function applyView(fit) {
@@ -1268,7 +1292,7 @@ function applyView(fit) {
   svg.addEventListener('click', activate);
   svg.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('[data-edge],[data-gap]')) { e.preventDefault(); activate(e); }
+    if (e.target.closest('[data-edge],[data-gap],[data-node]')) { e.preventDefault(); activate(e); }
   });
 })();
 function selectEdge(index) {

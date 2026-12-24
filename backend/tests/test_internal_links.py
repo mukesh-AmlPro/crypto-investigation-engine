@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.main import PRODUCT_PAGES, app
 
-START = ["/", "/dashboard/", "/legal", "/report", "/privacy", "/terms", "/contact", "/dashboard/share.html",
+START = ["/", "/dashboard/", "/legal", "/report", "/privacy", "/terms", "/contact", "/dashboard/share.html", "/solutions", "/about", "/trust", "/coverage", "/help",
          *[f"/products/{p}" for p in PRODUCT_PAGES]]
 MAX_PAGES = 80
 

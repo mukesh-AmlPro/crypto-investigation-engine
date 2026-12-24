@@ -5,10 +5,10 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app import static_pages
 from app.routes import router
 from app.config import settings
 from app.blockchain.routes import router as blockchain_router
@@ -30,6 +30,11 @@ from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
 from app.intel.alert_triage import router as alert_triage_router, public_router as victim_guidance_router
 from app.intel.alert_outcomes import router as alert_outcomes_router, admin_router as alert_outcomes_admin_router
+from app.intel.alert_escalation import router as alert_escalation_router
+from app.intel.alert_mutes import router as alert_mutes_router
+from app.intel.custom_rules import router as custom_rules_router
+from app.intel.alert_cases import router as alert_cases_router
+from app.intel.shared_watches import router as shared_watches_router
 from app.intel.monitoring_groups import router as monitoring_groups_router
 from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
@@ -59,6 +64,7 @@ from app.intel.mev_proxy import router as mev_proxy_router
 from app.intel.canvas_export import router as canvas_router
 from app.intel.utilities import router as utilities_router
 from app.sharing import public_router as share_public_router, router as share_router
+from app.team_workload import router as team_workload_router
 from app.control_centre import router as control_router
 from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
@@ -76,11 +82,26 @@ from app.case_clients import router as case_clients_router, client_router as cli
 from app.intel.uk_sanctions import router as uk_sanctions_router
 from app.intel.bitcoinheist import router as bitcoinheist_router
 from app.intel.graphsense import router as graphsense_router
+from app.intel.ransomwhere import router as ransomwhere_router
+from app.intel.entity_profile import router as entity_profile_router
 from app.case_hypotheses import router as case_hypotheses_router
 from app.workspace_search import router as workspace_search_router
 from app.case_tasks import router as case_tasks_router, deadlines_router as case_deadlines_router
 from app.case_time import router as case_time_router
 from app.case_losses import router as case_losses_router
+from app.case_recoveries import router as case_recoveries_router
+from app.case_exhibits import router as case_exhibits_router
+from app.case_report_revisions import router as case_report_revisions_router
+from app.case_preservation import router as case_preservation_router
+from app.case_preservation_queue import router as preservation_queue_router
+from app.case_referral_docs import router as case_referral_docs_router
+from app.case_authority import router as case_authority_router
+from app.case_counsel import router as case_counsel_router
+from app.case_loss_verification import router as case_loss_verification_router
+from app.case_scope import router as case_scope_router
+from app.case_client_intake import router as case_client_intake_router
+from app.case_triage import router as case_triage_router
+from app.case_receipts import router as case_receipts_router
 from app.redaction import router as redaction_router
 from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
@@ -95,6 +116,7 @@ from app.narrative_draft import router as narrative_draft_router
 from app.multi_review import router as multi_review_router
 from app.incident_response import router as incident_router
 from app.entity_links import router as entity_links_router
+from app.licence_register import router as licence_register_router
 from app.knowledge_base import router as knowledge_router
 from app.intel.fusion import router as fusion_router
 from app.intel.risk_tiers import router as risk_tiers_router
@@ -109,6 +131,7 @@ from app.intel.mbal import router as mbal_router
 from app.db_intelligence import router as db_intel_router
 from app.central_intel_routes import admin as central_admin_router, shared as central_shared_router
 from app.copilot_plan import router as copilot_router, compare_router as compare_wallets_router
+from app.report_compare import router as report_compare_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -233,11 +256,17 @@ app.include_router(alert_outcomes_admin_router)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_escalation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(custom_rules_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_cases_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(shared_watches_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("alert_channels")])
 app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("analytics")])
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("risk_rules")])
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
+app.include_router(entity_profile_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(llm_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
@@ -260,6 +289,7 @@ app.include_router(settings_router)
 app.include_router(share_router)
 app.include_router(share_public_router)
 app.include_router(control_router)
+app.include_router(team_workload_router)
 app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_intake_router)
@@ -280,12 +310,26 @@ app.include_router(client_cases_router)
 app.include_router(uk_sanctions_router)
 app.include_router(bitcoinheist_router)
 app.include_router(graphsense_router)
+app.include_router(ransomwhere_router)
 app.include_router(case_hypotheses_router)
 app.include_router(workspace_search_router)
 app.include_router(case_tasks_router)
 app.include_router(case_deadlines_router)
 app.include_router(case_time_router)
 app.include_router(case_losses_router)
+app.include_router(case_recoveries_router)
+app.include_router(case_exhibits_router)
+app.include_router(case_report_revisions_router)
+app.include_router(case_preservation_router)
+app.include_router(preservation_queue_router)
+app.include_router(case_referral_docs_router)
+app.include_router(case_authority_router)
+app.include_router(case_counsel_router)
+app.include_router(case_loss_verification_router)
+app.include_router(case_scope_router)
+app.include_router(case_client_intake_router)
+app.include_router(case_triage_router)
+app.include_router(case_receipts_router)
 app.include_router(redaction_router)
 app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
@@ -301,6 +345,7 @@ app.include_router(narrative_draft_router)
 app.include_router(multi_review_router)
 app.include_router(incident_router)
 app.include_router(entity_links_router)
+app.include_router(licence_register_router)
 app.include_router(knowledge_router)
 app.include_router(fusion_router)
 app.include_router(risk_tiers_router)
@@ -318,6 +363,7 @@ app.include_router(central_shared_router)
 app.include_router(copilot_router)
 app.include_router(compare_wallets_router)
 app.include_router(report_signing_router)
+app.include_router(report_compare_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)
 app.include_router(evidence_router)
@@ -338,7 +384,7 @@ app.include_router(features_router)
 # Serve the first-party dashboard from the same origin as the API.
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 if FRONTEND_DIR.is_dir():
-    app.mount("/dashboard", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
+    app.mount("/dashboard", static_pages.PageFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -347,90 +393,97 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
     page = FRONTEND_DIR / "404.html"
     if (exc.status_code == 404 and not request.url.path.startswith("/api/")
             and "text/html" in request.headers.get("accept", "") and page.is_file()):
-        from fastapi.responses import HTMLResponse
-        return HTMLResponse(page.read_text(encoding="utf-8"), status_code=404)
+        return static_pages.html(page, status_code=404)
     return await http_exception_handler(request, exc)
 
 
+def _page(request: Request, name: str):
+    return static_pages.html(FRONTEND_DIR / name, if_none_match=request.headers.get("if-none-match"))
+
+
 @app.get("/", include_in_schema=False)
-def root():
+def root(request: Request):
     """Public website (master prompt section 6). Falls back to a short JSON note if the page is missing."""
-    from fastapi.responses import FileResponse
     page = FRONTEND_DIR / "home.html"
     if page.is_file():
-        return FileResponse(page, media_type="text/html")
+        return _page(request, "home.html")
     return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/"}
 
 
+@app.get("/solutions", include_in_schema=False)
+@app.get("/about", include_in_schema=False)
+@app.get("/trust", include_in_schema=False)
+@app.get("/coverage", include_in_schema=False)
+@app.get("/help", include_in_schema=False)
+def site_page(request: Request):
+    return _page(request, request.url.path.strip("/") + ".html")
+
+
 @app.get("/legal", include_in_schema=False)
-def legal_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
+def legal_page(request: Request):
+    return _page(request, "legal.html")
 
 
 @app.get("/verify-report", include_in_schema=False)
-def verify_report_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "verify-report.html", media_type="text/html")
+def verify_report_page(request: Request):
+    return _page(request, "verify-report.html")
 
 
 @app.get("/guides", include_in_schema=False)
-def guides_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "guides.html", media_type="text/html")
+def guides_page(request: Request):
+    return _page(request, "guides.html")
 
 
 @app.get("/plans", include_in_schema=False)
-def plans_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "plans.html", media_type="text/html")
+def plans_page(request: Request):
+    return _page(request, "plans.html")
 
 
 @app.get("/quality", include_in_schema=False)
-def quality_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "quality.html", media_type="text/html")
+def quality_page(request: Request):
+    return _page(request, "quality.html")
 
 
 @app.get("/developers", include_in_schema=False)
-def developers_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "developers.html", media_type="text/html")
+def developers_page(request: Request):
+    return _page(request, "developers.html")
 
 
 @app.get("/submit", include_in_schema=False)
-def submit_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "submit.html", media_type="text/html")
+def submit_page(request: Request):
+    return _page(request, "submit.html")
 
 
 @app.get("/status", include_in_schema=False)
-def status_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "status.html", media_type="text/html")
+def status_page(request: Request):
+    return _page(request, "status.html")
 
 
 @app.get("/correction", include_in_schema=False)
-def correction_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "correction.html", media_type="text/html")
+def correction_page(request: Request):
+    return _page(request, "correction.html")
 
 
 @app.get("/report", include_in_schema=False)
-def report_page():
-    from fastapi.responses import FileResponse
-    return FileResponse(FRONTEND_DIR / "report.html", media_type="text/html")
+def report_page(request: Request):
+    return _page(request, "report.html")
 
 
-PRODUCT_PAGES = ("trace", "explorer", "monitor", "defi", "ai", "suite", "risk", "cases")
+PRODUCT_PAGES = ("trace", "explorer", "defi", "monitor", "risk", "cases", "ai", "osint")
+
+
+@app.get("/products/suite", include_in_schema=False)
+def utilities_page():
+    """The utilities (decoder, approvals, contract inspection) are part of AMLPro Explorer; old links keep working."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/products/explorer", status_code=308)
 
 
 @app.get("/products/{name}", include_in_schema=False)
-def product_page(name: str):
-    from fastapi.responses import FileResponse
+def product_page(name: str, request: Request):
     if name not in PRODUCT_PAGES:
         raise StarletteHTTPException(status_code=404)
-    return FileResponse(FRONTEND_DIR / "products.html", media_type="text/html")
+    return _page(request, "products.html")
 
 
 @app.get("/privacy", include_in_schema=False)

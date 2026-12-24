@@ -19,6 +19,8 @@ api.blockscout.com
 api.brevo.com
 api.chaingate.dev
 api.etherscan.io
+api.gdeltproject.org
+api.gleif.org
 api.groq.com
 api.koios.rest
 api.mainnet-beta.solana.com
@@ -60,6 +62,7 @@ codeload.github.com
 coins.llama.fi
 cosmos-rest.publicnode.com
 crt.sh
+data.sec.gov
 dev.blockscout.com
 developers.cloudflare.com
 developers.google.com
@@ -146,6 +149,7 @@ sanctionslist.ofac.treas.gov
 sanctionslistservice.ofac.treas.gov
 scroll-rpc.publicnode.com
 scroll.blockscout.com
+search.gleif.org
 shapescan.xyz
 snowtrace.io
 solana.com
@@ -172,12 +176,18 @@ worldchain-mainnet.explorer.alchemy.com
 worldchain-mainnet.g.alchemy.com
 www.blockcypher.com
 www.blockscout.com
+www.consumerfinance.gov
+www.gdeltproject.org
+www.gleif.org
 www.gov.uk
 www.kaggle.com
 www.mintscan.io
+www.sec.gov
 www.subscan.io
 www.trongrid.io
+www.wikidata.org
 xmrchain.net
 xrpl.ws
 xrplcluster.com
+zenodo.org
 zksync.blockscout.com

@@ -22,7 +22,7 @@ def test_public_networks_lists_enabled_networks_honestly():
     d = TestClient(app).get("/api/v1/public/networks").json()
     assert len(d["items"]) == 37
     assert not {"base", "polkadot", "monero"} & {n["id"] for n in d["items"]}  # disabled by default
-    assert all(n["live_status"] == "NOT CHECKED" for n in d["items"])  # nothing claimed without a real check
+    assert "live_status" not in str(d) and "checked_at" not in str(d)  # health is for signed-in users
 
 
 def test_report_is_unverified_until_reviewed_and_never_used_for_risk():

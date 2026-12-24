@@ -11,5 +11,24 @@ fails if any detector misses a positive or raises a false positive on these fixt
 | Pass-through (layering) | 20 mule-like and 20 ordinary wallets | precision 1.0, recall 1.0 |
 
 These figures describe the detectors on these synthetic fixtures only. They are not a measure of real-world accuracy,
-which needs labelled real cases (trace accuracy is not benchmarked yet). The suite runs only from the command line or
+which needs labelled real cases. The suite runs only from the command line or
 CI, never from the web application.
+
+# Trace check against a second source (S3.21)
+
+`cd backend && PYTHONPATH=. python scripts/trace_benchmark.py --seeds 12 --networks bitcoin --out ../docs/benchmarks/trace_verification.json`
+
+Seeds are the first addresses, in SHA-256 order, of AMLPro's official label packs, so easy ones cannot be picked by hand. Each seed is traced
+two hops forward through Blockstream, and up to 25 transactions per trace are read again from mempool.space.
+
+| Network | Seeds | Transfers compared | Same | Seed transactions on the second source | Missing from the trace |
+|---|---|---|---|---|---|
+| Bitcoin, 2026-12-24 | 12 | 1,284 | 1,284 (100%) | 248 | 0 |
+| Ethereum, 2026-12-24, on production | 6 | 190 | 171 (90%) | not measured | not measured |
+
+The 19 Ethereum differences were a fault of the check: the explorer's transaction record holds only ten token transfers, and these transactions
+had more (11, 35 and 100 in the three that were read from a node). The reader was fixed afterwards; the run has to be repeated.
+
+What this does not show: the two operators are independent, but both index the same chain with related open-source software; 11 of the 12 traces
+had more history than AMLPro reads; the missing-transaction check covers only the seed's newest page; other Ethereum-type networks were not
+measured. Networks without a second source (for example TRON) are not covered.

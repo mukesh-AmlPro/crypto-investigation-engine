@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -320,9 +320,9 @@
             {
               "id": "S1.15.01",
               "title": "Security threat model",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "docs security threat model with a guard test: tests/test_security_threat_model.py",
+              "next": "Owner production check"
             }
           ],
           "evidence_history": [
@@ -372,9 +372,9 @@
             {
               "id": "S1.18.01",
               "title": "Plan entitlements",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py plans enforced by the API; tests/test_entitlements.py (tenant scope, audit, offered plans)",
+              "next": "Owner production check"
             },
             {
               "id": "S1.18.02",
@@ -400,9 +400,9 @@
             {
               "id": "S1.18.05",
               "title": "Usage limits",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py atomic monthly search quotas; tests/test_entitlements.py (enforcement, concurrency, release on failure, period rollover)",
+              "next": "Owner production check"
             },
             {
               "id": "S1.18.06",
@@ -540,9 +540,9 @@
             {
               "id": "S2.7.01",
               "title": "Cross-network address format and checksum validation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24, merged in #755 with owner approval: one wrong character is refused on every registered network whose format has a checksum. Cardano Byron CRC-32, Cardano network id, TON test-network and type flags and one spelling per Algorand address are now checked. Solana, NEAR, Sui and Aptos define no checksum and are reported as format only. Test: backend/tests/test_address_one_character_mistakes.py",
+              "next": "Owner-approved merge, then a production check"
             }
           ],
           "evidence_history": [
@@ -2569,10 +2569,11 @@
         {
           "id": "S3.21",
           "title": "Independent trace verification",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Cross-check approved sources and measure at least 95% correctness on supported held-out paths"
+          "next": "Repeat the Ethereum run on production after the merge; a second source for TRON; missing-transfer checks beyond the newest page.",
+          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. (PR open) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT."
         },
         {
           "id": "S3.22",
@@ -4479,8 +4480,8 @@
             {
               "id": "S6.9.04",
               "title": "Alert suppression and exception expiry",
-              "status": "NOT STARTED",
-              "evidence": "—",
+              "status": "CODE COMPLETE",
+              "evidence": "app/intel/alert_mutes.py; tests/test_alert_mutes.py; scripts/tests/test_alert_mutes_ui.cjs: mute per wallet and alert type, required reason, 1 to 30 day expiry, never for high/critical/coverage gaps, audited, history kept",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
@@ -4750,9 +4751,9 @@
             {
               "id": "S6.13.04",
               "title": "Shared team watchlists",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "shared_watches.py: view-only sharing of watched wallets with named teammates of the same workspace; notes, rules and alert details are not shared; audited. tests/test_shared_watches.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: opt-in watch targets (backend/app/intel/watch_targets.py): stablecoin issuer freeze (USDT/USDC on Ethereum and TRON, read-only contract calls; critical stablecoin_frozen and informational stablecoin_unfrozen alerts; unknown reads keep state) and approvals (EVM; high new_risky_approval for new unlimited approvals or approvals to high-risk-labelled spenders after a silent baseline), checked at most every 6 hours, owner-only API and watch-rules checkboxes. Tests: backend/tests/test_watch_targets.py, scripts/tests/test_digest_ui.cjs"
@@ -4769,37 +4770,37 @@
             {
               "id": "S6.14.01",
               "title": "Exchange endpoint alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py exchange_deposit alert for outgoing transfers to a sourced exchange label; per-watch switch; skipped when the watched address is itself a service. tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.02",
               "title": "Dormant wallet reactivation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py dormant_reactivated (first transfer after AMLPRO_DORMANT_DAYS). tests/test_monitor_behaviour.py: flagged once, recent activity not flagged, undated events ignored",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.03",
               "title": "Risky new counterparty",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py high_risk_counterparty, sanctions_match and flagged_inflow alerts on new transfers. tests/test_monitoring.py, tests/test_flagged_inflow.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.04",
               "title": "Velocity",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py velocity_spike (needs a baseline and a large jump). tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.05",
               "title": "Bridge alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py bridge_deposit alert, same rules as S6.14.01. tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.06",
@@ -4818,9 +4819,9 @@
             {
               "id": "S6.14.08",
               "title": "Coordinated wallet activity",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py coordinated_wallets: three or more of one investigator's watched wallets using the same unlabelled address within 24 hours. tests/test_coordinated_wallets.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.09",
@@ -4832,9 +4833,9 @@
             {
               "id": "S6.14.10",
               "title": "Transaction structuring indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "monitor_behaviour.py possible_structuring (three or more transfers just under the threshold, per asset and direction). tests/test_monitor_behaviour.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.14.11",
@@ -4865,9 +4866,9 @@
             {
               "id": "S6.15.01",
               "title": "Incident-specific temporary monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "monitoring.py ends_on and end_expired: a watch can have a last day; when it passes, checks stop and the owner gets an alert. tests/test_temporary_monitoring.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: scheduled monitoring cycles are planned by backend/app/intel/monitor_scheduler.py: watches with open critical/high alerts first, then failing, then recently active; quiet wallets (no activity for 30 days) checked at most every 6 hours; watches on a network whose provider is paused by the circuit breaker deferred; at most 50 checks per network per cycle (all configurable). Deferrals are reported with reasons in the run summary; manual and block-event runs check everything. Existing checkpoints, BNB block-event feed with polling fallback and missed-transfer reconciliation (S6.19.02) complete the scope. Tests: backend/tests/test_monitor_scheduler.py"
@@ -4883,16 +4884,16 @@
             {
               "id": "S6.16.01",
               "title": "Configurable behavioural rule builder",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "custom_rules.py and monitor-custom-rules.js: up to 10 investigator-written rules per watched wallet over direction, amount, asset, sourced label and new counterparty; one custom_rule alert lists every match; saved as a set and audited. tests/test_custom_rules.py, scripts/tests/test_custom_rules_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S6.16.02",
               "title": "AND/OR rule combinations",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "custom_rules.py: AND within a group, OR between groups; missing amounts never match. tests/test_custom_rules.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.16.03",
@@ -4915,9 +4916,9 @@
             {
               "id": "S6.17.01",
               "title": "Threat feed freshness",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "licence_policy.freshness: age of each official list and shipped snapshot, failed updates flagged, shown in Central Intelligence, Data sources. tests/test_entity_profile.py",
+              "next": "Owner production check"
             },
             {
               "id": "S6.17.02",
@@ -4947,9 +4948,9 @@
             {
               "id": "S6.18.01",
               "title": "Alert acknowledgement and escalation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "alert_escalation.py: critical alerts due in 4 hours and high in 24; overdue alerts marked and escalated once with one e-mail per person per run; manual escalation with a reason; audited. tests/test_alert_escalation.py, scripts/tests/test_alert_mutes_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S6.18.02",
@@ -4968,9 +4969,9 @@
             {
               "id": "S6.18.04",
               "title": "Monitoring evidence delivery history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: GET /monitoring/alerts/{id}/deliveries records each delivery attempt; tests/test_alert_delivery.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: every channel delivery of an alert is recorded per channel (attempts, status, delivered time); transient failures (network errors, timeouts, HTTP 429 and 5xx) are retried by the monitoring loop after 1, 5 and 30 minutes, permanent ones (refused targets, 4xx) are not; GET /api/v1/monitoring/alerts/{id}/deliveries (alert owner only) and a 'Delivery' button verify it. Alert-to-case (existing) and authorised sharing of saved investigations (existing /api/v1/shares) complete the scope. Tests: backend/tests/test_alert_delivery.py, scripts/tests/test_digest_ui.cjs"
@@ -5785,9 +5786,9 @@
             {
               "id": "S7.15.02",
               "title": "First funder risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/funding.py first funder with labels, sanctions result and sample scope; tests/test_funding.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.15.03",
@@ -5827,9 +5828,9 @@
             {
               "id": "S7.15.08",
               "title": "New-wallet uncertainty",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "history_notice.py: new or little-used wallets and wallets of unknown age carry a plain notice beside the score and in the PDF; the score is unchanged. tests/test_history_notice.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.15.09",
@@ -5881,16 +5882,16 @@
             {
               "id": "S7.16.05",
               "title": "Custom-list counterparty exposure alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "Custom-list (blacklist) counterparties raise alerts in both directions: flagged_inflow and flagged_outflow. tests/test_flagged_inflow.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.06",
               "title": "Incoming versus outgoing risk comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "exposure_breakdown.compare: incoming and outgoing high-risk share per asset, with too-few and mostly-unlabelled cases stated; tests/test_exposure_breakdown.py",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py; time windows (exposure-breakdown-2): last 30/90/365 days per direction and asset with sanctioned-or-high-risk and unknown value shares and stated denominators; undated transfers excluded and counted; 'Exposure over time' on the wallet page. Tests: test_time_windows_exclude_old_and_undated"
@@ -5931,9 +5932,9 @@
             {
               "id": "S7.18.02",
               "title": "Risk-score sensitivity analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "risk.sensitivity: says whether one factor or a minimum rule decides the band, without changing the score; tests/test_risk_sensitivity.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.18.03",
@@ -6028,7 +6029,7 @@
               "id": "S7.21.02",
               "title": "Transaction KYT",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: backend/app/intel/transaction_screenings.py saves every transaction screening as an append-only record private to the investigator (network, hash, participant results, counts, participant cap, sanctions snapshot, transaction source) and gives one transaction result: the most serious participant result in the screening queue's order, with no new score. A reached participant cap turns 'No Direct Match Found' into 'Insufficient Data', unknown statuses never read as clean, and every record states that the participants' own transactions were not read. Screened participants also enter the address screening queue as incomplete screenings, so a finding is listed for review and a transaction screening cannot clear an earlier address finding. GET /api/v1/intel/screen/transaction/history (newest first, by network and hash; hex hashes compare without case). The Screening page shows the transaction result, its scope, a save failure, and the investigator's earlier screenings of the same transaction. A failed lookup is not saved and a save failure never hides the result. Tests: backend/tests/test_transaction_screenings.py, scripts/tests/test_transaction_screening_history_ui.cjs. Not covered: exposure of participants, deposit/withdrawal direction, case linking",
+              "evidence": "2026-12-18: backend/app/intel/transaction_screenings.py saves every transaction screening as an append-only record private to the investigator (network, hash, participant results, counts, participant cap, sanctions snapshot, transaction source) and gives one transaction result: the most serious participant result in the screening queue's order, with no new score. A reached participant cap turns 'No Direct Match Found' into 'Insufficient Data', unknown statuses never read as clean, and every record states that the participants' own transactions were not read. Screened participants also enter the address screening queue as incomplete screenings, so a finding is listed for review and a transaction screening cannot clear an earlier address finding. GET /api/v1/intel/screen/transaction/history (newest first, by network and hash; hex hashes compare without case). The Screening page shows the transaction result, its scope, a save failure, and the investigator's earlier screenings of the same transaction. A failed lookup is not saved and a save failure never hides the result. Tests: backend/tests/test_transaction_screenings.py, scripts/tests/test_transaction_screening_history_ui.cjs. Not covered: exposure of participants, deposit/withdrawal direction, case linking 2026-12-24 (#763, live): a transaction whose transfers could not be read, or with a party that could not be screened, now reads \"Insufficient data\" instead of \"Low\" or \"No Direct Match Found\"; findings are still reported.",
               "next": "Owner production check: screen one transaction twice, confirm the transaction result, the earlier screening listed and flagged participants in the Screening queue"
             },
             {
@@ -6177,7 +6178,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Calibration on real labelled cases; model card screen; owner decision record for the running version",
-          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py"
+          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions."
         }
       ]
     },
@@ -6359,9 +6360,9 @@
             {
               "id": "S8.11.02",
               "title": "Alert-to-case automatic grouping",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -6403,9 +6404,9 @@
             {
               "id": "S8.14.01",
               "title": "Evidence tampering and manifest verification",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "evidence_manifest.py signs a manifest of intact files; report_signing.verify_document detects altered content or a foreign signature block. tests/test_evidence_manifest.py, tests/test_report_signing.py",
+              "next": "Owner production check"
             }
           ],
           "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads.",
@@ -6423,16 +6424,16 @@
             {
               "id": "S8.15.01",
               "title": "Emergency incident checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "incident_response.py: optional incident kind adds first-hours steps (paid a scammer, stolen key, malicious approval, account takeover) as tasks due today; tests/test_incident_response.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.15.02",
               "title": "Recovery outcome ledger",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "case_recoveries.py: frozen, seized, returned and released amounts with cited evidence; continued amounts counted once; recovered share against confirmed losses only. tests/test_case_recoveries.py, scripts/tests/test_case_losses_ui.cjs",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: app/incident_response.py: one-step victim incident setup links validated loss transactions and destination addresses to the case and creates a 7-step response checklist as dated case tasks (evidence preservation, police/cybercrime report, notify services, official-channel freeze requests, monitoring, reporting draft, recovery-scam warning); status view of checklist and destinations; builds on submission links (S1.12.03), victim guidance (S9.12), monitoring and STR drafts; AMLPro contacts no one. 'Set up as a victim incident' in the case view. Tests: backend/tests/test_incident_response.py"
@@ -6541,39 +6542,39 @@
         {
           "id": "S8.19",
           "title": "Professional client case intake, referral packets and report authenticity",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, receipts, exhibits, preservation and referral packets, revisions) stay NOT STARTED; no automatic freeze or filing.",
+          "next": "Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask). 2026-12-24: S8.19.03 receipt extraction (see subtask); all 16 subtasks are now merged with tests (CODE COMPLETE), so the earlier list of NOT STARTED subtasks is superseded. Production checks with real cases remain.",
           "subtasks": [
             {
               "id": "S8.19.01",
               "title": "Client intake",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: structured client intake record per case, alongside the existing pasted-text intake (app/case_intake.py). GET/POST /api/v1/cases/{id}/client-intake (editors save; viewers and reviewers read; other users get 404). Fields: incident type, who reported it, authority to act (other needs a note), client file reference, first contact channel, first contact / first payment / last payment / discovery dates (real, not future, in order), payment methods, networks the client mentioned (registry only), reported elsewhere yes/no/unknown with up to 10 prior reports (body, reference, date) and the client's account (unverified, as told). Each save is a numbered version with content hash and changed fields; from V2 a reason is required; versions cannot be edited or deleted (database triggers); each save is a case event. Privacy: text holding seed phrases, private keys, credentials, e-mails, phone numbers, PAN, Aadhaar or card numbers is refused (422 names the kind, never the value) using app/sensitive_scan.py; names are not detectable and the UI asks for none. Offline checks against the case (nothing changed): loss entries outside the reported payment period, wallets, transactions and loss entries on networks the client did not mention, payments after discovery, missing details, no loss entries yet; shown as follow-up questions, not conclusions. backend/app/case_client_intake.py; UI 'Client intake' in the case view (frontend/case-members.js). Tests: backend/tests/test_case_client_intake.py (synthetic data), scripts/tests/test_case_client_intake_ui.cjs. Production check with a real client intake remains open.",
+              "next": "Owner/production: record one real client intake on a case; then case triage (S8.19.02) built on the intake's missing details and checks."
             },
             {
               "id": "S8.19.02",
               "title": "Case triage",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: case triage per case (backend/app/case_triage.py). GET/POST /api/v1/cases/{id}/triage (editors record; viewers and reviewers read; other users get 404). Signals read only from records the case holds, each with its source: client intake (S8.19.01) and its follow-up checks, scope record (S8.19.12), linked wallets and transactions, loss schedule by basis (S8.19.13), latest on-chain check per loss entry (S8.19.04), preservation request drafts (S8.19.07). Days since the last payment come from the intake's last payment date, else the latest loss entry. Gaps in a fixed order: no intake, intake follow-up questions, no scope, no loss entries, no linked transactions, confirmed losses with a hash not yet checked on-chain, checks that did not match, recent payments without a preservation draft. Rule-based suggestion with every fired rule written out (7 days or fewer with a transaction or loss entry: critical; 30 days or fewer: high; else medium, never low automatically; route need more information / preservation first / investigate); it is a lead, not a decision or finding. The team records its decision (priority, route, reason; reason refused when it holds contact details or secrets, never echoed) as an append-only numbered version (database triggers block edit and delete) that keeps the suggestion and signals shown (SHA-256), flags overrides, optionally sets the case priority, and is a case event. Nothing is sent to anyone. UI 'Case triage' in the case view (frontend/case-members.js). Tests: backend/tests/test_case_triage.py (synthetic data), scripts/tests/test_case_triage_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: triage one real case after its intake; then receipt extraction (S8.19.03)."
             },
             {
               "id": "S8.19.03",
               "title": "Receipt extraction",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: receipt extraction per case (backend/app/case_receipts.py). POST /api/v1/cases/{id}/receipts (case editors) reads pasted receipt text with fixed rules, no AI and no network calls: transaction hashes (0x+64 hex as EVM, 64 hex, Solana signatures only when the text names Solana), addresses accepted by the network validators (formats without a checksum only when the network is named; EVM addresses shown as 'EVM network', not one chain), crypto amounts next to an asset symbol with fees marked, fiat amounts kept apart as the client's reported value, dates (dd/mm vs mm/dd shown with both readings) and networks named (TRC20, ERC-20, BEP20 ...). A loss entry prefill is offered only for exactly one hash, one non-fee crypto amount and one unambiguous date, and never sets the basis; nothing is added to the loss schedule automatically. Text holding a wallet secret or credential is refused; e-mail, phone, card and identity numbers are counted by kind and removed before extraction. The pasted text is not stored: only its SHA-256, length and the candidates, append-only (database triggers), with a case event. GET lists them (viewers and reviewers read; other users get 404). UI 'Receipt extraction' in the case view with 'Prefill loss form' (frontend/case-members.js). Candidates are leads: a receipt can be edited or forged, so the cited transaction should be checked on-chain (S8.19.04). Tests: backend/tests/test_case_receipts.py (synthetic receipts), scripts/tests/test_case_receipts_ui.cjs. Production check with a real receipt remains open.",
+              "next": "Owner/production: read one real receipt on a case, prefill a loss entry and check it on-chain."
             },
             {
               "id": "S8.19.04",
               "title": "On-chain verification",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: on-chain verification of loss schedule entries. POST /api/v1/cases/{id}/losses/{entry}/verify (case editors; one transaction lookup from the user's plan) reads the cited transaction from the network's public source through the existing chain adapter and compares it with the entry: found, executed (success vs failed/reverted), UTC date against the loss date (one day either side shown as a time-zone difference), a transfer of the scheduled asset by symbol, and the amount (one transfer exactly, or all transfers of that asset together). Outcome consistent, inconsistent, partial, not_found or unavailable (source error or rate limit: nothing concluded, provider error text not stored). Each check is stored append-only (database triggers) with source, source URL and read time; GET /api/v1/cases/{id}/loss-verifications lists the history (viewers and reviewers read; other users get 404). The loss schedule shows the latest check per entry, and an inconsistent or not-found check becomes a reconciliation issue. The entry's basis is never changed automatically; a consistent check does not show who controlled the wallet or that the payment was a fraud. backend/app/case_loss_verification.py; UI 'Check on-chain' in the loss schedule (frontend/case-members.js). Tests: backend/tests/test_case_loss_verification.py (synthetic transactions, no network), scripts/tests/test_case_loss_verification_ui.cjs. Production check with a real case transaction remains open.",
+              "next": "Owner/production: check one real loss entry's transaction on Ethereum or TRON; then client intake (S8.19.01)."
             },
             {
               "id": "S8.19.05",
@@ -6585,51 +6586,51 @@
             {
               "id": "S8.19.06",
               "title": "Exhibit register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: case exhibit register. GET/POST /api/v1/cases/{id}/exhibits and POST .../exhibits/{exhibit}/retract (backend/app/case_exhibits.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each exhibit gets a permanent number (EX-001...) that is never reused, points at an evidence vault file or a wallet/transaction linked to the case, and records title, who supplied it, date obtained and relevance. File name, size and vault SHA-256 (or network and reference) are copied at registration, so the register stays readable after retention deletion or link removal and flags that gap; it reports the vault's last integrity result rather than re-checking. Unregistered vault files and links are listed. Withdrawn with a reason, never deleted; every add/withdraw is a case event. Case panel 'Exhibit register' in frontend/case-members.js. Tests: backend/tests/test_case_exhibits.py, scripts/tests/test_case_exhibits_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: register exhibits on a real case; then exchange preservation packet (S8.19.07) citing exhibit numbers."
             },
             {
               "id": "S8.19.07",
               "title": "Exchange preservation packet",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: exchange preservation packets drafted from the exhibit register. GET/POST /api/v1/cases/{id}/preservation-packets (backend/app/case_preservation.py; case editors draft, viewers and reviewers read; other users and other cases get 404). The investigator names the service (exchange, custodial wallet provider, stablecoin issuer or other), ticks the wallet/transaction exhibits to cite (at least one) and any supporting file exhibits, and the record types to preserve (identity/KYC, access logs, transaction history, linked accounts, payment methods). The draft cites each item by its EX-number with network and reference, files by name and vault SHA-256, and the loss schedule's per-asset confirmed/estimated totals with unknown-amount counts (never added together), plus limitations (platform attribution is the case team's assessment; voluntary request, not a court order or freeze; AMLPro did not send it). Withdrawn, unavailable or integrity-failed exhibits are refused. Each draft is a new numbered version stored with the SHA-256 of its text and audited on the case timeline (preservation_packet_drafted); drafts are never edited. Nothing is sent, no service is contacted. Case panel in frontend/case-members.js (download as .txt). Tests: backend/tests/test_case_preservation.py, scripts/tests/test_case_preservation_ui.cjs (synthetic data).",
+              "next": "Owner/production: draft one packet on a real case and review the text before any manual sending; then police referral documentation (S8.19.08) and authority response tracking (S8.19.09)."
             },
             {
               "id": "S8.19.08",
               "title": "Police referral documentation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: police and authority referral documents drafted from the case record. GET/POST /api/v1/cases/{id}/referral-documents (backend/app/case_referral_docs.py; case editors draft, viewers and reviewers read; other users and other cases get 404). The investigator names the authority (police, cybercrime unit, regulator, prosecutor, court, other) and country, types the complainant's statement (victim, representative or investigator; paragraphs kept, labelled as not verified by AMLPro), ticks the exhibits to cite (at least one wallet or transaction) and can mark the document as a supplement to a referral recorded in the authority tracker (S8.19.09), which adds the authority's reference. The draft carries a dated timeline of every active loss schedule entry with its basis, per-asset totals (confirmed, estimated and unknown never added; client-reported fiat kept as the client's figures), the open reconciliation points (duplicates, unlinked or unscheduled transactions, unknown amounts), the exhibits by EX-number with vault SHA-256 for files, the preservation requests already drafted (recipient, version, SHA-256; stated as drafts) and limitations. Withdrawn, unavailable or integrity-failed exhibits and withdrawn or other-case referrals are refused. Each draft is a numbered version stored with the SHA-256 of its text and audited on the case timeline (referral_document_drafted); nothing is filed and no authority is contacted. Case panel 'Referral documents' in frontend/case-members.js (download as .txt). Tests: backend/tests/test_case_referral_docs.py, scripts/tests/test_case_referral_docs_ui.cjs (synthetic data).",
+              "next": "Owner/production: draft one referral document on a real case and review the text before any manual filing; then report revisions (S8.19.10)."
             },
             {
               "id": "S8.19.09",
               "title": "Authority response tracking",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: authority referral and response tracker. GET/POST /api/v1/cases/{id}/authority-referrals, POST .../{referral}/updates and .../{referral}/retract (backend/app/case_authority.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each referral records the authority, kind (police, cybercrime unit, regulator, prosecutor, court, other), country, the authority's reference, submission date and channel, and a follow-up interval. Updates (acknowledged, information requested/provided, follow-up sent, under investigation, declined, closed) are append-only (database triggers block edit and delete); declined/closed end the referral. Status, all references, follow-up due date, days overdue and 'reply needed from the case team' are computed from the updates. AMLPro never files or contacts an authority; every record and update is a case event. Case panel 'Authority referrals' in frontend/case-members.js. Tests: backend/tests/test_case_authority.py (synthetic data), scripts/tests/test_case_authority_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: record a real referral and its updates; then police referral documentation (S8.19.08)."
             },
             {
               "id": "S8.19.10",
               "title": "Report revisions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: released case reports kept as numbered revisions. POST /api/v1/cases/{id}/report/release (case owner or Super Admin; existing reviewed-hash and sensitive-content gates unchanged) now records R1, R2, ... in case_report_revisions (backend/app/case_report_revisions.py): report ID, content SHA-256, the SHA-256 of the revision it supersedes, who released it and when, and a SHA-256 per report section, so the register names the sections that changed without keeping a copy of the report. From R2 a change summary (5-1,000 characters, written by the person releasing, not checked by AMLPro) is required; when only earlier release events were added to the timeline the release is recorded as a re-issue and needs none. Refused releases (stale hash, high-severity sensitive text, assignee, other tenant) record no revision. GET /api/v1/cases/{id}/report/revisions (case editors, reviewers and viewers; others 404). The released PDF header names the revision, changed sections, superseded hash and summary; response header X-AMLPro-Report-Revision. The content hash rule and public authenticity checker are unchanged. Case report preview now has the release form and the revision register (frontend/casereport.js). Nothing is sent to anyone. Tests: backend/tests/test_case_report_revisions.py, scripts/tests/test_case_report_revisions_ui.cjs.",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.11",
               "title": "Investigation report comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "report_compare.py: two JSON exports checked for authenticity, then compared by entry identifier; altered files refused; nothing stored. tests/test_report_compare.py, scripts/tests/test_report_compare_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.12",
               "title": "Investigation scope and engagement record",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-23: investigation scope and engagement record. GET/POST /api/v1/cases/{id}/scope and POST .../scope/{version}/acknowledgement (backend/app/case_scope.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each save is a numbered version (V1, V2, ...) holding the engagement type, client/engagement-letter reference, questions to answer, networks (registry only) and period in scope, in-scope and out-of-scope items, agreed deliverables and the limitations told to the client, with a content SHA-256; versions and client acknowledgements cannot be edited or deleted (database triggers), an unchanged save is refused and from V2 a change reason is required and the changed fields are listed. The client acknowledgement date and method (signed letter, email, meeting) is the team's record; AMLPro does not contact the client or collect signatures. Coverage compares the current scope with the case: linked wallets/transactions on networks outside the scope, active loss schedule entries outside the period or networks, and per agreed deliverable whether a matching record exists yet (released report revision, loss entry, exhibit, preservation packet, authority referral, referral document) - prompts, not proof of completion. Case panel 'Scope and engagement' in frontend/case-members.js. Tests: backend/tests/test_case_scope.py (5: versions, acknowledgement, append-only, coverage, 12 rejected inputs, access, pure functions), scripts/tests/test_case_scope_ui.cjs (4). Production check with a real engagement remains open.",
+              "next": "Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16)."
             },
             {
               "id": "S8.19.13",
@@ -6648,16 +6649,16 @@
             {
               "id": "S8.19.15",
               "title": "Exchange preservation priority queue",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "case_preservation_queue.py: exchange and custodian wallets of a case in a stated order of work; tests/test_preservation_queue.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.19.16",
               "title": "Counsel referral tracker",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: counsel referral tracker. GET/POST /api/v1/cases/{id}/counsel-referrals, POST .../{referral}/updates and .../{referral}/retract (backend/app/case_counsel.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each referral records counsel or firm, purpose (civil recovery, asset freezing, criminal complaint support, insolvency, regulatory, advice, other), country, counsel's reference, referral date, the client's consent date and method (required, not after the referral; recorded by the team, not checked by AMLPro) and the exhibit-register numbers shared (active exhibits of the same case only, title copied at referral). Updates (conflict check, accepted, information requested/provided, advice received, action filed as reported by counsel, follow-up sent, declined, closed) are append-only (database triggers); advice and filings need an earlier acceptance; declined/closed end the referral. Status, references, follow-up due date, overdue days, 'reply needed from the case team' and exhibits withdrawn from the register after being shared ('tell counsel') are computed. Records that advice arrived, not its content; AMLPro gives no legal advice and contacts no one. Case panel 'Counsel referrals' in frontend/case-members.js. Tests: backend/tests/test_case_counsel.py, scripts/tests/test_case_counsel_ui.cjs. Production check with a real case remains open.",
+              "next": "Owner/production: record a real counsel referral; then client intake (S8.19.01)."
             }
           ]
         },
@@ -7707,9 +7708,9 @@
             {
               "id": "S9.11.01",
               "title": "Evidence contradiction checker",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.11.02",
@@ -7781,23 +7782,23 @@
             {
               "id": "S9.14.01",
               "title": "Investigation checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.02",
               "title": "Alternative hypotheses",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.03",
               "title": "Report quality review",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Pre-release report quality checker."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py",
+              "next": "Owner production check"
             },
             {
               "id": "S9.14.04",
@@ -7870,24 +7871,25 @@
         {
           "id": "S10.6",
           "title": "Company registry and adverse media from public sources (dated, with corrections)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
+          "evidence": "2026-12-24 (PR open): brands are linked to the legal names in stored US records only where a named source states the link (company_names.json). 2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints, US SEC company filings and litigation-release links, and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs",
           "wave": "v2",
           "priority": "P2",
-          "next": "Choose lawful sources; separate allegation, charge, conviction",
+          "next": "Separate allegation, charge and conviction in news and filings; save a profile to a case",
           "subtasks": [
             {
               "id": "S10.6.01",
               "title": "Public company due-diligence dossier",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "company_dossier.py: analyst-supplied dated references with allegation, charge, conviction and correction kept apart. tests/test_company_dossier.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.6.02",
               "title": "Crypto business licence evidence register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "licence_register.py: manually reviewed public register observations with corrections. tests/test_licence_register.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.6.03",
@@ -7955,9 +7957,9 @@
             {
               "id": "S10.10.01",
               "title": "Indicator expiry",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "labels expires_at and CURRENT_LABEL filter: expired indicators stop applying. tests/test_indicator_expiry.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -7972,16 +7974,16 @@
             {
               "id": "S10.11.01",
               "title": "Scam infrastructure graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "scam_network.py _infrastructure_graph: only evidenced paths to shared destinations. tests/test_scam_network.py",
+              "next": "Owner production check"
             },
             {
               "id": "S10.11.02",
               "title": "Campaign infrastructure timeline",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "osint.js campaignTimeline: UTC order, monthly grouping, date zoom, missing dates disclosed. scripts/tests/test_osint_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S10.11.03",
@@ -8075,8 +8077,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check",
-          "evidence": "2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
+          "next": "Scam campaign view linking filings, domains and wallets; more US court filings; S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check",
+          "evidence": "2026-12-23: licence classes A/B/C (app/intel/licence_policy.py) with a repository test; Central Intelligence shows class, shipped lists and the source register; 2026-12-23: 46 addresses from seven US forfeiture complaints and 6 from the FBI 2023 release as sourced label packs; Ransomwhere (CC BY 4.0) importer app/intel/ransomwhere.py. Tests: backend/tests/test_official_offchain_sources.py; 2026-12-23: app/intel/open_lists: 54,023 crypto phishing domains (polkadot-js, Apache-2.0) checked offline in OSINT domain lookups; 443 community-reported Ethereum scam addresses (MyEtherWallet, MIT) as low-confidence labels; off-chain source register with terms (GET /api/v1/osint/source-register); Safe Browsing and abuse.ch withheld when AMLPRO_COMMERCIAL_USE=1 until rights are recorded. Tests: backend/tests/test_open_lists.py, scripts/tests/test_open_lists_ui.cjs; 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
           "subtasks": [
             {
               "id": "S10.15.01",
@@ -8194,9 +8196,9 @@
             {
               "id": "S11.5.01",
               "title": "Investigator workload",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "team_workload.py: open cases, reviews, tasks and alerts per active user, with unattended and unassigned work; no performance rating. tests/test_team_workload.py",
+              "next": "Owner production check"
             },
             {
               "id": "S11.5.02",
@@ -8321,9 +8323,9 @@
             {
               "id": "S11.9.01",
               "title": "Membership consumption",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: home shows consumed, reserved and remaining monthly allowance; scripts/tests/test_membership_consumption_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S11.9.02",
@@ -8335,9 +8337,9 @@
             {
               "id": "S11.9.03",
               "title": "Saved investigations",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py",
+              "next": "Owner production check"
             },
             {
               "id": "S11.9.04",
@@ -9741,18 +9743,18 @@
         {
           "id": "S12.17",
           "title": "Premium global marketing website and clear product storytelling",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Responsive professional landing, honest interactive graph demo, eight-tool tour, KYT/entity subsections, supported-network matrix, customer solution pages, sample verified reports, methodology/trust/help and accessible motion.",
-          "evidence": "—",
+          "next": "Brand review and a manual screen-reader pass",
+          "evidence": "2026-12-24 owner audit (#759, live): homepage reduced to positioning, eight products, one sample case, solutions, workflow, trust and early access; shared header and footer; new solutions, about, trust, coverage and help pages; six real workspace screens; record counts, provider names and health checks removed from public pages and from the public API. Tests: test_home_tour.py, test_site_nav.cjs. 2026-12-24: each product page has an original picture of the same illustrative case (PR open). Merged with owner approval in #754 and checked on the live site: homepage and one public theme rebuilt; OSINT is the eighth product and the utilities moved into Explorer; public data coverage API (stored, asked live, research only); network table with check results; one demo case with the same amounts everywhere. Tests: test_home_tour.py, test_public_data_coverage.py, test_hero_flow.cjs, test_ui_accessibility.cjs. 2026-12-24 (#763, live): DeFi and Assistant product pages show real workspace screens from public blockchain data, so all eight products do.",
           "subtasks": [
             {
               "id": "S12.17.01",
               "title": "Premium landing",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px. #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: the shorter homepage loads at 1440 and 360 px without script errors.",
+              "next": "Owner review."
             },
             {
               "id": "S12.17.02",
@@ -9778,9 +9780,9 @@
             {
               "id": "S12.17.05",
               "title": "Customer solution pages",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Customer-specific investigation workflow pages."
+              "status": "IN PROGRESS",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page.",
+              "next": "Separate page per customer group, only where there is enough real content."
             },
             {
               "id": "S12.17.06",
@@ -9792,27 +9794,27 @@
             {
               "id": "S12.17.07",
               "title": "Trust centre",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px.",
+              "next": "Owner review of the wording."
             }
           ]
         },
         {
           "id": "S12.18",
           "title": "Professional frontend design system and investigation UX",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Unified accessible dark/light tokens, typography, responsive dashboard, keyboard navigation, contextual panels, case hand-offs, 2D default/optional 3D fallback, loading/degraded/empty states and graph performance.",
-          "evidence": "—",
+          "next": "Flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass.",
+          "evidence": "2026-12-24 (#754, live): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs.",
           "subtasks": [
             {
               "id": "S12.18.01",
               "title": "Dark light themes",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24 (#763, live): all 27 workspace pages audited in the light theme at 1440 and 360 px with axe-core, no findings after fixes, and seven pages again with results from public addresses; the fund flow side panel had faded text and dark controls and now follows the theme. The graph canvas stays dark by design.",
+              "next": "Owner review."
             },
             {
               "id": "S12.18.02",
@@ -9831,9 +9833,9 @@
             {
               "id": "S12.18.04",
               "title": "Colour system",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs.",
+              "next": "Move the remaining single-use colours in page styles to shared tokens."
             },
             {
               "id": "S12.18.05",
@@ -9889,36 +9891,36 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets.",
-          "evidence": "#411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding.",
+          "next": "Web-vitals budgets, manual screen-reader pass.",
+          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\".",
           "subtasks": [
             {
               "id": "S12.20.01",
               "title": "Mobile",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
-              "next": "Extend browser coverage to authenticated investigation and case workflows."
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 360 px in browser_lookup_flow.cjs.",
+              "next": "Owner review."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
-              "next": "Extend browser coverage to authenticated investigation and case workflows."
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 768 px in browser_lookup_flow.cjs.",
+              "next": "Owner review."
             },
             {
               "id": "S12.20.03",
               "title": "WCAG 2.2 AA target",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24 (#767, live): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18.",
+              "next": "Manual screen-reader pass; keyboard-only case work."
             },
             {
               "id": "S12.20.04",
               "title": "Graph performance",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24, local Chrome, invented data: 1,000 wallets and 6,000 transfers draw in 0.15 s (auto trace) and 0.24 s (canvas), panning 17 and 51 ms a step; a trace is limited to 40 wallets, so no change was needed.",
+              "next": "Measure on a mid-range phone."
             },
             {
               "id": "S12.20.05",
@@ -10406,25 +10408,25 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.17,
+    "parent_weighted_completion_pct": 58.87,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 42.14,
+    "v2_parent_weighted_completion_pct": 43.12,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 19.18,
+    "subtask_weighted_completion_pct": 29.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 76,
-      "IN PROGRESS": 47,
+      "CODE COMPLETE": 77,
+      "IN PROGRESS": 50,
       "TESTING": 4,
-      "NOT STARTED": 25
+      "NOT STARTED": 21
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 87,
-      "IN PROGRESS": 38,
-      "NOT STARTED": 213,
+      "CODE COMPLETE": 141,
+      "IN PROGRESS": 44,
+      "NOT STARTED": 153,
       "TESTING": 2
     }
   }

@@ -176,3 +176,21 @@ def test_mixed_participant_snapshots_do_not_inherit_the_first_version(monkeypatc
     assert by_address[CLEAN]["ofac_snapshot_id"] == "v2"
     assert by_address[SANCTIONED]["ofac_snapshot_id"] == "v1"
     assert by_address[SANCTIONED]["match_sources"] == ["confirmed: OFAC (last listed in v1)"]
+
+
+def test_unknown_transfers_never_read_as_clean():
+    clean = [{"status": "No Direct Match Found"}]
+    result = transaction_screenings.overall(clean, False, transfers_unknown=True)
+    assert result["status"] == "Insufficient Data" and "could not be read" in result["reasons"][0]
+    found = transaction_screenings.overall([{"status": "Official Sanctions Match"}], False, transfers_unknown=True)
+    assert found["status"] == "Official Sanctions Match" and "could not be read" in found["reasons"][1]
+
+
+def test_transaction_screening_without_receipt_gives_insufficient_data(monkeypatch):
+    Chain.participants = [(CLEAN, "tb1-other")]
+    read = Chain.transaction
+
+    async def without_receipt(self, tx_hash):
+        return {**await read(self, tx_hash), "receipt_unavailable": True}
+    monkeypatch.setattr(Chain, "transaction", without_receipt)
+    assert screen_tx("test-transaction-hash-009")["overall"]["status"] == "Insufficient Data"

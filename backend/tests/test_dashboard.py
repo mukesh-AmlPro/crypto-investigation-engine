@@ -19,7 +19,7 @@ def test_root_serves_public_website_without_api_or_pricing():
     response = client.get("/")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
     html = response.text
-    for item in ("Home", "Investigate", "Platform", "Networks", "Guides", "Documentation", "Report a scam", "Sign in"):
+    for item in ("Platform", "Solutions", "Intelligence", "Trust Center", "Investigation guides", "Developer docs", "Report a scam", "Sign in"):
         assert f">{item}<" in html
     lowered = html.lower()
     assert "pricing" not in lowered and "subscribe" not in lowered and ">api<" not in lowered and "/docs\"" not in lowered
@@ -41,7 +41,7 @@ def test_dashboard_script_supports_all_implemented_wallet_networks():
 
 def test_dashboard_serves_fund_flow_canvas():
     html = client.get("/dashboard/").text
-    assert 'data-page="flow"' in html and 'src="flow.js"' in html and "onclick" not in html
+    assert 'data-page="flow"' in html and 'src="flow.js?v=' in html and "onclick" not in html
     script = client.get("/dashboard/flow.js").text
     for marker in ("/api/v1/intel/flow/", "fcExpand", "fcUndo", "kind: 'canvas'", "/api/v1/workspace/investigations",
                    "/api/v1/intel/trace", "/api/v1/intel/tx/", "fcRenderTimeline", "fcCanvasPath", "fcOptFilter"):

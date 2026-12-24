@@ -14,6 +14,7 @@ import logging
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -106,8 +107,13 @@ def add_watch(payload: WatchIn, user=Depends(get_current_user)):
     return {"domain": domain, "note": "The first check records a baseline; later changes raise an alert."}
 
 
+FIELD_SOURCE = {"registrar": "rdap", "expires": "rdap", "status": "rdap", "nameservers": "rdap",
+                "dns": "dns", "newest_certificate": "certificates"}
+
+
 @router.get("/{watch_id}/timeline")
-def watch_timeline(watch_id: str, user=Depends(get_current_user)):
+def watch_timeline(watch_id: str, user=Depends(get_current_user),
+                   source: Literal["rdap", "dns", "certificates"] | None = None):
     with connect() as db:
         ensure_schema(db)
         w = db.execute("SELECT id, domain, created_at FROM domain_watches WHERE id=? AND tenant_id=? AND owner_user_id=?",
@@ -115,8 +121,17 @@ def watch_timeline(watch_id: str, user=Depends(get_current_user)):
         if w is None:
             raise HTTPException(status_code=404, detail="Watched domain not found")
         ev = db.execute("SELECT at, kind, changes_json FROM domain_watch_events WHERE watch_id=? ORDER BY id", (watch_id,)).fetchall()
-    return {"domain": w["domain"], "watched_since": w["created_at"],
-            "events": [{"at": e["at"], "kind": e["kind"], "changes": json.loads(e["changes_json"])} for e in ev],
+    events = []
+    for event in ev:
+        # Derive attribution for existing records without rewriting evidence.
+        entries = []
+        for entry in json.loads(event["changes_json"]):
+            section = FIELD_SOURCE.get(entry["field"], "unknown")
+            if source is None or source == section:
+                entries.append({**entry, "source": section})
+        if entries:
+            events.append({"at": event["at"], "kind": event["kind"], "changes": entries})
+    return {"domain": w["domain"], "watched_since": w["created_at"], "events": events,
             "note": "Public OSINT observations at the times shown. Sections a provider could not answer are not compared."}
 
 
@@ -154,11 +169,14 @@ async def check_due(lookup=osint.lookup, now: datetime | None = None) -> dict:
             monitoring.ensure_schema(db)
             db.execute("UPDATE domain_watches SET last_checked_at=?, fingerprint=? WHERE id=?",
                        (now.isoformat(), json.dumps(merged, sort_keys=True), w["id"]))
-            if old is None or diff:
+            # A source may first respond days after the other sources. Its baseline is never an alert.
+            baseline = [{"field": k, "before": None, "after": v} for k, v in sorted(new.items())
+                        if k not in (old or {})]
+            for kind, entries in (("baseline", baseline), ("changed", diff)):
+                if not entries:
+                    continue
                 db.execute("INSERT INTO domain_watch_events (watch_id, at, kind, changes_json) VALUES (?,?,?,?)",
-                           (w["id"], now.isoformat(), "baseline" if old is None else "changed",
-                            json.dumps(diff if old is not None else [{"field": k, "before": None, "after": v} for k, v in sorted(new.items())],
-                                       default=str)))
+                           (w["id"], now.isoformat(), kind, json.dumps(entries, default=str)))
             if diff and disappeared(old, new):
                 wb = ((res.get("wayback") or {}).get("data") or {}) if isinstance(res, dict) else {}
                 db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,

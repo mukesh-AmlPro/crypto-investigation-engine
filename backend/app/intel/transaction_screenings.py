@@ -59,7 +59,8 @@ def ensure_schema(db) -> None:
                        BEGIN SELECT RAISE(ABORT, 'transaction screenings are append-only'); END""")
 
 
-def overall(results: list[dict], participants_truncated: bool) -> dict:
+def overall(results: list[dict], participants_truncated: bool, transfers_unknown: bool = False,
+            documented: dict | None = None) -> dict:
     """The transaction-level result: the most serious participant result, never cleaner than the evidence allows."""
     if not results:
         return {"status": "Insufficient Data", "reasons": ["No participant could be screened."]}
@@ -74,7 +75,16 @@ def overall(results: list[dict], participants_truncated: bool) -> dict:
         reasons.append("The participant limit was reached, so some participants were not screened.")
         if PRIORITY[status] >= NO_FINDING:
             status = "Insufficient Data"
-    if status == "Insufficient Data" and not participants_truncated:
+    if documented:
+        reasons.append(f"A public analysis by {documented['source']} describes this transaction as part of an attack: "
+                       f"{documented['incident']} ({documented['date']}).")
+        if PRIORITY[status] > PRIORITY["High-Risk Exposure"]:
+            status = "High-Risk Exposure"
+    if transfers_unknown:
+        reasons.append("The transfers of this transaction could not be read, so some participants may be missing.")
+        if PRIORITY[status] >= NO_FINDING:
+            status = "Insufficient Data"
+    if status == "Insufficient Data" and not participants_truncated and not transfers_unknown:
         reasons.append("Key data was unavailable for at least one participant, so a 'no match' result cannot be given.")
     if status == "No Direct Match Found":
         reasons.append(f"None of the {len(results)} screened participants matched.")

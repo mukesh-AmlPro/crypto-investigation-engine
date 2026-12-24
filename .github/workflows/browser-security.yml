@@ -99,6 +99,17 @@ jobs:
       - name: Verify Explorer block-to-transaction navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs
 
+      - name: Verify wallet and transaction lookups into a case (invented chain data)
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-lookup-check.sqlite3
+          PYTHONPATH: .
+        run: |
+          python scripts/seed_browser_test_user.py
+          nohup python -m uvicorn scripts.browser_fixture_server:app --port 8766 > /tmp/uvicorn-lookup.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8766/ready >/dev/null && break; sleep 1; done
+          NODE_PATH=/tmp/pw/node_modules node scripts/browser_lookup_flow.cjs
+
       - name: Server log on failure
         if: failure()
-        run: tail -n 100 /tmp/uvicorn.log
+        run: tail -n 100 /tmp/uvicorn.log /tmp/uvicorn-lookup.log

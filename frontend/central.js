@@ -11,6 +11,17 @@
   const bars = obj => { const ent = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(x => x[1]));
     return ent.map(([k, v]) => `<div class="ci-bar"><span>${e(k)}</span><i style="width:${Math.max(0.5, 100 * v / max)}%"></i><em>${n(v)}</em></div>`).join('') || '<p class="hint">No data yet.</p>'; };
   const pill = s => `<span class="ci-pill ${s === 'ok' || s === true ? 'ok' : 'warn'}">${e(s === true ? 'yes' : s === false ? 'no' : s)}</span>`;
+  // Licence policy, bundled lists and reviewed off-chain sources (S13.7).
+  function licenceHtml(d) {
+    const safe = (url, text) => /^https:\/\//.test(url || '') ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : e(text);
+    const reg = d.register || {sources: [], states: {}};
+    const old = (d.freshness || []).filter(x => x.out_of_date).length;
+    return `<div class="ci-card mt"><h3>How fresh the data is</h3><p class="hint">${old ? n(old) + ' source(s) need attention.' : 'All sources are within their limits.'} Official lists should refresh within 2 days; shipped lists are rebuilt within 180 days.</p>` +
+      tbl(['Source', 'Kind', 'Last updated', 'Age in days', 'Status'], (d.freshness || []).map(x => [e(x.dataset), e(x.kind), e(String(x.updated || 'never').slice(0, 10)), n(x.age_days), pill(x.out_of_date ? 'out of date' : 'ok') + (x.last_attempt_failed ? ' ' + pill('last attempt failed') : '')])) + '</div>' +
+      '<div class="ci-card mt"><h3>Licence policy</h3>' + tbl(['Class', 'Meaning', 'Rule'], (d.licence_policy || []).map(c => [e(c.class), e(c.name), e(c.rule)])) + '</div>' +
+      '<div class="ci-card mt"><h3>Lists shipped with AMLPro</h3>' + tbl(['List', 'Class', 'Licence', 'Records', 'Unique', 'Checked', 'Changes made'], (d.bundled || []).map(b => [safe(b.url, b.dataset), e(b.class), e(b.licence), n(b.records), n(b.unique), e(b.version), e(b.changes)])) + '</div>' +
+      `<div class="ci-card mt"><h3>Off-chain source register</h3><p class="hint">Reviewed ${e(reg.reviewed)}. ${e(reg.note)}</p>` + tbl(['Source', 'Gives', 'Class', 'Status', 'Terms'], reg.sources.map(x => [safe(x.url, x.name), e(x.gives), e(x.class), e(reg.states[x.state] || x.state), e(x.terms)])) + '</div>';
+  }
   let current = 'overview';
 
   function kpis(o) {
@@ -30,7 +41,7 @@
         return `<svg width="120" height="120" role="img" aria-label="Volume ${pct}% used"><circle r="46" cx="60" cy="60" fill="none" stroke="#2a2d33" stroke-width="14"></circle>` +
           `<circle r="46" cx="60" cy="60" fill="none" stroke="#e3b25b" stroke-width="14" stroke-dasharray="${l} ${C - l}" transform="rotate(-90 60 60)"></circle>` +
           `<text x="60" y="58" text-anchor="middle" class="xv-big">${e(pct)}%</text><text x="60" y="76" text-anchor="middle" class="xv-ax">volume used</text></svg>`; };
-      const extra = '<div class="ci-grid mt">' +
+      const extra = (dbi && dbi.counting && !st ? `<p class="hint mt">Storage figures: ${e(dbi.note)}</p>` : '') + '<div class="ci-grid mt">' +
         (src ? '<div class="ci-card"><h3>Dataset inventory</h3>' + tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Commercial use'], src.datasets.map(x =>
           [e(x.dataset), e(x.layer.replace(/_/g, ' ')), n(x.records), n(x.unique_addresses), e(x.commercial_use)])) + '<p class="hint">Rights and export rules per dataset are on the Data sources tab.</p></div>' : '') +
         (st ? `<div class="ci-card"><h3>Storage</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
@@ -50,7 +61,7 @@
         layer('official', 'Official sanctions matches', r.official_sanctions, x => `${e(x.classification)} · ${e(x.list)} · ${e(x.entity || '')}`) +
         layer('attributed', 'Attributed labels', r.attributed_labels, x => `${e(x.label)} · ${e(x.category)} · ${e(x.classification)} · confidence ${pill(x.confidence)} · ${e(x.source)}${x.exportable ? '' : ' · <span class="ci-pill warn">not exportable</span>'}`) +
         layer('unverified', 'Unverified intelligence', r.unverified_intelligence, x => `${e(x.categories.join(', '))}${x.entity ? ' · ' + e(x.entity) : ''} · ${e(x.dataset)}${x.sanctions_note ? ' · <span class="ci-pill warn">not an official sanctions match</span>' : ''}`) +
-        layer('research', 'Research observations', r.research_observations, x => `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
+        layer('research', 'Research observations', r.research_observations, x => x.text ? `${e(x.text)} <a href="${e(x.reference)}" target="_blank" rel="noopener noreferrer">Source</a> · ${e(x.licence)}` : `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
         (Object.keys(r.same_address_on_other_evm_networks || {}).length ? '<p><b>Same address on other EVM networks:</b> ' + Object.entries(r.same_address_on_other_evm_networks).map(([k, v]) =>
           `${e(k)} (${n(v.attributed_labels)} labels, ${n(v.unverified_labels)} unverified${v.official_sanctions_match ? ', sanctions' : ''})`).join('; ') + '</p>' : '') +
         `<p class="hint">${e(r.note)}</p></div>`;
@@ -79,8 +90,9 @@
     },
     async sources() {
       const d = await api(`${B}/sources`);
-      return tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Investigator search', 'Export', 'Commercial use', 'Licence'], d.datasets.map(x => [e(x.dataset), e(x.layer.replace(/_/g, ' ')),
-        n(x.records), n(x.unique_addresses), e(x.investigator_search), pill(x.export), e(x.commercial_use), e(x.licence)])) + `<p class="hint">${e(d.note)}</p>`;
+      return tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Investigator search', 'Export', 'Class', 'Commercial use', 'Licence'], d.datasets.map(x => [e(x.dataset), e(x.layer.replace(/_/g, ' ')),
+        n(x.records), n(x.unique_addresses), e(x.investigator_search), pill(x.export), e(x.class), e(x.commercial_use), e(x.licence)])) + `<p class="hint">${e(d.note)}</p>` +
+        licenceHtml(d);
     },
     async imports() {
       const d = await api(`${B}/imports`), m = d.mbal || {}, v = m.verification || {};
@@ -165,7 +177,7 @@
       const request = revision;
       status.textContent = 'Checking central intelligence…';
       try {
-        const {summary: s} = await api('/api/v1/intel/central/' + encodeURIComponent(network.value) + '/' + encodeURIComponent(key));
+        const {summary: s, research_observations: seen} = await api('/api/v1/intel/central/' + encodeURIComponent(network.value) + '/' + encodeURIComponent(key));
         if (request !== revision || user !== signedInUser) return;
         if (typeof s?.official_sanctions_match !== 'boolean') throw new Error('Missing sanctions result');
         status.textContent = [
@@ -173,6 +185,7 @@
           'Attributed labels ' + s.attributed_labels,
           'Unverified leads ' + s.unverified_labels,
           'Research observations ' + s.research_observations,
+          ...(seen || []).map(x => x.text).filter(Boolean),
           'Leads are not proof. No match does not mean safe.'
         ].join(' · ');
       } catch {
@@ -211,5 +224,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.centralUx = {RENDER};
+  globalThis.centralUx = {RENDER, licenceHtml};
 })();

@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel.labels import labels_for
+from app.intel.labels import CURRENT_LABEL, labels_for
 
 MAX_DELAY_MINUTES = 24 * 60
 FAILED_STATES = {"failed", "fail", "reverted", "error"}
@@ -52,7 +52,7 @@ def _entity_networks(db, entities: set[str], tenant_id: str) -> dict[str, set[st
     """Networks on which each bridge entity has an approved bridge label (its documented deployments)."""
     out = {}
     for entity in entities:
-        rows = db.execute("""SELECT DISTINCT network FROM address_labels WHERE active=1 AND category='bridge'
+        rows = db.execute(f"""SELECT DISTINCT network FROM address_labels WHERE {CURRENT_LABEL} AND category='bridge'
                              AND entity=? AND review_status='approved' AND (tenant_id IS NULL OR tenant_id=?)""",
                           (entity, tenant_id)).fetchall()
         out[entity] = {r["network"] for r in rows}

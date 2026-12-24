@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from app import audit
 from app.auth import get_current_user, require_roles
 from app.db import connect
-from app.intel.labels import ensure_schema as labels_schema
+from app.intel.labels import CURRENT_LABEL, ensure_schema as labels_schema
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/intel/attribution-packs", tags=["Intelligence"])
@@ -33,7 +33,7 @@ def ensure_schema(db):
 
 def _rows(db, source: str) -> list[str]:
     labels_schema(db)
-    cur = db.execute("""SELECT network, address, category, classification, label FROM address_labels WHERE active=1 AND review_status='approved'
+    cur = db.execute(f"""SELECT network, address, category, classification, label FROM address_labels WHERE {CURRENT_LABEL} AND review_status='approved'
                         AND tenant_id IS NULL AND source=? ORDER BY network, address, category, label LIMIT ?""", (source, MAX_ROWS + 1))
     return ["\t".join(str(v or "") for v in r) for r in cur]
 
@@ -96,7 +96,7 @@ def list_packs(user=Depends(get_current_user)):
         labels_schema(db)
         versions = db.execute("""SELECT source, version, rows, sha256, added, removed, published_by, published_at, note
                                  FROM attribution_pack_versions ORDER BY source, version DESC""").fetchall()
-        sources = db.execute("""SELECT source, COUNT(*) n FROM address_labels WHERE active=1 AND review_status='approved' AND tenant_id IS NULL
+        sources = db.execute(f"""SELECT source, COUNT(*) n FROM address_labels WHERE {CURRENT_LABEL} AND review_status='approved' AND tenant_id IS NULL
                                 GROUP BY source ORDER BY n DESC LIMIT 100""").fetchall()
     return {"versions": [dict(r) for r in versions], "sources": [{"source": r["source"], "labels": r["n"]} for r in sources],
             "note": "A pack version records what a source said at that time. It is not proof and does not change labels."}

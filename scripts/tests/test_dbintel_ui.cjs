@@ -20,3 +20,9 @@ test('renders live figures and escapes dataset names', () => {
   assert.match(html, /50%/);
   assert.match(html, /Quarantined records/);
 });
+
+test('the page says when the first count or a new count is running', () => {
+  const vm2 = require('node:vm'), c = {document: {addEventListener() {}}, window: {}};
+  vm2.runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/dbintel.js'), 'utf8'), c);
+  assert.match(c.dbIntelUx.render({counting: true, note: 'The first count is running.'}), /first count is running/);
+});

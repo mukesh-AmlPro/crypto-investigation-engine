@@ -249,17 +249,6 @@
       "source_url": "https://github.com/lucide-icons/lucide",
       "review_status": "PARTIAL",
       "notes": "License is present; exact upstream icon release and source-to-icon attribution inventory are not recorded."
-    },
-    {
-      "path": "frontend/globe-data.js",
-      "component": "Natural Earth-derived decorative globe data",
-      "version_status": "UNKNOWN",
-      "license_expression": null,
-      "license_file": null,
-      "license_header": null,
-      "source_url": "https://github.com/topojson/world-atlas",
-      "review_status": "UNREVIEWED",
-      "notes": "Source comment says coordinates were sampled from Natural Earth via world-atlas. Exact source version and applicable licence evidence are not recorded."
     }
   ],
   "external_source_permissions": {

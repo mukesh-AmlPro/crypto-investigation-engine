@@ -3,8 +3,7 @@
 (function () {
   const e = s => escapeHtml(s);
   const label = k => k.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
-  const ICON = {Investigators: '👥', 'Super Admin MFA': '🔐', 'Open alerts': '🔔', 'Last backup': '💾'};
-  const stat = (name, value, note, warn) => `<div class="card" data-ic="${ICON[name] || '•'}"><div class="statlabel">${e(name)}</div><div class="statvalue" style="${warn ? 'color:var(--amber)' : ''}">${e(value)}</div><div class="statnote">${e(note || '')}</div></div>`;
+  const stat = (name, value, note, warn) => `<div class="card"><div class="statlabel">${e(name)}</div><div class="statvalue" style="${warn ? 'color:var(--amber)' : ''}">${e(value)}</div><div class="statnote">${e(note || '')}</div></div>`;
   const kv = obj => table(['Item', 'Value'], Object.entries(obj).map(([k, v]) => [e(label(k)), e(v === null || v === undefined ? '—' : v)]));
 
   // S11.7.01: free-tier quota exhaustion and paused provider hosts, from AMLPro's own records.
@@ -108,6 +107,20 @@
     } catch (err) { $('ccStats').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  // S11.5.01: who holds open work now. Not a performance rating.
+  function workloadHtml(d) {
+    const cols = [['Open cases', 'open_cases'], ['Waiting for review', 'pending_review'], ['High priority', 'high_priority_cases'], ['Open tasks', 'open_tasks'], ['Overdue tasks', 'overdue_tasks'], ['Open alerts', 'open_alerts'], ['Overdue alerts', 'overdue_alerts']];
+    const cells = p => cols.map(([, k]) => (k.startsWith('overdue') && p[k] ? `<b>${e(p[k])}</b>` : e(p[k])));
+    return table(['Person', ...cols.map(c => c[0])], d.people.map(p => [e(p.name || p.email), ...cells(p)]).concat(d.unassigned ? [['<i>No current holder</i>', ...cells(d.unassigned)]] : [])) +
+      (d.unattended.length ? `<div class="message error">Open work is held by ${e(d.unattended.length)} account(s) that can no longer sign in: ${d.unattended.map(p => e(p.name || p.email)).join(', ')}. Reassign it.</div>` : '') + `<p class="hint">${e(d.note)}</p>`;
+  }
+  async function loadWorkload() {
+    const box = $('ccWorkload');
+    if (!box) return;
+    try { box.innerHTML = workloadHtml(await api('/api/v1/admin/workload')); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
   async function loadPlans() {
     try {
       const [d, users] = await Promise.all([
@@ -122,8 +135,8 @@
         table(['Plan', 'Active seats', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
           d.plans.map(p => [e(p.plan.toUpperCase()),
             active.filter(u => planFor(u) === p.plan).length,
-            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
-            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" aria-label="Wallet searches a month, ' + e(p.plan) + ' plan" value="' + e(p.wallet_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" aria-label="Transaction searches a month, ' + e(p.plan) + ' plan" value="' + e(p.transaction_searches) + '">',
             '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
         '<h3>Investigator plan assignments</h3>' +
         table(['Investigator', 'Seat', 'Current plan / assign', 'Action'],
@@ -192,6 +205,9 @@
     if (!button) return;
     const userId = button.dataset.userPlanSave;
     const select = document.querySelector('[data-user-plan="' + CSS.escape(userId) + '"]');
+    if (select.value === 'free' && Array.from(select.options).some(o => o.defaultSelected && o.value === 'pro')) {
+      if (!confirm('Cancel Pro for this investigator? Switching to Free immediately disables exports and reports. Make sure the investigator has exported any needed case reports first. Existing cases are kept.')) return;
+    }
     button.disabled = true;
     try {
       await api('/api/v1/admin/entitlements/users/' + encodeURIComponent(userId), {
@@ -209,8 +225,9 @@
     $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); } } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
+  globalThis.controlCentreUx = {workloadHtml};
 })();
