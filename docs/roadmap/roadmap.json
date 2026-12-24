@@ -6545,14 +6545,14 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask).",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask).",
           "subtasks": [
             {
               "id": "S8.19.01",
               "title": "Client intake",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: structured client intake record per case, alongside the existing pasted-text intake (app/case_intake.py). GET/POST /api/v1/cases/{id}/client-intake (editors save; viewers and reviewers read; other users get 404). Fields: incident type, who reported it, authority to act (other needs a note), client file reference, first contact channel, first contact / first payment / last payment / discovery dates (real, not future, in order), payment methods, networks the client mentioned (registry only), reported elsewhere yes/no/unknown with up to 10 prior reports (body, reference, date) and the client's account (unverified, as told). Each save is a numbered version with content hash and changed fields; from V2 a reason is required; versions cannot be edited or deleted (database triggers); each save is a case event. Privacy: text holding seed phrases, private keys, credentials, e-mails, phone numbers, PAN, Aadhaar or card numbers is refused (422 names the kind, never the value) using app/sensitive_scan.py; names are not detectable and the UI asks for none. Offline checks against the case (nothing changed): loss entries outside the reported payment period, wallets, transactions and loss entries on networks the client did not mention, payments after discovery, missing details, no loss entries yet; shown as follow-up questions, not conclusions. backend/app/case_client_intake.py; UI 'Client intake' in the case view (frontend/case-members.js). Tests: backend/tests/test_case_client_intake.py (synthetic data), scripts/tests/test_case_client_intake_ui.cjs. Production check with a real client intake remains open.",
+              "next": "Owner/production: record one real client intake on a case; then case triage (S8.19.02) built on the intake's missing details and checks."
             },
             {
               "id": "S8.19.02",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 28.26,
+    "subtask_weighted_completion_pct": 28.44,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10423,9 +10423,9 @@
       "NOT STARTED": 22
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 137,
+      "CODE COMPLETE": 138,
       "IN PROGRESS": 41,
-      "NOT STARTED": 160,
+      "NOT STARTED": 159,
       "TESTING": 2
     }
   }
