@@ -3005,11 +3005,11 @@
         {
           "id": "S4.7",
           "title": "Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PR #439 current exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes the prior missing `now_iso` import. Exact-head backend (49675415479), security (49675415409), frontend syntax (49675415518), commercial (49675415405), browser security (49675415615), and live network (49675415511) workflows all succeeded. The additional ChainGate RPC probe 49675415449 failed; do not treat it as a green check. Focused backend tests passed 2/2 (77 deselected), focused UI 7/7, syntax/compile and diff checks passed. PR remains open/unmerged; provider-only fields and production evidence remain incomplete, so S4.7 remains IN PROGRESS.",
-          "next": "Verify exact-head backend and other hosted checks at 787e6ced; continue only with source-backed provider fields and preserve provider rate-limit failures.",
+          "evidence": "PR #439 current exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes the prior missing `now_iso` import. Exact-head backend (49675415479), security (49675415409), frontend syntax (49675415518), commercial (49675415405), browser security (49675415615), and live network (49675415511) workflows all succeeded. The additional ChainGate RPC probe 49675415449 failed; do not treat it as a green check. Focused backend tests passed 2/2 (77 deselected), focused UI 7/7, syntax/compile and diff checks passed. PR remains open/unmerged; provider-only fields and production evidence remain incomplete, so S4.7 remains IN PROGRESS. 2026-12-24: the tracker was out of date: the pull request has been on main since December. Its tests passed. Proxy type and implementation, owner, controls, ownership and upgrade events and the creation transaction are on the contract card (S4.15), checked on production with USDC.",
+          "next": "Diamond proxies and holders of roles.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -3233,10 +3233,10 @@
         {
           "id": "S4.8",
           "title": "NFT transfers (ERC-721/1155) in transaction and wallet views",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Review/integrate PR #440 through authorized governance; verify ERC-721/ERC-1155 identifiers against supported live transactions after authorized deployment.",
+          "next": "Check a real ERC-721 and ERC-1155 transfer on production.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -3293,7 +3293,7 @@
             "verified_at": "2026-12-16 19:41 UTC",
             "stale": false
           },
-          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted. Current exact head `a9a3486580203aa815797dff9e8055018d0e7db3` reverified: `node --check frontend/intel.js`, focused NFT UI tests 5/5 and diff check pass; all six exact-head hosted workflows pass. No claims of full cross-network NFT coverage, ownership, creator identity, value or production acceptance. PR remains open/unmerged. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration. Current exact-head audit 2026-12-17: PR #440 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440) head a9a3486580203aa815797dff9e8055018d0e7db3, base main, state open, merged false; CI 6/6 passed. [run 49113731965](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965): success; [run 49113732020](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020): success; [run 49113732018](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018): success; [run 49113732007](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007): success; [run 49113731981](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981): success; [run 49113732006](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006): success.",
+          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted. Current exact head `a9a3486580203aa815797dff9e8055018d0e7db3` reverified: `node --check frontend/intel.js`, focused NFT UI tests 5/5 and diff check pass; all six exact-head hosted workflows pass. No claims of full cross-network NFT coverage, ownership, creator identity, value or production acceptance. PR remains open/unmerged. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration. Current exact-head audit 2026-12-17: PR #440 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440) head a9a3486580203aa815797dff9e8055018d0e7db3, base main, state open, merged false; CI 6/6 passed. [run 49113731965](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965): success; [run 49113732020](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020): success; [run 49113732018](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018): success; [run 49113732007](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007): success; [run 49113731981](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981): success; [run 49113732006](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006): success. 2026-12-24: the tracker was out of date: the pull request has been on main since December. scripts/tests/test_nft_transfer_ui.cjs passed: standard and exact token ID in wallet and transaction tables.",
           "evidence_history": [
             "PR #440 exact head a9a3486580203aa815797dff9e8055018d0e7db3: focused frontend tests passed 5/5, backend NFT normalization/batch tests passed 2/2, and all six hosted workflows passed (49113732006, 49113732018, 49113731965, 49113732020, 49113732007, 49113731981). PR open/unmerged; S4.8 remains IN PROGRESS pending integration/production acceptance."
           ],
@@ -3886,11 +3886,11 @@
         {
           "id": "S5.6",
           "title": "Flash-loan and aggregator route explanation",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "Draft PR #443 exact head `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, stacked on PR #442 at exact base `4fca514f018f79010a0b9032b89c796197f3e952`, adds an event-ordered flash-loan timeline using decoded receipt events. Swap hops are labelled candidates; unavailable loan relationships, token direction, and route continuity are explicitly not inferred. Exact isolated-branch checks passed: `node --check frontend/intel.js`; `node --test` for the DeFi narrative and sequence suites passed 11/11. No hosted workflows attach to the feature-base PR; S5.6 remains IN PROGRESS pending integration and hosted CI. 2026-12-16 latest PR reconciliation: PR #443 remains open/unmerged at `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, based on feature branch `feat/s5-5-defi-activity-narrative`; no hosted workflows are attached to this head. Parent PR #442 is open at `2b3bb41bd54f256bcef819377621c590990725a4`, based on S4.8 feature branch, also without hosted runs. Dependency integration and main-target CI remain unverified.",
-          "next": "Integrate after dependency review; verify hosted exact-head CI and preserve the evidence/uncertainty labels."
+          "evidence": "Draft PR #443 exact head `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, stacked on PR #442 at exact base `4fca514f018f79010a0b9032b89c796197f3e952`, adds an event-ordered flash-loan timeline using decoded receipt events. Swap hops are labelled candidates; unavailable loan relationships, token direction, and route continuity are explicitly not inferred. Exact isolated-branch checks passed: `node --check frontend/intel.js`; `node --test` for the DeFi narrative and sequence suites passed 11/11. No hosted workflows attach to the feature-base PR; S5.6 remains IN PROGRESS pending integration and hosted CI. 2026-12-16 latest PR reconciliation: PR #443 remains open/unmerged at `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, based on feature branch `feat/s5-5-defi-activity-narrative`; no hosted workflows are attached to this head. Parent PR #442 is open at `2b3bb41bd54f256bcef819377621c590990725a4`, based on S4.8 feature branch, also without hosted runs. Dependency integration and main-target CI remain unverified. 2026-12-24: the tracker was out of date: the pull request has been on main since December. scripts/tests/test_defi_sequence_ui.cjs passed: loan, swaps and repayment in log order, with alternative routes and no guessed links.",
+          "next": "Check a real flash loan on production."
         },
         {
           "id": "S5.7",
@@ -4474,9 +4474,9 @@
             {
               "id": "S6.9.03",
               "title": "Analyst override",
-              "status": "IN PROGRESS",
-              "evidence": "PR #483 exact head a73552d24633845b2900fea371826431fddcf7ce implements audited analyst override APIs; dependent UI PR #456 exact head c78987ffe5d181028a558101d204929c5c958897 exposes the bounded override flow and rationale. Both PRs have six successful exact-head workflows; focused backend/UI tests pass. Both remain unmerged, so subtask remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #483 (a73552d24633845b2900fea371826431fddcf7ce): live network success (run 49089898025), frontend success (run 49089897963), commercial success (run 49089897967), browser success (run 49089898018), security success (run 49089898006), backend success (run 49089898082). 2026-12-16 exact-head CI refresh for PR #456 (c78987ffe5d181028a558101d204929c5c958897): commercial success (run 49095853697), frontend success (run 49095853771), security success (run 49095853696), browser success (run 49095853745), live network success (run 49095853811), backend success (run 49095853795). Live PR reconciliation 2026-12-17: backend PR #483 remains open at exact head 480fcae7e09287f856afb2a6745849c52b367008 with all six hosted workflows passed. Dependent UI PR #456 remains open at exact head c78987ffe5d181028a558101d204929c5c958897 with all six hosted workflows passed. Integration and tenant-isolation/case-link verification remain; status stays IN PROGRESS.",
-              "next": "Integrate the API/UI changes and verify tenant isolation and case linkage before considering acceptance."
+              "status": "CODE COMPLETE",
+              "evidence": "PR #483 exact head a73552d24633845b2900fea371826431fddcf7ce implements audited analyst override APIs; dependent UI PR #456 exact head c78987ffe5d181028a558101d204929c5c958897 exposes the bounded override flow and rationale. Both PRs have six successful exact-head workflows; focused backend/UI tests pass. Both remain unmerged, so subtask remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #483 (a73552d24633845b2900fea371826431fddcf7ce): live network success (run 49089898025), frontend success (run 49089897963), commercial success (run 49089897967), browser success (run 49089898018), security success (run 49089898006), backend success (run 49089898082). 2026-12-16 exact-head CI refresh for PR #456 (c78987ffe5d181028a558101d204929c5c958897): commercial success (run 49095853697), frontend success (run 49095853771), security success (run 49095853696), browser success (run 49095853745), live network success (run 49095853811), backend success (run 49095853795). Live PR reconciliation 2026-12-17: backend PR #483 remains open at exact head 480fcae7e09287f856afb2a6745849c52b367008 with all six hosted workflows passed. Dependent UI PR #456 remains open at exact head c78987ffe5d181028a558101d204929c5c958897 with all six hosted workflows passed. Integration and tenant-isolation/case-link verification remain; status stays IN PROGRESS. 2026-12-24: the tracker was out of date: the pull request has been on main since December. backend/tests/test_monitoring_groups.py and scripts/tests/test_monitoring_priority_groups_ui.cjs passed: an override needs a reason and is audited.",
+              "next": "Review with real alert volumes."
             },
             {
               "id": "S6.9.04",
@@ -7187,9 +7187,9 @@
             {
               "id": "S9.7.01",
               "title": "Missing path detection",
-              "status": "IN PROGRESS",
-              "evidence": "Existing bounded trace detection is extended through the existing Investigation Gaps panel. A requested target not found in the returned graph produces a linked evidence gap and next step, explicitly caveating that absence within trace bounds is not proof of no connection. PR #460 exact head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2; 42 focused backend tests passed; 10 exact-head hosted checks were queued at the checkpoint. PR open/unmerged; production not verified.",
-              "next": "Verify exact-head CI, then review and integrate under normal owner approval; do not infer that a bounded missing path proves no connection.",
+              "status": "CODE COMPLETE",
+              "evidence": "Existing bounded trace detection is extended through the existing Investigation Gaps panel. A requested target not found in the returned graph produces a linked evidence gap and next step, explicitly caveating that absence within trace bounds is not proof of no connection. PR #460 exact head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2; 42 focused backend tests passed; 10 exact-head hosted checks were queued at the checkpoint. PR open/unmerged; production not verified. 2026-12-24: the tracker was out of date: the pull request has been on main since December. backend/tests/test_assistant_next_steps.py and test_completeness_playbooks.py passed: a target that was not reached is a stated gap, never proof of no connection.",
+              "next": "Production check.",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S9.7.01-bounded-target-gap-b9aebd88",
@@ -7551,9 +7551,9 @@
             {
               "id": "S9.9.01",
               "title": "Investigation handover checklist",
-              "status": "IN PROGRESS",
-              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed.",
-              "next": "Await authorized review/integration of PR #488; continue remaining acceptance and production validation without claiming acceptance."
+              "status": "CODE COMPLETE",
+              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed. 2026-12-24: the tracker was out of date: the pull request has been on main since December. backend/tests/test_case_management.py and test_llm.py passed: open questions and next steps cite stored case evidence.",
+              "next": "Production check in a real case."
             }
           ],
           "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green",
@@ -10052,11 +10052,11 @@
         {
           "id": "S13.2",
           "title": "Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed. 2026-12-16 exact-head CI refresh for PR #416 (5872b5bc770f076211c3b47964903c5b4f8a618e): live network success (run 49010224932), backend success (run 49010224948), security success (run 49010225001), browser success (run 49010224934), commercial success (run 49010224924), frontend success (run 49010225008).",
-          "next": "Step-by-step public walkthrough page",
+          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed. 2026-12-16 exact-head CI refresh for PR #416 (5872b5bc770f076211c3b47964903c5b4f8a618e): live network success (run 49010224932), backend success (run 49010224948), security success (run 49010225001), browser success (run 49010224934), commercial success (run 49010224924), frontend success (run 49010225008). 2026-12-24: the tracker was out of date: the pull request has been on main since December. The Bybit walkthrough answers on the public site and its source tests passed.",
+          "next": "Further cases from official sources.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -10412,21 +10412,21 @@
     "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 59.44,
+    "parent_weighted_completion_pct": 60.0,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 43.9,
+    "v2_parent_weighted_completion_pct": 44.68,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 32.59,
+    "subtask_weighted_completion_pct": 32.85,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 80,
-      "IN PROGRESS": 48,
+      "CODE COMPLETE": 84,
+      "IN PROGRESS": 44,
       "TESTING": 4,
       "NOT STARTED": 20
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 162,
-      "IN PROGRESS": 40,
+      "CODE COMPLETE": 165,
+      "IN PROGRESS": 37,
       "NOT STARTED": 135,
       "BLOCKED": 1,
       "TESTING": 2
