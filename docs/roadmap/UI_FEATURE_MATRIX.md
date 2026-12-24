@@ -8,9 +8,9 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 28 | 19 | 6.4% | 0 |
+| AMLPro Trace | 47 | 31 | 16 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 33 | 8 | 0.0% | 0 |
-| AMLPro DeFi | 35 | 12 | 23 | 0.0% | 0 |
+| AMLPro DeFi | 35 | 14 | 21 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
 | AMLPro Risk | 70 | 55 | 15 | 0.0% | 0 |
 | AMLPro Cases | 63 | 48 | 15 | 0.0% | 0 |
@@ -52,9 +52,9 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.18 | Fund flow canvas | Temporal graph and similarity analytics | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S3.18.01 | Fund flow canvas | Time-aware wallet relationships | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S3.19 | Fund flow canvas | Graph studio scalability and replay | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.19.01 | Fund flow canvas | Bounded intelligent graph expansion | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.19.02 | Fund flow canvas | Saved views | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.19.03 | Fund flow canvas | Replay and export | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S3.19.01 | Fund flow canvas | Bounded intelligent graph expansion | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |
+| S3.19.02 | Fund flow canvas | Saved views | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S3.19.03 | Fund flow canvas | Replay and export | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19.04 | Fund flow canvas | Offline graph workspace | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S3.19.05 | Fund flow canvas | Transaction split-view investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S3.2 | Fund flow canvas | Fund-flow canvas (addresses tab, memos, redo, tx hashes, watermark export) | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 80% |
@@ -135,7 +135,7 @@ Design reference: `docs/design/references/05-defi.jpg`
 | S5.12.02 | DeFi workspace | Treasury flows | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S5.12.04 | DeFi workspace | Timelock execution | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S5.12.05 | DeFi workspace | Voting concentration | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S5.12.06 | DeFi workspace | Control alerts | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S5.12.06 | DeFi workspace | Control alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S5.12.08 | DeFi workspace | DAO treasury reconciliation report | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S5.2 | DeFi workspace | Token approvals and revocation state | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.6 | DeFi workspace | Flash-loan and aggregator route explanation | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
@@ -162,7 +162,7 @@ Design reference: `docs/design/references/05-defi.jpg`
 | S5.8.03 | Protocol activity | NFT collection contract security checklist | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.8.04 | Protocol activity | Protocol counterparty risk dashboard | NOT STARTED | Relationship map with entity grouping; Score gauge with contribution waterfall; Asset composition donut and protocol interaction bars | group by entity, expand node, filter by label; factor expand, model version selector; asset filter, protocol drill-down | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.9.01 | Protocol activity | Suspicious liquidity withdrawal evidence | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S5.12.03 | Safe multisig | Multisig signer history | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
+| S5.12.03 | Safe multisig | Multisig signer history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S5.12.07 | Safe multisig | Multisig threshold alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S5.3 | Safe multisig | Safe multisig monitor | ACCEPTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 
