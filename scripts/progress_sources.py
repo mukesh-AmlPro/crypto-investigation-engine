@@ -19,6 +19,9 @@ ENDPOINTS = {
     "GitHub Project Board": "/actions/workflows/project-board-sync.yml/runs?event=schedule&branch=main&per_page=1",
 }
 
+# The board workflow runs once a day and GitHub often starts it late: stale means two runs were missed.
+BOARD_STALE_AFTER = timedelta(hours=50)
+
 
 def scheduled_project_observation(payload, now):
     runs = payload["workflow_runs"]
@@ -27,7 +30,7 @@ def scheduled_project_observation(payload, now):
     item = runs[0]
     created = datetime.fromisoformat(item["created_at"])
     outcome = item["conclusion"] or item["status"]
-    label = "Stale" if now - created > timedelta(minutes=90) else "Observed"
+    label = "Stale" if now - created > BOARD_STALE_AFTER else "Observed"
     return f"{label} · scheduled workflow {outcome}", [{
         "label": "Latest scheduled Project 4 workflow",
         "detail": f"{outcome} · {created.isoformat()}",

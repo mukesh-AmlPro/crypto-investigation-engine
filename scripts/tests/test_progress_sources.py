@@ -38,11 +38,11 @@ class SourceTests(unittest.TestCase):
         now = datetime(2026, 12, 9, 12, tzinfo=timezone.utc)
         status, records = scheduled_project_observation({"workflow_runs": []}, now)
         self.assertEqual((status, records), ("Unverified · no scheduled run returned", []))
-        run = {"id": 45, "created_at": "2026-12-09T10:00:00Z", "conclusion": "success"}
+        run = {"id": 45, "created_at": "2026-12-07T09:00:00Z", "conclusion": "success"}
         status, records = scheduled_project_observation({"workflow_runs": [run]}, now)
         self.assertEqual(status, "Stale · scheduled workflow success")
         self.assertTrue(records[0]["url"].endswith("/45"))
-        run["created_at"] = "2026-12-09T11:30:00Z"
+        run["created_at"] = "2026-12-08T02:30:00Z"
         self.assertEqual(scheduled_project_observation({"workflow_runs": [run]}, now)[0],
                          "Observed · scheduled workflow success")
 

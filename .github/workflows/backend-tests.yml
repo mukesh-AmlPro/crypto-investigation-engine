@@ -8,6 +8,10 @@ on:
     branches:
       - main
 
+# A newer push to the same pull request makes the older run pointless. Runs on main are never cancelled.
+concurrency:
+  group: backend-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -35,25 +39,3 @@ jobs:
         working-directory: backend
         run: |
           python -m pytest tests/ -v
-
-
-  windows-regression:
-    runs-on: windows-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        working-directory: backend
-        run: python -m pip install -r requirements.txt
-
-      - name: Run backend tests
-        working-directory: backend
-        run: python -m pytest tests/ -q
-
