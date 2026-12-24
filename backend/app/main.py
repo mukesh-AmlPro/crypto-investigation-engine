@@ -101,6 +101,7 @@ from app.case_loss_verification import router as case_loss_verification_router
 from app.case_scope import router as case_scope_router
 from app.case_client_intake import router as case_client_intake_router
 from app.case_triage import router as case_triage_router
+from app.case_receipts import router as case_receipts_router
 from app.redaction import router as redaction_router
 from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
@@ -328,6 +329,7 @@ app.include_router(case_loss_verification_router)
 app.include_router(case_scope_router)
 app.include_router(case_client_intake_router)
 app.include_router(case_triage_router)
+app.include_router(case_receipts_router)
 app.include_router(redaction_router)
 app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
