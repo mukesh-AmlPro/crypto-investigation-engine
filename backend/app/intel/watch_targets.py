@@ -9,6 +9,9 @@ A watch follows a wallet's transfers. Investigators can now also opt a watch int
   approvals          (EVM) a new active unlimited token approval, or any new active approval to a spender carrying a
                      high-risk label, appears for the wallet -> high new_risky_approval alert.
 
+  stablecoin_anomaly (networks with an issuer-listed USDT or USDC contract) the price leaves 1 USD or the supply jumps
+                     -> medium or high alert, once per coin, kind, level and day. Unknown raises nothing.
+
 Targets are opt-in per watch, checked at most every AMLPRO_WATCH_TARGET_MINUTES (default 360) because each check
 uses read-only RPC calls, and state is kept per target so each change alerts once. Nothing is signed or broadcast.
 """
@@ -26,7 +29,7 @@ from app.auth import get_current_user
 from app.db import connect
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
-TARGETS = ("stablecoin_freeze", "approvals")
+TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly")
 RISKY_CATEGORIES = {"scam", "phishing", "drainer", "hack", "exploit", "sanctioned", "ransomware", "mixer", "darknet"}
 
 
@@ -44,9 +47,11 @@ def ensure_schema(db) -> None:
 
 
 def supported(network: str) -> list[str]:
-    from app.intel import stablecoin_freeze
+    from app.intel import stablecoin_freeze, stablecoin_health
     from app.chains.registry import get_adapter
     out = []
+    if any(c["network"] == network for c in stablecoin_health.coins()):
+        out.append("stablecoin_anomaly")
     if stablecoin_freeze.supported(network):
         out.append("stablecoin_freeze")
     try:
@@ -101,7 +106,22 @@ async def _approvals(watch, state: dict) -> tuple[dict, list[tuple]]:
     return {"seen": sorted(seen | current), "baseline": True}, alerts
 
 
-CHECKS = {"stablecoin_freeze": _freeze, "approvals": _approvals}
+async def _anomaly(watch, state: dict) -> tuple[dict, list[tuple]]:
+    from app.intel import stablecoin_health
+    await stablecoin_health.refresh(stablecoin_health.FRESH)
+    data, alerts = stablecoin_health.current(), []
+    for r in data["rows"]:
+        for kind in ("price", "supply"):
+            check = r[f"{kind}_check"]
+            if r["network"] == watch["network"] and check["state"] in ("watch", "serious"):
+                alerts.append(("stablecoin_anomaly" + ("_serious" if check["state"] == "serious" else ""), f"{r['symbol']} {kind}: {check['text']}",
+                               {"token": r["symbol"], "contract": r["contract"], "price": r["price"], "price_time": r["price_time"], "supply": r["supply"],
+                                "read_at": r["taken_at"], "rule": data["rule"], "note": data["note"]},
+                               f"stablecoin:{r['symbol']}:{kind}:{check['state']}:{datetime.now(timezone.utc).date()}"))
+    return state, alerts
+
+
+CHECKS = {"stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly}
 
 
 async def check_targets(watch_id: str, force: bool = False) -> int:
@@ -140,6 +160,7 @@ class TargetsIn(BaseModel):
     model_config = {"extra": "forbid"}
     stablecoin_freeze: bool = False
     approvals: bool = False
+    stablecoin_anomaly: bool = False
 
 
 def _owned(db, watch_id, user):

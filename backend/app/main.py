@@ -42,6 +42,7 @@ from app.intel.org_lists import router as org_lists_router
 from app.intel.risk_rules import router as risk_rules_router
 from app.intel.osint import router as osint_router
 from app.intel.domain_watch import router as domain_watch_router
+from app.intel.stablecoin_health import router as stablecoins_router
 from app.intel.usd_value import router as usd_router
 from app.intel.llm import router as llm_router
 from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
@@ -255,6 +256,7 @@ app.include_router(victim_guidance_router)
 app.include_router(alert_outcomes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_outcomes_admin_router)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(stablecoins_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
