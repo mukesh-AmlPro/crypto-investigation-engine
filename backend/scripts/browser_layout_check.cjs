@@ -155,6 +155,9 @@ async function settle(page, open) {
         for (const theme of ['dark', 'light']) {
           await page.evaluate(t => document.body.classList.toggle('light', t === 'light'), theme);
           for (const item of await page.evaluate(inspect)) note(`${name} ${size.width} ${theme}`, item);
+          // The browser asks for reduced motion here, so nothing may keep moving (S12.20.05).
+          for (const item of await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().activeDuration > 100)
+            .map(a => ['moves although reduced motion is set', a.effect.target?.id || a.effect.target?.className || 'element', a.animationName || a.transitionProperty || '']))) note(`${name} ${size.width} ${theme}`, item);
         }
       }
       await context.close();
