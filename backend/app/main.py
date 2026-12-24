@@ -52,6 +52,7 @@ from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
 from app.intel.history_sync import router as history_sync_router
 from app.intel.watch_targets import router as watch_targets_router
+from app.intel.smart_account import router as smart_account_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -70,6 +71,7 @@ from app.team_workload import router as team_workload_router
 from app.control_centre import router as control_router
 from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
+from app.case_bundle import router as case_bundle_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
@@ -258,6 +260,7 @@ app.include_router(alert_outcomes_admin_router)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(stablecoins_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(smart_account_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_mutes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_escalation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -296,6 +299,7 @@ app.include_router(control_router)
 app.include_router(team_workload_router)
 app.include_router(backup_router)
 app.include_router(case_report_router)
+app.include_router(case_bundle_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)

@@ -75,7 +75,8 @@ FAMILIES = {
     },
     "control": {
         "types": {"safe_config_changed", "safe_execution_failed", "safe_pending_transaction", "safe_executed",
-                  "stablecoin_frozen", "stablecoin_unfrozen"},
+                  "stablecoin_frozen", "stablecoin_unfrozen", "delegation_changed", "delegation_risky",
+                  "contract_control_changed", "contract_mint_spike"},
         "why": "Something changed in who controls the wallet or whether its funds can move.",
         "verify": ["Confirm the change on the chain explorer (owners, threshold, freeze status).",
                    "Ask the wallet's known owners through a channel you already trust, not one given in a message.",

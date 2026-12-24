@@ -56,6 +56,7 @@ STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
          "run_in_progress": False, "run_started_at": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
 ALERT_TYPES["coverage_gap"] = "medium"
+ALERT_TYPES.update({"contract_control_changed": "high", "contract_mint_spike": "medium"})
 # Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
 ALERT_TYPES["pending_transaction"] = "medium"
 # Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.
@@ -77,7 +78,8 @@ DESTINATIONS = {"exchange": ("exchange_deposit", "Funds sent to a labelled excha
 DESTINATION_EVIDENCE = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL"}
 ALERT_TYPES["custom_rule"] = "medium"     # S6.16: a rule the investigator wrote (app.intel.custom_rules)
 # S6.13 expanded watch targets (app.intel.watch_targets).
-ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "stablecoin_anomaly": "medium", "stablecoin_anomaly_serious": "high", "new_risky_approval": "high"})
+ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "stablecoin_anomaly": "medium", "stablecoin_anomaly_serious": "high", "new_risky_approval": "high",
+                    "delegation_changed": "high", "delegation_risky": "critical"})
 # S6.17 crime early warning (app.intel.early_warning).
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).

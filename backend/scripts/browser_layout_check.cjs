@@ -47,6 +47,9 @@ function inspect() {
         ((el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && (button || s.overflowX === 'hidden')) ||
          (el.scrollHeight > el.clientHeight + 4 && el.clientHeight > 0 && s.overflowY === 'hidden'))) found.push(['cut off', name(el), '']);
     else if ((button || own) && !scrolls(el) && (r.right > width + 1 || r.left < -1) && r.right > 0 && r.left < width) found.push(['off screen', name(el), Math.round(r.right) + ' px']);
+    // Typography (S12.18.03): nothing under 11 px, and only the interface font or a fixed-width one.
+    if (own && parseFloat(s.fontSize) < 11) found.push(['text under 11 px', name(el), s.fontSize]);
+    if (own && !/^"?(Inter|JetBrains Mono|Space Grotesk|ui-monospace|monospace)/.test(s.fontFamily)) found.push(['other font', name(el), s.fontFamily.split(',')[0]]);
     if (own && /^(Loading|Retrieving|Checking)\b/.test(el.textContent.trim())) found.push(['still loading', name(el), '']);
   }
 

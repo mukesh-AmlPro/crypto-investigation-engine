@@ -289,7 +289,10 @@ async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
     proxy, targets, proxy_known, controls = (found[k] for k in ("proxy", "targets", "proxy_known", "controls"))
     implementation, is_proxy = (proxy or {}).get("implementation"), bool((proxy or {}).get("is_proxy"))
     emitters = [address] + ([proxy["beacon"]] if proxy and proxy.get("beacon") else [])
-    return {**base, "is_contract": True,
+    from app.intel import contract_control  # imports this module
+    symbol = contract_control.issuer_symbol(network, address)
+    issuer = {"issuer_events": await contract_control.issuer_events(adapter, address, symbol)} if symbol else {}
+    return {**base, **issuer, "is_contract": True,
             "proxy": {"status": "unknown" if proxy is None else "standard proxy" if is_proxy else "no standard pattern",
                       "type": (proxy or {}).get("proxy_type"), "implementation": implementation,
                       "admin": (proxy or {}).get("admin"), "beacon": (proxy or {}).get("beacon")},

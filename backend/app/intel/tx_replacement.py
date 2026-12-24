@@ -16,6 +16,7 @@ LABELS = {
     "CANCELLED": "Cancelled: replaced by a transaction that pays nobody else",
     "DIFFERENT": "Replaced by a different transaction",
     "REPLACED": "Replaced. Not enough is known to say if it was a speed-up or a different payment",
+    "NONCE_TAKEN": "Another transaction used this nonce. If your hash had this sender and nonce, it was replaced",
     "MINED": "Not replaced: this transaction itself is mined",
     "NOT_MINED": "No transaction from this sender with this nonce is mined yet",
     "NONCE_USED": "This nonce is used, but the mined transaction was not found in the explorer pages read",
@@ -215,6 +216,7 @@ async def check_evm(adapter, tx_hash: str, history: list[dict], sender: str = ""
         result["warnings"].append(ELSEWHERE)
     if outcome == "REPLACED" and not original:
         result["notes"].append("The first transaction's recipient, amount and data are not known.")
+        outcome = "NONCE_TAKEN"  # the hash itself may never have existed
     return done(outcome, mined={"tx_hash": mined_hash, **mined, "amount": scaled(mined["value"], 18), "asset": adapter.symbol},
                 differences=differences, source=source, mined_count=count)
 

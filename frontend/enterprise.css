@@ -146,7 +146,7 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 .xv-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px;margin-bottom:16px}
 .xv-grid.two-col{grid-template-columns:1fr 1.15fr}
 .xv-chart{width:100%;height:auto;display:block}
-.xv-base{stroke:var(--line)}.xv-ax{fill:var(--muted);font:10.5px Inter,system-ui,sans-serif}
+.xv-base{stroke:var(--line)}.xv-ax{fill:var(--muted);font:11px Inter,system-ui,sans-serif}
 .xv-big{fill:var(--text);font:760 20px Inter,system-ui,sans-serif}
 .xv-mini{font-size:13px}.xv-mini td{padding:5px 8px;border-bottom:1px solid var(--line-soft,var(--line))}
 .xv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
@@ -326,6 +326,7 @@ body:not(.light) .empty{color:var(--muted)}
 [data-scroll-stop]:focus-visible{outline:2px solid var(--gold,#f2b544);outline-offset:2px}
 /* S12.20.06: things to press are at least 24 px high, and light-theme text keeps AA contrast (checked by backend/scripts/browser_layout_check.cjs). */
 .main :is(a.link,button.link),.main .ov-panel-head a{display:inline-block;min-height:24px;line-height:24px}
+:where(.main) small{font-size:max(11px,.85em)}
 :where(.main label:has(>input[type=checkbox],>input[type=radio])){display:inline-block}
 .main label:has(>input[type=checkbox],>input[type=radio]){min-height:24px}
 body.light .xv-score{color:#8a4b12}
