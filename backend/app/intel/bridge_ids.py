@@ -1,4 +1,5 @@
-"""Bridge message identifiers read from EVM receipt logs: CCTP v1 and v2, Across, OP-stack deposits and withdrawals.
+"""Bridge message identifiers read from EVM receipt logs: CCTP v1 and v2, Across, OP-stack deposits and withdrawals,
+LayerZero v2 and the Wormhole Token Bridge.
 
 Any contract can emit an event of the same shape, so a log counts only when the emitting address is the
 one the bridge's operator documents for that network. Each address below was compared with the operator's
@@ -13,7 +14,21 @@ tell two identical burns apart.
 An OP-stack deposit's L2 transaction hash is worked out from the L1 block hash, the log index and the event
 itself, so finding that hash on L2 is an exact match.
 
+A LayerZero v2 packet's GUID is keccak256(nonce, srcEid, sender, dstEid, receiver). The source event carries the
+whole packet; the destination event carries only srcEid, sender, nonce and receiver, so the GUID is worked out
+again there with that network's own endpoint ID. Each network below has code at the endpoint address and its
+eid() returned the value recorded, and both events were read from it (2026-12-25). A delivery is of a message, not
+proof that an asset moved.
+
+A Wormhole message is named by emitter chain, emitter address and sequence. Only the Token Bridge redemption
+(TransferRedeemed) is read on the destination, so only Token Bridge transfers can match; the source message's
+payload also names the destination chain. Each chainId() below was read on the Core contract and the Token Bridge
+(2026-12-25), and both events were read on every network listed.
+
 Sources:
+  LayerZero docs.layerzero.network/v2/deployments/deployed-contracts (could not be read by machine; the endpoint
+            address is the one Etherscan labels "LayerZero: Endpoint V2", checked on chain as above)
+  Wormhole  wormhole.com/docs/reference/contract-addresses
   CCTP v1   developers.circle.com/cctp/v1/evm-smart-contracts
             developers.circle.com/cctp/v1/message-format
   CCTP v2   developers.circle.com/cctp/evm-smart-contracts
@@ -26,13 +41,14 @@ Sources:
             portal addresses: label_packs/official_bridges.json
 
 Circle switched deposits through CCTP v1 off on 1 December 2026 (except Noble), so v1 covers older transfers only.
-Not read: Arbitrum deposits and withdrawals, LayerZero, Wormhole. Hyperlane is in evm_bridge.py.
+Not read: Arbitrum deposits and withdrawals, LayerZero v1, other Wormhole applications. Hyperlane is in evm_bridge.py.
 """
 from app.chains.abi import keccak256
 from app.chains.evm_config import EVM_CONFIG
 
 CCTP, ACROSS, OP = "Circle CCTP v1", "Across", "OP-stack withdrawal"
 CCTP2, OP_DEPOSIT = "Circle CCTP v2", "OP-stack deposit"
+LZ, WORMHOLE = "LayerZero v2", "Wormhole Token Bridge"
 SAME_CONTENTS = "same message contents"
 
 CCTP_V1 = {  # network: (MessageTransmitter, domain)
@@ -59,6 +75,20 @@ OP_PORTAL = {  # L2 network: its OptimismPortal on Ethereum
     "optimism": "0xbeb5fc579115071764c7423a4f12edde41f106ed",
     "base": "0x49048044d57e1c92a77f79988d21fa8faf74e97e",
 }
+LZ_ENDPOINT = "0x1a44076050125825900e736c501f859c50fe728c"  # EndpointV2, the same address on every network listed
+LZ_EID = {"ethereum": 30101, "bnb-smart-chain": 30102, "avalanche-c": 30106, "polygon": 30109, "arbitrum-one": 30110,
+          "optimism": 30111, "celo": 30125, "fuse": 30138, "metis": 30151, "mantle": 30181, "base": 30184,
+          "scroll": 30214, "manta-pacific": 30217, "flare": 30295}  # network: endpoint ID
+WORMHOLE_NETWORKS = {  # network: (Core contract, Token Bridge, Wormhole chain ID)
+    "ethereum": ("0x98f3c9e6e3face36baad05fe09d375ef1464288b", "0x3ee18b2214aff97000d974cf647e7c347e8fa585", 2),
+    "bnb-smart-chain": ("0x98f3c9e6e3face36baad05fe09d375ef1464288b", "0xb6f6d86a8f9879a9c87f643768d9efc38c1da6e7", 4),
+    "polygon": ("0x7a4b5a56256163f07b2c80a7ca55abe66c4ec4d7", "0x5a58505a96d1dbf8df91cb21b54419fc36e93fde", 5),
+    "avalanche-c": ("0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c", "0x0e082f06ff657d94310cb8ce8b0d9a04541d8052", 6),
+    "celo": ("0xa321448d90d4e5b0a732867c18ea198e75cac48e", "0x796dff6d74f3e27060b71255fe517bfb23c93eed", 14),
+    "arbitrum-one": ("0xa5f208e072434bc67592e4c49c1b991ba79bca46", "0x0b2402144bb366a632d14b83f244d2e0e21bd39c", 23),
+    "optimism": ("0xee91c335eab126df5fdb3797ea9d6ad93aec9722", "0x1d68124e65fafc907325e3edbf8c4d84499daa8b", 24),
+    "base": ("0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6", "0x8d2de8d2f73f1f4cab472ac9a881c9b123c79627", 30),
+}
 
 
 def _topic(signature: str) -> str:
@@ -74,6 +104,10 @@ T_FILLED = _topic("FilledRelay(bytes32,bytes32,uint256,uint256,uint256,uint256,u
 T_PASSED = _topic("MessagePassed(uint256,address,address,uint256,uint256,bytes,bytes32)")
 T_PROVEN = _topic("WithdrawalProven(bytes32,address,address)")
 T_FINALIZED = _topic("WithdrawalFinalized(bytes32,bool)")
+T_LZ_SENT = _topic("PacketSent(bytes,bytes,address)")
+T_LZ_DELIVERED = _topic("PacketDelivered((uint32,bytes32,uint64),address)")
+T_WH_PUBLISHED = _topic("LogMessagePublished(address,uint64,uint32,bytes,uint8)")
+T_WH_REDEEMED = _topic("TransferRedeemed(uint16,bytes32,uint64)")
 
 
 def _hex(value) -> bytes:
@@ -157,6 +191,45 @@ def _decode_cctp2(network: str, topic: str, topics: list[bytes], data: bytes) ->
             "from_domain": _int(words[0]), "fee": fee, "match": (words[1], contents)}
 
 
+def _lz_guid(nonce: int, src_eid: int, sender: bytes, dst_eid: int, receiver: bytes) -> str:
+    return "0x" + keccak256(nonce.to_bytes(8, "big") + src_eid.to_bytes(4, "big") + sender
+                            + dst_eid.to_bytes(4, "big") + receiver).hex()
+
+
+def _decode_lz(network: str, topic: str, data: bytes) -> dict:
+    eid = LZ_EID[network]
+    if topic == T_LZ_SENT:
+        packet = _dynamic(data, 0)  # version 1, nonce 8, srcEid 4, sender 32, dstEid 4, receiver 32, guid 32, message
+        if len(packet) < 113 or packet[0] != 1 or _int(packet[9:13]) != eid:
+            raise ValueError("not a version 1 packet from this endpoint")
+        to_eid = _int(packet[45:49])
+        guid = _lz_guid(_int(packet[1:9]), eid, packet[13:45], to_eid, packet[49:81])
+        if guid != "0x" + packet[81:113].hex():
+            raise ValueError("GUID does not belong to this packet")
+        return {"protocol": LZ, "kind": "sent", "id": f"guid {guid}", "to_domain": to_eid}
+    words = _words(data, 4)  # origin (srcEid, sender, nonce), receiver
+    guid = _lz_guid(_int(words[2]), _int(words[0]), words[1], eid, words[3])
+    return {"protocol": LZ, "kind": "done", "id": f"guid {guid}"}
+
+
+def _wormhole_id(chain: int, emitter: bytes, sequence: int) -> str:
+    return f"chain {chain} emitter 0x{emitter.hex()} sequence {sequence}"
+
+
+def _decode_wormhole(network: str, topic: str, topics: list[bytes], data: bytes) -> dict:
+    _, bridge, chain = WORMHOLE_NETWORKS[network]
+    if topic == T_WH_REDEEMED:
+        return {"protocol": WORMHOLE, "kind": "done", "id": _wormhole_id(_int(topics[1]), topics[2], _int(topics[3]))}
+    words = _words(data, 4)  # sequence, nonce, payload offset, consistency level
+    payload = _dynamic(data, 2)
+    to_chain = None  # only a Token Bridge transfer (payload 1 or 3) names a destination chain
+    if topics[1] == bytes.fromhex(bridge[2:]).rjust(32, b"\0") and payload[:1] in (b"\x01", b"\x03"):
+        if len(payload) < 133:
+            raise ValueError("short transfer payload")
+        to_chain = _int(payload[99:101])
+    return {"protocol": WORMHOLE, "kind": "sent", "id": _wormhole_id(chain, topics[1], _int(words[0])), "to_domain": to_chain}
+
+
 def _decode(network: str, topic: str, emitter: str, topics: list[bytes], data: bytes, log: dict) -> dict | None:
     """One event, None when the emitter is not the documented contract, ValueError when malformed."""
     if topic in (T_CCTP_SENT, T_CCTP2_RECEIVED) and emitter == CCTP_V2_TRANSMITTER and network in CCTP_V2:
@@ -176,6 +249,13 @@ def _decode(network: str, topic: str, emitter: str, topics: list[bytes], data: b
         words = _words(data, 4)
         return {"protocol": CCTP, "kind": "done", "id": f"domain {_int(words[0])} nonce {_int(topics[2])}",
                 "match": (words[1], _dynamic(data, 2))}
+    if topic in (T_LZ_SENT, T_LZ_DELIVERED):
+        return _decode_lz(network, topic, data) if network in LZ_EID and emitter == LZ_ENDPOINT else None
+    if topic in (T_WH_PUBLISHED, T_WH_REDEEMED):
+        core, bridge, _ = WORMHOLE_NETWORKS.get(network, (None, None, None))
+        if emitter != (core if topic == T_WH_PUBLISHED else bridge):
+            return None
+        return _decode_wormhole(network, topic, topics, data)
     if topic in (T_DEPOSITED, T_FILLED):
         if emitter != ACROSS_SPOKE.get(network):
             return None
@@ -217,7 +297,7 @@ def decode_receipt(network: str, receipt, max_logs: int = 500) -> dict:
     logs = receipt["logs"]
     out["truncated"] = len(logs) > max_logs
     known = {T_CCTP_SENT, T_CCTP_RECEIVED, T_DEPOSITED, T_FILLED, T_PASSED, T_PROVEN, T_FINALIZED,
-             T_CCTP2_RECEIVED, T_L2_DEPOSIT}
+             T_CCTP2_RECEIVED, T_L2_DEPOSIT, T_LZ_SENT, T_LZ_DELIVERED, T_WH_PUBLISHED, T_WH_REDEEMED}
     for log in logs[:max_logs]:
         if not isinstance(log, dict) or log.get("removed"):
             continue
@@ -248,7 +328,7 @@ def match_ids(source: dict | None, dest: dict | None, source_network: str, dest_
         return [{"protocol": "Bridge", "result": "unknown", "id": None,
                  "detail": f"The {' and '.join(missing)} receipt could not be read, so no message ID was compared."}]
     rows = []
-    for protocol in (CCTP, CCTP2, ACROSS, OP, OP_DEPOSIT):
+    for protocol in (CCTP, CCTP2, ACROSS, OP, OP_DEPOSIT, LZ, WORMHOLE):
         sent = [e for e in source["events"] if e["protocol"] == protocol and e["kind"] == "sent"]
         done = [e for e in dest["events"] if e["protocol"] == protocol and e["kind"] in ("done", "proven")]
         if not sent and not done:
@@ -300,6 +380,10 @@ def _compare(protocol, sent, done, source_network, dest_network, truncated) -> d
     def same_transfer(s, d):
         if protocol == CCTP:
             right_way = s["to_domain"] == CCTP_V1.get(dest_network, (None, None))[1]
+        elif protocol == LZ:
+            return s["to_domain"] == LZ_EID.get(dest_network)  # the GUID itself covers the packet's route
+        elif protocol == WORMHOLE:
+            return s["to_domain"] is not None and s["to_domain"] == WORMHOLE_NETWORKS.get(dest_network, (None,) * 3)[2]
         else:
             right_way = dest_network in EVM_CONFIG and s["to_chain"] == _chain_id(dest_network)
         return right_way and s["match"] == d["match"]
@@ -310,7 +394,14 @@ def _compare(protocol, sent, done, source_network, dest_network, truncated) -> d
     s = good[0]
     if truncated:
         return row("unknown", "Only part of a receipt was read, so uniqueness is not established.", s["id"])
-    return row("matched", "The documented contract on each network recorded the same identifier and contents.", s["id"])
+    details = {
+        LZ: "The GUID in the source packet equals the GUID worked out from the destination endpoint's delivery event. "
+            "This shows the message was delivered, not what it moved.",
+        WORMHOLE: "The destination Token Bridge redeemed the emitter chain, emitter address and sequence of this "
+                  "source Token Bridge message, which names this destination chain.",
+    }
+    return row("matched", details.get(protocol, "The documented contract on each network recorded the same identifier "
+                                                "and contents."), s["id"])
 
 
 def _compare_contents(sent, done, dest_network, truncated) -> dict:

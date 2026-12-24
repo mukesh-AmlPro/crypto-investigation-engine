@@ -309,3 +309,101 @@ def test_cctp_v2_is_never_above_medium():
     assert any(c["check"] == "Circle CCTP v2 message contents" for c in result["checks"])
     early = {**dst, "timestamp": "2025-12-31T00:00:00+00:00"}
     assert assess(src, early, "arbitrum-one", "base", labels, labels, {}, ids)["correlation_confidence"] == "Low"
+
+
+# Public chain data, not a fixture: PacketSent of OP Mainnet transaction
+# 0xfefbc088304f27b7b60fab35949acd24edd3bc5b34e0606459303fe95339a671 and PacketDelivered of Ethereum transaction
+# 0x725372d4e6f9e5452722d3cd770f3845257310be60f398b6fe193de88ce785df.
+LZ_GUID = "guid 0xd81310ce1f5053a963469cb46b356c86d08de99c165c2ffc546f4d98345888fc"
+LZ_SENT_DATA = ("0x" + "".join(word(v) for v in (96, 288, "0x1322871e4ab09bc7f5717189434f97bbd9546e95", 153))
+                + "0100000000000015430000759f000000000000000000000000e0080d2f853ecddbd81a643dc10da075df26fd3f"
+                  "00007595000000000000000000000000e0080d2f853ecddbd81a643dc10da075df26fd3f"
+                  "d81310ce1f5053a963469cb46b356c86d08de99c165c2ffc546f4d98345888fc"
+                  "00000000000000000000000043c2307180af953b16273e0507c51ca26b8de358000000067ed7f92f"
+                + "0" * 14 + word(22) + "0003010011010000000000000000000000000002981000000000000000000000")
+LZ_DONE_WORDS = [30111, "0xe0080d2f853ecddbd81a643dc10da075df26fd3f", 0x1543, "0xe0080d2f853ecddbd81a643dc10da075df26fd3f"]
+
+
+def lz(nonce=0x1543, src_emitter=b.LZ_ENDPOINT, dst_emitter=b.LZ_ENDPOINT, data=LZ_SENT_DATA):
+    words = [*LZ_DONE_WORDS[:2], nonce, LZ_DONE_WORDS[3]]
+    sent = {"address": src_emitter, "topics": [b.T_LZ_SENT], "data": data}
+    return receipt(sent), receipt(log(dst_emitter, b.T_LZ_DELIVERED, data=words))
+
+
+def test_layerzero_guid_is_worked_out_again_from_a_real_delivery():
+    row, = rows(lz(), "optimism", "ethereum")
+    assert (row["result"], row["id"]) == ("matched", LZ_GUID)
+    source, done = lz()
+    other = {**source["logs"][0], "data": LZ_SENT_DATA.replace("0000000000001543", "0000000000001544")}
+    assert rows((receipt(other), done), "optimism", "ethereum")[0]["result"] == "not matched"  # GUID not its packet's
+    second = lz(nonce=0x1544)[1]["logs"][0]
+    two = rows((source, receipt(second, done["logs"][0])), "optimism", "ethereum")
+    assert (two[0]["result"], two[0]["id"]) == ("matched", LZ_GUID)  # two packets: only the same one pairs
+    assert rows((source, receipt(done["logs"][0], done["logs"][0])), "optimism", "ethereum")[0]["result"] == "ambiguous"
+
+
+@pytest.mark.parametrize(("pair", "src", "dst", "result"), [
+    (lz(nonce=0x1544), "optimism", "ethereum", "different"),
+    (lz(), "optimism", "base", "different"),                        # delivered elsewhere: another GUID there
+    (lz(), "base", "ethereum", "not matched"),                      # packet claims another source endpoint
+    (lz(src_emitter=FAKE), "optimism", "ethereum", "not matched"),
+    (lz(dst_emitter=FAKE), "optimism", "ethereum", "not matched"),
+    (lz(), "sonic", "ethereum", "not matched"),                     # no endpoint recorded for this network
+    (lz(data=LZ_SENT_DATA[:300]), "optimism", "ethereum", "not matched"),
+    (lz(data="0x" + word(96) + word(0) * 2 + word(4) + word(1)), "optimism", "ethereum", "not matched"),
+    ((receipt(*lz()[0]["logs"], status="0x0"), lz()[1]), "optimism", "ethereum", "not matched"),
+    ((lz()[0], receipt(*lz()[1]["logs"], status="0x0")), "optimism", "ethereum", "not matched"),
+    ((lz()[0], None), "optimism", "ethereum", "unknown"),
+])
+def test_layerzero_negatives(pair, src, dst, result):
+    assert [r["result"] for r in rows(pair, src, dst)] == [result]
+
+
+ARB_CORE, ARB_BRIDGE, ARB_WH = b.WORMHOLE_NETWORKS["arbitrum-one"]
+BASE_BRIDGE = b.WORMHOLE_NETWORKS["base"][1]
+
+
+def wh(sequences=(9,), redeemed=9, to_chain=30, sender=ARB_BRIDGE, chain=ARB_WH, emitter=ARB_BRIDGE, core=ARB_CORE,
+       bridge=BASE_BRIDGE, kind=1):
+    payload = f"{kind:02x}" + word(100) + word(USDC_ARB) + "0017" + word(USER) + f"{to_chain:04x}" + word(0)
+    padded = payload + "0" * (-len(payload) % 64)
+    published = [{"address": core, "topics": [b.T_WH_PUBLISHED, "0x" + word(sender)],
+                  "data": "0x" + word(n) + word(0) + word(128) + word(1) + word(len(payload) // 2) + padded}
+                 for n in sequences]
+    return receipt(*published), receipt(log(bridge, b.T_WH_REDEEMED, [chain, emitter, redeemed]))
+
+
+@pytest.mark.parametrize("kind", [1, 3])
+def test_wormhole_redemption_of_the_same_message_matches(kind):
+    row, = rows(wh(kind=kind))
+    assert row["result"] == "matched" and row["id"] == f"chain 23 emitter 0x{word(ARB_BRIDGE)} sequence 9"
+    two = rows(wh(sequences=(8, 9)))
+    assert (two[0]["result"], two[0]["id"].split()[-1]) == ("matched", "9")
+
+
+@pytest.mark.parametrize(("pair", "result"), [
+    (wh(redeemed=10), "different"),
+    (wh(chain=2), "different"),                  # another emitter chain
+    (wh(emitter=FAKE), "different"),             # another emitter address
+    (wh(sender=FAKE), "different"),              # not published by the Token Bridge
+    (wh(to_chain=2), "different"),               # the transfer names another destination chain
+    (wh(kind=2), "different"),                   # not a transfer payload
+    (wh(core=FAKE), "not matched"),
+    (wh(bridge=FAKE), "not matched"),
+    ((wh()[0], receipt()), "not matched"),       # no TransferRedeemed, so no match
+    ((wh()[0], receipt(*wh()[1]["logs"], status="0x0")), "not matched"),
+    ((receipt(*wh()[0]["logs"], status="0x0"), wh()[1]), "not matched"),
+    ((wh()[0], None), "unknown"),
+    (wh(sequences=(9, 9)), "ambiguous"),
+])
+def test_wormhole_negatives(pair, result):
+    assert [r["result"] for r in rows(pair)] == [result]
+
+
+@pytest.mark.parametrize("data", ["0x12", "0x" + word(9) + word(0) + word(9999) + word(1),
+                                  "0x" + word(9) + word(0) + word(128) + word(1) + word(1) + "01" + "0" * 62])
+def test_wormhole_malformed_publication_is_ignored(data):
+    source, done = wh()
+    source["logs"][0]["data"] = data
+    assert b.decode_receipt("arbitrum-one", source)["malformed"] == 1
+    assert rows((source, done))[0]["result"] == "not matched"
