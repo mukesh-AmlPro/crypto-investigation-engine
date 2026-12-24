@@ -428,9 +428,10 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
     items = [
         {**item, "source": item.get("source") or page.get("source"),
          "retrieved_at": item.get("retrieved_at") or page.get("retrieved_at")}
-        for item in page["items"] if not item.get("flags")
+        for item in page["items"] if not item.get("flags") and item.get("direction") != "failed"
     ]
-    spam_hidden = len(page["items"]) - len(items)
+    failed_hidden = sum(item.get("direction") == "failed" for item in page["items"])
+    spam_hidden = len(page["items"]) - len(items) - failed_hidden
     summary = summarise(items, a)
     cps = summary["counterparties"]
     addrs = [a] + [c["address"] for c in cps]
@@ -449,7 +450,8 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
             "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
             "coverage_note": (page.get("coverage_note") or adapter.history_note)
             + (f" {spam_hidden} suspected spam transfer(s) (zero-value, look-alike address or fake token) are hidden."
-               if spam_hidden else ""), "spam_hidden": spam_hidden, "source": page.get("source")}
+               if spam_hidden else "")
+            + (f" {failed_hidden} failed transaction(s) moved nothing and are hidden." if failed_hidden else ""), "spam_hidden": spam_hidden, "source": page.get("source")}
 
 
 class TraceIn(BaseModel):
@@ -481,6 +483,45 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
         record_label_usage(db, label_ids_from_nodes(result.get("nodes")), user=user, surface="trace")
     finish_search(reservation, True)
     result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
+    return result
+
+
+class TraceEdgeIn(BaseModel):
+    """One transfer of a trace, as the trace returned it. Other fields of the edge are ignored."""
+    from_: str = Field(alias="from", min_length=2, max_length=130)
+    to: str = Field(min_length=2, max_length=130)
+    tx_hash: str = Field(min_length=8, max_length=160)
+    amount: str | None = Field(default=None, max_length=90)
+    asset: str | None = Field(default=None, max_length=120)
+    contract: str | None = Field(default=None, max_length=130)
+    kind: str | None = Field(default=None, max_length=40)
+    source: str | None = Field(default=None, max_length=120)
+    hop: int = Field(default=1, ge=1, le=10)
+
+
+class TraceVerifyIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    edges: list[TraceEdgeIn] = Field(min_length=1, max_length=3000)
+    priority: list[str] = Field(default_factory=list, max_length=100)
+
+
+@router.post("/trace/verify")
+async def verify_trace(payload: TraceVerifyIn, user=Depends(get_current_user)):
+    """Read the transfers of a trace again from a second, independent source. Uses one transaction search, returned when nothing could be compared."""
+    from app.intel import trace_verification
+    if payload.network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unknown network")
+    edges = [e.model_dump(by_alias=True) for e in payload.edges]
+    if not all(tx_hash_format_ok(payload.network, e["tx_hash"].strip()) for e in edges):
+        raise HTTPException(status_code=422, detail="A transfer has no valid transaction hash for this network")
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(trace_verification.verify(payload.network, edges, payload.priority))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, bool(result["summary"].get("compared")))
     return result
 
 

@@ -730,8 +730,8 @@
       "route": "#flow",
       "sub_tab": "Auto trace",
       "feature": "Independent trace verification",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "IN PROGRESS",
       "visualisation": "Sankey of value by hop and interactive relationship graph",
       "controls": "hop depth slider, direction toggle, asset filter, node drill-down",
       "data_source": "/api/v1/intel/trace",
@@ -739,7 +739,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/03-trace.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {

@@ -9,6 +9,9 @@ UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the trans
              "address(es); co-spent inputs are not proof of common ownership.")
 
 
+MAX_ROWS_PER_PAGE = 1000
+
+
 def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: list, address: str | None,
                    *, timestamp=None, block=None, fee=None, status=None, asset=None) -> list:
     """inputs/outputs: lists of (address|None, raw_value). Values are in base units."""
@@ -120,8 +123,13 @@ class EsploraAdapter(ChainAdapter):
         next_cursor = confirmed[-1]["txid"] if has_more and confirmed else None
         note = ("A full Esplora page contained no confirmed transaction anchor; older-page "
                 "pagination cannot safely continue yet." if has_more and not confirmed else None)
-        result = self.history_result(a, items[: max(limit, 1) * 4], next_cursor=next_cursor,
-                                     complete=not has_more, url=url, note=note)
+        rows = items[: max(limit * 4, MAX_ROWS_PER_PAGE)]
+        cut = len(items) - len(rows)
+        if cut:  # payouts to thousands of addresses; the next page starts after them, so say that rows are missing
+            note = f"{cut} transfers of this page are not included: its transactions pay more than {len(rows)} outputs."
+        result = self.history_result(a, rows, next_cursor=next_cursor, complete=not has_more and not cut, url=url, note=note)
+        if cut:
+            result["history_coverage"] = "bounded"
         result["provider_cap"] = {"page_size": 25, "cursor_anchor": "last_confirmed_txid",
                                   "mempool_rows_included": True}
         return result

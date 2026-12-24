@@ -7,6 +7,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Source | Type | URL | Terms | Notes |
 |---|---|---|---|---|
 | Blockstream Esplora | public explorer API | https://blockstream.info/api | https://blockstream.info/terms | Free, rate limited. Can be pointed at a self-hosted Esplora/mempool instance. |
+| mempool.space | public explorer API | https://mempool.space/api | https://mempool.space/terms-of-service | Free, no key, rate limits not published. Second source for checking Bitcoin traces: single transactions, only when an investigator asks. |
 | Ethereum JSON-RPC | public RPC node | https://ethereum-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ETHEREUM_RPC_URL. |
 | Blockscout | open-source explorer API | https://eth.blockscout.com | https://www.blockscout.com | Address history. |
 | TronGrid | public node API (TRON Foundation) | https://api.trongrid.io | https://www.trongrid.io | Free; an API key (TRON_API_KEY) raises rate limits. |
@@ -23,7 +24,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Solana public RPC | public RPC node | https://api.mainnet-beta.solana.com | https://solana.com/rpc | Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume. |
 | litecoinspace.org (mempool/Esplora API) | public explorer API | https://litecoinspace.org/api | https://litecoinspace.org | Free, rate limited. |
 | Blockchair | public explorer API | https://api.blockchair.com/bitcoin-cash | https://blockchair.com/terms | Free without key for light personal use (daily request limit). Optional AMLPRO_BLOCKCHAIR_KEY. |
-| BlockCypher | public explorer API | https://api.blockcypher.com/v1/doge/main | https://www.blockcypher.com/terms.html | Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN. |
+| BlockCypher | public explorer API | https://api.blockcypher.com/v1/doge/main (Litecoin trace check: /v1/ltc/main) | https://www.blockcypher.com/terms.html | Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN. |
 | XRPL Cluster public servers | public rippled cluster | https://xrplcluster.com | https://xrplcluster.com | Free community full-history servers; alternative https://s1.ripple.com:51234. |
 | Koios | community-run open API | https://api.koios.rest/api/v1 | https://koios.rest | Free public tier (rate limited); optional bearer token AMLPRO_KOIOS_TOKEN. |
 | TON Center API v3 | public indexer API | https://toncenter.com/api/v3 | https://toncenter.com | Free: 1 request/second without key; optional AMLPRO_TONCENTER_API_KEY. |

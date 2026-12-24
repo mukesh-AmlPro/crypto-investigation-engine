@@ -1,0 +1,380 @@
+{
+ "generated_at": "2026-12-24T08:11:13+00:00",
+ "target_pct": 95,
+ "totals": {
+  "bitcoin": {
+   "seeds": 12,
+   "seeds_compared": 12,
+   "confirmed": 1284,
+   "different": 0,
+   "not_answered": 0,
+   "confirmed_pct": 100.0,
+   "seed_transactions_on_second_source": 248,
+   "missing_from_trace": 0
+  }
+ },
+ "runs": [
+  {
+   "network": "bitcoin",
+   "seed": "1JpKmtspBJQVXK67DJP64eBJcAPhDvJ9Er",
+   "transfers": 7,
+   "coverage": "COMPLETE",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 7,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 7,
+    "transfers_in_trace": 7,
+    "transactions_checked": 4,
+    "transactions_in_trace": 4,
+    "compared": 7,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 1,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "bc1q7wedv4zdu5smt3shljpu5mgns48jn299mukymc",
+   "transfers": 40,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 25,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 25,
+    "transfers_in_trace": 40,
+    "transactions_checked": 25,
+    "transactions_in_trace": 40,
+    "compared": 25,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 3,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "14hLEtxozmmih6Gg5xrGZLfx51bEMj21NW",
+   "transfers": 974,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 243,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 243,
+    "transfers_in_trace": 974,
+    "transactions_checked": 25,
+    "transactions_in_trace": 129,
+    "compared": 243,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 24,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "bc1qxhmdufsvnuaaaer4ynz88fspdsxq2h9e9cetdj",
+   "transfers": 188,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 25,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 25,
+    "transfers_in_trace": 188,
+    "transactions_checked": 25,
+    "transactions_in_trace": 125,
+    "compared": 25,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 25,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "14sA8jqYQgMRQV9zUtGFvpeMEw7YDn77SK",
+   "transfers": 6262,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 50,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 50,
+    "transfers_in_trace": 6262,
+    "transactions_checked": 25,
+    "transactions_in_trace": 278,
+    "compared": 50,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 31,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "1EepjXgvWUoRyNvuLSAxjiqZ1QqKGDANLW",
+   "transfers": 407,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 107,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 107,
+    "transfers_in_trace": 407,
+    "transactions_checked": 25,
+    "transactions_in_trace": 132,
+    "compared": 107,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 50,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "bc1qvfzssz36y4gxcg9gh234rzem9k0vrdlx4kq5sg",
+   "transfers": 1402,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 260,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 260,
+    "transfers_in_trace": 1402,
+    "transactions_checked": 25,
+    "transactions_in_trace": 347,
+    "compared": 260,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 23,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "12dRugNcdxK39288NjcDV4GX7rMsKCGn6B",
+   "transfers": 354,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 28,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 28,
+    "transfers_in_trace": 354,
+    "transactions_checked": 25,
+    "transactions_in_trace": 225,
+    "compared": 28,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 17,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "15rQXUSBQRubShPpiJfDLxmwS8ze2RUm4z",
+   "transfers": 453,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 323,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 323,
+    "transfers_in_trace": 453,
+    "transactions_checked": 25,
+    "transactions_in_trace": 41,
+    "compared": 323,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 29,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "152f1muMCNa7goXYhYAQC61hxEgGacmncB",
+   "transfers": 42,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 25,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 25,
+    "transfers_in_trace": 42,
+    "transactions_checked": 25,
+    "transactions_in_trace": 38,
+    "compared": 25,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 14,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "15xiShqUqerfjFdyfgBH1K7Gwp6cbYmsTW",
+   "transfers": 3717,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 137,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 137,
+    "transfers_in_trace": 3717,
+    "transactions_checked": 25,
+    "transactions_in_trace": 137,
+    "compared": 137,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 29,
+    "missing_from_trace": []
+   }
+  },
+  {
+   "network": "bitcoin",
+   "seed": "12QVFmJH2b4455YUHkMpEnWLeRY3eJ4Jb5",
+   "transfers": 54,
+   "coverage": "PARTIAL",
+   "failed_skipped": 0,
+   "status": "CONFIRMED",
+   "second_source": "mempool.space",
+   "first_sources": [
+    "Blockstream Esplora"
+   ],
+   "summary": {
+    "CONFIRMED": 54,
+    "DIFFERENT": 0,
+    "NOT_FOUND": 0,
+    "UNAVAILABLE": 0,
+    "NOT_CHECKABLE": 0,
+    "transfers_checked": 54,
+    "transfers_in_trace": 54,
+    "transactions_checked": 5,
+    "transactions_in_trace": 5,
+    "compared": 54,
+    "confirmed_pct": 100.0
+   },
+   "differences": [],
+   "completeness": {
+    "outgoing_on_second_source": 2,
+    "missing_from_trace": []
+   }
+  }
+ ],
+ "method": "Seeds are the first addresses in SHA-256 order of the official label packs; two hops forward, four wallets per trace, up to 25 transactions per trace read again from a second operator.",
+ "limits": "A sample at one moment, not a statistical accuracy figure. It checks that listed transfers are right; only Bitcoin also gets a check for missing ones."
+}
