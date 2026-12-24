@@ -600,7 +600,7 @@
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
-      $('monRulesCard').scrollIntoView({behavior: 'smooth'});
+      $('monRulesCard').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto'});
     } catch (err) { notify(err.message, 'error'); }
   }
 

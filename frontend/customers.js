@@ -121,7 +121,7 @@
   }
 
   async function open(id) {
-    try { renderDetail(await api(`/api/v1/customers/${encodeURIComponent(id)}`)); el('cuDetail').scrollIntoView({behavior: 'smooth'}); }
+    try { renderDetail(await api(`/api/v1/customers/${encodeURIComponent(id)}`)); el('cuDetail').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto'}); }
     catch (err) { show(err.message, 'error'); }
   }
 
