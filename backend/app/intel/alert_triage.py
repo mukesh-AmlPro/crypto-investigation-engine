@@ -83,6 +83,14 @@ FAMILIES = {
                    "For a freeze, check the issuer's public notice if one exists."],
         "escalate": "Escalate at once if owners or threshold changed unexpectedly: it can mean a compromised wallet.",
     },
+    "governance": {
+        "types": {"governance_proposal", "governance_proposal_flagged"},
+        "why": "A new proposal was made in a watched Governor contract. The points to check are facts about its calls, not a verdict.",
+        "verify": ["Read the calls and their targets; the description is written by the proposer and may not match them.",
+                   "Compare the proposal with the project's own forum or website, not with a link in the description.",
+                   "Check when voting ends and whether a timelock delays the calls."],
+        "escalate": "Escalate before voting ends if the calls move treasury funds or change control and the project cannot explain them.",
+    },
     "coverage": {
         "types": {"coverage_gap"},
         "why": "AMLPro could not read part of the wallet's history, so transfers may be missing from monitoring.",

@@ -56,6 +56,7 @@ from app.intel.watch_targets import router as watch_targets_router
 from app.intel.smart_account import router as smart_account_router
 from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
+from app.intel.governance import router as governance_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -295,6 +296,7 @@ app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(breach_report_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
+app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(mev_proxy_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
