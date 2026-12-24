@@ -9839,8 +9839,8 @@
               "id": "S12.18.04",
               "title": "Colour system",
               "status": "IN PROGRESS",
-              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs.",
-              "next": "Move the remaining single-use colours in page styles to shared tokens."
+              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. 2026-12-25: Analytics page colours moved to one token block per theme (analytics.css :root, light.css body.light); no single-use colours remain in Analytics rules or light-theme Analytics overrides; Chromium computed-style comparison against main matched in both themes except the light up-trend colour, darkened from #079455 (3.91:1) to #067647 (5.69:1) on white. scripts/tests/test_analytics_colour_tokens.cjs.",
+              "next": "Move the remaining single-use colours in the other page styles (enterprise, home, site, workspace, overview, ffdemo, login, hero3d, central, methodology) to shared tokens."
             },
             {
               "id": "S12.18.05",
