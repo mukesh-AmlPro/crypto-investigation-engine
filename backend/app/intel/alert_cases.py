@@ -110,9 +110,11 @@ def group(alert_id: str, payload: GroupIn, user=Depends(get_current_user)):
             body = (f"Monitoring alert ({r['severity']}): {r['title']}\nNetwork: {r['network']}\nAddress: {r['address']}\nTransaction: {r['tx_hash'] or '-'}\n"
                     f"Raised: {r['created_at']}\nAlert: {r['id']}\nDetails: {r['details_json']}")
             db.execute("INSERT INTO case_notes (id, case_id, author, body, created_at) VALUES (?,?,?,?,?)", (str(uuid.uuid4()), case["id"], user["email"], body[:10000], stamp))
-        marks = ",".join("?" * len(ids))
-        db.execute(f"UPDATE monitor_alerts SET case_id=?, status=CASE WHEN status='open' THEN 'acknowledged' ELSE status END, updated_at=? WHERE id IN ({marks})",
-                   (case["id"], now_iso(), *ids))
+        from app import case_alert_rules
+        rule = case_alert_rules.for_cases(db, {case["id"]}).get(case["id"])
+        for r in rows:   # S6.18.02: under a case deadline, an open alert waits for someone on the case to acknowledge it
+            status = "acknowledged" if r["status"] == "open" and not case_alert_rules.covers(r["severity"], rule) else r["status"]
+            db.execute("UPDATE monitor_alerts SET case_id=?, status=?, updated_at=? WHERE id=?", (case["id"], status, now_iso(), r["id"]))
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (stamp, case["id"]))
         record_event(db, case["id"], "alerts_added", user["email"], {"alert_ids": ids}, user=user)
         audit.record(db, "monitoring.alerts_grouped", actor=user, target_type="case", target_id=case["id"], details={"alert_ids": ids})

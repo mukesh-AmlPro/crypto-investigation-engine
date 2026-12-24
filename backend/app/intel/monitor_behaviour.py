@@ -7,7 +7,7 @@ patterns across transfers and alerts, using only transfers monitoring already re
   velocity_spike        today's transfers reach max(20, 5 x the wallet's average active day over the last 30 days),
                         once at least 7 earlier active days give a baseline
   possible_structuring  3 or more transfers in one check, same direction and fungible asset, each between 80% and 100% of the
-                        investigator's large-transfer threshold
+                        large-transfer limit that applies to the wallet
   rapid_pass_through    90% to 110% of one incoming transfer leaves in the same asset within 60 minutes
   circular_flow         90% to 110% of an outgoing transfer returns from the same address, same asset, within 24 hours
                         (direct round trips only; loops through other addresses need a trace)
@@ -262,9 +262,8 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
                 raised += _raise_alert(db, watch, "velocity_spike", f"Unusual activity: {total} transfers on {day}",
                                        {"day": day, "transfers": total, "average_active_day": round(average, 1),
                                         "limit": round(limit, 1), "baseline_days": len(history), "note": NOTE}, f"velocity:{day}")
-    if threshold is not None:
+    if threshold is not None:     # one amount for every asset, or a function that gives the amount for a transfer
         ordered = sorted(events, key=lambda event: _stamp(event[0].get("timestamp")) or now)
-        low = Decimal(threshold) * Decimal("0.8")
         groups = {}
         for t, _ in ordered:
             direction, kind = t.get("direction"), t.get("kind")
@@ -276,22 +275,26 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
             if kind == "token" and (not isinstance(contract, str) or not contract.strip()):
                 continue
             # Token symbols can be shared by unrelated contracts. Preserve case on non-EVM chains.
-            key = (direction, kind, asset, contract if kind == "token" else None)
+            limit = threshold(t) if callable(threshold) else threshold
+            if limit is None:
+                continue
+            low = Decimal(limit) * Decimal("0.8")
+            key = (direction, kind, asset, contract if kind == "token" else None, limit)
             try:
                 amount = Decimal(str(t.get("amount")))
             except InvalidOperation:
                 continue
-            if amount.is_finite() and low <= amount < threshold:
+            if amount.is_finite() and low <= amount < limit:
                 groups.setdefault(key, []).append(t["tx_hash"])
-        for (direction, kind, asset, contract), hashes in groups.items():
+        for (direction, kind, asset, contract, limit), hashes in groups.items():
             if len(hashes) < 3:
                 continue
             raised += _raise_alert(db, watch, "possible_structuring",
                                    f"{len(hashes)} {'incoming' if direction == 'in' else 'outgoing'} {asset} transfers "
-                                   f"just under the {threshold} threshold",
+                                   f"just under the {limit} threshold",
                                    {"direction": direction, "asset": asset, "contract": contract, "kind": kind,
                                     "transfer_count": len(hashes), "transfers": hashes[:20],
-                                    "threshold": str(threshold), "band": "80% inclusive to 100% exclusive", "note": NOTE},
+                                    "threshold": str(limit), "band": "80% inclusive to 100% exclusive", "note": NOTE},
                                    f"struct:{direction}:{kind}:{asset}:{contract or ''}:{hashes[0]}")
     raised += _flow_alerts(db, watch, dated, now)
     raised += _coordinated_alerts(db, watch, dated)

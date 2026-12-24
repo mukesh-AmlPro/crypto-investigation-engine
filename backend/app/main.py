@@ -55,6 +55,7 @@ from app.intel.history_sync import router as history_sync_router
 from app.intel.watch_targets import router as watch_targets_router
 from app.intel.smart_account import router as smart_account_router
 from app.intel.portfolio import router as portfolio_router
+from app.intel.breach_report import router as breach_report_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -140,6 +141,7 @@ from app.copilot_plan import router as copilot_router, compare_router as compare
 from app.report_compare import router as report_compare_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
+from app.case_alert_rules import router as case_alert_rules_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.api_tokens import router as api_tokens_router
@@ -290,6 +292,7 @@ app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("safe_monitor")])
 app.include_router(signing_preview_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("safe_monitor")])
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(breach_report_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
@@ -327,6 +330,7 @@ app.include_router(ransomwhere_router)
 app.include_router(case_hypotheses_router)
 app.include_router(workspace_search_router)
 app.include_router(case_tasks_router)
+app.include_router(case_alert_rules_router)
 app.include_router(case_deadlines_router)
 app.include_router(case_time_router)
 app.include_router(case_losses_router)

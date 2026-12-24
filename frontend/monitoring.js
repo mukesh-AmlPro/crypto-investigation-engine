@@ -608,6 +608,7 @@
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('mrPending').checked = !!r.alert_pending;
       $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop; $('mrDestinations').checked = r.alert_destinations !== 0 && r.alert_destinations !== false;
+      globalThis.customerLimitsUi?.openRules(r);
       // S6.13: extra on-chain targets, offered only where the network supports them.
       try {
         const t = await api('/api/v1/monitoring/watches/' + encodeURIComponent(id) + '/targets');
@@ -631,12 +632,13 @@
     ev.preventDefault();
     if (!rulesFor) return;
     try {
-      await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
+      const saved = await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
         enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null, ends_on: $('mrEnds').value || null,
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
-        alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked})});
+        alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked, inherit: globalThis.customerLimitsUi?.inherit() || []})});
+      if (saved?.limits) globalThis.customerLimitsUi?.openRules(saved);
       const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none', controlShown = $('mrTargetControlRow').style.display !== 'none';
       if (freezeShown || approvalsShown || stableShown || delegationShown || controlShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
