@@ -2,7 +2,8 @@
 // S12.20.06: layout regression check without stored screenshots. The main signed-in pages, with data, at 360, 768 and 1440 px in the
 // dark and light themes. It fails on sideways page overflow, text or buttons cut off, controls over one another or under 24 by 24 px,
 // text below WCAG AA contrast, text still saying it is loading, and page errors.
-// Runs against browser_fixture_server.py (invented chain data, no provider). Text over an image or gradient is not measured.
+// Runs against browser_fixture_server.py (invented chain data, no provider). Text over a picture is not measured; over a gradient
+// it is measured against the least readable stop.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766';
@@ -72,26 +73,28 @@ function inspect() {
   const rgba = c => { const m = c.match(/[\d.]+/g); if (!m) return [0, 0, 0, 0]; const v = m.map(Number);
     return c.startsWith('color(srgb') ? [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1] : [v[0], v[1], v[2], v[3] ?? 1]; };
   const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
-  const background = el => {
+  // Every colour that can be behind an element: flat colours, and each stop of a gradient. null behind a picture.
+  const backgrounds = el => {
     const layers = [];
     for (let p = el; p; p = p.parentElement) {
       const s = getComputedStyle(p), c = rgba(s.backgroundColor);
-      if (s.backgroundImage !== 'none' && c[3] < 1 && p !== document.body && p !== document.documentElement) return null;
-      if (c[3] > 0) layers.push(c);
-      if (c[3] === 1) break;
+      if (s.backgroundImage.includes('url(')) return null;
+      const stops = (s.backgroundImage.match(/(rgba?|color)\([^()]*\)/g) || []).map(rgba);
+      if (stops.length) layers.push(stops);
+      if (c[3] > 0) layers.push([c]);
+      if (c[3] === 1 || (stops.length && stops.every(x => x[3] === 1))) break;
     }
-    const last = layers[layers.length - 1];
-    if (!last || last[3] < 1) layers.push(document.body.classList.contains('light') ? [255, 255, 255, 1] : [0, 0, 0, 1]);
-    return layers.reverse().reduce((under, layer) => over(layer, under));
+    const base = document.body.classList.contains('light') ? [255, 255, 255, 1] : [0, 0, 0, 1];
+    return layers.reverse().reduce((under, layer) => [...new Map(under.flatMap(u => layer.map(top => over(top, u))).map(c => [c.map(Math.round).join(), c])).values()].slice(0, 24), [base]);
   };
   const light = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const el of all) {
     if (el.matches('option, :disabled') || el.closest(':disabled') || ![...el.childNodes].some(n => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent))) continue;
-    const under = background(el);
-    if (!under) continue;
+    const behind = backgrounds(el);
+    if (!behind) continue;
     const s = getComputedStyle(el), color = rgba(s.color);
     for (let p = el; p; p = p.parentElement) color[3] *= Number(getComputedStyle(p).opacity);
-    const [hi, lo] = [light(over(color, under)), light(under)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+    const [ratio, under] = behind.map(u => { const [hi, lo] = [light(over(color, u)), light(u)].sort((a, b) => b - a); return [(hi + 0.05) / (lo + 0.05), u]; }).sort((a, b) => a[0] - b[0])[0];
     const size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
     if (ratio < (large ? 3 : 4.5) - 0.02) found.push(['low contrast', name(el), ratio.toFixed(2) + ':1 ' + s.color + ' on ' + under.slice(0, 3).map(Math.round)]);
   }

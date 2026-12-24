@@ -331,3 +331,4 @@ body:not(.light) .empty{color:var(--muted)}
 body.light .xv-score{color:#8a4b12}
 body.light #fcEmpty .hint{color:#8aa0bd}
 @media(max-width:600px){#traceForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+body.light .overview-action :is(.overview-kicker,b){color:#a83a0a}
