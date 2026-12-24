@@ -122,9 +122,10 @@
       if (message) {
         const messageObserver = new MutationObserver(() => {
           const text = String(message.textContent || '');
-          if (message.classList && message.classList.contains('error')) panel.innerHTML = renderState('error');
+          // A hidden message keeps its last text ("Retrieving …"), so hidden is checked first.
+          if (message.classList && message.classList.contains('hidden')) refresh();
+          else if (message.classList && message.classList.contains('error')) panel.innerHTML = renderState('error');
           else if (/^Retrieving /.test(text)) setLoading();
-          else if (message.classList && message.classList.contains('hidden')) refresh();
         });
         messageObserver.observe(message, {childList: true, characterData: true, subtree: true, attributes: true});
       }

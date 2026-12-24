@@ -84,7 +84,8 @@
     if (!target) return;
     const anchor = document.getElementById('wAssistantEvidenceGaps') || target;
     anchor.insertAdjacentHTML('afterend',
-      '<div id="wAssistantEvidenceCitations" class="hint mt" aria-live="polite">' + renderState('loading') + '</div>');
+      '<details class="mt"><summary class="hint">Evidence records behind each lead</summary>' +
+      '<div id="wAssistantEvidenceCitations" class="hint mt" aria-live="polite">' + renderState('loading') + '</div></details>');
     const panel = document.getElementById('wAssistantEvidenceCitations');
     if (!panel) return;
 
@@ -100,9 +101,10 @@
       new MutationObserver(refresh).observe(target, {childList: true, subtree: true});
       if (message) new MutationObserver(() => {
         const text = String(message.textContent || '');
-        if (message.classList && message.classList.contains('error')) panel.innerHTML = renderState('error');
+        // A hidden message keeps its last text ("Retrieving …"), so hidden is checked first.
+        if (message.classList && message.classList.contains('hidden')) refresh();
+        else if (message.classList && message.classList.contains('error')) panel.innerHTML = renderState('error');
         else if (/^Retrieving /.test(text)) panel.innerHTML = renderState('loading');
-        else if (message.classList && message.classList.contains('hidden')) refresh();
       }).observe(message, {childList: true, characterData: true, subtree: true, attributes: true});
     }
     refresh();

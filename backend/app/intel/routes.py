@@ -346,7 +346,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         matches = incidents.accepted_for_tx_hash(db, network, tx_hash) + incidents.accepted_for_addresses(db, network, parties)
     tx["incident_matches"] = list({m["id"]: m for m in matches}.values())
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
-    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
+    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties,
+                                         incomplete=risk.transfers_unknown(tx)) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     try:
         risk_history.record_assessment(network, tx_hash, str(user.get("tenant_id") or "default"),

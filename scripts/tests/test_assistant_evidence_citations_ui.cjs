@@ -107,6 +107,12 @@ test('loading and failed-profile states are visible and react to wallet response
   callbacks[0].callback();
   assert.match(panel.innerHTML, /No supported wallet-assistant findings were returned/);
 
+  // The page hides the message after a successful lookup and leaves its "Retrieving …" text in place.
+  message.isHidden = true;
+  callbacks[1].callback();
+  assert.match(panel.innerHTML, /No supported wallet-assistant findings were returned/);
+  message.isHidden = false;
+
   message.hasError = true;
   callbacks[1].callback();
   assert.match(panel.innerHTML, /wallet profile request failed/);

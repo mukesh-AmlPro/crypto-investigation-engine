@@ -444,7 +444,7 @@ function renderWallet(p) {
     `<span title="${esc(dp.note)}">(context only)</span></p>`);
   // Investigation assistant
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
-  $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
+  $('wAsstBadge').textContent = `${ast.findings.length} ${ast.findings.length === 1 ? 'lead' : 'leads'}`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
   const confClass = c => c === 'High' ? 'b-bad' : c === 'Medium' ? 'b-warn' : 'b-ok';
   const engine = ast.engine && ast.engine.type === 'rules' ? 'Rules-based (not generative AI)' : '';
   $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(engine)} · ${esc(ast.methodology_version || '')}</p>` +
@@ -461,7 +461,7 @@ function renderWallet(p) {
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
     ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
-    `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
+    `<p class="hint">Checks run: ${esc(ast.checked.map(c => String(c).replace(/_/g, ' ')).join(', '))}</p>`;
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   if ($('wClusterOut')) $('wClusterOut').textContent = 'Press Find related wallets (UTXO and EVM networks).';
   // Labels & coverage

@@ -26,6 +26,7 @@ from app.intel import sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
 from app.intel import kyt_decisions, kyt_report, screening_case_evidence, transfer_screenings
 from app.intel import exposure_breakdown, risk_tiers
+from app.intel.risk import transfers_unknown
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -373,7 +374,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             "addresses_screened": len(results), "addresses_truncated": addresses_truncated,
             "results": results, "invalid_addresses": invalid,
             "counts": counts,
-            "overall": transaction_screenings.overall(results, addresses_truncated),
+            "overall": transaction_screenings.overall(results, addresses_truncated, transfers_unknown(tx)),
             "scope": transaction_screenings.SCOPE,
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }
