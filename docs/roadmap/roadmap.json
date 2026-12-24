@@ -6541,11 +6541,11 @@
         {
           "id": "S8.19",
           "title": "Professional client case intake, referral packets and report authenticity",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask).",
+          "next": "Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask). 2026-12-24: S8.19.03 receipt extraction (see subtask); all 16 subtasks are now merged with tests (CODE COMPLETE), so the earlier list of NOT STARTED subtasks is superseded. Production checks with real cases remain.",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -6564,9 +6564,9 @@
             {
               "id": "S8.19.03",
               "title": "Receipt extraction",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: receipt extraction per case (backend/app/case_receipts.py). POST /api/v1/cases/{id}/receipts (case editors) reads pasted receipt text with fixed rules, no AI and no network calls: transaction hashes (0x+64 hex as EVM, 64 hex, Solana signatures only when the text names Solana), addresses accepted by the network validators (formats without a checksum only when the network is named; EVM addresses shown as 'EVM network', not one chain), crypto amounts next to an asset symbol with fees marked, fiat amounts kept apart as the client's reported value, dates (dd/mm vs mm/dd shown with both readings) and networks named (TRC20, ERC-20, BEP20 ...). A loss entry prefill is offered only for exactly one hash, one non-fee crypto amount and one unambiguous date, and never sets the basis; nothing is added to the loss schedule automatically. Text holding a wallet secret or credential is refused; e-mail, phone, card and identity numbers are counted by kind and removed before extraction. The pasted text is not stored: only its SHA-256, length and the candidates, append-only (database triggers), with a case event. GET lists them (viewers and reviewers read; other users get 404). UI 'Receipt extraction' in the case view with 'Prefill loss form' (frontend/case-members.js). Candidates are leads: a receipt can be edited or forged, so the cited transaction should be checked on-chain (S8.19.04). Tests: backend/tests/test_case_receipts.py (synthetic receipts), scripts/tests/test_case_receipts_ui.cjs. Production check with a real receipt remains open.",
+              "next": "Owner/production: read one real receipt on a case, prefill a loss entry and check it on-chain."
             },
             {
               "id": "S8.19.04",
@@ -10410,22 +10410,22 @@
     "updated": "2026-12-24",
     "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 58.59,
+    "parent_weighted_completion_pct": 58.73,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 42.73,
+    "v2_parent_weighted_completion_pct": 42.92,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 29.06,
+    "subtask_weighted_completion_pct": 29.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 76,
-      "IN PROGRESS": 50,
+      "CODE COMPLETE": 77,
+      "IN PROGRESS": 49,
       "TESTING": 4,
       "NOT STARTED": 22
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 140,
+      "CODE COMPLETE": 141,
       "IN PROGRESS": 44,
-      "NOT STARTED": 154,
+      "NOT STARTED": 153,
       "TESTING": 2
     }
   }

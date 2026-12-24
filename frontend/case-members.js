@@ -47,6 +47,7 @@
       loadNarrative(id, panel);
       loadIncident(id, panel);
       loadLosses(id, panel);
+      loadReceipts(id, panel);
       loadRecoveries(id, panel);
       loadExhibits(id, panel);
       loadPreservation(id, panel);
@@ -471,6 +472,74 @@
         if (reason.trim().length < 3) return;
         try { await api(lossUrl(id) + '/' + encodeURIComponent(b.dataset.lossWithdraw) + '/retract', {method: 'POST', body: JSON.stringify({reason: reason.trim()})}); loadLosses(id, panel); }
         catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  // S8.19.03: candidates read from pasted receipt text. The text is not stored; nothing is added to the schedule by itself.
+  const receiptUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/receipts';
+  function receiptCandidatesHtml(c) {
+    c = c || {};
+    const li = (label, arr, fmt) => (arr || []).length ? `<li><b>${esc(label)}</b>: ${arr.map(fmt).join(' · ')}</li>` : '';
+    const nets = n => (n || []).map(x => x === 'evm' ? 'EVM network' : x).join(', ');
+    return '<ul style="margin:2px 0 0 18px">' +
+      li('Transactions', c.transactions, t => `<span class="mono">${esc(t.tx_hash)}</span>${(t.networks || []).length ? ' (' + esc(nets(t.networks)) + ')' : ' (network not named)'}`) +
+      li('Addresses', c.addresses, a => `<span class="mono">${esc(a.address)}</span> (${esc(nets(a.networks))})`) +
+      li('Crypto amounts', c.amounts, a => `${esc(a.amount)} ${esc(a.asset)}${a.fee ? ' (fee)' : ''}`) +
+      li('Client-reported values', c.reported_values, v => `${esc(v.amount)} ${esc(v.currency)}`) +
+      li('Dates', c.dates, d => d.ambiguous ? `${esc(d.raw)} (ambiguous: ${(d.readings || []).map(esc).join(' or ')})` : esc(d.value)) +
+      li('Networks named', c.networks_named, n => esc(n)) +
+      (c.suggested_loss_entry ? '' : `<li class="hint">No loss entry prefill: ${(c.not_suggested_because || []).map(esc).join(', ')}</li>`) +
+      '</ul>';
+  }
+  function receiptHtml(d, canEdit = true) {   // the server decides who may add; viewers get its refusal
+    const items = d.items || [];
+    return '<details' + (items.length ? ' open' : '') + '><summary>Receipt extraction</summary>' +
+      (items.length ? '<ul style="margin:4px 0 0 18px">' + items.map(r => {
+        const dropped = Object.entries(r.dropped || {});
+        return `<li><b>${esc(r.label)}</b> · ${esc(r.char_count)} characters · SHA-256 <span class="mono">${esc(String(r.text_sha256 || '').slice(0, 16))}…</span>` +
+          ` · ${esc(r.created_by)} ${esc(r.created_at)}` +
+          (dropped.length ? `<br><span class="hint">Dropped, not stored: ${dropped.map(([k, n]) => esc(n) + ' ' + esc(k)).join(', ')}</span>` : '') +
+          receiptCandidatesHtml(r.candidates) +
+          (canEdit && r.candidates && r.candidates.suggested_loss_entry ? ` <button class="secondary" type="button" data-receipt-prefill="${esc(r.id)}">Prefill loss form</button>` : '') +
+          '</li>';
+      }).join('') + '</ul>' : '<p class="hint">No receipts read yet.</p>') +
+      (canEdit ? '<form data-role="receipt-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<input class="field" required minlength="3" maxlength="120" placeholder="Which receipt, e.g. exchange withdrawal e-mail" aria-label="Receipt name" data-role="r-label" style="flex:1;min-width:220px">' +
+        '<textarea class="field" required minlength="10" maxlength="20000" rows="4" placeholder="Paste the receipt text. Remove any seed phrase or password first." aria-label="Receipt text" data-role="r-text" style="flex-basis:100%"></textarea>' +
+        '<button type="submit">Read receipt</button></form>' : '') +
+      `<p class="hint">${esc(d.note || '')}</p><div class="message hidden" data-role="receipt-msg"></div></details>`;
+  }
+  // Values for the loss form from a suggested entry. The basis is left to the analyst; the note names the receipt.
+  function receiptPrefill(r) {
+    const e = (r.candidates || {}).suggested_loss_entry;
+    if (!e) return null;
+    return {'l-date': e.occurred_on, 'l-asset': e.asset, 'l-amount': e.amount, 'l-net': e.network || '', 'l-tx': e.tx_hash,
+      'l-val': e.reported_value || '', 'l-cur': e.reported_currency || '',
+      'l-note': `From receipt "${r.label}" (SHA-256 ${String(r.text_sha256 || '').slice(0, 16)}…); check on-chain`};
+  }
+  async function loadReceipts(id, panel) {
+    let box = panel.querySelector('[data-role="receipts"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'receipts'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      const d = await api(receiptUrl(id));
+      box.innerHTML = receiptHtml(d);
+      const msg = (text, cls) => { const m = box.querySelector('[data-role="receipt-msg"]'); m.className = 'message ' + cls; m.textContent = text; };
+      const f = box.querySelector('[data-role="receipt-form"]');
+      if (f) f.onsubmit = async ev => {
+        ev.preventDefault();
+        const get = r => f.querySelector(`[data-role="${r}"]`).value;
+        try { await api(receiptUrl(id), {method: 'POST', body: JSON.stringify({label: get('r-label').trim(), text: get('r-text')})}); loadReceipts(id, panel); }
+        catch (e) { msg(e.message, 'error'); }
+      };
+      box.querySelectorAll('[data-receipt-prefill]').forEach(b => b.addEventListener('click', () => {
+        const values = receiptPrefill((d.items || []).find(r => r.id === b.dataset.receiptPrefill) || {});
+        const lf = panel.querySelector('[data-role="loss-form"]');
+        if (!values || !lf) { msg('Open the loss schedule first.', 'error'); return; }
+        for (const [role, v] of Object.entries(values)) { const el = lf.querySelector(`[data-role="${role}"]`); if (el) el.value = v; }
+        lf.closest('details').open = true;
+        lf.querySelector('[data-role="l-basis"]').focus();
+        msg('Loss form filled from this receipt. Choose the basis, check the values and add the loss yourself.', 'success');
       }));
     } catch (e) { box.innerHTML = ''; }
   }
@@ -1282,7 +1351,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, triageHtml, triageBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, receiptHtml, receiptCandidatesHtml, receiptPrefill, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, triageHtml, triageBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
