@@ -4152,9 +4152,9 @@
             {
               "id": "S5.12.04",
               "title": "Timelock execution",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts.",
+              "next": "A list of all waiting operations of one timelock."
             },
             {
               "id": "S5.12.05",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 39.47,
+    "subtask_weighted_completion_pct": 39.65,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 202,
+      "CODE COMPLETE": 203,
       "IN PROGRESS": 38,
-      "NOT STARTED": 97,
+      "NOT STARTED": 96,
       "BLOCKED": 1,
       "TESTING": 2
     }

@@ -52,6 +52,22 @@
 
   const EFFECT = {'took effect': 'b-warn', skipped: '', 'not confirmed': 'b-warn'};
 
+  const wait = s => s == null ? 'unknown' : s >= 86400 ? +(s / 86400).toFixed(1) + ' days' : s >= 3600 ? +(s / 3600).toFixed(1) + ' hours' : s + ' seconds';
+
+  // S5.12.04: a contract change that had to wait in a timelock.
+  function timelockHtml(net, t) {
+    return '<div class="sectionhead mt"><div><h2>Timelock steps</h2><small>Contract calls that must wait before they can run.</small></div></div>' +
+      t.items.map(s => `<div class="message"><b>${e(s.function || (s.selector ? 'Function ' + s.selector : s.step === 'cancelled' ? 'Operation' : 'Payment without a function call'))}</b> <span class="badge ${s.step === 'planned' ? 'b-warn' : ''}">${e(s.step)}</span>` +
+        row('Timelock', who(net, s.contract) + (s.confirmed ? ` ${e(s.style)}` : ' <b>unconfirmed</b>: it did not answer like a timelock, so its events may say anything')) +
+        (s.target ? row('Contract to be called', who(net, s.target)) : '') +
+        (s.value_wei && s.value_wei !== '0' ? row('Native coin sent (wei)', e(s.value_wei)) : '') +
+        (s.arguments && s.arguments !== '0x' ? `<details><summary>Call data</summary><div class="mono" style="overflow-wrap:anywhere">${e(s.arguments)}${s.arguments_cut ? '…' : ''}</div></details>` : '') +
+        (s.delay_seconds != null ? row('Wait set for this call', e(wait(s.delay_seconds))) : '') + (s.earliest_at ? row('Earliest time', e(fmtTime(s.earliest_at))) : '') +
+        row('Shortest wait allowed now', e(wait(s.minimum_delay_seconds))) + row('State now', e(s.state_now) + (s.ready_at ? ', can run from ' + e(fmtTime(s.ready_at)) : '')) +
+        row('Operation', `<span class="mono">${e(s.operation)}</span>`) + '</div>').join('') +
+      `<p class="hint">${t.omitted ? e(t.omitted) + ' more steps are not shown. ' : ''}${t.unreadable ? e(t.unreadable) + ' timelock events could not be read. ' : ''}${e(t.note)}</p>`;
+  }
+
   function txHtml(d) {
     const net = d.network, a = d.authorizations, ops = d.user_operations || [];
     let out = '';
@@ -73,6 +89,7 @@
           row('EntryPoint', who(net, o.entry_point) + (o.verified ? ` ${e(o.entry_point_version)}, known address with code` : ' <b>unverified</b>: this contract may report anything')) +
           '</div>').join('');
     }
+    if (d.timelock) out += timelockHtml(net, d.timelock);
     return out;
   }
 
@@ -82,7 +99,7 @@
     if (NET_BY[network]?.family !== 'EVM') return;
     let html;
     try { html = txHtml(await api(`${base(network)}/tx/${encodeURIComponent(hash)}`)); }
-    catch (err) { html = `<p class="hint">Delegation authorizations and user operations could not be checked: ${e(err.message)}</p>`; }
+    catch (err) { html = `<p class="hint">Delegation authorizations, user operations and timelock steps could not be checked: ${e(err.message)}</p>`; }
     if (seq !== txSeq || !html) return;
     box.innerHTML = html; box.classList.remove('hidden');
   };

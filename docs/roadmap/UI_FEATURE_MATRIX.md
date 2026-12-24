@@ -10,7 +10,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 |---|---|---|---|---|---|
 | AMLPro Trace | 47 | 28 | 19 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 33 | 8 | 0.0% | 0 |
-| AMLPro DeFi | 35 | 11 | 24 | 0.0% | 0 |
+| AMLPro DeFi | 35 | 12 | 23 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 43 | 12 | 0.0% | 0 |
 | AMLPro Risk | 70 | 55 | 15 | 0.0% | 0 |
 | AMLPro Cases | 63 | 48 | 15 | 0.0% | 0 |
@@ -133,7 +133,7 @@ Design reference: `docs/design/references/05-defi.jpg`
 | S5.12 | DeFi workspace | DAO governance and treasury investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S5.12.01 | DeFi workspace | DAO proposals | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S5.12.02 | DeFi workspace | Treasury flows | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
-| S5.12.04 | DeFi workspace | Timelock execution | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
+| S5.12.04 | DeFi workspace | Timelock execution | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S5.12.05 | DeFi workspace | Voting concentration | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S5.12.06 | DeFi workspace | Control alerts | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S5.12.08 | DeFi workspace | DAO treasury reconciliation report | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |

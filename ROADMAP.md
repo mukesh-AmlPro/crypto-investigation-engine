@@ -269,7 +269,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.12.01 | v2 | P2 | ↳ DAO proposals | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S5.12.02 | v2 | P2 | ↳ Treasury flows | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S5.12.03 | v2 | P2 | ↳ Multisig signer history | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S5.12.04 | v2 | P2 | ↳ Timelock execution | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S5.12.04 | v2 | P2 | ↳ Timelock execution | **CODE COMPLETE** | 2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts. | A list of all waiting operations of one timelock. | — |
 | S5.12.05 | v2 | P2 | ↳ Voting concentration | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S5.12.06 | v2 | P2 | ↳ Control alerts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S5.12.07 | v2 | P2 | ↳ Multisig threshold alerts | **CODE COMPLETE** | 2026-12-24: already built: a watched Safe raises an alert when owners, threshold, modules or guard change. backend/tests/test_safe_monitor.py passed. | Review with a real Safe. | — |
@@ -696,7 +696,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 340 · verification progress: 39.47%
+Tracked subfeatures: 340 · verification progress: 39.65%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

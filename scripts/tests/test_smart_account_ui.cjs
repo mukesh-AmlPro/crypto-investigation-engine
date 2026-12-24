@@ -22,4 +22,8 @@ assert(!tx.includes(bad));
 assert(tx.includes('can be different people') && tx.includes('not the account that acted') && tx.includes('unverified'));
 assert.strictEqual(ui.txHtml({network: 'ethereum', authorizations: null, user_operations: []}), '');
 assert(!/\bsafe\b/i.test(card + tx));
+sandbox.fmtTime = t => t;
+const lock = ui.txHtml({network: 'ethereum', user_operations: [], timelock: {note: 'N', omitted: 2, unreadable: 1, items: [
+  {contract: bad, operation: bad, step: 'planned', style: bad, confirmed: false, target: bad, function: bad, arguments: bad, value_wei: '5', delay_seconds: 172800, minimum_delay_seconds: null, state_now: 'unknown'}]}});
+assert(!lock.includes(bad) && lock.includes('2 days') && lock.includes('unconfirmed') && lock.includes('2 more steps') && lock.includes('1 timelock events could not be read'));
 console.log('smart account UI ok');
