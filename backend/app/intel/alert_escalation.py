@@ -5,6 +5,9 @@ AMLPRO_ALERT_DUE_HIGH_HOURS). An open alert past its deadline is shown as overdu
 and the alert's owner, its assignee and the organisation's Super Admins get one reminder e-mail between them per run, if they turned
 alert e-mail on. Anyone who can see an open alert can also escalate it by hand with a reason. Escalation never changes the alert's
 status, severity or any risk score, and reopening does not start a second automatic escalation.
+
+A case can set its own deadline and escalation person for the alerts in it (S6.18.02, app.case_alert_rules). Alerts in a closed case are
+not escalated automatically and are not shown as overdue.
 """
 from __future__ import annotations
 
@@ -38,14 +41,17 @@ def due_hours(severity: str) -> float | None:
 
 
 def ensure_table(db) -> None:
+    from app import case_alert_rules
+    case_alert_rules.ensure_schema(db)
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_escalations (
         alert_id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('overdue','manual')), reason TEXT NOT NULL,
         escalated_by TEXT NOT NULL, escalated_at TEXT NOT NULL)""")
 
 
-def state(alert: dict, escalation: dict | None = None, now: datetime | None = None) -> dict:
-    """Deadline of one alert. Only open high and critical alerts can be overdue."""
-    hours, now = due_hours(alert["severity"]), now or datetime.now(timezone.utc)
+def state(alert: dict, escalation: dict | None = None, now: datetime | None = None, case: dict | None = None) -> dict:
+    """Deadline of one alert. Only open high and critical alerts can be overdue, unless the alert's case has a rule of its own."""
+    from app.case_alert_rules import hours_for
+    hours, now = hours_for(alert["severity"], case), now or datetime.now(timezone.utc)
     due = datetime.fromisoformat(alert["created_at"]) + timedelta(hours=hours) if hours else None
     waiting = due is not None and alert["status"] == "open"
     return {"due_at": due.isoformat() if waiting else None, "overdue": bool(waiting and now >= due),
@@ -57,24 +63,32 @@ def for_alerts(db, alerts: list[dict]) -> dict:
     marks = ",".join("?" * len(alerts))
     found = {r["alert_id"]: dict(r) for r in db.execute(f"SELECT * FROM monitor_escalations WHERE alert_id IN ({marks})",
                                                        [a["id"] for a in alerts])} if alerts else {}
-    return {a["id"]: state(a, found.get(a["id"])) for a in alerts}
+    from app.case_alert_rules import for_cases
+    cases = for_cases(db, {a["case_id"] for a in alerts if a.get("case_id")})
+    return {a["id"]: state(a, found.get(a["id"]), case=cases.get(a.get("case_id"))) for a in alerts}
 
 
 def overdue_clause(now: datetime | None = None) -> tuple[str, list]:
+    """Which rows of monitor_alerts are overdue: by their case's own rule when it covers the alert, else by the default deadlines."""
     now = now or datetime.now(timezone.utc)
     parts, params = [], []
     for severity in DEFAULT_HOURS:
         parts.append("(severity=? AND created_at<=?)")
         params += [severity, (now - timedelta(hours=due_hours(severity))).isoformat()]
-    return "status='open' AND (" + " OR ".join(parts) + ")", params
+    covers = ("FROM case_alert_rules cr WHERE cr.case_id=monitor_alerts.case_id AND "
+              "instr(CASE cr.min_severity WHEN 'low' THEN 'low medium high critical' WHEN 'medium' THEN 'medium high critical' "
+              "WHEN 'high' THEN 'high critical' ELSE 'critical' END, monitor_alerts.severity)>0")
+    return ("status='open' AND NOT EXISTS (SELECT 1 FROM cases c WHERE c.id=monitor_alerts.case_id AND c.status='closed') AND CASE WHEN "
+            f"EXISTS (SELECT 1 {covers}) THEN EXISTS (SELECT 1 {covers} AND julianday(monitor_alerts.created_at)<=julianday(?)-cr.ack_hours/24.0) "
+            "ELSE (" + " OR ".join(parts) + ") END"), [now.isoformat(), *params]
 
 
-def _recipients(db, alert) -> list[str]:
-    """People who should act and who turned alert e-mail on at this severity."""
+def _recipients(db, alert, person: str | None = None) -> list[str]:
+    """People who should act and who turned alert e-mail on at this severity. person: the case's escalation person, checked by the caller."""
     from app.intel.monitoring import SEVERITY
     rows = db.execute("""SELECT u.email, p.min_severity FROM users u JOIN notification_prefs p ON p.user_id=u.id
-                         WHERE u.is_active=1 AND u.tenant_id=? AND p.email_enabled=1 AND (u.id IN (?,?) OR u.role=?)""",
-                      (alert["tenant_id"], alert["owner_user_id"], alert["assigned_user_id"], SUPER_ADMIN)).fetchall()
+                         WHERE u.is_active=1 AND u.tenant_id=? AND p.email_enabled=1 AND (u.id IN (?,?,?) OR u.role=?)""",
+                      (alert["tenant_id"], alert["owner_user_id"], alert["assigned_user_id"], person, SUPER_ADMIN)).fetchall()
     return sorted({r["email"] for r in rows if SEVERITY[alert["severity"]] >= SEVERITY[r["min_severity"]]})
 
 
@@ -86,6 +100,7 @@ def _send(letters: dict[str, list[dict]]) -> int:
     sent, base = 0, dashboard_url()
     for email, alerts in letters.items():
         lines = [f"- [{a['severity']}] {a['title']} ({a['network']} {a['address']}), raised {a['created_at'][:16]} UTC. {a['reason']}"
+                 + (f" It is in case {a['case_id']}; people on the case can acknowledge it there." if a.get("case_id") else "")
                  + (f"\n  {base}?alert={a['id']}#watchlist" if base else "") for a in alerts[:20]]
         if len(alerts) > 20:
             lines.append(f"- and {len(alerts) - 20} more")
@@ -101,6 +116,7 @@ def _send(letters: dict[str, list[dict]]) -> int:
 
 def escalate_overdue(now: datetime | None = None) -> dict:
     """Escalate each overdue alert once. Runs after every monitoring cycle."""
+    from app import case_alert_rules
     from app.intel import monitoring
     now = now or datetime.now(timezone.utc)
     letters: dict[str, list[dict]] = {}
@@ -111,12 +127,17 @@ def escalate_overdue(now: datetime | None = None) -> dict:
         rows = [dict(r) for r in db.execute(f"""SELECT * FROM monitor_alerts WHERE {clause} AND created_at>=?
                     AND id NOT IN (SELECT alert_id FROM monitor_escalations) ORDER BY created_at LIMIT ?""",
                     (*params, (now - LOOKBACK).isoformat(), BATCH))]
+        cases = case_alert_rules.for_cases(db, {a["case_id"] for a in rows if a["case_id"]})
         for a in rows:
-            a["reason"] = f"Not acknowledged within {due_hours(a['severity']):g} hours."
+            case = cases.get(a["case_id"])
+            own = case_alert_rules.covers(a["severity"], case)
+            person = case_alert_rules.person(db, case) if own else None
+            a["reason"] = f"Not acknowledged within {case_alert_rules.hours_for(a['severity'], case):g} hours" + (" (this case's deadline)." if own else ".")
             db.execute("INSERT INTO monitor_escalations VALUES (?,?,?,?,?)", (a["id"], "overdue", a["reason"], "system:monitoring", now.isoformat()))
             audit.record(db, "monitoring.alert_escalated", actor={"email": "system:monitoring"}, tenant_id=a["tenant_id"], target_type="alert",
-                         target_id=a["id"], details={"kind": "overdue", "severity": a["severity"]})
-            for email in _recipients(db, a):
+                         target_id=a["id"], details={"kind": "overdue", "severity": a["severity"], **({
+                             "case_id": a["case_id"], "deadline_hours": case["ack_hours"], "escalation_person": person and person["email"]} if own else {})})
+            for email in _recipients(db, a, person and person["id"]):
                 letters.setdefault(email, []).append(a)
     return {"escalated": len(rows), "emails": _send(letters)}
 
@@ -145,6 +166,9 @@ def escalate(alert_id: str, payload: EscalateIn, user=Depends(get_current_user))
         db.execute("INSERT OR REPLACE INTO monitor_escalations VALUES (?,?,?,?,?)", (alert_id, "manual", reason, user["email"], stamp))
         audit.record(db, "monitoring.alert_escalated", actor=user, target_type="alert", target_id=alert_id, details={"kind": "manual", "reason": reason})
         alert["reason"] = f"Escalated by {user['email']}: {reason}"
-        letters = {email: [alert] for email in _recipients(db, alert) if email != user["email"]}
+        from app import case_alert_rules
+        case = case_alert_rules.for_cases(db, {alert["case_id"]} - {None}).get(alert["case_id"])
+        person = case_alert_rules.person(db, case) if case_alert_rules.covers(alert["severity"], case) else None
+        letters = {email: [alert] for email in _recipients(db, alert, person and person["id"]) if email != user["email"]}
         result = for_alerts(db, [alert])[alert_id]
     return {"alert_id": alert_id, "escalation": result, "emails": _send(letters)}

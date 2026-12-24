@@ -139,6 +139,7 @@ from app.copilot_plan import router as copilot_router, compare_router as compare
 from app.report_compare import router as report_compare_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
+from app.case_alert_rules import router as case_alert_rules_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.api_tokens import router as api_tokens_router
@@ -324,6 +325,7 @@ app.include_router(ransomwhere_router)
 app.include_router(case_hypotheses_router)
 app.include_router(workspace_search_router)
 app.include_router(case_tasks_router)
+app.include_router(case_alert_rules_router)
 app.include_router(case_deadlines_router)
 app.include_router(case_time_router)
 app.include_router(case_losses_router)

@@ -39,6 +39,7 @@
       loadClients(id, panel);
       loadHyp(id, panel);
       loadTasks(id, panel);
+      globalThis.caseAlertRuleUi?.load(id, panel);
       loadTime(id, panel);
       loadRedaction(id, panel);
       loadQuality(id, panel);
