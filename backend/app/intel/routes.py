@@ -286,10 +286,12 @@ async def _pending_adapter(network: str):
 
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                              section: str = Query("", pattern="^(forensics)?$"),
+                              section: str = Query("", pattern="^(forensics|nft)?$"),
+                              token_id: str = Query("", pattern="^[0-9]{0,78}$"),
                               user=Depends(get_current_user)):
     """Read-only verified ABI metadata from the configured EVM explorer. section=forensics returns privileged
-    controls, ownership and upgrade events and deployer funding instead."""
+    controls, ownership and upgrade events and deployer funding instead; section=nft with token_id returns the
+    owner timeline of one ERC-721 token."""
     adapter = get_adapter(network)
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
@@ -298,6 +300,11 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     if section == "forensics":
         from app.intel.contract_forensics import forensics
         lookup = lambda a: forensics(network, a, adapter)
+    elif section == "nft":
+        if not token_id:
+            raise HTTPException(status_code=422, detail="Enter the token ID")
+        from app.intel.nft_timeline import timeline
+        lookup = lambda a: timeline(network, a, token_id, adapter)
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(lookup(address))
@@ -334,7 +341,7 @@ def tx_hash_format_ok(network: str, tx_hash: str) -> bool:
 
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
-                                    user=Depends(get_current_user)):
+                                    preview: bool = False, user=Depends(get_current_user)):
     if not tx_hash_format_ok(network, tx_hash.strip()):
         raise HTTPException(status_code=422, detail="This is not a transaction hash for the selected network")
     tx_hash = tx_hash.strip()
@@ -344,6 +351,14 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     except Exception:
         finish_search(reservation, False)
         raise
+    if preview:  # what the provider returned, with no list, label, incident or risk check
+        finish_search(reservation, True)
+        keep = ("tx_hash", "status", "block", "timestamp", "from", "to", "fee", "fee_asset", "source")
+        return {**{k: tx.get(k) for k in keep}, "network": network, "preview": True, "screened": False,
+                "transfer_count": len(tx["transfers"]),
+                "transfers": [{k: t.get(k) for k in ("from_address", "to_address", "asset", "amount")}
+                              for t in tx["transfers"][:10]],
+                "note": "Preview only. Nothing was screened, so this says nothing about sanctions or risk."}
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:

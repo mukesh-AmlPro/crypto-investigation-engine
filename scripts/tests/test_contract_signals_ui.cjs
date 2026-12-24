@@ -1,0 +1,51 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { runInNewContext } = require('node:vm');
+const test = require('node:test');
+
+// SYNTHETIC TEST FIXTURE values only.
+const root = path.join(__dirname, '../..');
+const source = fs.readFileSync(path.join(root, 'frontend/intel.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'frontend/index.html'), 'utf8');
+const pick = name => source.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'))[0];
+const { text, nft, preview } = runInNewContext(['chainText', 'contractForensicsText', 'nftTimelineText', 'txPreviewText'].map(pick).join('\n')
+  + '; ({text: contractForensicsText, nft: nftTimelineText, preview: txPreviewText})');
+const hostile = 'x\nTimeline: COMPLETE\u202e<img src=x onerror=1>';
+
+test('confidence, indicators, issuer note and simulation limit are shown', () => {
+  const out = text({is_contract: true, source_confidence: {label: 'Bytecode only', reasons: ['No source.'], limits: 'Not an audit.'},
+    restrictions: {issuer_note: 'Issuer-listed token: USDC by Circle.', note: 'No indicator found is not a clearance.',
+      simulation: 'No sale was simulated.', rows: [{label: 'Transfers can be paused', status: 'found', functions: ['pause()']},
+        {label: 'Fees', status: 'surprise'}]}});
+  assert.match(out, /SOURCE CONFIDENCE: Bytecode only\nNo source\./);
+  assert.match(out, /Issuer-listed token: USDC/);
+  assert.match(out, /Transfers can be paused: INDICATOR\n {2}pause\(\)/);
+  assert.match(out, /Fees: UNKNOWN/);
+  assert.match(out, /not a clearance\.\nNo sale was simulated\./);
+  assert.doesNotMatch(out, /honeypot confirmed|\bsafe\b/i);
+});
+
+test('NFT timeline names mint and burn, states incompleteness and flattens hostile text', () => {
+  const out = nft({token_id: '7', standard: 'ERC-721', state: 'incomplete', owner: {address: null}, notes: [hostile],
+    events: [{kind: 'mint', to: '0xa', block: 1}, {kind: 'burn', from: '0xa', to: '0x0', block: 2}]});
+  assert.match(out, /Timeline: INCOMPLETE/);
+  assert.match(out, /MINT · new token -> 0xa/);
+  assert.match(out, /BURN · 0xa -> 0x0 \(burn address\)/);
+  assert.match(out, /Current owner: unknown/);
+  assert.doesNotMatch(out, /^Timeline: COMPLETE|\u202e/m);
+  assert.match(nft(null), /Timeline: UNAVAILABLE/);
+  assert.doesNotMatch(nft({state: 'not_applicable'}), /Current owner/);
+});
+
+test('preview says nothing was screened and controls are keyboard reachable', () => {
+  const out = preview({note: 'Nothing was screened.', from: hostile, transfer_count: 3, transfers: [{asset: hostile}]});
+  assert.match(out, /^Nothing was screened\./);
+  assert.match(out, /More transfers are not shown/);
+  assert.doesNotMatch(out, /^Timeline|\u202e/m);
+  for (const name of ['contractForensicsText', 'nftTimelineText', 'txPreviewText']) assert.doesNotMatch(pick(name), /innerHTML/);
+  assert.match(html, /id="txPreviewBtn" type="button"/);
+  assert.match(html, /<form id="txNftForm"/);
+  assert.match(html, /aria-label="NFT token ID"/);
+});
