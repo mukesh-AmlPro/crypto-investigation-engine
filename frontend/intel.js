@@ -445,7 +445,7 @@ function renderWallet(p) {
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
-    '<div id="wDossier" class="mt" aria-live="polite"></div>';
+    '<div id="wDossier" class="mt" aria-live="polite"></div>' + (globalThis.walletTimeHtml ? globalThis.walletTimeHtml(p) : '');
   $('wCounterparties').onclick = async ev => {
     const btn = ev.target && ev.target.closest ? ev.target.closest('[data-dossier]') : null;
     if (!btn) return;

@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
+from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
 from app.intel.poisoning import is_noise
 from app.intel.labels import labels_for
 
@@ -212,7 +212,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if items and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    beh = behaviour.analyse([t for t in items if not is_noise(t)], a, adapter.family)
+    real = [t for t in items if not is_noise(t)]
+    beh = behaviour.analyse(real, a, adapter.family)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}
@@ -229,15 +230,16 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     }
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
-        "behaviour_profile": dna.profile(items, a),
-        "exposure_breakdown": exposure_breakdown.breakdown(items, a, cp_labels, cp_screens, tier_map),
+        "behaviour_profile": dna.profile(real, a),
+        "time_view": wallet_time.view(items, a, bool(coverage.get("complete_history"))),
+        "exposure_breakdown": exposure_breakdown.breakdown(real, a, cp_labels, cp_screens, tier_map),
         "workspace_risk_tier": tier_map.get(a),
         "research_observation": research_obs,
         "entity_groups": entity_groups,
         "mbal_labels": mbal_labels,
-        "first_funder": funding.first_funder(items, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
-        "exchange_endpoints": funding.exchange_endpoints(items, a, cp_labels),
-        "destination_priority": funding.destination_priority(items, a, cp_labels, cp_screens),
+        "first_funder": funding.first_funder(real, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
+        "exchange_endpoints": funding.exchange_endpoints(real, a, cp_labels),
+        "destination_priority": funding.destination_priority(real, a, cp_labels, cp_screens),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
