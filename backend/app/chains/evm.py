@@ -182,6 +182,7 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     ))
 
 
+TOKEN_PAGES = 2  # 50 tokens each, only when the full list does not arrive
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
@@ -384,19 +385,59 @@ class EVMChain(ChainAdapter):
                 # wait for it. One attempt, bounded time; on failure say so instead of showing "no tokens".
                 rows = await self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
                                           source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or []
-                for row in rows:
-                    tok = row.get("token") or {}
-                    if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
-                        tokens.append({"asset": tok.get("symbol") or "?", "contract": (tok.get("address") or tok.get("address_hash") or "").lower(),
-                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0)),
-                                       **({"decimals_known": False} if tok.get("decimals") in (None, "") else {})})
+                tokens = self._token_rows(rows)
             except Exception:
-                tokens = []
-                token_note = "Token balances could not be retrieved in time from Blockscout; the native balance is shown."
+                tokens, token_note = await self._first_tokens(a, api_base, key or {})
         extra = {"token_balances_source": "Blockscout" if tokens else None}
         if token_note:
             extra["token_balances_note"] = token_note
         return self.balance_result(a, scaled(int(wei, 16), 18), tokens=tokens, url=self.rpc_url, extra=extra)
+
+    @staticmethod
+    def _token_rows(rows: list) -> list[dict]:
+        out = []
+        for row in rows:
+            tok = row.get("token") or {}
+            if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
+                out.append({"asset": tok.get("symbol") or "?", "contract": (tok.get("address") or tok.get("address_hash") or "").lower(),
+                            "balance": scaled(row.get("value"), int(tok.get("decimals") or 0)),
+                            **({"decimals_known": False} if tok.get("decimals") in (None, "") else {})})
+        return out
+
+    async def _first_tokens(self, a: str, api_base: str, key: dict) -> tuple[list[dict], str]:
+        """For wallets whose full token list does not arrive: the explorer's paged list (it puts the most valuable first) and, from the
+        node itself, the stablecoins that issuers list. The note says that the rest is missing."""
+        from app.intel.asset_registry import issuer_asset_records  # local: keeps the chains importable without the registry
+
+        async def pages():
+            rows, params = [], {}
+            for _ in range(TOKEN_PAGES):
+                page = await self.request("GET", f"{api_base}/addresses/{a}/tokens", params={"type": "ERC-20", **params, **key}, not_found_ok=True,
+                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or {}
+                rows += page["items"]
+                params = page.get("next_page_params")
+                if not params:
+                    break
+            return self._token_rows(rows)
+
+        async def listed(record):
+            data = "0x70a08231" + a[2:].lower().rjust(64, "0")
+            raw = int(await self.rpc("eth_call", [{"to": record["identifier"], "data": data}, "latest"], cache=False), 16)
+            _, decimals = await self._token_meta(record["identifier"])
+            return {"asset": record["symbol"], "contract": record["identifier"].lower(), "balance": scaled(raw, decimals)} if raw and decimals is not None else None
+        records = [r for r in issuer_asset_records() if r["network"] == self.id]
+        first, *stable = await asyncio.gather(pages(), *(listed(r) for r in records), return_exceptions=True)
+        for other in (first, *stable):
+            if isinstance(other, BaseException) and not isinstance(other, Exception):
+                raise other
+        tokens = first if isinstance(first, list) else []
+        have = {t["contract"] for t in tokens}
+        tokens += [t for t in stable if isinstance(t, dict) and t["contract"] not in have]
+        read = [r["symbol"] for r, t in zip(records, stable) if not isinstance(t, Exception)]
+        note = ("The full token list did not arrive in time from Blockscout. "
+                + (f"Shown are the first {len(first)} tokens of its paged list; there may be more." if isinstance(first, list) and first else "Token balances could not be retrieved in time.")
+                + (f" {' and '.join(read)} were read from the node." if read else ""))
+        return tokens, note
 
     async def _token_meta(self, contract: str) -> tuple[str | None, int | None]:
         try:
