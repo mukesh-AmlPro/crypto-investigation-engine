@@ -62,3 +62,4 @@ The dashboard at `/dashboard/` includes case creation, case listing, status chan
   - It is built only from stored records (no live lookups) and carries a content SHA-256.
   - Generating a report is recorded on the case timeline and in the audit trail.
 - Closed cases cannot be changed, but reports can still be generated. All endpoints follow the case's access rules.
+- **Offline bundle** (`GET /api/v1/cases/{id}/bundle?files=true|false`): one ZIP with the report, evidence register, decision log, cited transactions, a signed file list with SHA-256 and a checking script that works without AMLPro. Evidence files are included only when asked. The full snapshot of a saved investigation is included only for the person who saved it (or the Super Admin); other readers of the case get the summary from the case report. The limit is 50 MB before compression; the server setting `AMLPRO_CASE_BUNDLE_MAX_BYTES` changes it.
