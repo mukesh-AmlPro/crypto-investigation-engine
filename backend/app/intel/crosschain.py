@@ -356,6 +356,7 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
             "assets": _assets(source_network, "source", src["transfers"]) + _assets(dest_network, "destination", dst["transfers"]),
             "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. A matching message ID from "
                     "documented contracts is enough. Without one, High confidence needs the same documented bridge on both sides "
-                    "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane and OP Mainnet/Base deposits and withdrawals only. "
+                    "and no counter-evidence. Message IDs are read for CCTP v1, Across, Hyperlane, LayerZero v2, the Wormhole Token Bridge and "
+                    "OP Mainnet/Base deposits and withdrawals only. "
                     "CCTP v2 has no shared ID, so its messages are compared by contents and give at most Medium.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}
