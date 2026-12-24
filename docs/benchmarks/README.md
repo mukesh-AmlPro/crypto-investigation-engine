@@ -28,6 +28,7 @@ two hops forward through Blockstream, and up to 25 transactions per trace are re
 | ~~Ethereum, 2026-12-24, same seeds after #769~~ (withdrawn) | 6 | 176 | 176 (100%) | not measured | not measured |
 | Ethereum, 2026-12-24, on production after #774, explorer history against a node | 6 | 152 | 136 (89%) | not measured | not measured |
 | Ethereum, 2026-12-24, same seeds after #775, explorer history against a node | 6 | 177 | 177 (100%) | not measured | not measured |
+| Ethereum, 2026-12-24, same seeds after #777 | 6 | 170 | 170 (100%) | not measured | not measured |
 | TRON, 2026-12-24, exchange wallets | 6 | 51 | 51 (100%) | not measured | not measured |
 | TRON, 2026-12-24, on production with a Tronscan key, all packs | 6 | 150 | 150 (100%) | not measured | not measured |
 
@@ -36,6 +37,11 @@ were listed are WETH; two of them were read from a node and are wrapped coins, w
 the chain records a Deposit event. They also showed a real fault: the trace had followed the zero address into the wallets of strangers. A trace
 now ends at mint and burn addresses, and the check reads the wrap events. 25 more transfers could not be compared and 3 had no answer. Repeated
 after the fix (#775): 177 of 177 the same, no transfer from the zero address, 17 not comparable, 2 without an answer. Three of the six traces hit the time limit.
+
+**Trace time and sent transactions on production after #777 (2026-12-24):** the six Ethereum traces took 12 to 24 seconds. Three of them had been
+timed earlier the same evening: 44 to 12, 46 to 24 (and 6 to 367 transfers) and 17 to 12 seconds. One wallet in one trace reached its own time limit. Compared with the
+node's count of sent transactions, 10 wallets were read in full, 5 busy ones in part, 6 were contracts, and none had an unexplained gap. 34 transfers had no
+answer from the node and 5 could not be compared.
 
 **Withdrawn on 2026-12-24:** the two Ethereum rows are not an independent check. AMLPro labelled the history as coming from a node, although
 Blockscout had supplied it, so the check asked Blockscout about Blockscout. The label is fixed and the run has to be repeated against nodes. History
