@@ -34,7 +34,7 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2026-12-24
+### Canonical task progress · updated 2026-12-25
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 
@@ -43,7 +43,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 213 | 60.56% | 61 | 4 | 84 | 48 | 0 | 16 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 154 | 45.45% | 2 | 4 | 84 | 48 | 0 | 16 |
-| Subtasks | 340 | 36.21% | 0 | 2 | 182 | 41 | 1 | 114 |
+| Subtasks | 340 | 36.38% | 0 | 2 | 183 | 41 | 1 | 113 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -58,7 +58,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S9 | 14 | 71.43% | 20 | 33.00% |
 | S10 | 14 | 57.86% | 23 | 30.00% |
 | S11 | 9 | 71.11% | 12 | 40.00% |
-| S12 | 19 | 57.89% | 42 | 30.71% |
+| S12 | 19 | 57.89% | 42 | 32.14% |
 | S13 | 13 | 30.00% | 15 | 2.00% |
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
