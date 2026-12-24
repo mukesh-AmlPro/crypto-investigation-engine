@@ -386,9 +386,9 @@
             {
               "id": "S1.18.03",
               "title": "Cancellation and export",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Download my account data\" gives a person their own records (profile, sign-ins, usage, settings, watchlist, own notes) as JSON after a fresh password or code check; audited; secrets are never read and the file names what is not in it. Available on every plan, because it holds no analysis. Tests: backend/tests/test_account_export.py. There is no paid subscription, so nothing to cancel.",
+              "next": "Owner review: account deletion by the person is not offered."
             },
             {
               "id": "S1.18.04",
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 41.24,
+    "subtask_weighted_completion_pct": 41.41,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 212,
+      "CODE COMPLETE": 213,
       "IN PROGRESS": 38,
-      "NOT STARTED": 87,
+      "NOT STARTED": 86,
       "BLOCKED": 1,
       "TESTING": 2
     }

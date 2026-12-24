@@ -467,3 +467,7 @@ const incidentExamplesScript = document.createElement('script');
 incidentExamplesScript.src = 'incident-examples.js';
 incidentExamplesScript.async = true;
 document.head.appendChild(incidentExamplesScript);
+// S1.18.03: a copy of the person's own records; the server asks for the password or code again first.
+$('accountExport')?.addEventListener('click',async()=>{const b=$('accountExport');b.disabled=true;
+ try{const d=await api('/api/v1/account/export');download('amlpro-my-account.json',JSON.stringify(d,null,2),'application/json');notify('Your account data was downloaded.','success');}
+ catch(err){notify(err.message,'error');}finally{b.disabled=false;}});
