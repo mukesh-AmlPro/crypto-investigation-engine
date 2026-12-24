@@ -80,6 +80,9 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 
 /* Wallet page: long explanations and addresses wrap inside their card instead of overflowing the page */
 #wRisk table,#wSanctions table,#wCounterparties table,#wBalances table{table-layout:fixed;width:100%;min-width:0}
+#wCounterparties th:first-child{width:166px}
+/* On a phone the columns keep a readable width and the table scrolls sideways inside its own box. */
+@media(max-width:760px){#wCounterparties table{min-width:920px}#wRisk table{min-width:560px}#wSanctions table,#wBalances table{min-width:460px}#wRisk,#wSanctions,#wBalances,#wCounterparties{overflow-x:auto}}
 #wRisk td,#wSanctions td,#wCounterparties td,#wBalances :is(td,th){overflow-wrap:anywhere;word-break:normal;vertical-align:top}
 #wBalances :is(td,th){white-space:normal}
 #wVolumes{max-width:100%;overflow-x:auto}

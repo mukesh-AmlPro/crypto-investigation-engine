@@ -189,6 +189,11 @@ a.ds-kpi{color:inherit;text-decoration:none}a.ds-kpi:hover{border-color:var(--go
 .dash-task svg{width:18px;height:18px;color:var(--gold,var(--accent))}.dash-task .hint{display:block}
 .dash-task:hover{border-color:var(--gold-line,var(--accent));background:var(--gold-soft,#fff4ec)}
 button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+/* Addresses and transactions are buttons, so they work from the keyboard; they keep the look of text. */
+button.link.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;text-align:left;white-space:normal;max-width:100%;overflow-wrap:anywhere;user-select:text}
+.skipmain{position:fixed;left:12px;top:-80px;clip-path:inset(50%);z-index:90;padding:10px 16px;border:0;border-radius:8px;background:#e6c078;color:#14100a;font-weight:700;cursor:pointer}
+.skipmain:focus{top:12px;clip-path:none}
+#mainContent:focus{outline:none}
 @media(max-width:1100px){.dash-grid3,.dash-grid3.assistant{grid-template-columns:1fr}.dash-kanban{grid-template-columns:repeat(4,minmax(240px,1fr))}}
 /* Central intelligence in the enterprise palette */
 body:not(.light) .ci{--ci-gold:#e3b25b;--ci-gold-2:#f0c46e;--ci-panel:#15171a;--ci-panel-2:#1b1e22;--ci-line:#2b2e34;--ci-mute:#a3a6ad}
@@ -311,7 +316,7 @@ body:not(.light) .empty{color:var(--muted)}
 /* Tables: words stay whole and the table scrolls inside its box; only addresses and hashes may break. */
 .main td{overflow-wrap:break-word}
 .main td :is(.mono,.link){overflow-wrap:anywhere}
-.main td:has(>:is(a.link,button.link)){min-width:140px}
+.main td:has(>:is(a.link,button.link:not(.mono))){min-width:140px}
 .main :is(td,th) :is(button,.btn){white-space:nowrap}
 .main div:has(>table){overflow-x:auto;max-width:100%}
 .ci-card table{min-width:0}

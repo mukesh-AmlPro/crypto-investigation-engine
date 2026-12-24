@@ -59,9 +59,12 @@
     const ok = text('button', 'OK');
     ok.type = 'button';
     ok.style.cssText = 'flex:none;border:0;border-radius:8px;padding:8px 14px;font-weight:700;background:#f2b544;color:#1c1003;cursor:pointer';
-    ok.addEventListener('click', () => { try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ } bar.remove(); });
+    ok.addEventListener('click', () => { try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ } bar.remove(); room(0); });
     bar.append(msg, ok);
     document.body.appendChild(bar);
+    // Keep space free under the page, so the notice never hides the control that has keyboard focus.
+    const room = px => { document.documentElement.style.scrollPaddingBottom = px ? px + 'px' : ''; document.body.style.paddingBottom = px ? px + 'px' : ''; };
+    room(bar.offsetHeight + 28);
   }
 
   function start() {

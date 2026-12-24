@@ -9890,36 +9890,36 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Keyboard-only run of the same path, graph scalability and web-vitals budgets.",
-          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (PR open): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\".",
+          "next": "Web-vitals budgets, manual screen-reader pass.",
+          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\".",
           "subtasks": [
             {
               "id": "S12.20.01",
               "title": "Mobile",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (PR open): wallet, transaction, case and report path passes at 360 px in browser_lookup_flow.cjs.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 360 px in browser_lookup_flow.cjs.",
               "next": "Owner review."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (PR open): wallet, transaction, case and report path passes at 768 px in browser_lookup_flow.cjs.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 768 px in browser_lookup_flow.cjs.",
               "next": "Owner review."
             },
             {
               "id": "S12.20.03",
               "title": "WCAG 2.2 AA target",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24 (PR open): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18.",
+              "next": "Manual screen-reader pass; keyboard-only case work."
             },
             {
               "id": "S12.20.04",
               "title": "Graph performance",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-24, local Chrome, invented data: 1,000 wallets and 6,000 transfers draw in 0.15 s (auto trace) and 0.24 s (canvas), panning 17 and 51 ms a step; a trace is limited to 40 wallets, so no change was needed.",
+              "next": "Measure on a mid-range phone."
             },
             {
               "id": "S12.20.05",
@@ -10414,7 +10414,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 42.73,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 28.88,
+    "subtask_weighted_completion_pct": 29.06,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10424,8 +10424,8 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 140,
-      "IN PROGRESS": 42,
-      "NOT STARTED": 156,
+      "IN PROGRESS": 44,
+      "NOT STARTED": 154,
       "TESTING": 2
     }
   }

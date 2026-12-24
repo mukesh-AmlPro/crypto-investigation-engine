@@ -366,7 +366,7 @@ function fcRenderTable() {
   $('fcListTitle').textContent = FC.timeline ? 'Timeline (oldest first)' : 'Transfers on canvas';
   if (FC.timeline) return fcRenderTimeline();
   const rows = fcVisibleTx().sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || ''))).slice(0, 500);
-  const cell = (net, addr) => { const id = nid(net, addr); return `<span class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</span>`; };
+  const cell = (net, addr) => { const id = nid(net, addr); return `<button type="button" class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</button>`; };
   $('fcTransfers').innerHTML = rows.length ? table(['Time', 'Network', 'From', 'To', 'Amount', 'Asset', 'Transaction'], rows.map(t => [escapeHtml(fmtTime(t.timestamp)), escapeHtml(netName(tNet(t))),
     cell(tNet(t), t.from_address), cell(tNet(t), t.to_address), escapeHtml(t.amount), escapeHtml(t.asset), txLink(tNet(t), t.tx_hash)])) : '';
 }
@@ -374,7 +374,7 @@ function fcRenderTable() {
 function fcRenderTimeline() {
   const rows = fcVisibleTx().sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
   let day = '', html = '';
-  const nm = (net, addr) => { const id = nid(net, addr); return `<span class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</span>`; };
+  const nm = (net, addr) => { const id = nid(net, addr); return `<button type="button" class="link mono" data-fcfocus="${escapeHtml(id)}">${escapeHtml(fcTitle(FC.nodes.get(id) || {address: addr}))}</button>`; };
   for (const t of rows) {
     const d = (t.timestamp || 'Unknown date').slice(0, 10);
     if (d !== day) { day = d; html += `<div class="fc-day">${escapeHtml(d)}</div>`; }
