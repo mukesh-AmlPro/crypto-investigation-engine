@@ -12,7 +12,7 @@ that was found. Without an identifier, "High" additionally requires both sides t
 the same bridge (label entity) and no counter-evidence at all, so neither
 amount/time similarity nor one-sided bridge labels can ever reach it.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainError
@@ -24,6 +24,7 @@ from app.intel.bridge_ids import CCTP2, SAME_CONTENTS, decode_receipt, match_ids
 from app.intel.labels import CURRENT_LABEL, labels_for
 
 MAX_DELAY_MINUTES = 24 * 60
+CLOCK_DIFFERENCE = timedelta(seconds=60)
 FAILED_STATES = {"failed", "fail", "reverted", "error"}
 PENDING_STATES = {"pending", "unconfirmed"}
 VERIFIED_LABELS = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
@@ -264,6 +265,9 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         for item in counter:
             if item["type"] in ("amount_exceeds_source", "bridge_does_not_serve_destination"):
                 item["severity"] = "soft"
+            # Fast bridges pay out within a second or two, and the clocks of two networks differ by more than that.
+            if item["type"] == "time_inverted" and t_src - t_dst <= CLOCK_DIFFERENCE:
+                item.update(severity="soft", detail=item["detail"] + f" Block clocks of two networks differ, so up to {int(CLOCK_DIFFERENCE.total_seconds())} seconds do not contradict a matched message ID.")
     for item in counter:  # documented contracts on both sides outweigh gaps in label coverage
         if same_contents and item["type"] == "bridge_does_not_serve_destination":
             item["severity"] = "soft"

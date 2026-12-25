@@ -252,9 +252,10 @@
       b.disabled = true; b.textContent = 'Looking up…'; m.className = 'message hidden';
       const q = el('osQuery').value.trim();
       try {
-        if (isIp(q)) renderIp(await api('/api/v1/osint/ip?q=' + encodeURIComponent(q)));
-        else if (isWallet(q)) renderIoc(await api('/api/v1/osint/wallet-ioc?address=' + encodeURIComponent(q)));
-        else render(await api('/api/v1/osint/domain?q=' + encodeURIComponent(q)));
+        const kind = isIp(q) ? 'ip' : isWallet(q) ? 'wallet' : 'domain';
+        const r = await api({ip: '/api/v1/osint/ip?q=', wallet: '/api/v1/osint/wallet-ioc?address=', domain: '/api/v1/osint/domain?q='}[kind] + encodeURIComponent(q));
+        ({ip: renderIp, wallet: renderIoc, domain: render})[kind](r);
+        globalThis.osintEvidence?.offer(kind, r);
       }
       catch (err) { m.textContent = err.message; m.className = 'message error'; }
       finally { b.disabled = false; b.textContent = 'Look up'; }

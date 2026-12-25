@@ -190,8 +190,8 @@ function incidentTable(network, matches, empty) {
     (x.evidence_urls || []).filter(u => /^https?:\/\//i.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">Source</a>`).join(', ') || 'No source URL supplied'])) +
     '<p class="hint">Community reports reviewed by a Super Admin. Check the linked on-chain evidence and sources; a report does not establish identity or ownership.</p>';
 }
-// Issuer freeze status (Tether / Circle), read from the token contracts. Ethereum and TRON only.
-const FREEZE_NETWORKS = ['ethereum', 'tron'];
+// Issuer freeze status (Tether / Circle), read from the token contracts. The same networks as backend/app/intel/stablecoin_freeze.py (a test compares them).
+const FREEZE_NETWORKS = ['ethereum', 'tron', 'avalanche-c', 'celo', 'arbitrum-one', 'optimism', 'polygon', 'ink', 'sonic', 'unichain', 'worldchain', 'zksync-era'];
 function freezeHtml(d) {
   const rows = (d.checks || []).map(c => {
     const state = c.frozen === true ? '<b class="bad">Frozen</b>' : c.frozen === false ? '<span class="good">Not frozen</span>' : '<span class="hint">Unknown</span>';
@@ -247,7 +247,7 @@ function exposureBreakdownHtml(b) {
       pct(c.outgoing, 'sanctioned_or_high_risk_pct'), pct(c.incoming, 'unknown_pct'), pct(c.outgoing, 'unknown_pct'), esc(c.reading)])) : '') +
     (oneWay ? `<p class="hint">${esc(oneWay)} asset${oneWay === 1 ? '' : 's'} moved in one direction only in this sample, so there is nothing to compare.</p>` : '') +
     '<p class="hint">Share of sampled value sent to or received from sanctioned or high-risk labelled addresses. It shows direction, not intent.</p></details>' : '';
-  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + cmpHtml + winHtml +
+  return '<p class="hint"><b>Direct exposure by value</b></p>' + (globalThis.riskViz ? globalThis.riskViz.exposure(b) : '') + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + cmpHtml + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
 function txAddr(a) { return `<span class="mono">${esc(short(a))}</span>`; }
@@ -370,7 +370,7 @@ function renderWallet(p) {
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
   const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
-  $('wRisk').innerHTML = historyNotice(p.history_notice) + walletRiskNotice(p.sanctions) + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
+  $('wRisk').innerHTML = historyNotice(p.history_notice) + walletRiskNotice(p.sanctions) + (globalThis.riskViz ? globalThis.riskViz.waterfall(r) : '') + table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
     r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + (r.sensitivity ? `<p class="hint"><b>How firm is this band?</b> ${esc(r.sensitivity.text)}</p>` : '') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
   // Sanctions & exposure
@@ -438,7 +438,9 @@ function renderWallet(p) {
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
-  $('wDefi').innerHTML = (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
+  const most = Math.max(0, ...dx.protocols.map(x => x.interactions));
+  $('wDefi').innerHTML = (dx.protocols.length > 1 ? `<div class="ds-bars" style="margin-bottom:14px" role="img" aria-label="Transfers by protocol; the table lists the same">${dx.protocols.slice(0, 8).map(x =>
+    `<div class="ds-bar"><span>${esc(x.protocol)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${x.interactions / most * 100}%"></div></div><span class="ds-bar-value">${esc(x.interactions)}</span></div>`).join('')}</div>` : '') + (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
     dx.protocols.map(x => [esc(x.protocol), x.interactions, `${x.in_count} / ${x.out_count}`, esc(x.assets.join(', ')),
       x.contracts.map(k => `${addrLink(p.network, k.address)} ${esc(k.label || '')}` +
         (k.source_url ? ` <a class="link" href="${esc(k.source_url)}" target="_blank" rel="noopener">source</a>` : '')).join('<br>')]))
@@ -1533,6 +1535,10 @@ $('lbImport').addEventListener('click', async () => { const f = $('lbFile').file
   catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ network centre
+const sourcesHtml = list => {   // two names at once, a longer list folded: 40 networks with every source open made a page of 6,000 pixels
+  const links = (list || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`);
+  return links.length > 2 ? `<details><summary>${links.length} sources</summary>${links.join('<br>')}</details>` : links.join('<br>');
+};
 function renderNetworkCentre(d, contractMap, contractState) {
   const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
   const known = [...d.networks];
@@ -1565,7 +1571,7 @@ function renderNetworkCentre(d, contractMap, contractState) {
       contract?.default_enabled === false ? 'Disabled by default' : contract?.default_enabled === true ? 'Enabled by default' : 'Unknown',
       esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
       esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
-      capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
+      capabilities, sourcesHtml(n.sources) || 'Source metadata unavailable',
       esc([n.requires_key ? `${n.requires_key.capability} needs key/configuration` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')];
   }));
 }

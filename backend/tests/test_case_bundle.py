@@ -217,3 +217,101 @@ def test_unsigned_server_says_so(client, monkeypatch):
     content = _bundle(client, _case(client))
     assert json.loads(content["manifest.json"])["signature"]["status"] == "unsigned"
     assert b"NOT SIGNED" in content["README.txt"]
+
+
+# ---------------------------------------------------------------- S1.14: a bundle with ticked values blacked out
+MAIL, PHONE = "victim@example.test", "98765 43210"
+
+
+def _case_with_values(client):
+    cid = client.post("/api/v1/cases", json={"title": f"Loss of {MAIL}", "description": f"Call {PHONE}"}).json()["id"]
+    inv = client.post("/api/v1/workspace/investigations", json={
+        "title": f"Trace for {MAIL}", "network": "bitcoin", "address": ADDR, "snapshot": {"trace_summary": {"asked_by": "Victim@Example.Test"}, "contact": {"9876543210": ["+91 9876543210", 9876543210]},
+                                                                                        "raw_amount": "19876543210", "kept": 7},
+        "graph": {"nodes": [{"address": ADDR, "note": MAIL}], "edges": [{"from": ADDR, "to": "b", "tx_hash": "b" * 64, "asset": "BTC", "amount": 1}]}}).json()
+    clean = client.post("/api/v1/workspace/investigations", json={"title": "Clean", "network": "bitcoin", "address": ADDR, "snapshot": {"kept": 1}, "graph": {"nodes": [], "edges": []}}).json()
+    for i in (inv, clean):
+        assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": i["id"]}).status_code == 201
+    client.post(f"/api/v1/cases/{cid}/links", json={"kind": "transaction", "network": "bitcoin", "reference": TX, "note": f"paid by {MAIL}"})
+    client.post(f"/api/v1/cases/{cid}/decision", json={"decision": "Monitor", "rationale": f"Ask {MAIL}"})
+    client.post(f"/api/v1/cases/{cid}/evidence", json={"evidence_type": "document", "label": f"Mail of {MAIL}", "reference": f"mailto:{MAIL}", "description": "x"})
+    _upload(client, cid, f"chat {MAIL}.txt", f"from {MAIL}".encode())
+    return cid
+
+
+def _copy(client, cid, **ticks):
+    sha = client.get(f"/api/v1/cases/{cid}/report?format=json").json()["content_sha256"]
+    r = client.post(f"/api/v1/cases/{cid}/bundle/redacted", json={"content_sha256": sha, **ticks})
+    assert r.status_code == 200, r.text
+    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+        return r, sha, {n: z.read(n) for n in z.namelist()}
+
+
+def test_a_blacked_out_bundle_loses_the_values_in_every_file(client, tmp_path):
+    cid = _case_with_values(client)
+    whole = _bundle(client, cid, files=True)
+    assert sum(MAIL.encode() in data for data in whole.values()) >= 6, "the test case has the value in most files"
+    r, sha, content = _copy(client, cid, black_out_all=True)
+    assert "-blacked-out.zip" in r.headers["content-disposition"] and r.headers["cache-control"] == "no-store"
+    everything = b"\n".join(content.values())
+    assert not re.search(rb"victim.example\.test", everything, re.I) and not re.search(rb"(?<!\d)98765 ?43210", everything), [n for n, d in content.items() if MAIL.encode() in d]
+    assert sha.encode() not in everything, "the hash of the full report would let somebody try short values"
+    assert not any(n.startswith("evidence/files/") for n in content)
+    register = list(csv.DictReader(io.StringIO(content["evidence/register.csv"].decode())))
+    assert register[0]["name"] == "chat [BLACKED OUT: e-mail address].txt" and register[0]["file_in_bundle"] == "no: left out of a blacked-out copy"
+    assert register[0]["sha256"] == sha256(f"from {MAIL}".encode()).hexdigest() and register[1]["reference"] == "mailto:[BLACKED OUT: e-mail address]"
+    first, second = (json.loads(content[f"investigations/00{i}.json"]) for i in (1, 2))
+    phone = "[BLACKED OUT: Indian phone number]"
+    assert first["snapshot"]["contact"] == {phone: [phone, phone]} and first["snapshot"]["raw_amount"] == "19876543210" and first["snapshot"]["kept"] == 7, "a longer number stays"
+    assert first["snapshot_sha256"].startswith("not given") and first["blacked_out"] is True and second["snapshot_sha256"] == json.loads(whole["investigations/002.json"])["snapshot_sha256"]
+    report, manifest = json.loads(content["report/case-report.json"]), json.loads(content["manifest.json"])
+    assert [i["snapshot_sha256"][:9] == "not given" for i in report["investigations"]] == [True, False] and report["sensitive_information_check"]["finding_count"] == 0
+    assert json.loads(whole["investigations/001.json"])["snapshot_sha256"].encode() not in everything
+    assert {x["kind"] for x in manifest["blacked_out"]["removed"]} == {"e-mail address", "Indian phone number"} and manifest["blacked_out"]["still_in_system_fields"] == 0
+    assert b"THIS IS A CHANGED COPY" in content["README.txt"] and b"THIS IS A CHANGED COPY" not in whole["README.txt"] and "blacked_out" not in json.loads(whole["manifest.json"])
+    for name in ("manifest.json", "report/case-report.json"):
+        assert verify_document(json.loads(content[name]))["verdict"] == "authentic", name
+    code, out = _verify(_unpack(tmp_path, content))
+    assert code == 0, out
+    # The case stays as it was; the copy is on record without the values.
+    assert client.get(f"/api/v1/cases/{cid}/report?format=json").json()["content_sha256"] == sha
+    assert client.get(f"/api/v1/cases/{cid}/exports").json()["items"][1]["what"] == "Offline case bundle, blacked-out copy"
+    with connect() as db:
+        kept = [json.loads(x[0]) for x in db.execute("SELECT details_json FROM audit_log WHERE action='report.generated' AND details_json LIKE '%offline-bundle%'")]
+        assert len(kept) == 1 and kept[0]["full_report_sha256"] == sha and MAIL not in json.dumps(kept) and kept[0]["blacked_out"] == manifest["blacked_out"]["removed"]
+
+
+def test_one_tick_leaves_the_other_values_and_system_fields_are_counted(client):
+    cid = client.post("/api/v1/cases", json={"title": "Two values", "description": f"By {OWNER['email']}, call {PHONE}"}).json()["id"]
+    _upload(client, cid, "a.txt", b"A")
+    ids = [f["id"] for f in client.get(f"/api/v1/cases/{cid}/report?format=json").json()["sensitive_information_check"]["findings"] if "mail" in f["kind"]]
+    _, _, content = _copy(client, cid, black_out=ids)
+    report = json.loads(content["report/case-report.json"])
+    assert report["case"]["description"] == f"By [BLACKED OUT: e-mail address], call {PHONE}" and report["generated_by"] == OWNER["email"]
+    left = json.loads(content["manifest.json"])["blacked_out"]["still_in_system_fields"]
+    assert left > report["redaction"]["still_in_other_fields"] > 0 and f"stands {left} time(s) in fields that the system writes" in content["README.txt"].decode(), "the register names the uploader"
+
+
+def test_a_blacked_out_bundle_is_refused_without_fitting_ticks(client, monkeypatch):
+    cid = _case_with_values(client)
+    sha, url = client.get(f"/api/v1/cases/{cid}/report?format=json").json()["content_sha256"], f"/api/v1/cases/{cid}/bundle/redacted"
+    for body in ({}, {"black_out": []}, {"black_out": ["Case title#9"]}, {"black_out_all": True, "files": True}):
+        assert client.post(url, json={"content_sha256": sha, **body}).status_code == 422, body
+    assert client.post(url, json={"content_sha256": "0" * 64, "black_out_all": True}).status_code == 409
+    with connect() as db:
+        assert not db.execute("SELECT 1 FROM case_events WHERE case_id=? AND details_json LIKE '%offline-bundle%'", (cid,)).fetchone()
+    _as(monkeypatch, MATE)
+    assert client.post(url, json={"content_sha256": sha, "black_out_all": True}).status_code == 404
+    client.post(url, json={"content_sha256": sha, "black_out_all": True})
+    app.dependency_overrides.pop(get_current_user)
+    assert TestClient(app).post(url, json={"content_sha256": sha, "black_out_all": True}).status_code in (401, 403)
+
+
+def test_a_colleagues_summary_is_covered_too(client, monkeypatch):
+    cid = _case_with_values(client)
+    client.post(f"/api/v1/cases/{cid}/members", json={"email": MATE["email"], "access": "viewer"})
+    _as(monkeypatch, MATE)
+    _, _, content = _copy(client, cid, black_out_all=True)
+    shared = json.loads(content["investigations/001.json"])
+    assert "summary_only" in shared and shared["title"] == "Trace for [BLACKED OUT: e-mail address]" and shared["trace_summary"]["asked_by"].startswith("[BLACKED OUT") and shared["snapshot_sha256"].startswith("not given")
+    assert not re.search(rb"victim.example\.test", b"\n".join(content.values()), re.I)

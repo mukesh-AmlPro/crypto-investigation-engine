@@ -33,6 +33,8 @@ def export_item(row) -> dict:
         what = _EXPORT_NAMES.get(details.get("export"), what)
     elif details.get("format") == "offline-bundle":
         what = "Offline case bundle"
+    if details.get("blacked_out"):
+        what += ", blacked-out copy"
     reference = details.get("report_id") or details.get("manifest_id") or details.get("file_id") or ""
     fmt = details.get("format") or ("json" if row["event_type"] == "evidence_manifest_created" else "")
     return {"at": row["created_at"], "actor": row["actor"], "event_type": row["event_type"], "what": what,

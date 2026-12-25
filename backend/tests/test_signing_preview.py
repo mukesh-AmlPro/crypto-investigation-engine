@@ -1,4 +1,5 @@
 """S4.12 pre-signing preview. All addresses and requests are invented (TEST FIXTURE); no provider is contacted."""
+import asyncio
 import json
 
 import pytest
@@ -9,6 +10,7 @@ from app.chains.base import ChainAdapter
 from app.db import connect
 from app.intel import labels, sanctions
 from app.intel import signing_preview as sp
+from app.intel import signing_simulation as sim
 from app.intel.safe_monitor import to_checksum
 from app.main import app
 from test_safe_monitor import calldata, multisend, pack, word
@@ -419,3 +421,130 @@ def test_the_zksync_permit2_contract_is_known_there_and_unknown_elsewhere():
         p = Preview(network, None, NOW)
         p.permit2_contract({}, "0x0000000000225e31D15943971F47aD3022F714Fa")
         assert len(p.findings) == expected
+
+
+# ------------------------------------------------------------------ S4.12.02: simulation by the node (answers are invented)
+
+FEE_TOKEN = to_checksum("0x" + "fe" * 20)
+SPARE = to_checksum("0x" + "77" * 20)
+
+
+def W(x):
+    return "0x" + (x[2:].lower() if isinstance(x, str) else hex(x)[2:]).rjust(64, "0")
+
+
+def ev(contract, topic, *parties, data="0x"):
+    return {"address": contract, "topics": [topic, *(W(p) for p in parties)], "data": data}
+
+
+class Node:
+    """Plays a node: balances per (token or None, holder), what the transaction does to them, and the logs it writes."""
+
+    def __init__(self, logs=(), before=None, after=None, status="0x1", error=None, symbols=None, fail=None):
+        self.logs, self.before, self.after = list(logs), before or {}, after or {}
+        self.status, self.error, self.symbols, self.fail, self.sent = status, error, symbols or {}, fail, []
+
+    def rpc_provenance(self):
+        return {"rpc_provider": "Test node"}
+
+    async def rpc(self, method, params, cache=True):
+        assert method == "eth_simulateV1" and cache is False and params[1] == "latest"
+        body = params[0]
+        assert body["validation"] is False and "stateOverrides" not in body["blockStateCalls"][0]  # no invented balance
+        self.sent.append(body)
+        if self.fail:
+            raise self.fail
+        out, done = [], False
+        for c in body["blockStateCalls"][0]["calls"]:
+            if c["from"] == ME.lower():
+                done = True
+                out.append({"status": self.status, "gasUsed": "0x5208", "logs": self.logs if self.status == "0x1" else [], "returnData": "0x",
+                            **({"error": self.error} if self.error else {})})
+                continue
+            selector, holder = c["data"][:10], "0x" + c["data"][-40:]
+            if selector in (sim._BALANCE, sim._COIN_BALANCE):
+                token = None if selector == sim._COIN_BALANCE else c["to"]
+                book = {(k[0].lower() if k[0] else None, k[1].lower()): v for k, v in (self.after if done else self.before).items()}
+                value = book.get((token, holder), 0)
+                out.append({"status": "0x1", "returnData": W(value), "logs": []})
+            elif selector == sim._DECIMALS:
+                out.append({"status": "0x1", "returnData": W(18), "logs": []})
+            else:
+                name = self.symbols.get(c["to"], "TKN").encode()
+                out.append({"status": "0x1", "returnData": "0x" + (32).to_bytes(32, "big").hex() + len(name).to_bytes(32, "big").hex() + name.ljust(32, b"\0").hex(), "logs": []})
+        return [{"number": "0x65", "calls": out}]
+
+
+def simulate(node, monkeypatch, *, transaction, expected=None, network="ethereum"):
+    monkeypatch.setattr(sp, "get_adapter", lambda _n: node)
+    body = sp.PreviewIn(network=network, from_address=ME, transaction=transaction, expected=expected)
+    out = asyncio.run(sp.simulate(body, {"tenant_id": "default"}))
+    prose = " ".join([out["summary"], *out["limits"], *(f["text"] for f in out["findings"]), out["statement"]]).lower()
+    assert not any(w in prose for w in ("safe", "low risk", "no risk", "harmless", "trusted")), prose
+    return out
+
+
+def test_simulated_swap_shows_measured_changes_and_no_false_alarm(monkeypatch):
+    coin = "0x" + "e" * 40
+    node = Node([ev(coin, sim.TRANSFER, ME, CONTRACT, data=W(10 ** 18)), ev(USDT, sim.TRANSFER, SPARE, ME, data=W(1500_000000))],
+                before={(None, ME): 5 * 10 ** 18}, after={(None, ME): 4 * 10 ** 18, (USDT, ME): 1500_000000, (None, CONTRACT): 0})
+    out = simulate(node, monkeypatch, transaction=tx("0x12345678", CONTRACT, str(10 ** 18)), expected={"action": "swap"})
+    s = out["simulation"]
+    assert s["state"] == "would_succeed" and s["block"] == 100 and s["node"] == "Test node"
+    assert [(c["direction"], c["amount"], c["asset"], c["measured"]) for c in s["changes"]] == [("out", "1", "ETH", True), ("in", "1500", "USDT", True)]
+    assert not {c for c in codes(out) if c.startswith("simulation_")}   # the contract passes the coin on: that is no missing receipt
+    assert "did not simulate" not in " ".join(out["limits"]) and "Nothing was signed or sent" in out["statement"]
+
+
+def test_simulation_finds_what_the_request_does_not_show(monkeypatch):
+    logs = [ev(USDT, sim.TRANSFER, ME, SPARE, data=W(900_000000)), ev(TOKEN, sim.APPROVAL, ME, SPENDER, data=W(MAX))]
+    node = Node(logs, before={(USDT, ME): 1000_000000}, after={(USDT, ME): 100_000000})
+    out = simulate(node, monkeypatch, transaction=tx("0x12345678", CONTRACT), expected={"action": "swap", "token": "USDT", "max_amount": "50"})
+    assert {"simulation_unseen_loss", "simulation_unseen_approval", "simulation_nothing_back", "simulation_amount_higher"} <= codes(out)
+    assert one(out, "simulation_unseen_approval")["severity"] == "high" and "900 USDT" in one(out, "simulation_amount_higher")["text"]
+    roles = {a["address"]: a["roles"] for a in out["addresses"]}
+    assert "receives your assets in the simulation" in roles[SPARE] and "gets a permission in the simulation" in roles[SPENDER]
+
+
+def test_token_that_keeps_a_part_and_token_that_only_claims_a_payment(monkeypatch):
+    sent = sim.function_selector("transfer(address,uint256)") + W(RECIPIENT)[2:] + W(100 * 10 ** 18)[2:]
+    node = Node([ev(FEE_TOKEN, sim.TRANSFER, ME, RECIPIENT, data=W(100 * 10 ** 18))], before={(FEE_TOKEN, ME): 100 * 10 ** 18},
+                after={(FEE_TOKEN, RECIPIENT): 90 * 10 ** 18}, symbols={FEE_TOKEN.lower(): "FEE"})
+    out = simulate(node, monkeypatch, transaction=tx(sent, FEE_TOKEN), expected={"action": "send", "recipient": RECIPIENT})
+    f = one(out, "simulation_less_received")
+    assert f["severity"] == "medium" and "90 “FEE”" in f["text"] and "100 “FEE”" in f["text"]
+    assert out["simulation"]["changes"][0]["asset"] == "“FEE”" and out["simulation"]["changes"][0]["named_by"] == "the token itself"
+    fake = Node([ev(TOKEN, sim.TRANSFER, SPARE, ME, data=W(5 * 10 ** 18))])
+    assert "simulation_token_claims_more" in codes(simulate(fake, monkeypatch, transaction=tx("0x12345678", CONTRACT)))
+
+
+def test_failure_reason_and_missing_simulation_are_never_a_good_result(monkeypatch):
+    from app.chains.base import SourceUnavailable
+    text = b"not today"
+    data = "0x08c379a0" + (32).to_bytes(32, "big").hex() + len(text).to_bytes(32, "big").hex() + text.ljust(32, b"\0").hex()
+    out = simulate(Node(status="0x0", error={"code": 3, "message": "execution reverted", "data": data}), monkeypatch, transaction=tx("0x12345678", CONTRACT))
+    assert out["simulation"]["state"] == "would_fail" and "not today" in one(out, "simulation_fails")["text"]
+    poor = simulate(Node(fail=SourceUnavailable("RPC error: err: insufficient funds for gas * price + value")), monkeypatch, transaction=tx(to=CONTRACT, value="5"))
+    assert "does not hold enough" in poor["simulation"]["reason"]
+    for message, words in (("the method eth_simulateV1 does not exist", "does not simulate"), ("timed out", "did not answer")):
+        out = simulate(Node(fail=SourceUnavailable(message)), monkeypatch, transaction=tx("0x12345678", CONTRACT))
+        assert out["simulation"]["state"] == "not_simulated" and words in out["simulation"]["reason"]
+        assert "did not simulate" in " ".join(out["limits"]) and one(out, "unknown_function")
+
+
+def test_simulation_needs_a_transaction_and_both_addresses(client):
+    app.dependency_overrides[get_current_user] = lambda: {"username": "a", "role": "Investigator", "tenant_id": "default"}
+    try:
+        for body in ({"network": "ethereum", "transaction": tx("0x12345678", CONTRACT)}, {"network": "ethereum", "from_address": ME, "transaction": {"data": "0x6001"}},
+                     {"network": "ethereum", "from_address": ME, "typed_data": "{}"}, {"network": "tron", "from_address": ME, "transaction": tx("0x", CONTRACT, "1")}):
+            assert client.post(URL + "/simulate", json=body).status_code == 422, body
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_nft_batches_and_permissions_are_read_from_the_record():
+    ids = "0x" + "".join(W(x)[2:] for x in (64, 160, 2, 7, 8, 2, 1, 3))
+    seen = sim.flows([ev(TOKEN, sim.BATCH, ME, ME, SPARE, data=ids), ev(TOKEN, sim.APPROVAL_ALL, ME, SPENDER, data=W(1)),
+                      ev(TOKEN, sim.TRANSFER, ME, SPARE, W(42), data="0x"), {"address": "x", "topics": []}, ev(TOKEN, sim.TRANSFER, ME, SPARE, data="0x")], ME)
+    assert [(n["id"], n["count"]) for n in seen["nfts"]] == [("7", 1), ("8", 3), ("42", 1)]
+    assert seen["approvals"][0]["all_nfts"] and not seen["moves"]

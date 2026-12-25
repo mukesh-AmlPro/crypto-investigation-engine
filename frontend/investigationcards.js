@@ -111,6 +111,29 @@
   }
 
   // ---------------------------------------------------------------- real-world assets
+  // ---------------------------------------------------------------- S5.10: a lending market, and orders that others filled
+  function marketHtml(d) {
+    const cut = v => { const t = String(v).replace(/(\.\d{4})\d+$/, '$1'); return Number(t) === 0 && Number(v) > 0 ? 'less than 0.0001' : t; };
+    const pct = v => v == null ? 'unknown' : e(cut(v)) + '%', sure = (s, v) => v == null ? 'unknown' : (s.at_least ? 'at least ' : '') + pct(v);
+    const side = (title, s) => `<h4>${title}</h4>` + row('Total', s.total == null ? 'unknown' : `${e(s.total)} ${e(d.symbol || '')}`) + row('Largest, five largest, ten largest', `${sure(s, s.top1_percent)}, ${sure(s, s.top5_percent)}, ${sure(s, s.top10_percent)}`) +
+      row('Based on', `${e(s.basis)}${s.accounts.length ? `, ${e(s.read)} account(s) asked${s.unread ? `, ${e(s.unread)} not read` : ''}` : ''}${s.from_block == null ? '' : `, from block ${e(s.from_block)}`}`) +
+      (s.accounts.length ? `<details><summary style="min-height:24px">The largest accounts that were found</summary>${table(['Account', 'Amount', 'Share'], s.accounts.map(a => [who(d.network, a.address) + (a.labels.length ? `<br><small class="hint">${e(a.labels.join(', '))}</small>` : '') + (a.service ? ' ' + badge('known service') : ''), a.amount == null ? 'unknown' : e(a.amount), pct(a.percent)]))}</details>` : '');
+    return (d.not_read.length ? `<div class="notice">Not read, so unknown: ${d.not_read.map(x => `${e(x.market)} (${e(x.reason)})`).join('; ')}</div>` : '') + `<p><b>${e(d.symbol || 'unnamed token')}</b> ${who(d.network, d.asset)}</p>` +
+      (d.markets.length ? d.markets.map(m => `<h3>${e(m.market)} ${m.state.map(s => badge(s, true)).join(' ')}</h3>` + row('Pays suppliers now', `${pct(m.supply_rate_percent)} a year`) + row('Charges borrowers now', `${pct(m.borrow_rate_percent)} a year`) + row('Lent out', pct(m.used_percent)) + side('Suppliers', m.suppliers) + side('Borrowers', m.borrowers)).join('') :
+        `<p>None of the ${e(d.markets_read)} market(s) that were read lends this token.</p>`) + row('Read at', `block ${e(d.block)} (${when(d.block_time)})`) + hints(d.notes) + foot(d);
+  }
+
+  function ordersHtml(d) {
+    const sum = p => `${e(p.amount ?? (p.raw == null ? 'unknown amount of' : p.raw + ' raw units of'))} ${e(p.symbol || p.token)}`, known = a => (d.labels[a] || []).length ? `<br><small class="hint">${e(d.labels[a].join(', '))}</small>` : '';
+    return row('Transaction', `${e(d.status)}, block ${e(d.block)}, ${when(d.block_time)}`) + (d.orders.length ? d.orders.map((o, i) => `<h3>${i + 1}. ${e(o.protocol)} ${o.recognised ? '' : badge('unverified contract', true)}</h3>` + (o.recognised ? '' : `<p class="hint">The event came from ${who(d.network, o.contract)}, which is not on AMLPro's list. Any contract can write such an event.</p>`) +
+      row('User', who(o.sell_network, o.user) + known(o.user)) + row('Filled by', o.filler ? who(o.buy_network, o.filler) + known(o.filler) : 'unknown') +
+      row('Asked', o.asked ? `${o.asked.sell ? `give ${e(o.asked.sell.means)} ${sum(o.asked.sell)}` : 'what to give is not stated for this network'}; get ${o.asked.buy.map(b => `${e(b.means)} ${sum(b)}${b.receiver ? ` at ${who(o.buy_network, b.receiver)}` : ''}`).join(' and ')}; until ${/^\d{4}-/.test(o.asked.deadline) ? when(o.asked.deadline) : e(o.asked.deadline)}` + (o.asked.part ? '. Only a part was carried out here' : '') : 'not known') +
+      row('Gave', o.left ? `${sum(o.left)} (${e(o.left.state)})` : 'not known') +
+      row('Arrived', o.arrived.length ? o.arrived.map(a => `${sum(a)} ${badge(a.state, a.state === 'less than asked' || a.state === 'unknown')}${a.note ? ` <small class="hint">${e(a.note)}</small>` : ''}`).join('<br>') : 'not known') +
+      (o.sell_network === o.buy_network ? '' : row('Networks', `${e(o.sell_network)} to ${e(o.buy_network || 'unknown')}${o.fill_tx ? `, filled in ${tx(o.buy_network, o.fill_tx)}` : ''}`)) + (o.why ? `<p class="hint">${e(o.why)}</p>` : '')).join('') +
+      (d.orders_total > d.orders.length ? `<p class="hint">The first ${e(d.orders.length)} of ${e(d.orders_total)} orders.</p>` : '') : '<p>No filled order of UniswapX, CoW Protocol or Across is in this transaction.</p>') + hints(d.notes) + foot(d);
+  }
+
   function assetsHtml(d) {
     const powers = c => !c ? 'not read, so unknown' : c.state !== 'read' ? `unknown: ${e(c.reason)}` : (Object.entries(c.powers).map(([k, v]) => `<b>${e(d.powers[k] || k)}</b> <small class="hint">${e(v.join(', '))}</small>`).join('<br>') || 'none of the known functions') + (c.upgradable ? '<br><b>Behind a proxy: the code can be replaced</b>' : '');
     return table(['Token', 'Stands for', 'Supply', 'Issuer controls in the code', 'Transfers', ...(d.wallet ? ['This wallet'] : [])], d.assets.map(a => [`<b>${e(a.symbol)}</b>, ${e(a.issuer)}<br>${who(d.network, a.address)}${a.not_read.length ? `<br><small class="hint">not read: ${e(a.not_read.join(', '))}</small>` : ''}`, e(a.stands_for), e(a.supply ?? 'unknown'), powers(a.controls),
@@ -158,7 +181,11 @@
     'execution-evidence': {title: 'Execution evidence of a transaction', text: 'Receipt, block, balance changes, calls and state changes in one file with a SHA-256', go: 'Check what can be read', wait: 'Reading the transaction…', html: evidenceHtml, click: evidenceFile, valid: HASH, invalid: badHash,
       fields: hashField('execution-evidenceAddress', 'Transaction hash'), query: none2, url: (net, h) => `/api/v1/intel/execution-evidence/${encodeURIComponent(net)}/${encodeURIComponent(h)}`},
     lending: {title: 'Lending positions', text: 'Collateral, debt, health and recent liquidations of a wallet in Aave V3 and Compound V3', go: 'Read positions', wait: 'Reading the markets…', html: lendingHtml, fields: field('lendingAddress', 'Wallet address', 'Wallet address (0x…)', true), query: none2},
+    'lending-market': {title: 'Lending market of one token', text: 'Rate now with its block, how much is lent out, and the share of the largest suppliers and borrowers in Aave V3 and Compound V3', go: 'Read market', wait: 'Reading the markets and their largest accounts…', html: marketHtml, query: none2,
+      fields: field('lending-marketAddress', 'Token address', 'Token address (0x…)', true)},
+    'order-fill': {title: 'Order filled by somebody else', text: 'UniswapX, CoW Protocol, Across and standard ERC-7683 orders: who filled the order, what it asked and what arrived, as far as the receipt proves it', go: 'Read order', wait: 'Reading the transaction…', html: ordersHtml, valid: HASH, invalid: badHash,
+      fields: hashField('order-fillAddress', 'Transaction hash'), query: none2, url: (net, h) => `/api/v1/intel/order-fill/${encodeURIComponent(net)}/${encodeURIComponent(h)}`},
     'real-world-assets': {title: 'Tokens of real-world assets', text: 'Known tokens for funds, treasury bills and gold on Ethereum, and what their issuer can do: pause, freeze, approve holders', go: 'Read tokens', wait: 'Reading the contracts…', html: assetsHtml, valid: /^(0x[0-9a-fA-F]{40})?$/, invalid: 'Enter the wallet as 0x followed by 40 hexadecimal characters, or leave it empty.',
       fields: field('real-world-assetsAddress', 'Wallet address, optional', 'Wallet address (optional)'), query: none2, url: (net, a) => `/api/v1/intel/defi/${encodeURIComponent(net)}/real-world-assets${a ? '?wallet=' + encodeURIComponent(a) : ''}`}});
-  globalThis.investigationCardsUi = {investigateHtml, saveInvestigation, compareHtml, historyHtml, evidenceHtml, reconstructionHtml, incidentHtml, lendingHtml, assetsHtml};
+  globalThis.investigationCardsUi = {investigateHtml, saveInvestigation, compareHtml, historyHtml, evidenceHtml, reconstructionHtml, incidentHtml, lendingHtml, marketHtml, ordersHtml, assetsHtml};
 })();

@@ -83,6 +83,14 @@ FAMILIES = {
                    "For a freeze, check the issuer's public notice if one exists."],
         "escalate": "Escalate at once if owners or threshold changed unexpectedly: it can mean a compromised wallet.",
     },
+    "big_moves": {
+        "types": {"bridge_large_transfer", "bridge_holdings_fell", "entity_large_transfer", "entity_holdings_fell", "entity_addresses_changed"},
+        "why": "A watched bridge or a watched entity moved much more than it usually does, holds much less than at the last check, or its labelled addresses changed.",
+        "verify": ["Open the transaction and see where the money went: to another address of the same operator, to a customer, or to an unknown address.",
+                   "Look for a notice of the operator about maintenance, a move to new wallets or an incident.",
+                   "Check the source and date of the labels that tie the addresses to the entity."],
+        "escalate": "Escalate at once if the money left for an unknown address and the operator has not explained it: it can be an attack that is still going on.",
+    },
     "governance": {
         "types": {"governance_proposal", "governance_proposal_flagged"},
         "why": "A new proposal was made in a watched Governor contract. The points to check are facts about its calls, not a verdict.",

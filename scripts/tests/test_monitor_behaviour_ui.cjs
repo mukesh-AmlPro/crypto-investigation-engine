@@ -57,3 +57,14 @@ test('flow alerts state amounts, limits and the linked transaction', () => {
   assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending:ab'}), 'link:ab');
   assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending-nonce:5'}), '—');
 });
+
+test('S6.13: bridge and entity alerts state the numbers they rest on', () => {
+  const evil = '<img src=x>';
+  const show = (alert_type, details) => { const html = ctx.behaviourExplanation({id: '1', alert_type, details}); assert.doesNotMatch(html, /<img|undefined|NaN/); return html; };
+  assert.match(show('bridge_large_transfer', {amount: '9', asset: evil, direction: 'out', counterparty: evil, compared_with: 40, largest_before: '3', middle_before: '1', rule: 'Fixed limits.', note: evil}), /The largest of the 40 transfers before it in this direction was 3, the middle one 1/);
+  assert.match(show('entity_holdings_fell', {asset: 'USDC', before: '10', now: '7', from_block: 5, to_block: 6, fell_percent: '30.0', addresses_compared: 2}), /10 at block 5, 7 at block 6 \(30\.0% less\), over 2 address/);
+  assert.match(show('entity_addresses_changed', {added: [evil], removed: [], added_total: 1, removed_total: 0, addresses_now: 4}), /1 address\(es\) were added and 0 taken away; 4 are labelled now.*Removed: none/);
+  assert.match(show('entity_large_transfer', {}), /An unknown amount of an unnamed token/);
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/index.html'), 'utf8');
+  for (const name of ['Bridge', 'Entity']) for (const part of ['Row', 'Note', '']) assert.match(page, new RegExp(`id="mrTarget${name}${part}"`));
+});

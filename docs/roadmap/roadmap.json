@@ -184,9 +184,9 @@
             {
               "id": "S1.12.04",
               "title": "Evidence sharing expiry and revocation tests",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-22 draft PR #656 at d28c80cc adds exact-expiry and repeat-revocation tests. Nine local sharing tests passed. Hosted backend run 51039727425 passed. Security audit pending resolution.",
-              "next": "Resolve the dependency audit, recheck the exact head and obtain owner review."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-22 draft PR #656 at d28c80cc adds exact-expiry and repeat-revocation tests. Nine local sharing tests passed. Hosted backend run 51039727425 passed. Security audit pending resolution. 2026-12-25: PR #656 is merged; the dependency audit is green in the required checks. Tests: backend/tests/test_submission_links.py.",
+              "next": "Owner production check"
             },
             {
               "id": "S1.12.05",
@@ -234,11 +234,11 @@
         {
           "id": "S1.14",
           "title": "Privacy minimisation, redaction and deletion",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "The report inside the offline ZIP has no blacked-out copy yet. Production check of the redacted copy on a synthetic file; PDFs and pictures are not covered.",
-          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary. 2026-12-25: the control centre lists evidence files as over, on hold, retained or deleted; deletion only through the existing route, with its 409 and 410 explained. Fault fixed: a legal hold on the whole case did not protect its files from that route; now it answers 409. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-25: ticked values are blacked out in an exported copy of the report (PDF, HTML, JSON, facts draft, release); the copy names kind and count and has its own hash; case and evidence stay unchanged. The preview for evidence files had left the body of a private key readable; repaired. 2026-12-25: redacted copy: from the redaction preview an investigator who may edit the case saves the whole text file, redacted, as a new evidence file (POST /api/v1/cases/{id}/evidence/files/{file}/redacted-copy). It passes the normal upload checks, has its own SHA-256, names the source file and its SHA-256 in the description, the case event and the custody record; the original is unchanged. Refused when nothing is found (409), when the file is not valid UTF-8 (422) or not text (415). Tests: backend/tests/test_redaction.py, scripts/tests/case_members_ui.test.cjs.",
+          "next": "Production check on an invented case. PDF and picture evidence is not blacked out: it is left out of the copy.",
+          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary. 2026-12-25: the control centre lists evidence files as over, on hold, retained or deleted; deletion only through the existing route, with its 409 and 410 explained. Fault fixed: a legal hold on the whole case did not protect its files from that route; now it answers 409. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-25: ticked values are blacked out in an exported copy of the report (PDF, HTML, JSON, facts draft, release); the copy names kind and count and has its own hash; case and evidence stay unchanged. The preview for evidence files had left the body of a private key readable; repaired. 2026-12-25: redacted copy: from the redaction preview an investigator who may edit the case saves the whole text file, redacted, as a new evidence file (POST /api/v1/cases/{id}/evidence/files/{file}/redacted-copy). It passes the normal upload checks, has its own SHA-256, names the source file and its SHA-256 in the description, the case event and the custody record; the original is unchanged. Refused when nothing is found (409), when the file is not valid UTF-8 (422) or not text (415). Tests: backend/tests/test_redaction.py, scripts/tests/case_members_ui.test.cjs. 2026-12-25: the offline ZIP has a copy with the ticked values blacked out in every file, with its own hashes, signature, release and audit; reviewers' reasons are part of the sensitive check.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -835,11 +835,11 @@
         {
           "id": "S2.11",
           "title": "Independent accuracy test set: known traces, missing-data and deliberately ambiguous cases",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score. Follow-up draft [PR #428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428), exact head `70bf8839e59e497bade59a7e83983fb597e9f792`, adds explicit expected-hop assertions to all existing trace goldens and one synthetic backward two-hop path. Eight synthetic scenarios are not a statistical or real-world accuracy benchmark. Exact-head CI is running; no merge. Exact-head PR #428 verification is now terminal green: Linux and Windows each passed 1,141 tests/1 warning (Windows 760.27s); frontend, security, browser, commercial, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. Owner-key checks were skipped because no provider keys were configured. PR remains open/unmerged; the eight synthetic scenarios do not meet independent accuracy acceptance. 2026-12-16 exact-head CI refresh for PR #398 (702ab07319b44888ff001a617dac6dc76c297872): live network failure (run 48992946224), backend success (run 48992946229), frontend success (run 48992946290), commercial success (run 48992946289), security success (run 48992946245), browser success (run 48992946358). 2026-12-16 exact-head CI refresh for PR #428 (70bf8839e59e497bade59a7e83983fb597e9f792): browser success (run 49019459032), commercial success (run 49019458995), frontend success (run 49019458972), security success (run 49019459040), live network success (run 49019459086), backend success (run 49019459195).",
-          "next": "Verify exact-head Linux/Windows tests and CI, then continue held-out, independently sourced trace validation without overstating fixture pass rates.",
+          "evidence": "[PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score. Follow-up draft [PR #428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428), exact head `70bf8839e59e497bade59a7e83983fb597e9f792`, adds explicit expected-hop assertions to all existing trace goldens and one synthetic backward two-hop path. Eight synthetic scenarios are not a statistical or real-world accuracy benchmark. Exact-head CI is running; no merge. Exact-head PR #428 verification is now terminal green: Linux and Windows each passed 1,141 tests/1 warning (Windows 760.27s); frontend, security, browser, commercial, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. Owner-key checks were skipped because no provider keys were configured. PR remains open/unmerged; the eight synthetic scenarios do not meet independent accuracy acceptance. 2026-12-16 exact-head CI refresh for PR #398 (702ab07319b44888ff001a617dac6dc76c297872): live network failure (run 48992946224), backend success (run 48992946229), frontend success (run 48992946290), commercial success (run 48992946289), security success (run 48992946245), browser success (run 48992946358). 2026-12-16 exact-head CI refresh for PR #428 (70bf8839e59e497bade59a7e83983fb597e9f792): browser success (run 49019459032), commercial success (run 49019458995), frontend success (run 49019458972), security success (run 49019459040), live network success (run 49019459086), backend success (run 49019459195). 2026-12-25: traces were compared with paths that official documents describe (Colonial Pipeline ransom 2021, Silk Road theft 2013 and seizure 2020): 4 of 4 found with the documented amounts and days (docs/benchmarks/documented_traces.json, repeatable with backend/scripts/documented_traces.py). Missing data and ambiguous paths stay covered by the synthetic fixtures; listed transfers are compared with a second operator (trace_verification*.json). Test: backend/tests/test_documented_traces.py.",
+          "next": "Add documented Ethereum and TRON cases; review by a person outside the project. It is a small set of public cases, not an accuracy percentage.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -1034,11 +1034,11 @@
         {
           "id": "S2.13",
           "title": "Asset, stablecoin and bridge registry",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Slice merged 2026-12-17; complete the remaining scope in the title, then a production check",
-          "evidence": "Draft [PR #446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446), exact head ee5cb26b8248809fad8bea289df3266100fb5a5e, validates curated bridge metadata and preserves 12 issuer-listed USDC/USDT identifiers. Linux and Windows each passed 1,140 tests/1 warning (runs https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011); frontend, security, browser, commercial, configured-source, Tier-1 and all-registered network workflows all passed on this head. Circle and Tether source references are in the PR. This verifies the curated registry and smoke checks, not current on-chain state or comprehensive asset coverage. PR remains open/unmerged; S2.13 remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #446 (ee5cb26b8248809fad8bea289df3266100fb5a5e): frontend success (run 49083173996), commercial success (run 49083174016), security success (run 49083174020), browser success (run 49083174035), live network success (run 49083174015).; Merged to main 2026-12-17 via integration #492/#493: #446; CI and full backend/UI suites green",
+          "next": "Production check. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.",
+          "evidence": "Draft [PR #446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446), exact head ee5cb26b8248809fad8bea289df3266100fb5a5e, validates curated bridge metadata and preserves 12 issuer-listed USDC/USDT identifiers. Linux and Windows each passed 1,140 tests/1 warning (runs https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011); frontend, security, browser, commercial, configured-source, Tier-1 and all-registered network workflows all passed on this head. Circle and Tether source references are in the PR. This verifies the curated registry and smoke checks, not current on-chain state or comprehensive asset coverage. PR remains open/unmerged; S2.13 remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #446 (ee5cb26b8248809fad8bea289df3266100fb5a5e): frontend success (run 49083173996), commercial success (run 49083174016), security success (run 49083174020), browser success (run 49083174035), live network success (run 49083174015).; Merged to main 2026-12-17 via integration #492/#493: #446; CI and full backend/UI suites green 2026-12-25: the issuer list holds 23 contracts (USDC, EURC, USDT; the eleven new ones from Circle's own page, each read on its network); the issuer's freeze question is asked on 12 networks instead of 2; bridges and messages keep their own review date. Tests: test_asset_registry.py, test_stablecoin_freeze.py.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -1158,11 +1158,11 @@
         {
           "id": "S2.14",
           "title": "Smart account, sponsored transaction and settlement normalisation",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Slice merged 2026-12-17; complete the remaining scope in the title, then a production check",
-          "evidence": "Draft [PR #476](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/476), exact head ed9c76d117ade7ba90d6c1b09628aec33410a6b8, includes the selected ERC-4337 receipt-event normalizations and source-verified UniswapX-compatible Fill ABI observation. The PR ref now matches this branch head. Exact-head Linux and Windows each passed 1,147 tests/1 warning; frontend, security, browser, commercial and live-network workflows also passed (backend run https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045309). Arbitrary contracts may emit the same signature; attribution stays signature-only. No generic ERC-7683 settlement, deployment identity, paymaster service, or current-chain support is established. Open/unmerged; protocol-specific and real-data acceptance remain. 2026-12-16 exact-head CI refresh for PR #476 (ed9c76d117ade7ba90d6c1b09628aec33410a6b8): frontend success (run 49084045358), commercial success (run 49084045357), security success (run 49084045330), browser success (run 49084045328), live network success (run 49084045339).; Merged to main 2026-12-17 via integration #492/#493: #476; CI and full backend/UI suites green",
+          "next": "Production check. Aggregated bundles and contracts that pack signatures in their own format stay \"not proven\".",
+          "evidence": "Draft [PR #476](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/476), exact head ed9c76d117ade7ba90d6c1b09628aec33410a6b8, includes the selected ERC-4337 receipt-event normalizations and source-verified UniswapX-compatible Fill ABI observation. The PR ref now matches this branch head. Exact-head Linux and Windows each passed 1,147 tests/1 warning; frontend, security, browser, commercial and live-network workflows also passed (backend run https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045309). Arbitrary contracts may emit the same signature; attribution stays signature-only. No generic ERC-7683 settlement, deployment identity, paymaster service, or current-chain support is established. Open/unmerged; protocol-specific and real-data acceptance remain. 2026-12-16 exact-head CI refresh for PR #476 (ed9c76d117ade7ba90d6c1b09628aec33410a6b8): frontend success (run 49084045358), commercial success (run 49084045357), security success (run 49084045330), browser success (run 49084045328), live network success (run 49084045339).; Merged to main 2026-12-17 via integration #492/#493: #476; CI and full backend/UI suites green 2026-12-25: EntryPoint v0.6 to v0.9, who paid the gas and token repayment, calls proven by hash (86 of 86 real user operations), EIP-3009 and ERC-2771 signers, ERC-7683 orders with their fill (5 of 5). Tests: test_sponsored.py and others.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -1280,11 +1280,11 @@
         {
           "id": "S2.15",
           "title": "Historical prices and balance reconstruction",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verify timestamped licensed sources and missing data",
-          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column).",
+          "next": "Production check. A second price source is S2.15.03 (blocked by licences).",
+          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column). 2026-12-25: dated prices with source and confidence, balance at any block for coin and issuer-listed tokens, and valuation at the day of the transfer are built.",
           "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed.",
           "subtasks": [
             {
@@ -2045,7 +2045,7 @@
         {
           "id": "S3.7",
           "title": "Path-to-target search (does money from A reach B?)",
-          "status": "TESTING",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
           "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING. PR #489 exact head 65c406eb59781e5f16827146ceab56cf9d0f987a adds synthetic unreachable-target and hop-budget boundary regressions. Exact-head local focused test passed 1/1 (31 deselected) and full tests/test_intel.py passed 32/32, each with one existing Starlette/httpx deprecation warning; diff check passed. All six exact-head workflows passed. PR remains open/unmerged. Production validation with an independently documented public case remains outstanding; S3.7 stays TESTING.",
@@ -2269,18 +2269,18 @@
         {
           "id": "S3.10",
           "title": "Victim-to-cluster analysis (common destination of several victims)",
-          "status": "TESTING",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_scam_network.py` passed (4 passed; one Starlette/httpx deprecation warning). Coverage includes evidence-backed common destinations, low-confidence service labels, validation, and quota release on failed traces. Fixtures do not establish real-world attribution. Status remains TESTING; production verification with public scam addresses is still required. 2026-12-16 17:24 UTC: Reverified on remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_scam_network.py -q` passed 4/4/1 warning and Python compilation passed. The fixture verifies evidence-backed common destinations across three victims, excludes one-victim destinations, labels service-address uncertainty as low confidence, records per-victim supporting transactions, identifies repeated payout splits as patterns rather than proof, validates input, and releases quota after failed traces. All data is synthetic; real attribution and public-case production checks remain unverified.",
-          "next": "Production check with appropriately documented public scam addresses; verify attribution is source-backed and correct potential false positives.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_scam_network.py` passed (4 passed; one Starlette/httpx deprecation warning). Coverage includes evidence-backed common destinations, low-confidence service labels, validation, and quota release on failed traces. Fixtures do not establish real-world attribution. Status remains TESTING; production verification with public scam addresses is still required. 2026-12-16 17:24 UTC: Reverified on remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_scam_network.py -q` passed 4/4/1 warning and Python compilation passed. The fixture verifies evidence-backed common destinations across three victims, excludes one-victim destinations, labels service-address uncertainty as low confidence, records per-victim supporting transactions, identifies repeated payout splits as patterns rather than proof, validates input, and releases quota after failed traces. All data is synthetic; real attribution and public-case production checks remain unverified. 2026-12-25 real public case, not saved: four payers of the address of the Twitter fraud of 15 July 2020, read from Bitcoin; the address came first, reached by four of four in one step. Six further common addresses were the text addresses of one joker, marked with low confidence.",
+          "next": "Production check with a case of the owner.",
           "subtasks": [
             {
               "id": "S3.10.01",
               "title": "Multi-victim campaign graph",
-              "status": "TESTING",
-              "evidence": "Implementation is already present in main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` (`backend/app/intel/scam_network.py`), with bounded multi-victim traces, shared-destination evidence paths, flow position, confidence limitations, repeated-payout pattern evidence, data gaps, and quota accounting. Exact current-main local regression `backend/tests/test_scam_network.py -q`: 4 passed/1 Starlette deprecation warning; module compilation passed. Historical hosted backend workflows on commits `d4b437218848d38c506c931675b5fddc71666644`, `199c35c0d2f8e721fb179cf3f1df02cf6c921cc8`, `35db24fad7955d248775c407213dee2c03fa187f`, and `4b4032143ba58833b66a8ce7ca7a895a22da3d4c` failed; latest main c87 has no attached workflow run. The failures have not yet been diagnosed. Current status TESTING, not ACCEPTED; production verification and exact green hosted regression are outstanding.",
-              "next": "Diagnose historical backend CI failures and establish green exact-head CI; then verify one source-backed public scam case before acceptance."
+              "status": "CODE COMPLETE",
+              "evidence": "Implementation is already present in main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` (`backend/app/intel/scam_network.py`), with bounded multi-victim traces, shared-destination evidence paths, flow position, confidence limitations, repeated-payout pattern evidence, data gaps, and quota accounting. Exact current-main local regression `backend/tests/test_scam_network.py -q`: 4 passed/1 Starlette deprecation warning; module compilation passed. Historical hosted backend workflows on commits `d4b437218848d38c506c931675b5fddc71666644`, `199c35c0d2f8e721fb179cf3f1df02cf6c921cc8`, `35db24fad7955d248775c407213dee2c03fa187f`, and `4b4032143ba58833b66a8ce7ca7a895a22da3d4c` failed; latest main c87 has no attached workflow run. The failures have not yet been diagnosed. Current status TESTING, not ACCEPTED; production verification and exact green hosted regression are outstanding. 2026-12-25: tests pass in CI on main; the same public case gives the graph.",
+              "next": "Owner review."
             }
           ]
         },
@@ -3638,10 +3638,10 @@
         {
           "id": "S4.12",
           "title": "Pre-signing safety preview",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Simulated balance changes (.02) need a free simulation source; swap routers and marketplace orders are reported as not decoded.",
+          "next": "Production check.",
           "subtasks": [
             {
               "id": "S4.12.01",
@@ -3653,9 +3653,9 @@
             {
               "id": "S4.12.02",
               "title": "Expected versus simulated balance changes",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated.",
-              "next": "Needs a free, permitted simulation source to compare with."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated. 2026-12-25: \"Explain and simulate\": the free node of the network tries the unsigned transaction (eth_simulateV1) on a copy of the current state; the sender's balances are read before and after in the same run, receivers and new permissions are listed and compared with the request and with what the person expects. Checked with real nodes: 14 of 22 EVM networks answer; on the others the page says that nothing was simulated. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chrome at 360 and 1280 px.",
+              "next": "Production check. A signature request (EIP-712) cannot be simulated."
             },
             {
               "id": "S4.12.03",
@@ -3672,7 +3672,7 @@
               "next": "Production check after the approved merge."
             }
           ],
-          "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px."
+          "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px. 2026-12-25: simulated balance changes added (.02)."
         },
         {
           "id": "S4.13",
@@ -4044,10 +4044,10 @@
         {
           "id": "S5.10",
           "title": "Advanced protocol activity",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check. Yield, collateral concentration and intent settlement are not built.",
+          "next": "Production check of the exact shares from the explorer.",
           "subtasks": [
             {
               "id": "S5.10.01",
@@ -4092,7 +4092,7 @@
               "next": "None beyond S4.11."
             }
           ],
-          "evidence": "2026-12-25: Aave V3 and Compound V3 positions of a wallet with collateral, debt, health and recent liquidations. Read live from this machine on three wallets. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
+          "evidence": "2026-12-25: Aave V3 and Compound V3 positions of a wallet with collateral, debt, health and recent liquidations. Read live from this machine on three wallets. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-25: lending market: rate with its block, use, largest suppliers and borrowers (Aave V3, Compound V3); order fills of UniswapX, CoW and Across proven by the order's own hash or event."
         },
         {
           "id": "S5.11",
@@ -4741,10 +4741,10 @@
         {
           "id": "S6.13",
           "title": "Expanded watch targets",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Remaining targets: entity, bridge, NFT and protocol events; then an owner production check",
+          "next": "Production check with a watch of the owner.",
           "subtasks": [
             {
               "id": "S6.13.01",
@@ -4775,7 +4775,7 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: opt-in watch targets (backend/app/intel/watch_targets.py): stablecoin issuer freeze (USDT/USDC on Ethereum and TRON, read-only contract calls; critical stablecoin_frozen and informational stablecoin_unfrozen alerts; unknown reads keep state) and approvals (EVM; high new_risky_approval for new unlimited approvals or approvals to high-risk-labelled spenders after a silent baseline), checked at most every 6 hours, owner-only API and watch-rules checkboxes. Tests: backend/tests/test_watch_targets.py, scripts/tests/test_digest_ui.cjs"
+          "evidence": "2026-12-18: opt-in watch targets (backend/app/intel/watch_targets.py): stablecoin issuer freeze (USDT/USDC on Ethereum and TRON, read-only contract calls; critical stablecoin_frozen and informational stablecoin_unfrozen alerts; unknown reads keep state) and approvals (EVM; high new_risky_approval for new unlimited approvals or approvals to high-risk-labelled spenders after a silent baseline), checked at most every 6 hours, owner-only API and watch-rules checkboxes. Tests: backend/tests/test_watch_targets.py, scripts/tests/test_digest_ui.cjs 2026-12-25: a bridge or a whole entity can be watched for unusual moves against its own past; the contract watch covers NFT royalty and ERC-1155 mints and names the roles. Tests with the branch of the day. 2026-12-25: checked on real data: four bridge contracts without an alarm, Bitfinex with two alerts in about six hours."
         },
         {
           "id": "S6.14",
@@ -5254,8 +5254,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner/analyst: compare the 7 extracted addresses and the needs_review list with official notices (e.g. two of the three EXMO addresses in the 26 May 2026 notice were not extracted); EU FSF needs an owner EU Login token",
-          "evidence": "2026-12-18: research: the OFSI Consolidated List closed on 28 Jan 2026 and the FCDO UK Sanctions List is the single UK source; it has no wallet field but some designations list crypto wallet addresses in free text (e.g. the 26 May 2026 Russia notice). The EU FSF XML download needs a registered account token (owner action; no access controls bypassed). Built app/intel/uk_sanctions.py: parses the public UK list file, takes an address only from 'Other Information'/'UK Statement of Reasons' text that mentions a wallet/crypto address and only if AMLPro's validator accepts it; stores entity, Unique ID, regime and the source excerpt; OFFICIALLY CONFIRMED labels; all-or-nothing versions with add/remove history; screening and KYT rescreening pick it up; daily refresh with OFAC; Super Admin GET /api/v1/admin/sanctions/uk and POST /update; host added to the zero-spend register. Tests: backend/tests/test_uk_sanctions.py (synthetic fixture file); 2026-12-18 production run (owner session): 6,479 UK designations parsed, 7 wallet addresses extracted (Byex Exchange, EXMO.ME, Garantex Europe, Xinbi); follow-up limits each address to one network family (EVM hex to EVM chains only) and lists entries whose wallet wording yielded no address for manual review 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. 13de3a22 retains the source version on address matches and scopes missing or stale OFAC notices to OFAC. S7.8.01 regression verifies a UK-only confirmed match with no OFAC sync. From backend, python -m pytest -q tests/test_uk_sanctions.py tests/test_screening.py tests/test_intel.py tests/test_case_report.py tests/test_sanctions_refresh.py tests/test_screening_case_evidence.py passed 91 with one Starlette deprecation warning. node --check passed for frontend/intel.js and frontend/screening.js. node --test scripts/tests/test_screening*.cjs scripts/tests/test_wallet_risk_notice_ui.cjs passed 62. Local fixtures only. No live list or production verification."
+          "next": "Production check after the merge (59 active UK addresses). The EU file needs an EU Login token of the owner.",
+          "evidence": "2026-12-18: research: the OFSI Consolidated List closed on 28 Jan 2026 and the FCDO UK Sanctions List is the single UK source; it has no wallet field but some designations list crypto wallet addresses in free text (e.g. the 26 May 2026 Russia notice). The EU FSF XML download needs a registered account token (owner action; no access controls bypassed). Built app/intel/uk_sanctions.py: parses the public UK list file, takes an address only from 'Other Information'/'UK Statement of Reasons' text that mentions a wallet/crypto address and only if AMLPro's validator accepts it; stores entity, Unique ID, regime and the source excerpt; OFFICIALLY CONFIRMED labels; all-or-nothing versions with add/remove history; screening and KYT rescreening pick it up; daily refresh with OFAC; Super Admin GET /api/v1/admin/sanctions/uk and POST /update; host added to the zero-spend register. Tests: backend/tests/test_uk_sanctions.py (synthetic fixture file); 2026-12-18 production run (owner session): 6,479 UK designations parsed, 7 wallet addresses extracted (Byex Exchange, EXMO.ME, Garantex Europe, Xinbi); follow-up limits each address to one network family (EVM hex to EVM chains only) and lists entries whose wallet wording yielded no address for manual review 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. 13de3a22 retains the source version on address matches and scopes missing or stale OFAC notices to OFAC. S7.8.01 regression verifies a UK-only confirmed match with no OFAC sync. From backend, python -m pytest -q tests/test_uk_sanctions.py tests/test_screening.py tests/test_intel.py tests/test_case_report.py tests/test_sanctions_refresh.py tests/test_screening_case_evidence.py passed 91 with one Starlette deprecation warning. node --check passed for frontend/intel.js and frontend/screening.js. node --test scripts/tests/test_screening*.cjs scripts/tests/test_wallet_risk_notice_ui.cjs passed 62. Local fixtures only. No live list or production verification. 2026-12-25: serious gap found and closed: the first reader took 7 of the 59 wallet addresses that the UK list of 23 December names (missed: 39 of Xinbi, 8 of Mustafa Ayash, 2 of Byex, 2 of EXMO, 1 of Rapira). The whole text is searched now and the checksum of an address decides; 59 of 59 are read, nothing is left for review. After the next deployment the list is read again at once and known wallets are screened again. The US list was checked the same way: every address in the file is read. Tests: backend/tests/test_uk_sanctions.py. The UN list of the same day names no wallet address."
         },
         {
           "id": "S7.10",
@@ -5864,10 +5864,10 @@
         {
           "id": "S7.16",
           "title": "Advanced exposure and risk propagation safeguards",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Cross-chain exposure (needs bridge-linked traces); owner production check",
+          "next": "Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay \"unknown beyond the bridge\".",
           "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting.",
           "subtasks": [
             {
@@ -5913,7 +5913,7 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py; time windows (exposure-breakdown-2): last 30/90/365 days per direction and asset with sanctioned-or-high-risk and unknown value shares and stated denominators; undated transfers excluded and counted; 'Exposure over time' on the wallet page. Tests: test_time_windows_exclude_old_and_undated"
+          "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py; time windows (exposure-breakdown-2): last 30/90/365 days per direction and asset with sanctioned-or-high-risk and unknown value shares and stated denominators; undated transfers excluded and counted; 'Exposure over time' on the wallet page. Tests: test_time_windows_exclude_old_and_undated 2026-12-25: exposure behind a bridge as rows of their own, only where both sides carry the same message ID (Across, OP, Arbitrum, Wormhole), with known, unknown and no double counting."
         },
         {
           "id": "S7.17",
@@ -6196,8 +6196,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Calibration on real labelled cases; model card screen; owner decision record for the running version",
-          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions."
+          "next": "Calibration on real labelled cases; owner decision record for the running version.",
+          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions. 2026-12-25: model cards for the wallet and the transaction risk model on the Risk page: inputs, weights, bands, minimum scores from the scoring code, stored measurements, known errors, versions, and a person's decision or that there is none."
         }
       ]
     },
@@ -9493,9 +9493,9 @@
             {
               "id": "S12.16.01",
               "title": "Release readiness register",
-              "status": "IN PROGRESS",
-              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. The read-only readiness matrix does not authorize release; legal, capacity and owner review remain outstanding.",
-              "next": "Review incomplete evidence with the owner and preserve existing registration and legal deferrals.",
+              "status": "CODE COMPLETE",
+              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. The read-only readiness matrix does not authorize release; legal, capacity and owner review remain outstanding. 2026-12-25: \"Release and acceptance\" for the Super Admin: a copy of this tracker ships with the app and is checked in CI; it shows who has to do the next thing and gaps in the record. Tests: backend/tests/test_release_register.py, scripts/tests/test_release_register_ui.cjs.",
+              "next": "Owner reads it on production. Registration and legal deferrals stay.",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S12.16.01-release-register-695242d-ci-pending",
@@ -9566,9 +9566,9 @@
             {
               "id": "S12.16.02",
               "title": "Individual feature acceptance matrix",
-              "status": "IN PROGRESS",
-              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied.",
-              "next": "Review the exported evidence and validate individual acceptance decisions before release.",
+              "status": "CODE COMPLETE",
+              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied. 2026-12-25: the Super Admin can record \"accepted\" or \"not accepted\" with a reason per entry; the record is marked as old when the entry changes, and can be exported as CSV or JSON. It changes no tracker entry and releases nothing.",
+              "next": "The owner's decisions per feature.",
               "active_execution": {
                 "agent_id": "/root",
                 "role": "Master Coordinator",
@@ -9911,8 +9911,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Web-vitals budgets, manual screen-reader pass.",
-          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\".",
+          "next": "Manual screen-reader pass; budgets become blocking after some days on hosted machines; Firefox, Safari and a real phone.",
+          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\". 2026-12-25: speed budgets (docs/PERFORMANCE_BUDGETS.md, backend/scripts/browser_vitals.cjs) with first measurements; pages no longer jump while they are built. A start race is closed: when the sign-in answer came before all scripts were there (slow connection), the workspace stayed incomplete and the network lists empty.",
           "subtasks": [
             {
               "id": "S12.20.01",
@@ -9931,9 +9931,9 @@
             {
               "id": "S12.20.03",
               "title": "WCAG 2.2 AA target",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24 (#767, live): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18.",
-              "next": "Manual screen-reader pass; keyboard-only case work."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24 (#767, live): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18. 2026-12-25: work on a case with the keyboard only (open, status, note, evidence file, custody, report) passes in the browser at 1440 and 360 px; the focus was lost when a case opened, repaired.",
+              "next": "A person with a screen reader."
             },
             {
               "id": "S12.20.04",
@@ -9959,9 +9959,9 @@
             {
               "id": "S12.20.07",
               "title": "Eight-tool UI acceptance tests",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-20: Reproduced horizontal overflow on 6b7997de with wallet balances, the reporting authority field and alert charts. On test/eight-tool-acceptance at 14631bf8, backend/scripts/browser_workspaces.cjs passed locally in Chromium on the ephemeral CI database (test port 8768). All eight tools and the investigator command centre mounted at 360, 768 and 1440 px without page overflow. Checks include the investigator role, wallet sample, trace tabs, assistant task links and uncaught browser errors. Optional screenshots are local QA artifacts. Refs #144. [PR #647](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/647) is under separate review.",
-              "next": "Review hosted browser CI, then run signed-in production workflow and reference comparisons after an approved release. These checks cover dashboard entry and layout only."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-20: Reproduced horizontal overflow on 6b7997de with wallet balances, the reporting authority field and alert charts. On test/eight-tool-acceptance at 14631bf8, backend/scripts/browser_workspaces.cjs passed locally in Chromium on the ephemeral CI database (test port 8768). All eight tools and the investigator command centre mounted at 360, 768 and 1440 px without page overflow. Checks include the investigator role, wallet sample, trace tabs, assistant task links and uncaught browser errors. Optional screenshots are local QA artifacts. Refs #144. [PR #647](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/647) is under separate review. 2026-12-25: the layout check opens every part of 24 pages at three widths in both themes; the flow script covers lookup, transaction, case and report with mouse and keyboard; ten more browser scripts run in CI.",
+              "next": "Owner review."
             }
           ]
         },
@@ -9977,72 +9977,72 @@
             {
               "id": "S12.21.00",
               "title": "Design system: black, gold and charcoal tokens, typography, cards, KPI tiles, tabs, advanced tables, chart palette, focus states",
-              "status": "IN PROGRESS",
-              "evidence": "frontend/enterprise.css: charcoal/black/gold tokens from docs/design/references (neutral charcoal surfaces, gold accent #e3b25b, risk badge palette, sentence-case table headers, gold focus ring) applied to the existing shell, cards, controls, tables and badges, plus shared components .ds-kpi, .ds-tabs, .ds-strip, .ds-bar, .ds-legend, .ds-timeline, .ds-donut, .ds-empty for the per-tool redesigns. Dark enterprise is now the default theme; light remains one click away and a saved choice wins (theme.js, test_theme_ui.cjs).",
-              "next": "Shared stylesheet and components used by every tool; reference images followed. Design reference: docs/design/references/all pages (shared tokens, sidebar, top search, tabs, KPI tiles, badges, tables); verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "frontend/enterprise.css: charcoal/black/gold tokens from docs/design/references (neutral charcoal surfaces, gold accent #e3b25b, risk badge palette, sentence-case table headers, gold focus ring) applied to the existing shell, cards, controls, tables and badges, plus shared components .ds-kpi, .ds-tabs, .ds-strip, .ds-bar, .ds-legend, .ds-timeline, .ds-donut, .ds-empty for the per-tool redesigns. Dark enterprise is now the default theme; light remains one click away and a saved choice wins (theme.js, test_theme_ui.cjs). 2026-12-25: one height and one distance above every page; tokens, cards, tabs, tables, chart colours and focus states are shared by all tools and measured in both themes by backend/scripts/browser_layout_check.cjs.",
+              "next": "Owner review of the look."
             },
             {
               "id": "S12.21.01",
               "title": "AMLPro Trace: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: frontend/traceviz.js on the fund flow canvas, following 03-trace.jpg: summary strip (network, root, addresses, transfers, value moved per asset, period, flagged), Graph / Sankey / Timeline / Counterparties / Evidence tabs (keyboard arrows), seed- or selection-centred Sankey per asset (assets never summed), per-day volume bars and horizontal event timeline, counterparty table with risk badges and first/last seen, evidence tab with data sources, retrieval window, digest and labelled/sanctioned addresses; every row links back to the graph. Canvas surfaces recoloured to the enterprise palette. Tests: scripts/tests/test_traceviz_ui.cjs Production 2026-12-20 (#645, 6b7997de): Railway succeeded on 6b7997deb39efdf17deb57517f506fd4cd6e74db. All seven main workflows passed. python scripts/production_smoke.py passed including /health, /ready, persistent storage and two signed-out 401s. Chromium fetched byte-identical enterprise.css, traceviz.js and flow.js. Compared the release locally with 03-trace.jpg at 1440/360 px. The rail, tab row and responsive drawer are present. Both themes, filtering, filtered CSV and 3D to 2D passed with local records. With the production assets in a local session, Blockstream Esplora returned 22 Bitcoin records (partial history, 12 visible transfers). Compared 1500/360 px with 03-trace.jpg. The wide evidence table clipped columns, labels overlapped nodes and the minimap overlapped counts. The Ethereum sample timed out after 90 seconds. Production Trace requires login. S3.2 visual remains 80% pending a real signed-in screenshot.",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/03-trace.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: frontend/traceviz.js on the fund flow canvas, following 03-trace.jpg: summary strip (network, root, addresses, transfers, value moved per asset, period, flagged), Graph / Sankey / Timeline / Counterparties / Evidence tabs (keyboard arrows), seed- or selection-centred Sankey per asset (assets never summed), per-day volume bars and horizontal event timeline, counterparty table with risk badges and first/last seen, evidence tab with data sources, retrieval window, digest and labelled/sanctioned addresses; every row links back to the graph. Canvas surfaces recoloured to the enterprise palette. Tests: scripts/tests/test_traceviz_ui.cjs Production 2026-12-20 (#645, 6b7997de): Railway succeeded on 6b7997deb39efdf17deb57517f506fd4cd6e74db. All seven main workflows passed. python scripts/production_smoke.py passed including /health, /ready, persistent storage and two signed-out 401s. Chromium fetched byte-identical enterprise.css, traceviz.js and flow.js. Compared the release locally with 03-trace.jpg at 1440/360 px. The rail, tab row and responsive drawer are present. Both themes, filtering, filtered CSV and 3D to 2D passed with local records. With the production assets in a local session, Blockstream Esplora returned 22 Bitcoin records (partial history, 12 visible transfers). Compared 1500/360 px with 03-trace.jpg. The wide evidence table clipped columns, labels overlapped nodes and the minimap overlapped counts. The Ethereum sample timed out after 90 seconds. Production Trace requires login. S3.2 visual remains 80% pending a real signed-in screenshot. 2026-12-25: compared with its reference picture on every key component. Now: the case in the strip, fit and zoom on the canvas, Auto trace in five parts. Left out, because no such data exists: trace number and sharing of an unsaved canvas, a confidence figure. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with real data; owner review."
             },
             {
               "id": "S12.21.02",
               "title": "AMLPro Explorer: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: frontend/explorerviz.js on Wallet intelligence, following 04-explorer.jpg: profile strip (network, balance, transactions with sample/full-history wording, first/last seen, risk score and band, key flags from sanctions, exposure and labels), activity chart (incoming/outgoing per day or month), asset mix donut by transfer count (amounts never summed across assets), earliest funding (sample caveat unless complete history), counterparty radial map (sanctioned/labelled/unlabelled), hour-by-weekday UTC heatmap. All from the retrieved wallet profile. Tests: scripts/tests/test_explorerviz_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/04-explorer.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: frontend/explorerviz.js on Wallet intelligence, following 04-explorer.jpg: profile strip (network, balance, transactions with sample/full-history wording, first/last seen, risk score and band, key flags from sanctions, exposure and labels), activity chart (incoming/outgoing per day or month), asset mix donut by transfer count (amounts never summed across assets), earliest funding (sample caveat unless complete history), counterparty radial map (sanctioned/labelled/unlabelled), hour-by-weekday UTC heatmap. All from the retrieved wallet profile. Tests: scripts/tests/test_explorerviz_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: one wallet strip with received and sent, six parts, wallet timeline, four main actions; the result of a transaction before the examples. Left out: balance history (only saved copies exist), dollar values in the ring, a risk figure for each transfer. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with real data; owner review."
             },
             {
               "id": "S12.21.03",
               "title": "AMLPro DeFi: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: DeFi (#safe): dashboard band with monitored Safes, networks, checked in 24 h, failed checks, Safes-by-network bars and review workflow (dashboards.js, GET /api/v1/intel/safe/watches); reference 05-defi.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/05-defi.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: DeFi (#safe): dashboard band with monitored Safes, networks, checked in 24 h, failed checks, Safes-by-network bars and review workflow (dashboards.js, GET /api/v1/intel/safe/watches); reference 05-defi.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: parts for multisig, signing, stablecoins, protocols, tokens and contracts; who signed a proposal and who is missing; protocol bars. Left out: priced interaction graph and token ring (no priced flows). Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with real data; owner review."
             },
             {
               "id": "S12.21.04",
               "title": "AMLPro Monitor: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Monitor (#watchlist): KPI tiles (monitored wallets, open, acknowledged, last monitoring run), 14-day alert activity stacked by severity, open severity donut, urgent review queue (dashboards.js; monitoring alerts/status, watchlist); reference 06-monitor.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/06-monitor.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Monitor (#watchlist): KPI tiles (monitored wallets, open, acknowledged, last monitoring run), 14-day alert activity stacked by severity, open severity donut, urgent review queue (dashboards.js; monitoring alerts/status, watchlist); reference 06-monitor.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: urgent alerts open the alert, change against the week before, history of each alert, three parts. Left out: hourly view, a confidence figure. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with a watched wallet; owner review."
             },
             {
               "id": "S12.21.05",
               "title": "AMLPro Risk: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Risk (#screen): screening outcome KPIs and donut from the review queue counts, sanctions list size and sync age, how-risk-is-decided timeline (dashboards.js); reference 07-risk.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/07-risk.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Risk (#screen): screening outcome KPIs and donut from the review queue counts, sanctions list size and sync age, how-risk-is-decided timeline (dashboards.js); reference 07-risk.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: score parts as a waterfall with the minimum rule, direct exposure as stacked bars, four parts, counter on the queue. Left out: chart of analyst overrides (no such figures). Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with real data; owner review."
             },
             {
               "id": "S12.21.06",
               "title": "AMLPro Cases: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Cases (#cases): status KPIs and kanban board (open, in progress, pending review, closed) with priority badges; a card opens the existing case view (dashboards.js, GET /api/v1/cases); reference 08-cases.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/08-cases.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Cases (#cases): status KPIs and kanban board (open, in progress, pending review, closed) with priority badges; a card opens the existing case view (dashboards.js, GET /api/v1/cases); reference 08-cases.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: board filter, New case, the open case as its own view with strip, actions and eight parts; the board showed the first eight characters of the case number (the year), now the last eight. Left out: deadline percentages and workload charts. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with a real case; owner review."
             },
             {
               "id": "S12.21.07",
               "title": "AMLPro Assistant: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Assistant: new #assistant workspace (nav AMLPRO ASSISTANT) with recent investigations, common tasks that open the real tools, AI status from /api/v1/case-ai/status and coverage/caveats with human approval (dashboards.js); reference 09-assistant.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/09-assistant.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Assistant: new #assistant workspace (nav AMLPRO ASSISTANT) with recent investigations, common tasks that open the real tools, AI status from /api/v1/case-ai/status and coverage/caveats with human approval (dashboards.js); reference 09-assistant.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: one chosen case with research, risk, draft and review, numbered evidence, next checks as tasks, and what waits for a person. Rules only, no chat. Tests: scripts/tests/test_assistant_desk_ui.cjs. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with a real case; owner review."
             },
             {
               "id": "S12.21.08",
               "title": "AMLPro OSINT: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: OSINT (#osint): watched domains, checked within window, pending, scam-network shortcut, domain watch activity timeline (dashboards.js, GET /api/v1/osint/domain-watches); reference 10-osint.jpg. Tests: scripts/tests/test_dashboards_ui.cjs",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/10-osint.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: OSINT (#osint): watched domains, checked within window, pending, scam-network shortcut, domain watch activity timeline (dashboards.js, GET /api/v1/osint/domain-watches); reference 10-osint.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: relationship graph with the selected wallet beside it, lookup result under the form with Watch and Add to case, case evidence, recorded changes; a failed payout check no longer reads as \"none found\". Left out: websites in the wallet graph (no stored link). Tests: scripts/tests/test_osint_desk_ui.cjs. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts).",
+              "next": "Picture of the live page with real data; owner review."
             },
             {
               "id": "S12.21.09",
               "title": "Platform pages: Overview, Central intelligence, Control centre, Network centre, Data transparency, Account security, Audit trail, Users, Analytics, public website, login",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: production showed an Overview 55,186 pixels long: the check history of every network was open. It is one closed line per network now. The label list scrolls in its own box, and the date of the sanctions list is shown again.",
-              "next": "Same visual acceptance as the tool rows; screenshot evidence per page. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: production showed an Overview 55,186 pixels long: the check history of every network was open. It is one closed line per network now. The label list scrolls in its own box, and the date of the sanctions list is shown again. 2026-12-25: platform pages: search first and the latest saved graph on the Overview, parts behind tabs, long tables with filter and portions, folded sources and networks, restore test beside the storage. Measured at 1440, 768 and 360 px in both themes: 24 pages and 70 parts, 0 problems.",
+              "next": "Production screenshots against the reference pictures; owner review."
             },
             {
               "id": "S12.21.10",
@@ -10343,9 +10343,9 @@
             {
               "id": "S13.11.01",
               "title": "Investigator productivity benchmark",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: clicks, fields, scrolling and waiting are measured for four standard tasks with the product itself and compared between versions in CI (backend/scripts/browser_productivity.cjs, docs/benchmarks/productivity.json). It says nothing about real investigators yet.",
+              "next": "A trial with consenting investigators is S13.11."
             }
           ]
         },
@@ -10433,24 +10433,23 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 67.51,
+    "parent_weighted_completion_pct": 68.59,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 55.06,
+    "v2_parent_weighted_completion_pct": 56.56,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 57.24,
+    "subtask_weighted_completion_pct": 58.77,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 121,
-      "IN PROGRESS": 26,
-      "TESTING": 3,
+      "CODE COMPLETE": 132,
+      "IN PROGRESS": 17,
+      "TESTING": 1,
       "NOT STARTED": 2
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 314,
-      "IN PROGRESS": 20,
+      "CODE COMPLETE": 332,
       "BLOCKED": 4,
-      "TESTING": 1,
-      "NOT STARTED": 2
+      "IN PROGRESS": 4,
+      "NOT STARTED": 1
     }
   }
 }

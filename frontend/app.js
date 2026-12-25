@@ -110,7 +110,7 @@ async function setCaseReviewer(email){
 $('caseReviewerForm').addEventListener('submit',e=>{e.preventDefault();const email=$('caseReviewerEmail').value.trim();if(email)setCaseReviewer(email);});
 $('removeCaseReviewer').addEventListener('click',()=>setCaseReviewer(''));
 async function openCase(id){
- try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
+ try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;globalThis.openCaseRecord=x;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
  if(x.can_edit===false)$('selectedCaseMeta').textContent+=' · Read-only review';
  $('caseReviewerForm').classList.toggle('hidden',signedInUser?.role!=='super_admin');
  $('caseReviewerEmail').value=x.reviewer_email||'';
@@ -149,7 +149,7 @@ function renderEvidenceFiles(files){
    deadline>now?'Retained until '+escapeHtml(caseDate(f.retention_until))+'.':
    'Retention deadline elapsed; server authorization is still required.';
   const deleteAction=canDeleteEvidenceFile(f)?'<button class="btn secondary" type="button" data-delete-evidence="'+escapeHtml(f.id)+'" aria-label="Permanently delete encrypted evidence file">Delete encrypted file</button>':'';
-  return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">'+retention+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span><br><span role="status">'+deletionState+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>'+(/\.(txt|json|csv|tsv|md|log)$/i.test(f.original_filename)?'<button class="btn secondary" type="button" data-ev-text="'+escapeHtml(f.id)+'" data-ev-name="'+escapeHtml(f.original_filename)+'">Find wallets and sites</button>':/\.(png|jpe?g|gif|webp)$/i.test(f.original_filename)?'<button class="btn secondary" type="button" data-ev-media="'+escapeHtml(f.id)+'">Picture details</button>':''):'<span class="tag">Deleted</span>')+'<button class="btn secondary" type="button" data-custody="'+escapeHtml(f.id)+'" aria-label="Show chain of custody for this evidence file">Custody</button>'+deleteAction+'</div><div data-custody-panel="'+escapeHtml(f.id)+'" style="flex-basis:100%" hidden></div><div data-ev-out="'+escapeHtml(f.id)+'" style="flex-basis:100%;min-width:0" aria-live="polite"></div></div>';
+  return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">'+retention+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span><br><span role="status">'+deletionState+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'" aria-label="Download '+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'" aria-label="Verify '+escapeHtml(f.original_filename)+'">Verify</button>'+(/\.(txt|json|csv|tsv|md|log)$/i.test(f.original_filename)?'<button class="btn secondary" type="button" data-ev-text="'+escapeHtml(f.id)+'" data-ev-name="'+escapeHtml(f.original_filename)+'">Find wallets and sites</button>':/\.(png|jpe?g|gif|webp)$/i.test(f.original_filename)?'<button class="btn secondary" type="button" data-ev-media="'+escapeHtml(f.id)+'">Picture details</button>':''):'<span class="tag">Deleted</span>')+'<button class="btn secondary" type="button" data-custody="'+escapeHtml(f.id)+'" aria-label="Show chain of custody for this evidence file">Custody</button>'+deleteAction+'</div><div data-custody-panel="'+escapeHtml(f.id)+'" style="flex-basis:100%" hidden></div><div data-ev-out="'+escapeHtml(f.id)+'" style="flex-basis:100%;min-width:0" aria-live="polite"></div></div>';
  }).join('');
  $('evidenceFiles').querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>downloadEvidence(b.dataset.dl,b.dataset.name)));
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
@@ -226,7 +226,7 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
- document.querySelector('[data-role="home-summary"]')?.remove();
+ document.querySelector('[data-role="home-summary"]')?.remove();document.documentElement?.classList.remove('opening');
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
  $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
  if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
@@ -244,6 +244,8 @@ async function readSession(){
  try{return await api('/api/v1/auth/me');}
  catch(e){if(e.status&&e.status<500)throw e;await new Promise(done=>setTimeout(done,1500));return api('/api/v1/auth/me');}
 }
+// The other scripts add their parts at DOMContentLoaded. Shown before that, the page was built under the reader's eyes and jumped several times.
+const pageAssembled=['loading','interactive'].includes(document.readyState)?new Promise(done=>document.addEventListener('DOMContentLoaded',()=>setTimeout(done,0))):Promise.resolve();
 async function bootAuthenticatedWorkspace(){
  let data;
  try{data=await readSession();}
@@ -252,7 +254,8 @@ async function bootAuthenticatedWorkspace(){
   signedInUser=data.user;
   $('planUsage').textContent='Loading your monthly usage…';
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
-  $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
+  await pageAssembled;
+  document.documentElement?.classList.remove('opening');$('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
    (signedInUser.email_verified_at?' · Email verified':'');$('currentUser').title=$('currentUser').textContent;
   if(signedInUser.must_change_password)msg($('toast'),'Your password was reset by the Super Admin. Choose a new password under Security → Change password.','error');

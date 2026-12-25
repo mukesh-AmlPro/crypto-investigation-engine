@@ -45,18 +45,5 @@
       const b = ev.target.closest('[data-directory-profile]');
       if (b) { $('epName').value = b.dataset.directoryProfile; profile.scrollIntoView({block: 'start'}); $('epGo').focus(); }
     });
-    // S12.17.03: the parts of the KYT page, reachable from its top
-    const parts = [['scForm', 'Address'], ['scTxHash', 'Transaction'], ['stForm', 'Deposit or withdrawal'], ['sqCard', 'Queue'], ['rrList', 'Risk rules'], ['wpForm', 'Review policy']].filter(([id]) => $(id));
-    const screen = document.querySelector('.page[data-page="screen"]');
-    if (screen) {
-      screen.insertAdjacentHTML('afterbegin', `<nav class="formrow" id="kytParts" aria-label="Parts of KYT" style="margin-bottom:12px"><b>KYT</b>${parts.map(([id, label]) => `<button class="btn secondary sm" type="button" data-kyt-part="${id}">${label}</button>`).join('')}</nav>`);
-      $('kytParts').addEventListener('click', ev => {
-        const b = ev.target.closest('[data-kyt-part]');
-        if (!b) return;
-        const card = $(b.dataset.kytPart).closest('.card') || $(b.dataset.kytPart), first = card.querySelector('input:not([type=checkbox]),select,textarea,button');
-        card.scrollIntoView({block: 'start'});
-        first?.focus({preventScroll: true});
-      });
-    }
   });
 })();

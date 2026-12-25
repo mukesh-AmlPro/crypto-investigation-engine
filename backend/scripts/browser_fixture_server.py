@@ -64,6 +64,11 @@ from app.db import connect  # noqa: E402
 from app.intel import sanctions  # noqa: E402
 from app.intel.labels import add_label  # noqa: E402
 from app.main import app  # noqa: E402,F401
+from app import subject_context  # noqa: E402
+
+# The bar that carries a wallet from tool to tool checks addresses itself; here it accepts the four invented ones and nothing else of Bitcoin.
+_check = subject_context.validate
+subject_context.validate = lambda network, address: FixtureChain().validate(address) if network == "bitcoin" else _check(network, address)
 
 with connect() as _db:  # one list version, so screening can answer, and one scam label
     sanctions.ensure_schema(_db)

@@ -6,10 +6,11 @@ review points with the decoded evidence:
 * S4.12.01 Permit (EIP-2612 and the older DAI form), Permit2 (single, batch, signature transfer) and approvals;
 * S4.12.03 permission changes, also inside batches: ownership, proxy upgrade, roles, multisig owners, modules, guards;
 * S4.12.04 differences between the request and what the person expects;
-* S4.12.02 only as expected effects decoded from the request. Nothing is simulated and no chain state is read.
+* S4.12.02 expected effects decoded from the request and, only when the person asks for it, compared with a simulation by the
+  free node of the network (signing_simulation.py). Without that choice no provider is contacted and no chain state is read.
 
-What it never does: sign, broadcast, connect a wallet, hold keys or call a provider. Unknown functions are reported as
-"could not be decoded". Finding nothing is never presented as a clearance.
+What it never does: sign, broadcast, connect a wallet or hold keys. Unknown functions are reported as "could not be decoded".
+Finding nothing is never presented as a clearance.
 """
 from __future__ import annotations
 
@@ -27,11 +28,14 @@ from pydantic import BaseModel, Field
 from app.auth import get_current_user
 from app.chains.abi import function_selector
 from app.chains.evm_config import EVM_CONFIG
+from app.chains.registry import get_adapter
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
-from app.intel import labels as label_store, sanctions
+from app.intel import labels as label_store, sanctions, signing_simulation
 from app.intel.approvals import PERMIT2, permit2_contracts
+from app.intel.asset_registry import issuer_asset_records
 from app.intel.poisoning import _key, _listed_contracts
+from app.intel.portfolio import DECIMALS
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.safe_monitor import SafeDecodeError, _parse_hex, iter_multisend, to_checksum
 
@@ -56,6 +60,8 @@ SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "info": 3}
 
 STATEMENT = ("AMLPro only reads the text you paste. It does not sign, send, simulate or block anything, and it never needs your "
              "private key or recovery phrase.")
+SIMULATED_STATEMENT = ("AMLPro gave the unsigned request to the free node of this network, which tried it on a copy of the current state. "
+                       "Nothing was signed or sent, and AMLPro never needs your private key or recovery phrase.")
 NOTHING_FOUND = ("AMLPro found no warning sign in the parts it could read. This is not an approval to sign: check the website, "
                  "the addresses and the amount yourself.")
 LIMITS = [
@@ -883,6 +889,10 @@ class PreviewIn(BaseModel):
     expected: Expected | None = None
 
 
+def _listed_decimals(network: str) -> dict[str, int]:
+    return {r["identifier"].lower(): DECIMALS[r["symbol"]] for r in issuer_asset_records() if r["network"] == network and r["symbol"] in DECIMALS}
+
+
 def _address(network: str, address: str | None, name: str) -> str | None:
     if address is None:
         return None
@@ -892,7 +902,19 @@ def _address(network: str, address: str | None, name: str) -> str | None:
         raise HTTPException(status_code=422, detail=f"{name}: {exc}")
 
 
-def build(db, payload: PreviewIn, tenant: str, now: int | None = None) -> dict:
+def simulation_request(payload: PreviewIn) -> dict:
+    """The parts a node needs, checked. A signature request has no transaction that a node could try."""
+    if payload.transaction is None:
+        raise HTTPException(status_code=422, detail="Only a transaction can be simulated. A signature alone moves nothing until somebody uses it.")
+    t = payload.transaction
+    sender, to = _address(payload.network, payload.from_address, "From address"), _address(payload.network, t.to, "To address")
+    if not sender or not to:
+        raise HTTPException(status_code=422, detail="To simulate, enter both your address and the 'to' address.")
+    return {"sender": sender, "to": to, "value": int(t.value, 16 if t.value.startswith("0x") else 10), "data": t.data.strip() or "0x"}
+
+
+def build(db, payload: PreviewIn, tenant: str, now: int | None = None, simulation=None) -> dict:
+    """simulation: a function that writes a finished simulation into the preview, or None when none was asked for."""
     if payload.network not in EVM_CONFIG:
         raise HTTPException(status_code=422, detail="Choose an EVM network. Other networks use different requests.")
     if (payload.transaction is None) == (payload.typed_data is None):
@@ -921,6 +943,7 @@ def build(db, payload: PreviewIn, tenant: str, now: int | None = None) -> dict:
         typed = p.typed(parse_typed(payload.typed_data))
     if payload.expected is not None and exp.model_dump(exclude_none=True):
         p.compare(exp, recipient, payload.transaction is not None)
+    simulated = simulation(p, exp, recipient) if simulation else None
     known = {a.lower(): why for a, why in ((sender, "your own address"), (recipient, "the address you expect")) if a}
     p.screen(db, tenant, known)
     p.findings.sort(key=lambda f: SEVERITY_ORDER[f["severity"]])
@@ -936,8 +959,10 @@ def build(db, payload: PreviewIn, tenant: str, now: int | None = None) -> dict:
         summary = "Part of this request could not be decoded. " + summary
     return {"network": payload.network, "kind": "transaction" if typed is None else "typed_data", "summary": summary,
             "decoding": "partial" if p.partial else "complete", "effects": p.effects, "findings": p.findings, "counts": counts,
-            "calls": p.calls, "typed_data": typed, "addresses": [{"address": a, "roles": r} for a, r in list(p.addresses.items())[:MAX_ADDRESSES]],
-            "not_checked": list(dict.fromkeys(p.not_checked)), "limits": LIMITS, "statement": STATEMENT, "methodology": METHODOLOGY}
+            "calls": p.calls, "typed_data": typed, "simulation_recipients": [{"token": a["token"], "to": a["to"]} for a in p.actions if a["type"] == "transfer" and not a["nft"]][:5],
+            "addresses": [{"address": a, "roles": r} for a, r in list(p.addresses.items())[:MAX_ADDRESSES]],
+            "not_checked": list(dict.fromkeys(p.not_checked)), "limits": LIMITS if simulated is None else [*signing_simulation.LIMITS, *LIMITS[1:]], "simulation": simulated,
+            "statement": STATEMENT if simulated is None else SIMULATED_STATEMENT, "methodology": METHODOLOGY}
 
 
 @router.post("")
@@ -945,3 +970,26 @@ def signing_preview(payload: PreviewIn, user=Depends(get_current_user)):
     """Explain an unsigned EVM request before it is signed. No provider is contacted and the request is not stored."""
     with connect() as db:
         return build(db, payload, user.get("tenant_id", "default"))
+
+
+@router.post("/simulate")
+async def simulate(payload: PreviewIn, user=Depends(get_current_user)):
+    """The same explanation plus what the free node of the network says would change right now. Nothing is signed, sent or stored."""
+    if payload.network not in EVM_CONFIG:
+        raise HTTPException(status_code=422, detail="Choose an EVM network. Other networks use different requests.")
+    request = simulation_request(payload)
+    now = int(datetime.now(timezone.utc).timestamp())
+    with connect() as db:
+        plain = build(db, payload, user.get("tenant_id", "default"), now)
+    adapter = get_adapter(payload.network)
+    recipients = [(a["token"], a["to"]) for a in plain["simulation_recipients"]]
+    try:
+        result = await signing_simulation.run(adapter, payload.network, request["sender"], request, recipients, _listed_decimals(payload.network))
+    except signing_simulation.NotSimulated as exc:
+        plain["simulation"] = {"state": "not_simulated", "reason": str(exc)}
+        return plain
+    with connect() as db:
+        out = build(db, payload, user.get("tenant_id", "default"), now, lambda p, exp, recipient: signing_simulation.apply(p, result, exp, recipient))
+    out["simulation"]["node"] = adapter.rpc_provenance()["rpc_provider"]
+    return out
+

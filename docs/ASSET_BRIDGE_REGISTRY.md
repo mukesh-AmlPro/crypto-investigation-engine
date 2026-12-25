@@ -4,7 +4,7 @@ AMLPro exposes a read-only, authenticated source registry at `GET /api/v1/assets
 
 ## Data and provenance
 
-The v1 stablecoin seed is intentionally bounded to 12 identifiers published by Circle or Tether on networks AMLPro already registers. Each record includes the issuer, repository network ID, a chain identifier, the token contract or mint, standard, canonical issuer documentation URL, review date, and an uncertainty statement.
+The list holds 23 identifiers (USDC, EURC, USDT) published by Circle or Tether on networks AMLPro already registers; the eleven added on 2026-12-25 were read on their own networks (symbol, decimals, supply). Circle also lists USDC on Algorand, Aptos, NEAR, Stellar, Sui and the XRP Ledger; they are not in the list yet because their identifiers have another form. Each record includes the issuer, repository network ID, a chain identifier, the token contract or mint, standard, canonical issuer documentation URL, review date, and an uncertainty statement.
 
 Bridge deployments are projected from the existing `backend/app/intel/label_packs/official_bridges.json` source pack. The registry carries the pack version as its review date and preserves each deployment's source URL and entity label. It does not copy or independently expand that bridge list.
 
@@ -21,6 +21,7 @@ The Hyperlane protocol entry names the `DispatchId` and `ProcessId` event topics
 
 ## Primary sources
 
+- [Circle EURC contract addresses](https://developers.circle.com/stablecoins/eurc-contract-addresses)
 - [Circle USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses)
 - [Tether supported protocols and integration guidance](https://tether.to/en/supported-protocols/)
 - [Hyperlane Mailbox interface](https://docs.hyperlane.xyz/docs/protocol/core/mailbox)

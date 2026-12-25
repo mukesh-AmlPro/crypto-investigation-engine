@@ -119,6 +119,7 @@ async function settle(page, open) {
     for (const size of [{width: 1440, height: 900}, {width: 768, height: 1024}, {width: 360, height: 780}]) {
       const context = await browser.newContext({viewport: size, reducedMotion: 'reduce', serviceWorkers: 'block', storageState: session}), page = await context.newPage();
       page.setDefaultTimeout(15000);
+      let measured = 0;
       const pending = new Set();
       page.on('request', r => pending.add(r));
       for (const done of ['requestfinished', 'requestfailed']) page.on(done, r => pending.delete(r));
@@ -155,16 +156,19 @@ async function settle(page, open) {
         await open(name);
         if (name === 'cases') await page.evaluate(i => openCase(i), id);
         await settle(page, pending);
-        for (const theme of ['dark', 'light']) {
+        // Every part that stands behind a tab is measured too (S12.21); a page without tabs is one part.
+        const parts = await page.evaluate(() => [...document.querySelectorAll('.page.active [data-pt-nav]:not(.hidden) [data-pt-tab]')].filter(b => b.checkVisibility()).map(b => [b.closest('[data-pt-nav]').dataset.ptNav, b.dataset.ptTab]));
+        for (const [group, part] of parts.length ? parts : [[null, null]]) for (const theme of ['dark', 'light']) {
+          if (group && theme === 'dark') { await page.evaluate(([g, k]) => globalThis.pageTabs.show(g, k), [group, part]); await settle(page, pending); measured++; }
           await page.evaluate(t => document.body.classList.toggle('light', t === 'light'), theme);
-          for (const item of await page.evaluate(inspect)) note(`${name} ${size.width} ${theme}`, item);
+          for (const item of await page.evaluate(inspect)) note(`${name}${group ? ' (' + part + ')' : ''} ${size.width} ${theme}`, item);
           // The browser asks for reduced motion here, so nothing may keep moving (S12.20.05).
           for (const item of await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().activeDuration > 100)
             .map(a => ['moves although reduced motion is set', a.effect.target?.id || a.effect.target?.className || 'element', a.animationName || a.transitionProperty || '']))) note(`${name} ${size.width} ${theme}`, item);
         }
       }
       await context.close();
-      console.log(size.width + ' px: ' + PAGES.length + ' pages measured in both themes');
+      console.log(size.width + ' px: ' + PAGES.length + ' pages and ' + measured + ' parts behind tabs measured in both themes');
     }
   } finally { await browser.close(); }
   for (const [what, where] of problems) console.log(what + '\n    ' + where.length + ' time(s): ' + where.slice(0, 4).join(', '));

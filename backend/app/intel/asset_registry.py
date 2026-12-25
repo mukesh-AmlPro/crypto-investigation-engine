@@ -23,6 +23,7 @@ _EVM_ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
 _TRON_ADDRESS = re.compile(r"^T[1-9A-HJ-NP-Za-km-z]{33}$")
 _BASE58_MINT = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 _HYPERLANE_DOC = "https://docs.hyperlane.xyz/docs/protocol/core/mailbox"
+_HYPERLANE_REVIEWED = "2026-12-13"  # its own date: a newer asset list is no new review of this page
 _ASSET_UNCERTAINTY = (
     "Issuer documentation names this chain-specific identifier; it does not establish current contract state, "
     "holder identity, transaction attribution, reserves, or equivalence with identifiers on other networks."
@@ -209,7 +210,7 @@ def registry_snapshot() -> dict:
                 {"name": "ProcessId", "topic0": PROCESS_ID_TOPIC},
             ],
             "source_url": _HYPERLANE_DOC,
-            "last_reviewed": asset_data["registry_version"],
+            "last_reviewed": _HYPERLANE_REVIEWED,
             "uncertainty": _MESSAGE_UNCERTAINTY,
         }],
         "disclaimers": asset_data.get("disclaimers", []),

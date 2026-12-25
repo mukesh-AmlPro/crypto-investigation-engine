@@ -64,3 +64,23 @@ test('every field has a label, and there are no inline handlers', () => {
   assert.doesNotMatch(card, /\son\w+=/);
   assert.match(page, /<script src="signing-preview\.js" defer>/);
 });
+
+test('S4.12.02: a simulation is shown first, escaped, and a missing one is no good result', () => {
+  const one = {asset: EVIL, contract: '0x' + 'aa'.repeat(20), direction: 'out', amount: '5', measured: false, named_by: 'the token itself'};
+  const html = resultHtml(result({simulation: {state: 'would_succeed', block: 9, node: EVIL, changes: [one, {...one, direction: 'in', measured: true, named_by: 'issuer list'}],
+    receivers: [{address: '0x' + 'bb'.repeat(20), asset: EVIL, amount: EVIL}], approvals: [{spender: EVIL, contract: EVIL, what: EVIL}]}}));
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /−5.*name written by the token itself.*balance not read/s);
+  assert.ok(html.indexOf('What would change right now') < html.indexOf('What this request would do'));
+  assert.match(html, /Nothing was signed or sent/);
+  const none = resultHtml(result({simulation: {state: 'not_simulated', reason: EVIL}}));
+  assert.match(none, /Not simulated: &lt;img/);
+  assert.match(resultHtml(result({simulation: {state: 'would_fail', reason: 'x', block: 1}})), /Would fail/);
+  assert.doesNotMatch(resultHtml(result()), /simulation/i);
+});
+
+test('the second button simulates; it is switched off for messages', () => {
+  assert.match(card, /id="spSimulate"/);
+  assert.match(card, /Nothing is signed or sent/);
+  assert.match(src, /'spSimulate'.*disabled = typed|\$\('spSimulate'\)\.disabled = typed/s);
+});

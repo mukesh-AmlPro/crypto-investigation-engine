@@ -1,4 +1,5 @@
-// AMLPro: explains an unsigned EVM request before anyone signs it (S4.12). Never signs, sends or connects to a wallet.
+// AMLPro: explains an unsigned EVM request before anyone signs it (S4.12) and, on demand, what a free node says it would change.
+// Never signs, sends or connects to a wallet.
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
@@ -16,6 +17,21 @@
 
   function list(items) { return `<ul>${items.map(x => `<li style="overflow-wrap:anywhere">${x}</li>`).join('')}</ul>`; }
 
+  // What a free node says would change now (signing_simulation.py). Shown first: it is what the person will see in the wallet.
+  function simulationHtml(net, s) {
+    if (!s) return '';
+    const head = '<h3 class="mt">What would change right now (simulation)</h3>';
+    if (s.state === 'not_simulated') return head + `<p class="hint">Not simulated: ${e(s.reason)} The request is explained below without it.</p>`;
+    const by = `<p class="hint">Tried by ${e(s.node || 'the free node')}${s.block ? ' on the state of block ' + e(s.block) : ''}. Nothing was signed or sent.</p>`;
+    if (s.state === 'would_fail') return head + `<p><span class="badge b-warn">Would fail</span> ${e(s.reason)}</p>` + by;
+    const rows = s.changes.map(c => `<span class="${c.direction === 'in' ? 'good' : 'bad'}"><b>${c.direction === 'in' ? '+' : '−'}${e(c.amount)}</b></span> ${e(c.asset)}` +
+      (c.contract ? ' ' + addrLink(net, c.contract) : '') + (c.named_by === 'the token itself' ? ' <span class="hint">(name written by the token itself)</span>' : '') + (c.measured ? '' : ' <span class="hint">(from the token’s own record, balance not read)</span>'));
+    const to = s.receivers.map(r => `${e(r.amount)} ${e(r.asset)} to ${addrLink(net, r.address)}`);
+    const may = s.approvals.map(a => `${addrLink(net, a.spender)} may take ${e(a.what)} of ${addrLink(net, a.contract)}`);
+    return head + (rows.length ? list(rows) : '<p class="hint">Your balances do not change.</p>') +
+      (to.length ? `<p class="mt"><b>Goes to</b></p>${list(to)}` : '') + (may.length ? `<p class="mt"><b>New permissions</b></p>${list(may)}` : '') + by;
+  }
+
   function resultHtml(d) {
     const net = d.network, serious = d.counts.critical + d.counts.high;
     // Stacked, not a table: on a phone a wide table would hide the warning text.
@@ -23,7 +39,7 @@
       `${e(f.text)}<details><summary>Show evidence</summary>${evidenceHtml(net, f.evidence)}</details></div>`);
     const calls = d.calls.map(c => [e(c.where), e(c.function || c.selector || '—'), c.contract ? addrLink(net, c.contract) : '—', e(c.status)]);
     const fields = ((d.typed_data || {}).fields || []).map(f => [e(f.name), e(f.type), `<span class="mono">${e(f.value)}</span>`]);
-    return `<div class="message${serious ? ' error' : ''}"><strong>${e(d.summary)}</strong></div>` +
+    return `<div class="message${serious ? ' error' : ''}"><strong>${e(d.summary)}</strong></div>` + simulationHtml(net, d.simulation) +
       `<h3 class="mt">What this request would do</h3>${d.effects.length ? list(d.effects.map(x => e(x.text))) : '<p class="hint">AMLPro could not decode any effect.</p>'}` +
       (findings.length ? `<h3 class="mt">Warnings and notes</h3>${findings.join('')}` : '') +
       (d.not_checked.length ? `<h3 class="mt">Not checked</h3>${list(d.not_checked.map(e))}` : '') +
@@ -50,10 +66,10 @@
 
   async function submit(ev) {
     ev.preventDefault();
-    const out = $('spOut'), val = id => $(id).value.trim();
-    out.innerHTML = '<div class="message">Reading the request…</div>';
+    const out = $('spOut'), val = id => $(id).value.trim(), simulate = !!(ev.submitter && ev.submitter.id === 'spSimulate');
+    out.innerHTML = `<div class="message">${simulate ? 'Asking a free node of this network…' : 'Reading the request…'}</div>`;
     try {
-      const d = await api('/api/v1/intel/signing-preview', {method: 'POST', body: JSON.stringify(requestBody({
+      const d = await api('/api/v1/intel/signing-preview' + (simulate ? '/simulate' : ''), {method: 'POST', body: JSON.stringify(requestBody({
         network: val('spNet'), kind: val('spKind'), from: val('spFrom'), to: val('spTo'), value: val('spValue'), data: val('spData'),
         typed: val('spTyped'), action: val('spAction'), recipient: val('spRecipient'), token: val('spToken'), max: val('spMax'),
         decimals: val('spDecimals')}))});
@@ -65,6 +81,7 @@
     const typed = $('spKind').value === 'typed';
     $('spTx').classList.toggle('hidden', typed);
     $('spMsg').classList.toggle('hidden', !typed);
+    $('spSimulate').disabled = typed;
   }
 
   // The network list is loaded once by intel.js, which then announces it.
@@ -79,5 +96,5 @@
     window.addEventListener('amlpro:networks-ready', fillNetworks);
     showKind(); fillNetworks();
   });
-  globalThis.signingPreview = {resultHtml, requestBody};
+  globalThis.signingPreview = {resultHtml, requestBody, simulationHtml};
 })();

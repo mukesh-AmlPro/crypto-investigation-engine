@@ -64,7 +64,11 @@ async function check() {
         await panel.locator('.ds-donut .xv-mini').waitFor();
       }
       if (route === 'overview' || route === 'watchlist') await panel.locator('.ds-donut .xv-mini').waitFor();
-      if (route === 'screen') await section.locator('#wpAuth').waitFor();
+      if (route === 'screen') {  // the policy stands in its own part of the page (S12.21.05)
+        await section.getByRole('button', {name: 'Rules and policy'}).click();
+        await section.locator('#wpAuth').waitFor();
+        await section.getByRole('button', {name: 'Addresses', exact: true}).click();
+      }
       if (route === 'assistant') assert.equal(await panel.locator('.dash-task').count(), 5);
       for (const width of [360, 768, 1440]) {
         await page.setViewportSize({width, height: 920});

@@ -1,0 +1,101 @@
+{
+ "generated_at": "2026-12-25T15:42:40+00:00",
+ "cases": [
+  {
+   "id": "colonial-pipeline-ransom",
+   "network": "bitcoin",
+   "start": "15JFh88FcE4WL6qeMLgX5VEAFCbRXjc9fr",
+   "end": "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq",
+   "max_hops": 4,
+   "max_addresses": 12,
+   "document": "About 63.7 of the 75 bitcoin that Colonial Pipeline paid on 8 May 2021 were followed over several transfers to one address and seized.",
+   "source_url": "https://www.justice.gov/usao-ndca/pr/department-justice-seizes-23-million-cryptocurrency-paid-ransomware-extortionists",
+   "addresses_from": "https://www.elliptic.co/insights/us-authorities-seize-the-affiliates-share-of-the-darkside-ransom-paid-by-colonial-pipeline",
+   "note": "The public affidavit hides most addresses; a blockchain analysis company named the start and the end.",
+   "amount_on_path": "63.7",
+   "result": {
+    "end_reached": true,
+    "hop": 4,
+    "amount_seen_on_path": true,
+    "found": true,
+    "transfers": 11,
+    "coverage": "COMPLETE"
+   }
+  },
+  {
+   "id": "silk-road-theft-2013-first-wallet",
+   "network": "bitcoin",
+   "start": "1BADznNF3W1gi47R65MQs754KB7zTaGuYZ",
+   "end": "1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx",
+   "max_hops": 1,
+   "max_addresses": 2,
+   "document": "On about 9 April 2013 the two receiving addresses sent 69,471.082201 bitcoin to 1HQ3Go3… (complaint, paragraph 17).",
+   "source_url": "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl",
+   "amount": "69471.082201",
+   "day": "2013-04-09",
+   "result": {
+    "end_reached": true,
+    "hop": 1,
+    "amount_and_day": true,
+    "transaction": "5d9ef693d41cb3bb4c6d98e70ea8b2cc91be29a804245a06ec8761d9cddc103c",
+    "amount_in_trace": "69471.082201",
+    "found": true,
+    "transfers": 15,
+    "coverage": "COMPLETE"
+   }
+  },
+  {
+   "id": "silk-road-theft-2013-second-wallet",
+   "network": "bitcoin",
+   "start": "1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN",
+   "end": "1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx",
+   "max_hops": 1,
+   "max_addresses": 2,
+   "document": "The same payment, from the second of the two addresses (complaint, paragraph 17).",
+   "source_url": "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl",
+   "amount": "69471.082201",
+   "day": "2013-04-09",
+   "result": {
+    "end_reached": true,
+    "hop": 1,
+    "amount_and_day": true,
+    "transaction": "5d9ef693d41cb3bb4c6d98e70ea8b2cc91be29a804245a06ec8761d9cddc103c",
+    "amount_in_trace": "69471.082201",
+    "found": true,
+    "transfers": 3,
+    "coverage": "COMPLETE"
+   }
+  },
+  {
+   "id": "silk-road-seizure-2020",
+   "network": "bitcoin",
+   "start": "1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx",
+   "end": null,
+   "date_from": "2020-11-01",
+   "date_to": "2020-11-05",
+   "max_hops": 1,
+   "max_addresses": 2,
+   "document": "On 3 November 2020 the government took about 69,370 bitcoin from 1HQ3Go3… (the document does not name its own address).",
+   "source_url": "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl",
+   "amount": "69370",
+   "day": "2020-11-03",
+   "tolerance_percent": "0.01",
+   "result": {
+    "end_reached": true,
+    "hop": 1,
+    "amount_and_day": true,
+    "transaction": "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
+    "amount_in_trace": "69369.1662802",
+    "found": true,
+    "transfers": 2,
+    "coverage": "PARTIAL"
+   }
+  }
+ ],
+ "totals": {
+  "cases": 4,
+  "answered": 4,
+  "found": 4
+ },
+ "limits": "A few well-known cases that anybody can check, not a statistical accuracy figure. Who controls an address comes from the document, never from the trace."
+}

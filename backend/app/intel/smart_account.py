@@ -2,7 +2,8 @@
 
 EIP-7702 (eips.ethereum.org/EIPS/eip-7702): a type 0x04 transaction carries authorizations
 [chain_id, address, nonce, y_parity, r, s]; the signer (authority) is recovered from keccak(0x05 || rlp of the first
-three); a delegated account's code is exactly 0xef0100 || address. ERC-4337: the roles in a bundle are separated.
+three); a delegated account's code is exactly 0xef0100 || address. ERC-4337: the roles in a bundle are separated; what each
+operation did, who paid and which transfers were signed by one and sent by another is in app.intel.sponsored (S2.14).
 """
 from __future__ import annotations
 
@@ -189,14 +190,18 @@ async def authorizations(adapter, tx: dict) -> dict:
             twins = sum(1 for b in read if (b["authority"], b["delegate"]) == (a["authority"], a["delegate"]))
             a["effect"], a["basis"] = await _effect(adapter, a, block, twins, others)
         a["clears"] = a["delegate"] == ZERO
+        a["sponsored"] = a["authority"] != str(tx.get("from") or "").lower() if a["valid"] and tx.get("from") else None  # somebody else paid for it
     return {"items": read, "error": None, "truncated": len(items) > MAX_AUTHORIZATIONS}
 
 
 # ---------------------------------------------------------------- ERC-4337 roles
 ENTRY_POINTS = {"0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789": "v0.6",
-                "0x0000000071727de22e5e9d8baf0edac6f37da032": "v0.7"}
+                "0x0000000071727de22e5e9d8baf0edac6f37da032": "v0.7",
+                "0x4337084d9e255ff0702461cf8895ce9e3b5ff108": "v0.8",  # both answer eip712Domain() with "ERC4337", version 1 (read on Ethereum, 2026-12-25)
+                "0x433709009b8330fda32311df1c2afa402ed8d009": "v0.9"}
 _OPS = {"v0.6": "(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)",
         "v0.7": "(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)"}
+_OPS["v0.8"] = _OPS["v0.9"] = _OPS["v0.7"]
 HANDLE_OPS = {version: {function_selector(f"handleOps({op}[],address)"),
                         function_selector(f"handleAggregatedOps(({op}[],address,bytes)[],address)")}
               for version, op in _OPS.items()}
@@ -212,10 +217,10 @@ def beneficiary_from(tx: dict, entry_point: str) -> str | None:
     return "0x" + word[24:] if re.fullmatch("0{24}[0-9a-f]{40}", word) else None
 
 
-async def user_operations(adapter, tx: dict, receipt: dict) -> list[dict]:
+async def user_operations(adapter, tx: dict, receipt: dict, places: list | None = None) -> list[dict]:
     from app.intel.defi import MAX_LOGS, decode_log
     out, code = [], {}
-    for log in (receipt.get("logs") or [])[:MAX_LOGS]:
+    for place, log in enumerate((receipt.get("logs") or [])[:MAX_LOGS]):
         if not isinstance(log, dict) or str((log.get("topics") or [""])[0]).lower() != USER_OP_TOPIC:
             continue
         event = decode_log(log)
@@ -234,10 +239,12 @@ async def user_operations(adapter, tx: dict, receipt: dict) -> list[dict]:
                     "bundler": str(tx.get("from") or "").lower() or None,
                     "beneficiary": beneficiary_from(tx, emitter) if verified else None,
                     "success": f["success"], "user_op_hash": f["user_op_hash"], "gas_cost_wei": f["actual_gas_cost"]})
+        if places is not None:
+            places.append((place, out[-1]))
     return out
 
 
-async def transaction_view(network: str, tx_hash: str, adapter: EVMChain | None = None) -> dict:
+async def transaction_view(network: str, tx_hash: str, adapter: EVMChain | None = None, tenant_id: str = "default") -> dict:
     if not HASH_RE.fullmatch(tx_hash or ""):
         raise ValueError("Enter a transaction hash")
     adapter = adapter or _adapter(network)
@@ -248,11 +255,13 @@ async def transaction_view(network: str, tx_hash: str, adapter: EVMChain | None 
         receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()])
     except ChainError:
         receipt = None
-    from app.intel import timelock
-    is_7702 = str(tx.get("type") or "").lower() == "0x4"
+    from app.intel import sponsored, timelock
+    is_7702, places = str(tx.get("type") or "").lower() == "0x4", []
+    operations = await user_operations(adapter, tx, receipt, places) if isinstance(receipt, dict) else None
     return {"network": network, "tx_hash": tx_hash.lower(), "paid_by": str(tx.get("from") or "").lower() or None,
             "authorizations": await authorizations(adapter, tx) if is_7702 else None,
-            "user_operations": await user_operations(adapter, tx, receipt) if isinstance(receipt, dict) else None,
+            "user_operations": operations,
+            "sponsored": await sponsored.explain(adapter, network, tx, receipt, places, tenant_id) if isinstance(receipt, dict) else None,
             "timelock": await timelock.steps(adapter, receipt) if isinstance(receipt, dict) else None,
             "retrieved_at": now_iso(), "source": adapter.source_name()}
 
@@ -327,4 +336,4 @@ async def address_delegation_history(network: str = NET, address: str = Path(...
 @router.get("/{network}/tx/{tx_hash}")
 async def smart_transaction(network: str = NET, tx_hash: str = Path(..., min_length=66, max_length=66),
                             user=Depends(get_current_user)):
-    return await _answer(transaction_view(network, tx_hash))
+    return await _answer(transaction_view(network, tx_hash, tenant_id=user.get("tenant_id", "default")))

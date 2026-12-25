@@ -2,12 +2,15 @@
 
 Since 28 January 2026 the UK Sanctions List (FCDO) is the only source of UK designations; the OFSI Consolidated
 List is closed. The list has no structured wallet-address field. Some designations name crypto wallet addresses in
-their free text (for example "with the following crypto wallet addresses: ..."). This module takes an address only
-when all of these hold:
+their free text (for example "with the following crypto wallet addresses: ..."), and that text is not always clean:
+addresses stand without a space between them, and a semicolon between them moves the rest into other columns. So every
+row is searched as a whole, and what decides is the checksum of the address, not the wording around it:
 
-  * the entry's "Other Information" or "UK Statement of Reasons" text mentions a wallet / crypto / digital currency
-    address, and
-  * the token passes AMLPro's per-network address validator.
+  * Bitcoin and TRON addresses must pass their checksum (also inside a longer run of letters), EVM addresses must have
+    exactly 40 hex characters and, in mixed case, a valid EIP-55 checksum;
+  * an address of any other network has no such proof in the text, so it is taken only next to wallet wording;
+  * wallet wording without a readable address, and a text that looks like an address but fails its checksum, go to a
+    person for review.
 
 Names, websites and emails are never converted to addresses. Each address keeps the Unique ID, the entity name, the
 regime and the exact text it came from, so an analyst can check it against the official entry. Matches are labelled
@@ -27,7 +30,7 @@ import uuid
 import httpx
 
 from app.chains.base import USER_AGENT
-from app.chains.validation import detect
+from app.chains.validation import InvalidAddress, detect, v_bitcoin, v_evm, v_tron
 from app.db import connect
 from app.intel.labels import ensure_schema as ensure_label_schema, norm
 from app.intel.sanctions import ensure_schema, key_for, now
@@ -35,10 +38,12 @@ from app.intel.sanctions import ensure_schema, key_for, now
 UK_URL = os.getenv("AMLPRO_UK_SANCTIONS_URL", "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.txt")
 SOURCE = "UK Sanctions List"
 SOURCE_PAGE = "https://www.gov.uk/government/publications/the-uk-sanctions-list"
-CONTEXT = re.compile(r"(wallet|crypto|digital currency|virtual currency|virtual asset)[^.]{0,40}address", re.I)
-TOKEN = re.compile(r"\b(0x[0-9a-fA-F]{40}|[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,71}|T[1-9A-HJ-NP-Za-km-z]{33}"
-                   r"|[1-9A-HJ-NP-Za-km-z]{32,44})\b")
-TEXT_FIELDS = ("Other Information", "UK Statement of Reasons")
+CONTEXT = re.compile(r"(wallet|crypto|digital currency|virtual currency|virtual asset)[^.]{0,40}(address|wallets?\b)", re.I)
+RUN = re.compile(r"[1-9A-HJ-NP-Za-km-z]{25,}")
+HEX = re.compile(r"0x[0-9a-fA-F]{40}")
+SEGWIT = re.compile(r"\bbc1[02-9ac-hj-np-z]{11,87}")
+OTHER = re.compile(r"(?<![0-9A-Za-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![0-9A-Za-z])")
+DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
 
 
 def networks_for(token: str) -> list[str]:
@@ -54,6 +59,53 @@ def networks_for(token: str) -> list[str]:
     return found[:1]
 
 
+def _valid(check, token: str) -> bool:
+    try:
+        check(token)
+        return True
+    except (InvalidAddress, ValueError):
+        return False
+
+
+def addresses_in(text: str) -> tuple[dict[str, int], list[str]]:
+    """Addresses that prove themselves by a checksum or their form, with their place; and texts that only look like one."""
+    found, doubtful, taken = {}, [], []
+
+    def take(token, at):
+        found.setdefault(token, at)
+        taken.append((at, at + len(token)))
+    for m in HEX.finditer(text):
+        token, after = m.group(0), text[m.end():m.end() + 2]
+        body = token[2:]
+        mixed = body != body.lower() and body != body.upper()
+        ends = after[:2].lower() == "0x" or not re.match(r"[0-9a-fA-F]", after)
+        if _valid(v_evm, token) and (ends or mixed):  # a longer hex number is a transaction, unless the checksum says otherwise
+            take(token, m.start())
+        elif ends:
+            doubtful.append(token)
+    for m in SEGWIT.finditer(text):
+        run = m.group(0)
+        size = next((n for n in range(len(run), 13, -1) if _valid(v_bitcoin, run[:n])), None)
+        if size:
+            take(run[:size], m.start())
+        else:
+            doubtful.append(run)
+    for m in RUN.finditer(text):
+        run, at, hit = m.group(0), 0, False
+        while at <= len(run) - 25:
+            sizes, check = ((34,), v_tron) if run[at] == "T" else (range(35, 24, -1), v_bitcoin) if run[at] in "13" else ((), None)
+            size = next((n for n in sizes if at + n <= len(run) and _valid(check, run[at:at + n])), None)
+            if size:
+                take(run[at:at + size], m.start() + at)
+                at, hit = at + size, True
+            else:
+                at += 1
+        if not hit and re.fullmatch(r"(T[1-9A-HJ-NP-Za-km-z]{33}|[13][1-9A-HJ-NP-Za-km-z]{25,34})", run) and re.search(r"\d", run) and re.search(r"[a-z]", run) \
+                and not any(a <= m.start() < b for a, b in taken):
+            doubtful.append(run)
+    return dict(sorted(found.items(), key=lambda kv: kv[1])), doubtful
+
+
 def _header_index(lines: list[str]) -> int:
     for i, line in enumerate(lines[:20]):
         if "Unique ID" in line and "Name 6" in line:
@@ -67,35 +119,52 @@ def parse(data: bytes) -> dict:
     start = _header_index(lines)
     header = lines[start]
     delimiter = ";" if header.count(";") > header.count(",") else ","
-    reader = csv.DictReader(io.StringIO("\n".join(lines[start:])), delimiter=delimiter)
+    names = next(csv.reader([header], delimiter=delimiter))
+    place = {n: k for k, n in enumerate(names)}
+    spill = place.get("Other Information", len(names) - 1)
     entities: dict[str, dict] = {}
-    for row in reader:
-        uid = (row.get("Unique ID") or "").strip()
+    read: set[str] = set()
+    for cells in csv.reader(io.StringIO("\n".join(lines[start + 1:])), delimiter=delimiter):
+        extra = len(cells) - len(names)
+        if extra > 0:  # semicolons inside a text that is not quoted: the pieces belong together again
+            cells = cells[:spill] + ["; ".join(c.strip() for c in cells[spill:spill + extra + 1])] + cells[spill + extra + 1:]
+        cell = lambda n: (cells[place[n]] if n in place and place[n] < len(cells) else "").strip()  # noqa: E731
+        uid = cell("Unique ID")
         if not uid:
             continue
-        ent = entities.setdefault(uid, {"uid": uid, "name": "", "regime": (row.get("Regime Name") or "").strip(),
-                                        "addresses": {}, "date_designated": (row.get("Date Designated") or "").strip()})
-        if not ent["name"] or (row.get("Name type") or "").lower().startswith("primary name"):
-            name = (row.get("Name 6") or "").strip() or " ".join((row.get(f"Name {i}") or "").strip() for i in range(1, 6)).strip()
-            if name:
+        date = cell("Date Designated")
+        ent = entities.setdefault(uid, {"uid": uid, "name": "", "regime": cell("Regime Name"), "addresses": {}, "review": None,
+                                        "date_designated": date if DATE.fullmatch(date) else ""})
+        if not ent["name"] or cell("Name type").lower().startswith("primary name"):
+            name = " ".join(n for n in (*(cell(f"Name {i}") for i in range(1, 6)), cell("Name 6")) if n)  # Name 6 is the family or company name
+            if name and not (ent["name"] and "variation" in cell("Name type").lower()):
                 ent["name"] = name
-        for field in TEXT_FIELDS:
-            value = row.get(field) or ""
-            if not CONTEXT.search(value):
+        for k, value in enumerate(cells):
+            if len(value) < 26 or value in read:  # an entry repeats its texts for every other spelling of its name
                 continue
-            before = len(ent["addresses"])
-            for token in TOKEN.findall(value):
+            if len(value) > 60:
+                read.add(value)
+            wallet_words = CONTEXT.search(value)
+            found, doubtful = addresses_in(value)
+            if wallet_words:
+                for m in OTHER.finditer(value):
+                    if m.group(0) not in found and m.group(0) not in doubtful and networks_for(m.group(0)):
+                        found[m.group(0)] = m.start()
+            for token, at in found.items():
                 networks = networks_for(token)
                 if networks:
-                    ent["addresses"].setdefault(token, {"networks": networks, "excerpt": value.strip()[:500], "field": field})
-            if len(ent["addresses"]) == before:
-                ent["review"] = value.strip()[:300]
+                    ent["addresses"].setdefault(token, {"networks": networks, "field": names[k] if k < len(names) else "entry",
+                                                        "excerpt": value[max(0, at - 240):at + len(token) + 160].strip()})
+            if doubtful or wallet_words and not found:
+                at = value.find(doubtful[0]) if doubtful else wallet_words.start()
+                ent["review"] = ent["review"] or value[max(0, at - 120):at + 180].strip()
     addresses = [{"address": a, "networks": v["networks"], "entity_uid": e["uid"], "entity_name": e["name"] or e["uid"],
                   "regime": e["regime"], "excerpt": v["excerpt"], "field": v["field"], "date_designated": e["date_designated"]}
                  for e in entities.values() for a, v in e["addresses"].items()]
     review = [{"entity_uid": e["uid"], "entity_name": e["name"] or e["uid"], "excerpt": e["review"]}
-              for e in entities.values() if e.get("review")]
-    return {"entities": len(entities), "addresses": addresses, "needs_review": review}
+              for e in entities.values() if e["review"]]
+    dated = re.search(r"Report Date:\s*(\d{1,2}-[A-Za-z]{3}-\d{4})", "\n".join(lines[:start]))
+    return {"entities": len(entities), "addresses": addresses, "needs_review": review, "report_date": dated[1] if dated else ""}
 
 
 def _failure(url: str, error: str, digest: str | None = None) -> None:
@@ -116,7 +185,9 @@ def ingest(data: bytes, url: str = UK_URL) -> dict:
         _failure(url, "File contained no designations; previous version kept", digest)
         raise ValueError("UK Sanctions List file contained no designations")
     version_id = str(uuid.uuid4())
-    current = {key_for(a["address"]): a for a in parsed["addresses"]}
+    current = {}
+    for a in parsed["addresses"]:
+        current.setdefault(key_for(a["address"]), a)
     added = removed = 0
     with connect() as db:
         ensure_schema(db)
@@ -157,9 +228,9 @@ def ingest(data: bytes, url: str = UK_URL) -> dict:
         db.execute("DELETE FROM uk_sanctions_review")
         db.executemany("INSERT INTO uk_sanctions_review VALUES (?,?,?,?)",
                        [(version_id, r["entity_uid"], r["entity_name"], r["excerpt"]) for r in parsed["needs_review"][:500]])
-        db.execute("""INSERT INTO sanctions_versions (id,source,url,retrieved_at,sha256,record_count,address_count,status,added,removed,amended)
-                      VALUES (?,?,?,?,?,?,?,'success',?,?,0)""",
-                   (version_id, SOURCE, url, now(), digest, parsed["entities"], len(current), added, removed))
+        db.execute("""INSERT INTO sanctions_versions (id,source,url,retrieved_at,publish_date,sha256,record_count,address_count,status,added,removed,amended)
+                      VALUES (?,?,?,?,?,?,?,?,'success',?,?,0)""",
+                   (version_id, SOURCE, url, now(), parsed["report_date"], digest, parsed["entities"], len(current), added, removed))
         from app import audit
         audit.record(db, "sanctions.uk_updated", actor={"email": "system:sanctions"}, target_type="dataset", target_id=version_id,
                      details={"entities": parsed["entities"], "addresses": len(current), "added": added, "removed": removed, "sha256": digest})
@@ -210,7 +281,8 @@ def refresh_due(now_dt: datetime | None = None) -> bool:
         return False
     with connect() as db:
         row = last_success(db)
-    return row is None or (now_dt or datetime.now(timezone.utc)) - datetime.fromisoformat(row["retrieved_at"]) >= timedelta(hours=hours)
+    # A version without a report date was read by the first reader, which missed most addresses of the list: read the list again now.
+    return row is None or row["publish_date"] is None or (now_dt or datetime.now(timezone.utc)) - datetime.fromisoformat(row["retrieved_at"]) >= timedelta(hours=hours)
 
 
 def _review() -> list[dict]:
@@ -232,8 +304,8 @@ def uk_status(user=Depends(require_roles(SUPER_ADMIN))):
             "last_success": dict(row) if row else None, "last_failure": dict(failed) if failed else None,
             "addresses": [{**dict(r), "networks": json.loads(r["networks"])} for r in active],
             "needs_review": _review(),
-            "method": "Addresses are taken only from entry text that mentions a wallet or crypto address, and only when they pass "
-                      "AMLPro's address validator. Check each one against the official entry."}
+            "method": "The whole text of each entry is searched. An address is taken when its own checksum proves it; without a checksum, "
+                      "only next to wallet wording. Check each one against the official entry."}
 
 
 @router.post("/update")

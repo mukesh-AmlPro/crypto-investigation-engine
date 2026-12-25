@@ -140,6 +140,14 @@ def test_match_is_high_without_labels_but_not_over_a_failed_or_earlier_transacti
     assert (none["correlation_confidence"], none["basis"]) == ("Insufficient evidence", "correlation")
 
 
+@pytest.mark.parametrize("arrival, matched, level", [("2025-12-31T23:59:58+00:00", True, "High"), ("2025-12-31T23:59:58+00:00", False, "Insufficient evidence"), ("2025-12-31T23:58:30+00:00", True, "Insufficient evidence")])
+def test_block_clocks_that_differ_by_seconds_do_not_undo_a_matched_id(arrival, matched, level):
+    """Real Across fills on Arbitrum carried an earlier block time than the deposit on Optimism (2026-12-25)."""
+    src, dst = leg("arbitrum-one", USDC_ARB, "USDC", "2026-01-01T00:00:00+00:00"), leg("base", USDC_BASE, "USDC", arrival, "99")
+    result = assess(src, dst, "arbitrum-one", "base", [], [], {}, rows(across()) if matched else [])
+    assert result["correlation_confidence"] == level and any(c["type"] == "time_inverted" for c in result["counter_evidence"]), "the difference is still shown"
+
+
 def test_symbol_alone_never_makes_two_tokens_the_same_asset():
     assert asset_identity("base", USDC_BASE, "USDC")["key"] == asset_identity("arbitrum-one", USDC_ARB.lower(), "x")["key"]
     bridged = asset_identity("arbitrum-one", FAKE, "USDC.e")

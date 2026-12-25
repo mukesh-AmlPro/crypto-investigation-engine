@@ -62,9 +62,19 @@
       const f = ev.target.closest('[data-tvfocus]'); if (f) return focusNode(f.dataset.tvfocus);
     });
     $('tvPanel').addEventListener('change', ev => { if (ev.target.id === 'tvAsset') { TV.asset = ev.target.value; render(); } });
+    if ($('fcZoom') && !$('fcZoomPct')) {
+      $('fcZoomIn').setAttribute('aria-label', 'Zoom in'); $('fcZoomOut').setAttribute('aria-label', 'Zoom out');
+      $('fcZoom').insertAdjacentHTML('beforeend', '<button class="btn secondary" type="button" id="fcZoomFit" title="Show the whole graph">Fit</button><span id="fcZoomPct" class="hint" title="Zoom"></span>');
+      $('fcZoomFit').addEventListener('click', () => fcFit());
+      // Opening the evidence panel makes the graph narrower: fit it again, unless the person has moved or zoomed it.
+      let width = $('fcWrap').clientWidth;
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const now = $('fcWrap').clientWidth; if (now > 0 && Math.abs(now - width) > 40 && FC.fitted && ['k', 'x', 'y'].every(p => FC.view[p] === FC.fitted[p])) fcFit(); if (now > 0) width = now; }).observe($('fcWrap'));
+    }
     new MutationObserver(() => render()).observe($('fcStats'), {childList: true, characterData: true, subtree: true});
     render();
   }
+
+  document.addEventListener('amlpro:case-open', () => { if ($('tvStrip') && ready()) render(); });
 
   function setTab(k) {
     TV.tab = k;
@@ -80,7 +90,8 @@
     const flagged = [...FC.nodes.values()].filter(n => ['bad', 'risk'].includes(fcNodeClass(n))).length;
     const assets = assetsOf(list);
     const totals = assets.slice(0, 2).map(a => fmt(list.filter(t => t.asset === a).reduce((s, t) => s + amt(t), 0)) + ' ' + a).join(' · ');
-    const cells = [['Network', nets.size ? [...nets].map(netName).join(' + ') : '—'],
+    const open = typeof selectedCaseId !== 'undefined' && selectedCaseId && globalThis.openCaseRecord;
+    const cells = [['Case', {html: open ? `<button class="link" type="button" data-dash-case="${e(open.id)}">${e(open.title.length > 34 ? open.title.slice(0, 32) + '…' : open.title)}</button>` : '<a class="link" href="#cases">none open</a>'}], ['Network', nets.size ? [...nets].map(netName).join(' + ') : '—'],
       ['Root address', FC.seed ? {html: `<span class="mono">${e(short(splitId(FC.seed)[1]))}</span>`} : '—'],
       ['Addresses', (FC.visible ? FC.visible.size : FC.nodes.size).toLocaleString()], ['Transfers', list.length.toLocaleString()],
       ['Value moved', totals || '—'], ['Period', times.length ? `${day(times[0])} – ${day(times.at(-1))}` : '—'],

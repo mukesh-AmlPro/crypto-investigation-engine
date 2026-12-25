@@ -34,6 +34,8 @@ SUPER_ADMIN_ONLY = {
     "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
     # Private development progress dashboard (PR #233).
     "GET /api/v1/admin/development-progress", "GET /api/v1/admin/development-progress/view",
+    # Release readiness and acceptance (S12.16): the tracker copy, its export and the decisions of the Super Admin.
+    "GET /api/v1/admin/release-register", "GET /api/v1/admin/release-register/export", "POST /api/v1/admin/release-register/decisions",
     # Organisation blacklist / whitelist (BlockSec comparison item 7).
     "POST /api/v1/org-lists", "POST /api/v1/org-lists/bulk", "DELETE /api/v1/org-lists/{entry_id}",
     # Configurable risk rules (BlockSec comparison phase 2).

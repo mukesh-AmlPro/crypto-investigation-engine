@@ -54,6 +54,12 @@
     const bar = $('handoffBar');
     let subject = null, ticket = 0, timer = null, shown = '';
     const page = () => (location.hash || '#overview').slice(1);
+    // Below the form that holds the wallet: above it, the whole page moved down while somebody was still typing.
+    function stand(here) {
+      const field = here !== 'cases' && (READ[here] || []).map(r => $(r[2])).find(el => el && el.value.trim()), card = field && field.closest('.page > *');
+      if (card) card.after(bar); else first.before(bar);
+      bar.classList.toggle('mt', !!card);
+    }
     const known = net => typeof NET_BY !== 'undefined' && !!NET_BY[net];
     async function show(s) {
       const mine = ++ticket, here = page();
@@ -61,13 +67,16 @@
       const key = subject ? [here, subject.kind, subject.network, subject.ref].join('|') : '';
       if (key && key === shown) return;
       shown = key;
-      bar.classList.toggle('hidden', !subject);
-      if (!subject) { bar.innerHTML = ''; return; }
-      bar.innerHTML = barHtml(subject, here, null);
-      let d = null, error = '';
-      try { d = await api(`/api/v1/intel/subject/${encodeURIComponent(s.network)}/${s.kind}/${encodeURIComponent(s.ref)}`); }
-      catch (err) { if (err.status === 422) { if (mine === ticket) show(null); return; } error = err.message; }
-      if (mine === ticket) bar.innerHTML = barHtml(s, here, d, error);
+      if (!subject) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+      let d = null, error = '', refused = false;
+      const answer = api(`/api/v1/intel/subject/${encodeURIComponent(s.network)}/${s.kind}/${encodeURIComponent(s.ref)}`).then(x => { d = x; }, err => { refused = err.status === 422; error = err.message; });
+      // A short wait first: an address that the server refuses must not open the bar for a moment and close it again.
+      if (bar.classList.contains('hidden')) await Promise.race([answer, new Promise(done => setTimeout(done, 500))]);
+      if (mine !== ticket) return;
+      if (!refused) { stand(here); bar.innerHTML = barHtml(subject, here, d, error); bar.classList.remove('hidden'); }
+      await answer;
+      if (mine !== ticket) return;
+      if (refused) show(null); else bar.innerHTML = barHtml(s, here, d, error);
     }
     const refresh = () => { clearTimeout(timer); timer = setTimeout(() => show(read(page(), id => $(id) && $(id).value)), 350); };
     function go(s, label) {
@@ -80,9 +89,11 @@
         el.value = value;
         if (el.value !== value) { notify(`${label} does not offer the network ${s.network}. Nothing was handed over.`, 'error'); return; }   // never another network in silence
       }
+      globalThis.pageTabs?.reveal(Object.entries(p.fields).filter(([, v]) => v === s.ref).map(([id]) => $(id)).find(Boolean));   // the part that holds the filled form
       shown = '';
       if (page() === p.page) show(s); else { subject = s; location.hash = '#' + p.page; }
     }
+    globalThis.handoffUi.go = go;
     document.addEventListener('click', ev => {
       const step = ev.target.closest('[data-handoff]'), open = ev.target.closest('[data-handoff-case]'), pick = ev.target.closest('[data-handoff-pick]');
       if (step && subject) go(subject, step.dataset.handoff);

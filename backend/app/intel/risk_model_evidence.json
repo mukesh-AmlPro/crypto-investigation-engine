@@ -1,0 +1,206 @@
+{
+ "behaviour": [
+  {
+   "block_height": 980482,
+   "network": "bitcoin",
+   "note": "Shares of wallets on which each rule fired. Not accuracy: nobody checked the ordinary wallets, and a sanctioned wallet need not behave oddly.",
+   "rules": {
+    "consolidation": {
+     "ordinary_percent": 29.0,
+     "sanctioned_percent": 22.0
+    },
+    "dormant_activation": {
+     "ordinary_percent": 5.0,
+     "sanctioned_percent": 27.0
+    },
+    "high_volume": {
+     "ordinary_percent": 74.0,
+     "sanctioned_percent": 77.0
+    },
+    "peel_chain_like": {
+     "ordinary_percent": 24.0,
+     "sanctioned_percent": 44.0
+    },
+    "possible_layering": {
+     "ordinary_percent": 11.0,
+     "sanctioned_percent": 13.0
+    },
+    "rapid_movement": {
+     "ordinary_percent": 56.0,
+     "sanctioned_percent": 55.0
+    },
+    "repeated_counterparty": {
+     "ordinary_percent": 65.0,
+     "sanctioned_percent": 59.0
+    },
+    "splitting": {
+     "ordinary_percent": 17.0,
+     "sanctioned_percent": 28.0
+    },
+    "unusual_frequency": {
+     "ordinary_percent": 31.0,
+     "sanctioned_percent": 30.0
+    }
+   },
+   "run_at": "2026-12-24T23:31:58.382553+00:00",
+   "source": "docs/benchmarks/behaviour.json",
+   "wallets": {
+    "ordinary": 100,
+    "sanctioned": 100
+   }
+  },
+  {
+   "block_height": 89163479,
+   "network": "tron",
+   "note": "Shares of wallets on which each rule fired. Not accuracy: nobody checked the ordinary wallets, and a sanctioned wallet need not behave oddly.",
+   "rules": {
+    "consolidation": {
+     "ordinary_percent": 41.0,
+     "sanctioned_percent": 34.0
+    },
+    "dormant_activation": {
+     "ordinary_percent": 11.0,
+     "sanctioned_percent": 51.0
+    },
+    "high_volume": {
+     "ordinary_percent": 61.0,
+     "sanctioned_percent": 93.0
+    },
+    "peel_chain_like": {
+     "ordinary_percent": 0.0,
+     "sanctioned_percent": 0.0
+    },
+    "possible_layering": {
+     "ordinary_percent": 9.0,
+     "sanctioned_percent": 8.0
+    },
+    "rapid_movement": {
+     "ordinary_percent": 55.0,
+     "sanctioned_percent": 67.0
+    },
+    "repeated_counterparty": {
+     "ordinary_percent": 76.0,
+     "sanctioned_percent": 81.0
+    },
+    "splitting": {
+     "ordinary_percent": 12.0,
+     "sanctioned_percent": 9.0
+    },
+    "unusual_frequency": {
+     "ordinary_percent": 46.0,
+     "sanctioned_percent": 31.0
+    }
+   },
+   "run_at": "2026-12-25T10:30:02.285821+00:00",
+   "source": "docs/benchmarks/behaviour_tron.json",
+   "wallets": {
+    "ordinary": 100,
+    "sanctioned": 100
+   }
+  }
+ ],
+ "golden": {
+  "cases": 19,
+  "in_expected_band": 19,
+  "source": "backend/tests/golden/risk_cases.json"
+ },
+ "synthetic": {
+  "note": "Synthetic, reproducible fixtures. Measures these detectors on these fixtures only, not real-world accuracy.",
+  "results": {
+   "pass_through": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 20,
+    "true_positive": 20
+   },
+   "poisoning": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 30,
+    "true_positive": 30
+   },
+   "sanctions_exact": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 200,
+    "true_positive": 40
+   }
+  },
+  "run_at": "2026-12-25T04:21:33.774350+00:00",
+  "source": "docs/benchmarks/latest.json",
+  "tricks": [
+   {
+    "caught": 20,
+    "trick": "poisoning: imitator writes more rows than the one real payment",
+    "tries": 20
+   },
+   {
+    "caught": 20,
+    "trick": "poisoning: imitator sends small real amounts",
+    "tries": 20
+   },
+   {
+    "caught": 20,
+    "trick": "poisoning: the victim has already paid the imitator",
+    "tries": 20
+   },
+   {
+    "caught": 20,
+    "trick": "poisoning: imitator appears before the only visible real payment",
+    "tries": 20
+   },
+   {
+    "caught": 0,
+    "trick": "poisoning: only 3 first and 3 last characters copied",
+    "tries": 20
+   },
+   {
+    "caught": 1,
+    "trick": "token: Cyrillic letter",
+    "tries": 1
+   },
+   {
+    "caught": 1,
+    "trick": "token: invisible character",
+    "tries": 1
+   },
+   {
+    "caught": 1,
+    "trick": "token: full-width letters",
+    "tries": 1
+   },
+   {
+    "caught": 0,
+    "trick": "token: plain letters, other name",
+    "tries": 1
+   },
+   {
+    "caught": 1,
+    "trick": "layering: sent on in 5 minutes to five wallets, one of them nearly all",
+    "tries": 1
+   },
+   {
+    "caught": 0,
+    "trick": "layering: waits 61 minutes",
+    "tries": 1
+   },
+   {
+    "caught": 0,
+    "trick": "layering: splits every payment five ways",
+    "tries": 1
+   },
+   {
+    "caught": 0,
+    "trick": "layering: keeps 15 percent",
+    "tries": 1
+   }
+  ]
+ },
+ "theft_signals": {
+  "source": "docs/benchmarks/theft_signals.json",
+  "wallets_read": 0,
+  "wallets_without_answer": 143
+ },
+ "transaction_version": "tx-risk-0.5-documented-evidence",
+ "wallet_version": "risk-0.5-behaviour-sets-no-minimum"
+}

@@ -111,6 +111,15 @@ jobs:
           NODE_PATH=/tmp/pw/node_modules node scripts/browser_lookup_flow.cjs
           NODE_PATH=/tmp/pw/node_modules node scripts/browser_layout_check.cjs
 
+      - name: Standard tasks need no more clicks or fields than the stored version (S13.11.01)
+        run: NODE_PATH=/tmp/pw/node_modules AMLPRO_PRODUCTIVITY_RUNS=1 node backend/scripts/browser_productivity.cjs --compare docs/benchmarks/productivity.json
+
+      # Reports without blocking until the budgets have been seen on hosted machines for some days (docs/PERFORMANCE_BUDGETS.md).
+      - name: Speed budgets on a processor slowed down four times (S12.20)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_vitals.cjs
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 /tmp/uvicorn.log /tmp/uvicorn-lookup.log

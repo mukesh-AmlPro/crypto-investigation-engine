@@ -128,7 +128,18 @@
         break;
       }
       case 'contract_mint_spike':
-        basis = `${n(d.mints)} NFTs were minted in blocks ${n(d.from_block)} to ${n(d.to_block)}. The fixed limit is ${n(d.limit)} per check. A planned sale also does this.`;
+        basis = `${n(d.mints)} NFT mints${d.standard ? ' (' + d.standard + ')' : ''} were made in blocks ${n(d.from_block)} to ${n(d.to_block)}. The fixed limit is ${n(d.limit)} per check. A planned sale also does this.`;
+        break;
+      case 'bridge_large_transfer':
+      case 'entity_large_transfer':
+        basis = `${d.amount || 'An unknown amount of'} ${d.asset || 'an unnamed token'} went ${d.direction === 'out' ? 'to' : 'in from'} ${d.counterparty || 'an unknown address'}. The largest of the ${n(d.compared_with)} transfers before it in this direction was ${d.largest_before || 'unknown'}, the middle one ${d.middle_before || 'unknown'}. ${d.rule || ''} ${d.note || ''}`;
+        break;
+      case 'bridge_holdings_fell':
+      case 'entity_holdings_fell':
+        basis = `${d.asset || 'A token'} held: ${d.before || 'unknown'} at block ${n(d.from_block)}, ${d.now || 'unknown'} at block ${n(d.to_block)} (${d.fell_percent || 'unknown'}% less), over ${n(d.addresses_compared)} address(es) that were read both times. ${d.rule || ''} ${d.note || ''}`;
+        break;
+      case 'entity_addresses_changed':
+        basis = `${n(d.added_total)} address(es) were added and ${n(d.removed_total)} taken away; ${n(d.addresses_now)} are labelled now. Added: ${(d.added || []).join(', ') || 'none'}. Removed: ${(d.removed || []).join(', ') || 'none'}. ${d.note || ''}`;
         break;
       case 'exchange_deposit':
       case 'bridge_deposit':
@@ -163,10 +174,21 @@
       (x.escalated_at ? `<br><span class="badge b-warn" title="${e(x.reason)}">Escalated${x.kind === 'manual' ? ' by ' + e(x.by) : ''}</span>` : '');
   }
 
+  // What has happened to one alert, in time order, and what is still open.
+  function lifecycle(a) {
+    const x = a.escalation || {}, done = a.status === 'resolved';
+    const at = [[a.created_at, 'Raised', '']];
+    if (x.escalated_at) at.push([x.escalated_at, 'Escalated', x.kind === 'manual' ? 'by ' + (x.by || 'a colleague') : 'the deadline had passed']);
+    if (a.status !== 'open' && a.updated_at) at.push([done && a.resolved_at ? a.resolved_at : a.updated_at, done ? 'Resolved' : 'Acknowledged, in review', '']);
+    at.sort((p, q) => String(p[0]).localeCompare(String(q[0])));
+    const open = done ? '' : `<div class="pending"><b>${a.status === 'open' ? 'Waiting for somebody to acknowledge it' : 'Waiting for a result'}</b>${x.due_at ? `<br><span class="hint">due ${e(fmtTime(x.due_at))}${x.overdue ? ', overdue' : ''}</span>` : ''}</div>`;
+    return `<div class="ds-timeline mt">${at.map(([t, what, more]) => `<div><time>${e(fmtTime(t))}</time><br><b>${e(what)}</b>${more ? ` <span class="hint">${e(more)}</span>` : ''}</div>`).join('')}${open}</div>`;
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
@@ -176,6 +198,7 @@
         (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
+        '<details class="ds-more"><summary>More</summary><div class="formrow">' +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
@@ -183,8 +206,9 @@
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.address ? `<button class="btn secondary" type="button" data-handoff-pick="${e(a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? a.tx_hash : a.address)}" data-kind="${a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? 'transaction' : 'wallet'}" data-net="${e(a.network)}">Use on other pages</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
+        (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button>`) + '</div></details>' +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button><button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
     ];
   }
 
@@ -608,6 +632,8 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+  const MORE_TARGETS = [['Bridge', 'bridge'], ['Entity', 'entity']];  // S6.13
+
   async function openRules(id, address) {
     try {
       const r = await api('/api/v1/monitoring/rules/' + id);
@@ -635,8 +661,13 @@
         const governance = t.targets.governance;
         $('mrTargetGovernanceRow').style.display = governance?.available ? '' : 'none'; $('mrTargetGovernance').checked = !!governance?.enabled;
         $('mrTargetGovernanceNote').textContent = governance?.enabled ? [governance.note, governance.last_error && 'Last check failed: ' + governance.last_error].filter(Boolean).join(' ') : '';
+        for (const [name, key] of MORE_TARGETS) {
+          const x = t.targets[key];
+          $(`mrTarget${name}Row`).style.display = x?.available ? '' : 'none'; $('mrTarget' + name).checked = !!x?.enabled;
+          $(`mrTarget${name}Note`).textContent = x?.enabled ? [x.note, x.last_error && 'Last check failed: ' + x.last_error].filter(Boolean).join(' ') : '';
+        }
         $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
-      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; $('mrTargetControlRow').style.display = 'none'; $('mrTargetControlNote').textContent = ''; $('mrTargetGovernanceRow').style.display = 'none'; $('mrTargetGovernanceNote').textContent = ''; }
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; $('mrTargetStableRow').style.display = 'none'; $('mrTargetDelegationRow').style.display = 'none'; $('mrTargetControlRow').style.display = 'none'; $('mrTargetControlNote').textContent = ''; $('mrTargetGovernanceRow').style.display = 'none'; $('mrTargetGovernanceNote').textContent = ''; for (const [name] of MORE_TARGETS) { $(`mrTarget${name}Row`).style.display = 'none'; $(`mrTarget${name}Note`).textContent = ''; } }
       if (globalThis.customRulesUi) globalThis.customRulesUi.open(id, $('monCustomRules'));
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
@@ -656,9 +687,11 @@
         alert_flagged_hop: $('mrFlaggedHop').checked, alert_destinations: $('mrDestinations').checked, inherit: globalThis.customerLimitsUi?.inherit() || []})});
       if (saved?.limits) globalThis.customerLimitsUi?.openRules(saved);
       const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none', stableShown = $('mrTargetStableRow').style.display !== 'none', delegationShown = $('mrTargetDelegationRow').style.display !== 'none', controlShown = $('mrTargetControlRow').style.display !== 'none', governanceShown = $('mrTargetGovernanceRow').style.display !== 'none';
-      if (freezeShown || approvalsShown || stableShown || delegationShown || controlShown || governanceShown) {
+      const more = MORE_TARGETS.map(([name, key]) => [key, $(`mrTarget${name}Row`).style.display !== 'none', $('mrTarget' + name).checked]);
+      if (more.some(x => x[1]) || freezeShown || approvalsShown || stableShown || delegationShown || controlShown || governanceShown) {
         await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
-          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked, contract_control: controlShown && $('mrTargetControl').checked, governance: governanceShown && $('mrTargetGovernance').checked})});
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked, stablecoin_anomaly: stableShown && $('mrTargetStable').checked, delegation: delegationShown && $('mrTargetDelegation').checked, contract_control: controlShown && $('mrTargetControl').checked, governance: governanceShown && $('mrTargetGovernance').checked,
+          ...Object.fromEntries(more.map(([key, shown, on]) => [key, shown && on]))})});
       }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }

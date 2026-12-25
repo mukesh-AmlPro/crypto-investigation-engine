@@ -122,3 +122,45 @@ def test_no_block_no_guess(monkeypatch):
     got = asyncio.run(history_window.start(get_adapter("ethereum"), "2025-02-28"))
     assert got == {"cursor": None, "block": None, "note": history_window.NOT_FOUND}
     assert asyncio.run(history_window.start(get_adapter("ethereum"), "2999-01-01"))["note"] is None
+
+
+@pytest.mark.parametrize("position,kept", [({"block_number": 101, "index": 0, "items_count": 50, "transaction_index": 0}, False), ({"block_number": 90, "index": 4}, {"block_number": 90, "index": 4})])
+def test_a_silent_internal_list_is_not_waited_for_on_every_page(monkeypatch, position, kept):
+    adapter = get_adapter("ethereum")
+
+    async def request(_self, _method, url, params=None, **_k):
+        if url.endswith("internal-transactions"):
+            raise SourceUnavailable("TEST")
+        return {"items": [], "next_page_params": {"block_number": 80, "index": 1}}
+    monkeypatch.setattr(type(adapter), "request", request)
+    above = {"block_number": 101, "index": 0, "items_count": 50}
+    page = asyncio.run(adapter._blockscout_history(A, 50, evm._cursor_encode({"tx": above, "tok": above, "int": position}), "https://a.test"))
+    assert evm._blockscout_cursor_decode(page["next_cursor"])["int"] == kept and page["history_coverage"] == "bounded" and page["complete_history"] is False
+
+
+def test_the_other_explorer_gives_the_internal_list_when_the_first_is_silent(monkeypatch):
+    """Production check 2026-12-25: the money left the Bybit wallet inside a contract call, and Blockscout did not answer for that wallet's internal list in time."""
+    adapter, asked = get_adapter("ethereum"), []
+    row = {"hash": "0x" + "c" * 64, "from": A, "to": B, "value": str(5 * 10 ** 18), "timeStamp": "1740147275", "blockNumber": "95", "type": "call", "traceId": "0_1", "isError": "0"}
+
+    async def request(_self, _method, url, params=None, **_k):
+        if "b.test" in url:
+            asked.append((params["page"], params["endblock"]))
+            return {"status": "1", "result": [row] * 50 if params["page"] == 1 else [row, {**row, "isError": "1"}]}
+        if url.endswith("internal-transactions"):
+            raise SourceUnavailable("TEST")
+        return {"items": [], "next_page_params": {"block_number": 80, "index": 1}}
+    monkeypatch.setattr(type(adapter), "request", request)
+    monkeypatch.setattr(type(adapter), "history_candidates", lambda self: [("blockscout", "https://a.test"), ("etherscan", "https://b.test")])
+    first = asyncio.run(adapter._blockscout_history(A, 50, evm._starting_at("blockscout", 100), "https://a.test"))
+    assert len(first["items"]) == 50 and first["items"][0]["amount"] == "5" and first["items"][0]["source"] == "Etherscan API V2" and first.get("history_coverage") != "bounded"
+    second = asyncio.run(adapter._blockscout_history(A, 50, first["next_cursor"], "https://a.test"))
+    assert asked == [(1, 100), (2, 100)] and len(second["items"]) == 1 and evm._blockscout_cursor_decode(second["next_cursor"])["int"] is False
+
+    async def refuses(_self, _method, url, params=None, **_k):
+        if "b.test" in url:
+            return {"status": "0", "message": "NOTOK", "result": "Max rate limit reached"}
+        return await request(_self, _method, url, params)
+    monkeypatch.setattr(type(adapter), "request", refuses)
+    page = asyncio.run(adapter._blockscout_history(A, 50, None, "https://a.test"))
+    assert page["items"] == [] and page["history_coverage"] == "bounded" and page["coverage_note"] == evm.INTERNAL_MISSING

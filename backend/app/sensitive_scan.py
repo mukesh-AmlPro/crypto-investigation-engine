@@ -147,6 +147,8 @@ def text_slots(report: dict) -> Iterable[tuple[str, dict, tuple[str, ...]]]:
     for i, row in enumerate(report.get("decision_history") or [], 1):
         if isinstance(row, dict):
             yield f"Decision history {i}", row, ("rationale",)
+            if isinstance(row.get("review"), dict):
+                yield f"Decision review {i}", row["review"], ("rationale",)
     for i, row in enumerate(report.get("transactions") or [], 1):
         yield f"Transaction note {i}", row, ("note",)
     for kind, rows in (report.get("findings") or {}).items():
@@ -158,6 +160,9 @@ def text_slots(report: dict) -> Iterable[tuple[str, dict, tuple[str, ...]]]:
         yield f"Evidence file name {i}", row, ("name",)
     for i, row in enumerate(report.get("investigations") or [], 1):
         yield f"Saved investigation {i} title", row, ("title",)
+    for i, run in enumerate(report.get("assistant_reviews") or [], 1):
+        for j, row in enumerate(run.get("findings") or [], 1):
+            yield f"Assistant run {i}, reason {j}", row, ("reason",)
 
 
 def report_text_fields(report: dict) -> Iterable[tuple[str, str]]:
@@ -173,8 +178,8 @@ def scan_report(report: dict) -> dict:
             findings.append({"id": f"{location}#{n}", "location": location, **hit})
     findings.sort(key=lambda f: (0 if f["severity"] == "high" else 1, f["location"]))
     return {
-        "checked": "analyst-written text: case title and description, summary, findings, decisions, transaction notes, "
-                   "evidence references, evidence file names and investigation titles",
+        "checked": "analyst-written text: case title and description, summary, findings, decisions and their reviews, transaction notes, "
+                   "evidence references, evidence file names, investigation titles and reasons for assistant findings",
         "finding_count": len(findings),
         "high_severity_count": sum(1 for f in findings if f["severity"] == "high"),
         "findings": findings[:MAX_FINDINGS],

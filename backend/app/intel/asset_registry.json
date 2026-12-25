@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "registry_version": "2026-12-13",
+  "registry_version": "2026-12-25",
   "assets": [
     {
       "symbol": "USDC",
@@ -10,7 +10,7 @@
       "identifier": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -20,7 +20,7 @@
       "identifier": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -30,7 +30,7 @@
       "identifier": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -40,7 +40,7 @@
       "identifier": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -50,7 +50,7 @@
       "identifier": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -60,7 +60,7 @@
       "identifier": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
       "standard": "ERC-20",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDC",
@@ -70,7 +70,7 @@
       "identifier": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "standard": "SPL token mint",
       "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
-      "last_reviewed": "2026-12-13"
+      "last_reviewed": "2026-12-25"
     },
     {
       "symbol": "USDT",
@@ -121,6 +121,116 @@
       "standard": "SPL token mint",
       "source_url": "https://tether.to/en/supported-protocols/",
       "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "celo",
+      "identifier": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "ink",
+      "identifier": "0x2D270e6886d130D724215A266106e6832161EAEd",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "sonic",
+      "identifier": "0x29219dd400f2Bf60E5a23d13Be72B486D4038894",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "unichain",
+      "identifier": "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "worldchain",
+      "identifier": "0x79A02482A880bCe3F13E09da970dC34dB4cD24D1",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "zksync-era",
+      "identifier": "0x1d17CBcF0D6D143135aE902365D2E5e2A16538D4",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "EURC",
+      "name": "Euro Coin",
+      "issuer": "Circle",
+      "network": "ethereum",
+      "identifier": "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "EURC",
+      "name": "Euro Coin",
+      "issuer": "Circle",
+      "network": "avalanche-c",
+      "identifier": "0xC891EB4cbdEFf6e073e859e987815Ed1505c2ACD",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "EURC",
+      "name": "Euro Coin",
+      "issuer": "Circle",
+      "network": "ink",
+      "identifier": "0x7956dB5b0e49d12CF9f1216BBb8f60e2D719A63f",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "EURC",
+      "name": "Euro Coin",
+      "issuer": "Circle",
+      "network": "worldchain",
+      "identifier": "0x1C60ba0A0eD1019e8Eb035E6daF4155A5cE2380B",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+      "last_reviewed": "2026-12-25"
+    },
+    {
+      "symbol": "EURC",
+      "name": "Euro Coin",
+      "issuer": "Circle",
+      "network": "solana",
+      "identifier": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "standard": "SPL token mint",
+      "source_url": "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+      "last_reviewed": "2026-12-25"
     }
   ],
   "disclaimers": [

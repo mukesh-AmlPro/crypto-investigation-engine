@@ -38,6 +38,12 @@ test('heatmap buckets by UTC weekday and hour; map marks sanctioned counterparti
   assert.match(v.cpMap(p), /xv-cp bad/); assert.match(v.cpMap(p), /xv-cp lab/);
   assert.match(v.activity(rows), /Transfers per day/);
 });
+test('timeline names first, largest, busiest and latest transfer and never compares assets', () => {
+  const v = load(), m = v.milestones(p, [...rows, {...rows[1], amount: '900', tx_hash: 'h4', asset: '<b>', timestamp: '2026-12-03T16:00:00Z'}]);
+  assert.match(m, /First transfer[\s\S]*Largest ETH transfer: 5[\s\S]*Busiest day: 2 transfers|Busiest day: 2 transfers[\s\S]*Largest ETH transfer: 5/); assert.match(m, /Latest transfer<\/b> <span>h4/); assert.doesNotMatch(m, /<b>:|900/);
+  assert.equal(v.milestones(p, rows.slice(0, 1)), '');
+  assert.match(v.strip({...p, volumes: [{asset: 'ETH', incoming: '7', outgoing: '2', in_count: 2, out_count: 0}]}), /Received \/ sent \(retrieved sample\)<\/small><b>7 \/ 2 ETH/); assert.doesNotMatch(v.strip(p), /Received/);
+});
 test('empty profile shows guidance', () => {
   const v = load(); assert.match(v.activity([]), /No dated transfers/); assert.match(v.cpMap({...p, counterparties: []}), /No counterparties/);
 });

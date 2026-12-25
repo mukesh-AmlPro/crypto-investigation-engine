@@ -23,41 +23,48 @@ async function settled(page, where) {
   assert.deepEqual(left, [], where + ' still waits for something after its answer arrived');
 }
 
-async function keyboardOnly(browser) {
-  // S12.20: the same path without a mouse. Every step below is a key press; focus must stay visible and never sit under the cookie notice.
-  for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
-    const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce'}), page = await context.newPage();
-    page.setDefaultTimeout(15000);
-    const focused = () => page.evaluate(() => {
-      const el = document.activeElement;
-      if (!el || el === document.body) return null;
-      const r = el.getBoundingClientRect(), style = getComputedStyle(el), notice = document.getElementById('cookieNotice')?.getBoundingClientRect();
-      return {id: el.id, investigate: el.dataset.investigate || '', tx: el.dataset.tx || '', tag: el.tagName, name: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 40),
-        ring: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
-        hidden: Boolean(notice) && !el.closest('#cookieNotice') && r.bottom > notice.top + 1 && r.top < notice.bottom && r.right > notice.left && r.left < notice.right};
-    });
-    const tabTo = async (wanted, limit) => {
-      for (let i = 0; i < limit; i++) {
-        await page.keyboard.press('Tab');
-        const now = await focused();
-        if (!now) continue;
-        assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name));
-        if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
-      }
-      throw new Error(at + 'not reachable within ' + limit + ' Tab presses: ' + wanted);
-    };
-    await page.goto(base + '/dashboard/#wallet');
-    await page.locator('#loginEmail').focus();
-    await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_EMAIL);
-    await tabTo(f => f.id === 'loginPassword', 5);
-    await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_PASSWORD);
-    await page.keyboard.press('Enter');
-    await page.locator('#appShell:not(.hidden)').waitFor();
-    await page.locator('#walletNetwork option[value="bitcoin"]').waitFor({state: 'attached'});
+// S12.20: helpers for the paths without a mouse. Every step is a key press; focus must stay visible and never sit under the cookie notice.
+async function keyboardPage(browser, viewport, route) {
+  const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce', acceptDownloads: true}), page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const focused = () => page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const r = el.getBoundingClientRect(), style = getComputedStyle(el), notice = document.getElementById('cookieNotice')?.getBoundingClientRect();
+    return {id: el.id, investigate: el.dataset.investigate || '', tx: el.dataset.tx || '', data: {...el.dataset}, tag: el.tagName, name: (el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent).trim().slice(0, 40),
+      ring: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+      hidden: Boolean(notice) && !el.closest('#cookieNotice') && r.bottom > notice.top + 1 && r.top < notice.bottom && r.right > notice.left && r.left < notice.right};
+  });
+  const tabTo = async (wanted, limit, key = 'Tab') => {
+    for (let i = 0; i < limit; i++) {
+      await page.keyboard.press(key);
+      const now = await focused();
+      if (!now) continue;
+      assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name));
+      if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
+    }
+    throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted);
+  };
+  await page.goto(base + '/dashboard/#' + route);
+  await page.locator('#loginEmail').focus();
+  await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_EMAIL);
+  await tabTo(f => f.id === 'loginPassword', 5);
+  await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_PASSWORD);
+  await page.keyboard.press('Enter');
+  await page.locator('#appShell:not(.hidden)').waitFor();
+  return {at, context, page, focused, tabTo, skipToPage: async () => {
     await page.evaluate(() => document.activeElement.blur());
     await tabTo(f => f.id === 'skipToMain', 3);
     await page.keyboard.press('Enter');
     assert.equal((await focused()).id, 'mainContent', at + 'skip control moves focus to the page');
+  }};
+}
+
+async function keyboardOnly(browser) {
+  for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
+    const {at, context, page, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'wallet');
+    await page.locator('#walletNetwork option[value="bitcoin"]').waitFor({state: 'attached'});
+    await skipToPage();
     await tabTo(f => f.id === 'walletAddress', 14);
     await page.keyboard.type(WALLET);
     await tabTo(f => f.id === 'walletNetwork', 3);
@@ -73,6 +80,75 @@ async function keyboardOnly(browser) {
     await page.waitForFunction(h => document.getElementById('txDrawer')?.textContent.includes(h) || document.getElementById('txId').textContent === h, TX);
     await context.close();
     console.log(at + 'sign-in, wallet lookup and opening a transaction passed');
+  }
+}
+
+// S12.20.03: the work on a case without a mouse: open it, add a note, set the status, open an evidence file, export the report.
+async function keyboardCase(browser) {
+  for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
+    const {at, context, page, focused, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'cases'), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const headers = {'X-CSRF-Token': (await context.cookies()).find(c => c.name === 'amlpro_csrf').value}, title = 'Keyboard case ' + viewport.width, note = 'Typed without a mouse';
+    const made = await page.request.post(base + '/api/v1/cases', {headers, data: {title}});
+    assert.equal(made.status(), 201);
+    const api = base + '/api/v1/cases/' + (await made.json()).id, id = api.split('/').pop();
+    assert.equal((await page.request.post(api + '/evidence/files', {headers, multipart: {file: {name: 'receipt.txt', mimeType: 'text/plain', buffer: Buffer.from('payment receipt')}}})).status(), 201);
+    await page.reload(); await page.locator(`#dash-cases [data-dash-case="${id}"]`).waitFor();
+    const press = async (what, wanted, limit, key) => { const now = await tabTo(wanted, limit, key); assert.ok(now.name, at + what + ' has a name that can be read out'); return now; };
+    const answer = (method, end) => page.waitForResponse(r => r.request().method() === method && r.url().endsWith(end));
+
+    await skipToPage();
+    await press('the case', f => f.data.dashCase === id, 40);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(i => selectedCaseId === i && document.activeElement?.id === 'selectedCaseTitle', id);   // the list is gone, so the focus goes to the case and not to the top of the page
+    await settled(page, at + 'Case');
+
+    // Status: the first controls of the case
+    await press('the status', f => f.id === 'caseStatus', 8);
+    await page.keyboard.type('In progress');
+    assert.equal(await page.locator('#caseStatus').inputValue(), 'in_progress', at + 'status chosen by typing');
+    await press('the status button', f => f.id === 'saveCaseStatus', 3);
+    let done = answer('PATCH', '/cases/' + id);
+    await page.keyboard.press('Enter'); assert.equal((await done).status(), 200, at + 'status saved');
+    await settled(page, at + 'Case after the status');
+    assert.equal((await focused())?.id, 'saveCaseStatus', at + 'focus stays on the status button');
+
+    // Note: the action row jumps to the field
+    await press('the note action', f => f.data.caseGo === 'caseNote', 30);
+    await page.keyboard.press('Enter');
+    assert.equal((await focused()).id, 'caseNote', at + 'Add note goes to the field');
+    assert.match((await focused()).name, /note/i, at + 'the note field has a label');
+    await page.keyboard.type(note);
+    await press('the note button', f => f.id === 'addCaseNote', 4);
+    done = answer('POST', '/notes');
+    await page.keyboard.press('Enter'); assert.equal((await done).status(), 201, at + 'note saved');
+    await page.waitForFunction(t => document.getElementById('caseNotes').textContent.includes(t), note);
+    await settled(page, at + 'Case after the note');
+    assert.equal((await focused())?.id, 'addCaseNote', at + 'focus stays on the note button');
+
+    // Evidence file: its record of custody opens, and the file itself can be downloaded
+    await press('the evidence file', f => f.data.dl !== undefined, 60);
+    let file = page.waitForEvent('download');
+    await page.keyboard.press('Enter'); assert.equal((await file).suggestedFilename(), 'receipt.txt', at + 'the evidence file is downloaded');
+    await press('the custody record', f => f.data.custody !== undefined, 8);
+    done = page.waitForResponse(r => r.url().includes('/custody'));
+    await page.keyboard.press('Enter'); assert.equal((await done).status(), 200, at + 'custody record opened');
+
+    // Report: back to the action row, then the preview and the PDF
+    await press('the report action', f => f.data.caseGo === 'crPreviewBtn', 90, 'Shift+Tab');
+    await page.keyboard.press('Enter');
+    assert.equal((await focused()).id, 'crPreviewBtn', at + 'Create report goes to the preview');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(t => document.getElementById('crPreviewBody').textContent.includes(t), note);
+    await press('the PDF report', f => f.id === 'crPdf', 4);
+    file = page.waitForEvent('download');
+    await page.keyboard.press('Enter'); assert.match((await file).suggestedFilename(), /\.pdf$/, at + 'the report is downloaded');
+
+    const record = await (await page.request.get(api)).json();
+    assert.equal(record.status, 'in_progress'); assert.ok(record.notes.some(n => n.body === note), at + 'the case holds the note');
+    assert.deepEqual(errors, [], at + 'script errors');
+    await context.close();
+    console.log(at + 'opening a case, status, note, evidence file and report passed');
   }
 }
 
@@ -151,5 +227,6 @@ async function keyboardOnly(browser) {
       console.log(at + 'wallet, transaction, case and report passed');
     }
     await keyboardOnly(browser);
+    await keyboardCase(browser);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

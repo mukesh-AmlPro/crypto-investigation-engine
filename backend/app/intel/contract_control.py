@@ -7,8 +7,10 @@ Watch target "contract_control", for a watched address that is an EVM contract:
   A failed read raises ValueError, so the stored state is kept. Each change is one alert.
 * Each alert lists the contract's other control changes and already-alerted large outgoing transfers within 24
   hours. That is timing only.
-* ERC-721 contracts: an alert when more than MINT_LIMIT tokens were minted (Transfer from the zero address) since
-  the last check. When the blocks since then cannot all be read, the number is unknown. ERC-1155 is not counted.
+* NFT contracts: an alert when more than MINT_LIMIT mints (transfers from the zero address) were made since the last
+  check. When the blocks since then cannot all be read, the number is unknown. ERC-1155 counts events, because one event
+  can make many copies. The ERC-2981 royalty (who gets it and how much, asked for token 1) is compared too.
+* Roles are named when their number is the usual one (MINTER_ROLE and others); any other role is shown as its number.
 
 Only the newest MAX_WINDOWS x 9,999 blocks are read per check; anything older, or refused by the node, is reported as
 not read. (ethereum-rpc.publicnode.com refused logs older than about 10,000 blocks on 2026-12-25.)
@@ -34,9 +36,13 @@ CONTROL_EVENTS = {topic(sig): (sig.split("(")[0], names) for sig, names in (
     ("Paused(address)", ("account",)), ("Unpaused(address)", ("account",)), ("Pause()", ()), ("Unpause()", ()),
     ("RoleGranted(bytes32,address,address)", ("role", "account", "sender")),
     ("RoleRevoked(bytes32,address,address)", ("role", "account", "sender")))}
+ROLES = {"0x" + "0" * 64: "DEFAULT_ADMIN_ROLE", **{topic(n): n for n in ("MINTER_ROLE", "PAUSER_ROLE", "UPGRADER_ROLE", "BURNER_ROLE", "OPERATOR_ROLE", "MANAGER_ROLE", "ADMIN_ROLE", "GOVERNOR_ROLE", "GUARDIAN_ROLE",
+                                                                      "PROPOSER_ROLE", "EXECUTOR_ROLE", "CANCELLER_ROLE", "TIMELOCK_ADMIN_ROLE", "EMERGENCY_ADMIN_ROLE", "RELAYER_ROLE", "BRIDGE_ROLE")}}
 FIELD_OF = {"OwnershipTransferred": "owner", "Upgraded": "implementation", "AdminChanged": "admin", "BeaconUpgraded": "beacon"}
-FIELD_LABEL = {"owner": "owner()", "implementation": "proxy implementation", "admin": "proxy admin", "beacon": "proxy beacon"}
+FIELD_LABEL = {"owner": "owner()", "implementation": "proxy implementation", "admin": "proxy admin", "beacon": "proxy beacon", "royalty": "NFT royalty"}
 TRANSFER = topic("Transfer(address,address,uint256)")
+MINTS_1155 = [topic("TransferSingle(address,address,address,uint256,uint256)"), topic("TransferBatch(address,address,address,uint256[],uint256[])")]
+ERC721, ERC1155 = "80ac58cd", "d9b67a26"
 MAX_WINDOWS = 10
 MAX_ALERTS = 20
 MINT_LIMIT = 100
@@ -143,23 +149,34 @@ async def _read_address(adapter, address: str, selector: str, at: str) -> str | 
         return None
 
 
-async def _is_erc721(adapter, address: str) -> bool | None:
+async def _royalty(adapter, address: str) -> str | None:
+    """What royaltyInfo answers for token 1 and a price of 10,000: receiver and share. None when the contract has no such answer."""
     try:
-        word = await adapter.rpc("eth_call", [{"to": address, "data": "0x01ffc9a7" + "80ac58cd".ljust(64, "0")}, "latest"],
+        word = await adapter.rpc("eth_call", [{"to": address, "data": "0x2a55205a" + f"{1:064x}{10_000:064x}"}, "latest"], cache=False)
+    except ChainError:
+        return None
+    if not isinstance(word, str) or not re.fullmatch(r"0x[0-9a-fA-F]{128}", word) or int(word[2:66], 16) >> 160 or int(word[66:], 16) > 10_000:
+        return None
+    return f"0x{word[26:66].lower()} at {int(word[66:], 16) / 100:g}%"
+
+
+async def _supports(adapter, address: str, interface: str) -> bool | None:
+    try:
+        word = await adapter.rpc("eth_call", [{"to": address, "data": "0x01ffc9a7" + interface.ljust(64, "0")}, "latest"],
                                  cache=False)
     except ChainError:
         return None
     return int(word, 16) == 1 if isinstance(word, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", word) else None
 
 
-async def _count_mints(adapter, address: str, start: int, end: int) -> int | None:
+async def _count_mints(adapter, address: str, start: int, end: int, erc1155: bool = False) -> int | None:
     """Mints in the whole range, or None when any part of it could not be read."""
     if end - start + 1 > RPC_LOG_WINDOW * MAX_WINDOWS:
         return None
     seen = set()
     for first, last in _windows(start, end, MAX_WINDOWS):
         try:
-            logs = await _logs(adapter, address, [TRANSFER, "0x" + "0" * 64], first, last)
+            logs = await _logs(adapter, address, [MINTS_1155, None, "0x" + "0" * 64] if erc1155 else [TRANSFER, "0x" + "0" * 64], first, last)
         except (ChainError, ValueError):
             return None
         for log in logs:
@@ -213,10 +230,13 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
     if "block" in state and latest <= state["block"]:
         return state, []
     current = await _read_state(adapter, address, latest)
-    erc721 = await _is_erc721(adapter, address)
+    erc721 = await _supports(adapter, address, ERC721)
+    erc1155 = None if erc721 else await _supports(adapter, address, ERC1155)
+    nft = erc721 or erc1155 or bool(state.get("erc721") or state.get("erc1155"))
+    current["royalty"] = await _royalty(adapter, address) if nft else None
     now = datetime.now(timezone.utc).isoformat()
     merged = {k: v if v is not None else state.get(k) for k, v in current.items()}
-    new_state = {**merged, "block": latest, "erc721": erc721 if erc721 is not None else state.get("erc721"),
+    new_state = {**merged, "block": latest, "erc721": erc721 if erc721 is not None else state.get("erc721"), "erc1155": erc1155 if erc1155 is not None else state.get("erc1155"),
                  "history": state.get("history", []), "note": None}
     if "block" not in state:
         return new_state, []
@@ -248,9 +268,9 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
     coverage = "Incomplete. " + " ".join(gaps) if gaps else f"Blocks {start}-{latest} were read."
 
     mints = None
-    if new_state["erc721"]:
-        mints = await _count_mints(adapter, address, start, latest)
-    notes = gaps + (["Mints since the last check: unknown."] if new_state["erc721"] and mints is None else [])
+    if nft:
+        mints = await _count_mints(adapter, address, start, latest, not new_state["erc721"])
+    notes = gaps + (["Mints since the last check: unknown."] if nft and mints is None else [])
     new_state["note"] = " ".join(notes) or None
 
     changes = []
@@ -258,6 +278,8 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
         name = e["event"]
         field = FIELD_OF.get(name)
         what = f"Contract {FIELD_LABEL[field]} changed ({name})" if field else f"Contract event: {name}"
+        if e.get("role") in ROLES:
+            what += f" ({ROLES[e['role']]})"
         if e["contract"] != address:
             what += " on its beacon"
         changes.append({**{k: e[k] for k in ("contract", "block", "tx_hash", "from", "to", "role", "account", "sender") if k in e},
@@ -289,14 +311,14 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
         others = [c for c in past + changes if c is not change]
         details = {k: v for k, v in change.items() if k not in ("key", "what")}
         details.update(change=change["what"], log_coverage=coverage, note=NOTE, **_correlate(change, others, transfers))
-        if new_state["erc721"]:
+        if nft:
             details["mints_since_last_check"] = "unknown" if mints is None else mints
         alerts.append(("contract_control_changed", change["what"], details, change["key"]))
     new_state["history"] = (past + [{k: c.get(k) for k in ("what", "block", "timestamp", "seen_at", "tx_hash")}
                                     for c in changes])[-HISTORY_KEPT:]
     if mints is not None and mints > MINT_LIMIT:
-        alerts.append(("contract_mint_spike", f"{mints} NFTs minted since the last check",
-                       {"mints": mints, "limit": MINT_LIMIT, "from_block": start, "to_block": latest,
+        alerts.append(("contract_mint_spike", f"{mints} NFT mints since the last check",
+                       {"mints": mints, "limit": MINT_LIMIT, "standard": "ERC-721" if new_state["erc721"] else "ERC-1155 (events; one can make many copies)", "from_block": start, "to_block": latest,
                         "note": "A fixed limit, not a judgement about this collection. A planned sale mints many tokens too."},
                        f"control:mints:{start}"))
     return new_state, alerts
@@ -314,6 +336,7 @@ ISSUER_EVENTS = {
              ("MasterMinterChanged(address)", 0, None), ("BlacklisterChanged(address)", 0, None),
              ("PauserChanged(address)", 0, None)),
 }
+ISSUER_EVENTS["EURC"] = ISSUER_EVENTS["USDC"]  # the same Circle contract code
 ISSUER_WINDOWS = 5
 ISSUER_PER_EVENT = 10
 ISSUER_SHOWN = 40
