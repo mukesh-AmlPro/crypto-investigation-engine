@@ -187,7 +187,7 @@ def _read_and_verify(row: sqlite3.Row) -> tuple[bytes | None, dict[str, Any]]:
     return (plaintext if intact else None), result
 
 
-def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str):
+def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str, counts: dict | None = None):
     db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
                (utc_now(), result["status"], row["id"]))
     verification_status = ("integrity_verified" if result["intact"] is True else
@@ -197,7 +197,7 @@ def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[
                (verification_status, row["evidence_id"]))
     audit.record(db, action, actor=user, outcome="success" if result["intact"] is True else "failure",
                  target_type="evidence_file", target_id=row["id"],
-                 details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"]})
+                 details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"], **(counts or {})})
 
 
 @router.post("/{case_id}/evidence/files", status_code=201)
@@ -382,6 +382,8 @@ def _custody_label(action: str, outcome: str, details: dict[str, Any]) -> str:
         return "Integrity verified" if outcome == "success" else "Integrity check did not pass"
     if action == "evidence.text_read":
         return "Text searched for wallets and websites after integrity check"
+    if action == "evidence.picture_text_read":
+        return "Text recognised in the investigator's browser searched for wallets and websites after integrity check"
     if action == "evidence.media_described":
         return "Entries inside the picture read after integrity check"
     return action

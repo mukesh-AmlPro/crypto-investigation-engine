@@ -26,7 +26,7 @@
     const head = `<p class="mt"><b>${e(FORMAT[d.format])}</b>, ${e(d.messages_read)} ${unit} read. SHA-256 checked: <span class="mono" style="word-break:break-all">${e(d.sha256)}</span></p>` +
       (d.messages_read < d.message_count ? `<p class="hint"><b>The file has ${e(d.message_count)} ${unit}; the rest was not read.</b></p>` : '') +
       (chat && others.length ? `<div class="formrow"><select class="field" data-ev-other aria-label="Export to compare with">${others.map(o => `<option value="${e(o.id)}">${e(o.name)}</option>`).join('')}</select><button class="btn secondary" type="button" data-ev-compare>Compare with this export</button></div><div data-ev-compared aria-live="polite"></div>` : '');
-    if (!d.candidates.length) return head + '<p>No wallet address, transaction hash or web link was recognised. An address that is misspelt or shown only in a picture is not found.</p>';
+    if (!d.candidates.length) return head + '<p>No wallet address, transaction hash or web link was recognised. An address that is misspelt or shown only in a picture is not found; a picture file has its own button "Read text in this picture".</p>';
     const row = (c, i) => {
       const net = c.kind === 'website' ? '' : c.networks.length === 1 ? e(netName(c.networks[0])) :
         `<select class="field" data-ev-net="${i}" aria-label="Network of ${e(c.reference)}"><option value="">Choose network</option>${c.networks.map(n => `<option value="${e(n)}">${e(netName(n))}</option>`).join('')}</select>`;

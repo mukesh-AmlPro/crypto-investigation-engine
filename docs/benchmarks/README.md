@@ -197,3 +197,30 @@ they set no level of their own.
 
 **What it does not say:** a freeze is a decision of the issuer, no court finding. In real use frozen wallets are far rarer than half, so most marked wallets are ordinary. The mark is a
 lead on the wallet page, outside the risk score. A wallet unlike the measured ones gets no answer.
+
+# Text read in chat pictures (S8.20.02)
+
+`cd backend && NODE_PATH=<folder with playwright> PYTHONPATH=. python scripts/picture_text_benchmark.py --out ../docs/benchmarks/picture_text.json`
+
+2026-12-25. 48 made-up chats with 240 made-up addresses, hashes and websites (valid checksums), drawn by Chrome: eight fonts, light and dark, phone and desktop
+sizes, PNG and JPEG, one quarter also scaled to 80 percent. They were read by the shipped files under the shipped security policy, which refused nothing.
+
+| | Read exactly | Right spelling suggested | Refused or missed | Wrong, readings differ and are shown | Wrong and not marked |
+|---|---|---|---|---|---|
+| 144 addresses with a checksum (Bitcoin, TRON, Ethereum in capital and small letters) | 78 (54%) | 46 (32%) | 20 (14%) | 0 | 0 |
+| 96 without a checksum (hashes, Ethereum in small letters, Solana, websites) | 77 (80%) | not possible | 7 (7%) | 12 (13%) | 0 |
+
+"Suggested" means that what was read fails its checksum and exactly one spelling with look-alike characters passes; the investigator sees both and decides.
+Most addresses and hashes in the phone pictures run over two or three lines. Nine of the twelve wrong ones are Solana keys, whose capital and small letters look alike.
+
+**How it was tuned:** the settings and look-alike lists were made with 48 other pictures (`--seed 20261225`: 81 exact, 48 suggested, 15 refused or missed, 0 wrong). The table
+comes from a set that was not looked at before. On the first set an address did pass wrongly: a damaged bc1 address had the length of a Solana key. Such
+a key must now mix capital and small letters.
+
+**Limits:** made-up pictures only. No photos of screens, no handwriting, no real messenger screenshots, English letters only (no Hindi or other scripts), one
+browser. No mark on a reading does not mean that it is right: two readings can make the same mistake. The checksum of an Ethereum address is weak (about one
+wrong spelling in 4,000 passes), so there no character is guessed; only characters that one of the readings has are put together.
+
+**Cost:** half of the pictures took up to 14 seconds and the slowest 19, on a shared two-core machine with two pictures at a time; a 1080 x 2400 chat alone took 8 seconds
+and a 1080 x 12000 one 22. The browser needs about 256 MB for it. About 2 MB are loaded (compressed), and only after the button is pressed.
+The server does no recognition; checking the text took it 12 ms for half of the pictures and at most about half a second.
