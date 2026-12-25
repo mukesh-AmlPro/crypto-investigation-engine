@@ -141,6 +141,10 @@ const retained=detail.match(/^Evidence is retained until (\d{4}-\d{2}-\d{2}T\d{2
 function renderEvidenceFiles(files){
  if(!files.length){$('evidenceFiles').textContent='No evidence files yet';return;}
  const now=Date.now();
+ // The list is drawn again after every download and check. Whoever works with the keyboard keeps the place, and an opened custody record stays open.
+ const box=$('evidenceFiles'),held=box.contains?.(document.activeElement)?document.activeElement:null;
+ const place=held?[...held.attributes].filter(a=>a.name.startsWith('data-')).map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join(''):'';
+ const opened=[...(box.querySelectorAll?.('[data-custody-panel]')||[])].filter(p=>!p.hidden).map(p=>[p.dataset.custodyPanel,p.innerHTML]);
  $('evidenceFiles').innerHTML=files.map(f=>{
   const deadline=Date.parse(f.retention_until||'');
   const retention=Number.isFinite(deadline)?'Retention deadline: '+escapeHtml(caseDate(f.retention_until)):'Retention deadline unavailable';
@@ -155,6 +159,10 @@ function renderEvidenceFiles(files){
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
  $('evidenceFiles').querySelectorAll('[data-delete-evidence]').forEach(b=>b.addEventListener('click',()=>deleteEvidenceFile(b.dataset.deleteEvidence)));
  $('evidenceFiles').querySelectorAll('[data-custody]').forEach(b=>b.addEventListener('click',()=>showEvidenceCustody(b.dataset.custody)));
+ for(const [id,text] of opened){const p=box.querySelector('[data-custody-panel="'+CSS.escape(id)+'"]');if(p){p.innerHTML=text;p.hidden=false;}}
+ // Other scripts add their buttons a moment later, so a place that is not there yet is looked for once more.
+ const back=()=>{const el=place&&box.querySelector(place);if(el)el.focus({preventScroll:true});return !!el;};
+ if(place&&!back())setTimeout(()=>{if(document.activeElement===document.body)back();},0);
 }
 function renderCustody(r){
  const events=Array.isArray(r?.events)?r.events:[];
@@ -168,7 +176,8 @@ async function showEvidenceCustody(fileId){
  if(!panel)return;
  if(!panel.hidden){panel.hidden=true;return;}
  try{const r=await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/files/'+encodeURIComponent(fileId)+'/custody');
-  panel.innerHTML=renderCustody(r);panel.hidden=false;
+  const now=$('evidenceFiles').querySelector('[data-custody-panel="'+CSS.escape(fileId)+'"]')||panel;   // the list may have been drawn again meanwhile
+  now.innerHTML=renderCustody(r);now.hidden=false;
  }catch(e){msg($('caseMessage'),e.message,'error');}
 }
 async function deleteEvidenceFile(fileId){
