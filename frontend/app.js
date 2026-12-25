@@ -226,7 +226,7 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
- document.querySelector('[data-role="home-summary"]')?.remove();
+ document.querySelector('[data-role="home-summary"]')?.remove();document.documentElement?.classList.remove('opening');
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
  $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
  if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
@@ -244,6 +244,8 @@ async function readSession(){
  try{return await api('/api/v1/auth/me');}
  catch(e){if(e.status&&e.status<500)throw e;await new Promise(done=>setTimeout(done,1500));return api('/api/v1/auth/me');}
 }
+// The other scripts add their parts at DOMContentLoaded. Shown before that, the page was built under the reader's eyes and jumped several times.
+const pageAssembled=['loading','interactive'].includes(document.readyState)?new Promise(done=>document.addEventListener('DOMContentLoaded',()=>setTimeout(done,0))):Promise.resolve();
 async function bootAuthenticatedWorkspace(){
  let data;
  try{data=await readSession();}
@@ -252,7 +254,8 @@ async function bootAuthenticatedWorkspace(){
   signedInUser=data.user;
   $('planUsage').textContent='Loading your monthly usage…';
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
-  $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
+  await pageAssembled;
+  document.documentElement?.classList.remove('opening');$('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
    (signedInUser.email_verified_at?' · Email verified':'');$('currentUser').title=$('currentUser').textContent;
   if(signedInUser.must_change_password)msg($('toast'),'Your password was reset by the Super Admin. Choose a new password under Security → Change password.','error');

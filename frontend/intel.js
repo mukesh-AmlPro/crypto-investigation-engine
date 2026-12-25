@@ -1535,6 +1535,10 @@ $('lbImport').addEventListener('click', async () => { const f = $('lbFile').file
   catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ network centre
+const sourcesHtml = list => {   // two names at once, a longer list folded: 40 networks with every source open made a page of 6,000 pixels
+  const links = (list || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`);
+  return links.length > 2 ? `<details><summary>${links.length} sources</summary>${links.join('<br>')}</details>` : links.join('<br>');
+};
 function renderNetworkCentre(d, contractMap, contractState) {
   const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
   const known = [...d.networks];
@@ -1567,7 +1571,7 @@ function renderNetworkCentre(d, contractMap, contractState) {
       contract?.default_enabled === false ? 'Disabled by default' : contract?.default_enabled === true ? 'Enabled by default' : 'Unknown',
       esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
       esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
-      capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
+      capabilities, sourcesHtml(n.sources) || 'Source metadata unavailable',
       esc([n.requires_key ? `${n.requires_key.capability} needs key/configuration` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')];
   }));
 }

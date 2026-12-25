@@ -102,7 +102,7 @@ test('assistant page, nav link and scripts are wired', () => {
 test('a page that starts with a form keeps the form above the figures', () => {
   const code = fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const pages = JSON.parse(code.match(/FORM_FIRST = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
-  assert.deepEqual(pages, ['screen', 'safe', 'osint']);
+  assert.deepEqual(pages, ['overview', 'screen', 'safe', 'osint']);
   for (const page of pages) {
     const section = html.slice(html.indexOf(`data-page="${page}"`)).split('<section class="page"')[0], card = section.slice(section.indexOf('class="card'));
     assert.match(card.slice(0, 2500), /<(input|select|textarea)/, page);

@@ -7,6 +7,18 @@
   const card = id => `.card:has(#${id})`, role = r => `#caseMembersPanel > [data-role="${r}"]`;
   // group: page (a part can also be a link to a part of another page), what it is, where the tabs stand (top of the page, or after or before an element; move: the parts are put below the tabs), and for each part its name and its elements
   const GROUPS = {
+    overview: {page: 'overview', label: 'Parts of the overview', top: true, tabs: {
+      home: ['Command centre', ['.page > .ov-hero', '#dash-overview']], work: ['My work and health', ['.page > .ov-kpis', '#ovPanels', '.page > .notice']],
+      tools: ['All tools', ['#modMap', '.page > .overview-workflow-head', '.page > .overview-workflows']]}},
+    labels: {page: 'labels', label: 'Parts of the label page', top: true, tabs: {
+      search: ['Search labels', ['.page > .card:has(#lbTable)', '.page > .card:has(#sourceDivergenceHeading)']], review: ['Waiting for review', ['#lbQueueCard', '#srCard', '.page > [data-label-dispute-board]']],
+      add: ['Add and import', ['.page > .two:has(#lbForm)', '.page > .card:has(#apBody)']], own: ['Your lists and sharing', ['#olCard', '#shCard']]}},
+    data: {page: 'data', label: 'Parts of the data page', top: true, tabs: {
+      sources: ['Sources and terms', ['.page > .card:has(#dsTable)']], versions: ['List versions', ['#listVersions']], sets: ['Imported datasets', ['.page > .card:has(#dsDatasets)']],
+      database: ['Database', ['#dbiCard']], checks: ['Source checks', ['.page > .card:has(#dsHealth)']]}},
+    account: {page: 'accountSecurity', label: 'Parts of your account', top: true, tabs: {
+      signin: ['Sign-in and sessions', ['#accountSecurityCard > .sectionhead', '#accountSecurityCard > .grid', '#accountSecurityCard > div:has(#sessionList)']], plan: ['Plan and usage', ['#planUsage', '.page > .card:has(#planHistory)']],
+      keys: ['Passkeys and tokens', ['#passkeyManager', '#scopedTokenManager']], help: ['Help', ['#supportCard']]}},
     wallet: {page: 'wallet', label: 'Parts of the wallet result', after: '#walletResult > .card:has(#wTitle)', tabs: {
       overview: ['Overview', ['#xvDash', '#walletResult > .card:has(#wAssistant)', '#activity']],
       risk: ['Risk and exposure', ['#walletResult > .two:has(#wRisk)', '#wDelegation', '#walletResult > .card:has(#wIncidents)']],
@@ -41,15 +53,15 @@
       delivery: ['Delivery', ['.page > .card:has(#npForm)', '#acCard']]}},
     screen: {page: 'screen', label: 'Parts of Risk', top: true, tabs: {
       address: ['Addresses', ['.page > .card:has(#scForm)', '#dash-screen', '#sdCard']], transfers: ['Transfers (KYT)', ['.page > .card:has(#scTxForm)', '#stCard']],
-      queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']]}},
+      queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']], models: ['Risk models', ['#rmCard']]}},
     osint: {page: 'osint', label: 'Parts of OSINT', top: true, tabs: {
       sites: ['Websites', ['.page > .card:has(#osForm)', '#osResult', '#dash-osint', '.page > .card:has(#dwForm)', '#osRegister']], companies: ['Companies', ['#epCard', '#edCard']],
       links: ['Links in our records', ['#kgCard']], offers: ['Recovery offers', ['.page > details:has(#osOffer)']], evidence: ['Case evidence', ['#osEvidenceCard']], victims: ['Several victims', [], ['scam', 'victims']]}},
     scam: {page: 'scam', label: 'Parts of OSINT', top: true, tabs: {victims: ['Several victims', ['.page > .card:has(#snForm)']], sites: ['Websites', [], ['osint', 'sites']], companies: ['Companies', [], ['osint', 'companies']], links: ['Links in our records', [], ['osint', 'links']], evidence: ['Case evidence', [], ['osint', 'evidence']]}},
     control: {page: 'control', label: 'Parts of the control centre', before: '#ccmdCard', tabs: {
-      overview: ['Overview', ['#ccmdCard', '#ccStats']], usage: ['Usage and security', ['.page > .two:has(#ccUsage)', '.page > .two:has(#ccErrors)']], data: ['Data and backups', ['.page > .two:has(#ccData)', '#erCard', '.page > .card:has(#mbFile)']],
+      overview: ['Overview', ['#ccmdCard', '#ccStats']], usage: ['Usage and security', ['.page > .two:has(#ccUsage)', '.page > .two:has(#ccErrors)']], data: ['Data and backups', ['.page > .two:has(#ccData)', '#erCard', '.page > .card:has(#mbFile)']], limits: ['Limits and capacity', ['.page > .two:has(#ccLimits)', '.page > .card:has(#ccRules)']],
       team: ['Organisation', ['.page > .card:has(#ccWorkload)', '.page > .card:has(#ccThroughput)', '.page > .card:has(#ccStatement)', '.page > .card:has(#ccLead)', '.page > .card:has(#suaList)']],
-      plans: ['Plans and modules', ['.page > .card:has(#ccPlans)', '.page > .card:has(#ccFeatures)']], providers: ['Providers', ['.page > .card:has(#pvTable)']]}},
+      plans: ['Plans and modules', ['.page > .card:has(#ccPlans)', '.page > .card:has(#ccFeatures)']], providers: ['Providers', ['.page > .card:has(#pvTable)']], release: ['Release and acceptance', ['#relrCard']]}},
     casesView: {page: 'cases', label: 'Cases', top: true, tabs: {
       list: ['All cases', ['#dash-cases', '#workspaceSearch', '#casesCard > .sectionhead', '#ciPanel', '#ccxPanel', '#caseForm', '#casesCard > .tablewrap']], one: ['Open case', ['#caseDetail']]}},
     case: {page: 'cases', label: 'Parts of the case', after: ['#caseActions', '#caseDetail > .sectionhead'], tabs: {

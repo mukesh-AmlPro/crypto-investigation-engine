@@ -16,3 +16,69 @@ def test_cards_and_replay_is_reproducible(client):
     later = client.post("/api/v1/risk-models/awrm/replay", json={**body, "as_of": "2028-01-01T00:00:00Z"}).json()
     assert later["inputs_sha256"] != a["inputs_sha256"]
     assert client.post("/api/v1/risk-models/awrm/replay", json={"inputs": {"nope": 1}, "as_of": "2026-12-19"}).status_code == 422
+
+
+def test_card_says_what_the_code_does(client):
+    """Weights, bands and minimum scores are asked from the scoring code, so the card cannot drift away from it."""
+    from app.intel import risk
+    wallet, tx = client.get("/api/v1/risk-models").json()["models"]
+    assert sum(f["weight"] for f in wallet["factors"]) == 100 and {f["factor"]: f["weight"] for f in wallet["factors"]} == risk.WEIGHTS and all(f["name"] and f["how"] for f in wallet["factors"])
+    rules = " ".join(wallet["minimum_rules"])
+    assert len(wallet["minimum_rules"]) == 5 and all(x in rules for x in ("90 (Critical)", "60 (High)", "40 (Medium)", "30 (Medium)")) and "ehaviour" not in rules, "behaviour sets no minimum since risk-0.5"
+    scam = next(x for x in wallet["label_minimums"] if x["category"] == "scam")["minimums"]
+    assert scam == {"OFFICIALLY CONFIRMED": 75, "INDEPENDENTLY VERIFIED": 75, "PUBLICLY REPORTED": 60, "COMMUNITY LABEL": 30, "HEURISTIC": 30}
+    assert next(x for x in wallet["label_minimums"] if x["category"] == "gambling")["minimums"] == {}
+    assert [f["score"] for f in tx["findings"]] == [95, 70, 70, 75, 60, 30] and tx["not_checked"]
+    assert wallet["history"][-1]["version"] in wallet["version"] and tx["history"][-1]["version"] in tx["version"], "a new version needs a line in HISTORY"
+
+
+def test_measurements_are_the_stored_ones():
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("risk_model_evidence", root / "backend" / "scripts" / "risk_model_evidence.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    assert script.TARGET.read_text(encoding="utf-8") == script.text(), "run: cd backend && PYTHONPATH=. python scripts/risk_model_evidence.py"
+    data = script.collect()
+    from app.intel import risk
+    assert (data["wallet_version"], data["transaction_version"]) == (risk.METHODOLOGY_VERSION, risk.TX_METHODOLOGY_VERSION)
+
+
+def test_known_errors_stand_in_the_documents_they_name():
+    """No new claims: every figure in the list is written in the named document."""
+    import re
+    from pathlib import Path
+
+    from app.intel.risk_models import KNOWN_ERRORS
+    root = Path(__file__).resolve().parents[2]
+    for items in KNOWN_ERRORS.values():
+        for text, source in items:
+            document = " ".join((root / source).read_text(encoding="utf-8").split())
+            for number in re.findall(r"\b\d+ of (?:the )?\d+\b", text):
+                assert re.search(number.replace(" of ", " of (the )?"), document), (number, source)
+    method = " ".join((root / "docs/RISK_METHODOLOGY.md").read_text(encoding="utf-8").split())
+    assert "a wallet with a layering pattern and no other finding is now Low" in method and "They do not validate it against real outcomes" in method
+
+
+def test_decision_belongs_to_the_running_version_and_hides_the_person_from_others(client):
+    from app.auth import get_current_user, require_recent_authentication
+    from app.main import app
+    admin = {"id": "rm-admin", "email": "rm-owner@example.test", "role": "super_admin", "tenant_id": "default", "is_active": 1}
+    url = "/api/v1/risk-models"
+    app.dependency_overrides[get_current_user] = lambda: admin
+    app.dependency_overrides[require_recent_authentication] = lambda: True
+    try:
+        version = client.get(url).json()["running_version"]["AWRM"]
+        assert client.post(url + "/decisions", json={"model": "AWRM", "version": "risk-9.9-other", "status": "approved", "note": "TEST FIXTURE"}).status_code == 201
+        wallet = client.get(url).json()["models"][0]
+        assert wallet["decision"] is None or wallet["decision"]["version"] == version, "an approval of another version is not one of this version"
+        client.post(url + "/decisions", json={"model": "AWRM", "version": version, "status": "rejected", "note": "TEST FIXTURE reason"})
+        assert client.get(url).json()["models"][0]["decision"]["decided_by"] == admin["email"]
+        app.dependency_overrides[get_current_user] = lambda: {**admin, "id": "x", "role": "investigator"}
+        seen = client.get(url)
+        assert seen.json()["models"][0]["decision"]["decided_by"] == "Super Admin" and admin["email"] not in seen.text
+        assert client.post(url + "/decisions", json={"model": "AWRM", "version": version, "status": "approved", "note": "TEST FIXTURE"}).status_code == 403
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(require_recent_authentication, None)

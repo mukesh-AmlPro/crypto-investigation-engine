@@ -207,6 +207,7 @@ from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
 from app.client_export_audit import router as client_export_audit_router
 from app.development_progress import router as development_progress_router
+from app.release_register import router as release_register_router
 from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
 from app.hardening import (CSRFMiddleware, RateLimitMiddleware, RequestContextMiddleware,
@@ -493,6 +494,7 @@ app.include_router(signup_router)
 app.include_router(audit_router)
 app.include_router(client_export_audit_router)
 app.include_router(development_progress_router)
+app.include_router(release_register_router)
 app.include_router(entitlements_router)
 app.include_router(entitlements_admin_router)
 app.include_router(features_router)

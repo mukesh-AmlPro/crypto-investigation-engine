@@ -12,7 +12,7 @@
       cell('Open tasks', tasks ? e(open.length) : 'not loaded') + cell('Next date', !tasks ? 'not loaded' : next ? `${e(next.due_date)}${next.overdue ? ' <span class="badge b-bad">overdue</span>' : ''}<br><small>${e(next.title)}</small>` : 'none set') + cell('Updated', e(fmtTime(c.updated_at)));
   }
   const actionsHtml = c => (c.can_edit === false ? '' : '<button class="btn secondary sm" type="button" data-case-go="caseNote">Add note</button><button class="btn secondary sm" type="button" data-case-go="evidenceFile">Add evidence</button>') +
-    (c.subject_address ? '<button class="btn secondary sm" type="button" data-case-canvas>Investigation graph</button>' : '') + '<button class="btn sm" type="button" data-case-go="crPreviewBtn">Create report</button>';
+    (c.subject_address ? '<button class="btn secondary sm" type="button" data-case-canvas>Investigation graph</button>' : '') + '<button class="btn secondary sm" type="button" data-case-pdf>PDF report</button><button class="btn sm" type="button" data-case-go="crPreviewBtn">Create report</button>';
   globalThis.caseWorkspaceUi = {stripHtml, actionsHtml};
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -50,6 +50,7 @@
     $('caseActions').addEventListener('click', ev => {
       const go = ev.target.closest('[data-case-go]'), c = globalThis.openCaseRecord;
       if (go) { const el = $(go.dataset.caseGo); el.scrollIntoView({block: 'center'}); el.focus({preventScroll: true}); }
+      if (ev.target.closest('[data-case-pdf]')) $('crPdf').click();   // the same download as in the Report part, without the way there (S13.11.01)
       if (ev.target.closest('[data-case-canvas]') && c) { const net = networkOf(c.network); if (net) { location.hash = '#flow'; openCanvas(net, c.subject_address); } else notify('The network of this case is not known, so the graph cannot be opened.', 'error'); }
     });
   });

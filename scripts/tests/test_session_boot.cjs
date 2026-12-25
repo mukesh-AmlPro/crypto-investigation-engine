@@ -8,7 +8,7 @@ const code = source.slice(source.indexOf('async function readSession'), source.i
 function setup({me, panel = async () => {}}) {
   const nodes = {}, log = [];
   const $ = id => nodes[id] ||= {id, style: {}, classList: {add: c => log.push(`${id}+${c}`), remove: c => log.push(`${id}-${c}`)}};
-  const ctx = {$, api: me, showAuth: m => log.push('auth:' + m), msg: (n, t) => log.push(`${n.id}:${t}`), setTimeout: fn => fn(), signedInUser: null, enrollReturnsToApp: false,
+  const ctx = {$, document: {readyState: 'complete'}, api: me, showAuth: m => log.push('auth:' + m), msg: (n, t) => log.push(`${n.id}:${t}`), setTimeout: fn => fn(), signedInUser: null, enrollReturnsToApp: false,
     initIntel: panel, refreshCases: async () => {}, refreshMfaStatus: async () => {}, refreshSessions: async () => {}, refreshEntitlements: async () => {}, refreshUsers: async () => {}, refreshAudit: async () => {}};
   vm.runInNewContext(code, ctx);
   return {boot: ctx.bootAuthenticatedWorkspace, log};

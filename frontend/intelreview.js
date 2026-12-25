@@ -173,7 +173,7 @@
       '<button class="btn secondary" type="submit">Compare stored sources</button></form>' +
       '<p class="hint" data-source-divergence-status role="status" aria-live="polite">Enter a network and address to compare stored source records.</p>' +
       '<div data-source-divergence-result aria-live="polite"></div>';
-    page.insertBefore(panel, page.firstChild);
+    page.insertBefore(panel, document.getElementById('lbQueueCard') || null);   // below the list: people come to search a label first
     const form = panel.querySelector('[data-source-divergence-form]');
     const status = panel.querySelector('[data-source-divergence-status]');
     const result = panel.querySelector('[data-source-divergence-result]');
