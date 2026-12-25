@@ -17,7 +17,6 @@ and names the source file and the source SHA-256; the original is never changed.
 nothing sensitive remains.
 """
 import io
-import json
 import os
 import re
 
