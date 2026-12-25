@@ -506,7 +506,7 @@ function renderWallet(p) {
   const retrievalRows = (freshness.source_retrievals || []).map(x => [
     esc(x.data_kind || '—'),
     x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
-    esc(fmtTime(x.retrieved_at))
+    esc(fmtTime(x.retrieved_at)) + (x.from_cache ? ` <small class="hint">kept answer, ${esc(x.from_cache.oldest_seconds)} s old when this was opened</small>` : '')
   ]);
   const historyState = cov.history_error ? 'retrieval error'
     : cov.more_available || cov.next_cursor || cov.complete_history === false ? 'partial'

@@ -49,7 +49,7 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         read.append(page)
         items.extend(page["items"])
         sources.add(page.get("source"))
-        retrieval = {key: page.get(key) for key in ("source", "source_url", "retrieved_at")}
+        retrieval = {key: page[key] for key in ("source", "source_url", "retrieved_at", "from_cache") if page.get(key)}
         retrieval["data_kind"] = "history"
         if any(retrieval.get(key) for key in ("source", "source_url", "retrieved_at")):
             retrieval.update(page=fetched, scanned_range=page.get("scanned_range"),
@@ -221,7 +221,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}
     if isinstance(balance, dict) and any(balance.get(key) for key in ("source", "source_url", "retrieved_at")):
-        source_retrievals.append({**{key: balance.get(key) for key in ("source", "source_url", "retrieved_at")},
+        source_retrievals.append({**{key: balance[key] for key in ("source", "source_url", "retrieved_at", "from_cache") if balance.get(key)},
                                   "data_kind": "balance"})
     retrieved_times = [item["retrieved_at"] for item in source_retrievals if item.get("retrieved_at")]
     coverage["source_retrievals"] = [item for item in source_retrievals if item.get("data_kind") == "history"]

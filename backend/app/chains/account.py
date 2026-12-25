@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import httpx
 
-from app.chains.base import (_TTLCache, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
+from app.chains.base import (_TTLCache, in_time, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -407,8 +407,9 @@ class XRPLedger(ChainAdapter):
         last = None
         for url in self._urls():
             try:
-                d = await self.request("POST", url, json={"method": method, "params": [params]}, cache=cache,
-                                       source=f"XRPL ({httpx.URL(url).host})")
+                name = f"XRPL ({httpx.URL(url).host})"
+                call = self.request("POST", url, json={"method": method, "params": [params]}, cache=cache, source=name)
+                d = await (call if url == self._urls()[-1] else in_time(call, name))
             except (SourceUnavailable, RateLimited, NotConfigured) as exc:
                 last = exc
                 continue
