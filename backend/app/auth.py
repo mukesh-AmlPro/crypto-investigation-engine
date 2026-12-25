@@ -1192,7 +1192,9 @@ def create_user(payload: UserCreate, current=Depends(require_roles(SUPER_ADMIN))
     timestamp = now().isoformat()
     user_id = str(uuid.uuid4())
     try:
+        from app import seats
         with db_connect() as db:
+            seats.take(db, current.get("tenant_id", "default"))
             db.execute(
                 "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) VALUES (?,?,?,?,?,?,1,?,?,?)",
                 (user_id, payload.email.lower(), payload.display_name, salt, digest, INVESTIGATOR, timestamp, timestamp, current.get("tenant_id", "default")),
@@ -1217,6 +1219,9 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles
             raise HTTPException(status_code=404, detail="User not found")
         if target["role"] == SUPER_ADMIN and changes.get("is_active") is False:
             raise HTTPException(status_code=409, detail="The Super Admin account cannot be deactivated")
+        if changes.get("is_active") and not target["is_active"] and target["role"] == INVESTIGATOR:
+            from app import seats
+            seats.take(db, target["tenant_id"])
         changes["updated_at"] = now().isoformat()
         assignments = ", ".join(f"{key}=?" for key in changes)
         values = [int(value) if isinstance(value, bool) else value for value in changes.values()]
