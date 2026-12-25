@@ -26,6 +26,7 @@ body{background:radial-gradient(ellipse at 85% -12%,#5d3a18 0,transparent 38%),#
 .pill,.tag,.badge{border-color:#684b34}
 .stats .card{min-height:112px}.statvalue{font-variant-numeric:tabular-nums;letter-spacing:-.8px}
 .tablewrap{border:1px solid #4a3820;border-radius:10px}
+.case-timeline-item{overflow-wrap:anywhere}
 table{min-width:620px}th{background:#2a1a0d;position:sticky;top:0}td{line-height:1.55}
 tr:hover td{background:#ffffff05}
 .notice{border-radius:0 9px 9px 0;line-height:1.65}

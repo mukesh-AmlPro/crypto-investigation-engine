@@ -6677,11 +6677,11 @@
         {
           "id": "S8.20",
           "title": "Authorised message and screenshot evidence extraction",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "User-provided evidence only, timestamps/source/hash, wallet/transaction/domain candidates verified on chain with human review; no private-message scraping or identity profiling.",
-          "evidence": "—",
+          "next": "Text in screenshots (needs free text recognition that keeps the picture inside the platform) and an automatic check that a named transaction exists on its chain.",
+          "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`.",
           "subtasks": [
             {
               "id": "S8.20.01",
@@ -10423,17 +10423,17 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 60.7,
+    "parent_weighted_completion_pct": 60.85,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 45.65,
+    "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 44.02,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
-      "IN PROGRESS": 47,
+      "IN PROGRESS": 48,
       "TESTING": 4,
-      "NOT STARTED": 16
+      "NOT STARTED": 15
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 228,

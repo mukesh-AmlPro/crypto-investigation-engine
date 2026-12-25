@@ -13,7 +13,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 18 | 17 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
 | AMLPro Risk | 70 | 57 | 13 | 0.0% | 0 |
-| AMLPro Cases | 63 | 51 | 12 | 0.0% | 0 |
+| AMLPro Cases | 63 | 52 | 11 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
 
@@ -361,7 +361,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.13.01 | Evidence | Independent report reproduction package | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14 | Evidence | Evidence manifest and selective disclosure | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14.01 | Evidence | Evidence tampering and manifest verification | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.20 | Evidence | Authorised message and screenshot evidence extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/cases | 0% |
+| S8.20 | Evidence | Authorised message and screenshot evidence extraction | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence/files/{file}/mentions | 0% |
 | S8.20.01 | Evidence | Authorised message importer | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S8.20.02 | Evidence | Screenshot extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
 | S8.20.03 | Evidence | Media provenance metadata | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |

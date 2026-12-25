@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 60.70% ▓▓▓▓▓▓░░░░
+## Overall: 60.85% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 85 · IN PROGRESS: 47 · BLOCKED: 0 · NOT STARTED: 16 · total items: 213
+ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 85 · IN PROGRESS: 48 · BLOCKED: 0 · NOT STARTED: 15 · total items: 213
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 45.65% ▓▓▓▓▓░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 45.84% ▓▓▓▓▓░░░░░ | Building |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 47.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 3 | 0 | 4 | 1 | 0 | 4 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 61.74% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 45.00% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 9 | 6 | 0 | 1 |
-| [S8 AMLPro Cases and workspace](#s8) | 64.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 52.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 12 | 2 | 0 | 1 |
+| [S8 AMLPro Cases and workspace](#s8) | 65.50% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 12 | 3 | 0 | 0 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 57.86% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 50.83% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 3 | 0 | 1 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
@@ -414,7 +414,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **IN PROGRESS** | 2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions. | Calibration on real labelled cases; model card screen; owner decision record for the running version | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 64.00% · v1 100.00% · v2 52.00% (Building)
+## S8 AMLPro Cases and workspace: 65.50% · v1 100.00% · v2 54.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -474,7 +474,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.19.14 | v2 | P0 | ↳ Public report authenticity checker | **CODE COMPLETE** | 2026-12-22: POST /api/v1/public/report-verify-document (public, stateless, 5 MB cap, nothing stored) takes a whole case report or evidence manifest JSON export, recomputes its content SHA-256 with the same rule report generation uses (report_signing.content_hash_input, now shared by case_report and evidence_manifest), then checks the Ed25519 signature. Verdicts: authentic, altered (content edited after export, or signature block for other content), signature_invalid, unsigned_consistent (internal consistency only, stated as not proof of issue). Closes the gap where the old signature-block-only check called an edited report valid. /verify-report uses it. Tests: backend/tests/test_report_authenticity.py (genuine, four edit types, re-hashed forgery, unsigned, foreign key, evidence manifest, bad/oversized input, shared hash rule). A valid result proves origin and integrity, not that findings are correct. Production check with a real export remains open. | Owner/production: verify one real signed export at /verify-report; then remaining S8.19 subtasks. | — |
 | S8.19.15 | v2 | P0 | ↳ Exchange preservation priority queue | **CODE COMPLETE** | case_preservation_queue.py: exchange and custodian wallets of a case in a stated order of work; tests/test_preservation_queue.py | Owner production check | — |
 | S8.19.16 | v2 | P0 | ↳ Counsel referral tracker | **CODE COMPLETE** | 2026-12-24: counsel referral tracker. GET/POST /api/v1/cases/{id}/counsel-referrals, POST .../{referral}/updates and .../{referral}/retract (backend/app/case_counsel.py; case editors write, viewers and reviewers read; other users and other cases get 404). Each referral records counsel or firm, purpose (civil recovery, asset freezing, criminal complaint support, insolvency, regulatory, advice, other), country, counsel's reference, referral date, the client's consent date and method (required, not after the referral; recorded by the team, not checked by AMLPro) and the exhibit-register numbers shared (active exhibits of the same case only, title copied at referral). Updates (conflict check, accepted, information requested/provided, advice received, action filed as reported by counsel, follow-up sent, declined, closed) are append-only (database triggers); advice and filings need an earlier acceptance; declined/closed end the referral. Status, references, follow-up due date, overdue days, 'reply needed from the case team' and exhibits withdrawn from the register after being shared ('tell counsel') are computed. Records that advice arrived, not its content; AMLPro gives no legal advice and contacts no one. Case panel 'Counsel referrals' in frontend/case-members.js. Tests: backend/tests/test_case_counsel.py, scripts/tests/test_case_counsel_ui.cjs. Production check with a real case remains open. | Owner/production: record a real counsel referral; then client intake (S8.19.01). | — |
-| S8.20 | v2 | P2 | Authorised message and screenshot evidence extraction | **NOT STARTED** | — | User-provided evidence only, timestamps/source/hash, wallet/transaction/domain candidates verified on chain with human review; no private-message scraping or identity profiling. | — |
+| S8.20 | v2 | P2 | Authorised message and screenshot evidence extraction | **IN PROGRESS** | 2026-12-25: a text evidence file of a case has "Find wallets and sites" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`. | Text in screenshots (needs free text recognition that keeps the picture inside the platform) and an automatic check that a named transaction exists on its chain. | — |
 | S8.20.01 | v2 | P2 | ↳ Authorised message importer | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S8.20.02 | v2 | P2 | ↳ Screenshot extraction | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S8.20.03 | v2 | P2 | ↳ Media provenance metadata | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
