@@ -43,11 +43,11 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 213 | 60.70% | 61 | 4 | 85 | 47 | 0 | 16 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 154 | 45.65% | 2 | 4 | 85 | 47 | 0 | 16 |
-| Subtasks | 340 | 42.56% | 0 | 2 | 219 | 39 | 1 | 79 |
+| Subtasks | 341 | 42.61% | 0 | 2 | 220 | 39 | 1 | 79 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
-| S1 | 17 | 70.00% | 15 | 38.00% |
+| S1 | 17 | 70.00% | 16 | 39.38% |
 | S2 | 16 | 62.50% | 13 | 54.62% |
 | S3 | 22 | 59.09% | 25 | 52.40% |
 | S4 | 15 | 57.33% | 26 | 58.85% |
@@ -84,7 +84,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S7.14 - 2026-12-16T22:28:11+00:00 | `a8f9a9ce8336` | 3 | not_run: PR #481 targets feature branch feat/s7-14-source-category-divergence. No hosted workflows attach to exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa. PR #480 dependency at exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 has six successful hosted workflows, recorded separately in task evidence. | Validated the S7.14 dependency stack. PR #481 UI head includes PR #480 backend exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 as an ancestor. Backend regressions passed 15/15 and UI tests passed 8/8; all six exact-head hosted workflows on backend PR #480 passed. PR #481 has no hosted workflows on its feature-base head. S7.14 remains IN PROGRESS pending main-targeted integrated checks, review and production verification. |
 | S7.13.01 - 2026-12-16T22:26:45+00:00 | `62dc45b7eb13` | 3 | not_run: PR #472 targets feature branch feature/s7-13-attribution-dispute-intake. No hosted workflows are attached to exact head 62dc45b7eb13ba793fa2025c363faea93227f375. | Verified dependent UI PR #472 against current backend base PR #464 at 8ec10b24b473856562b3e293084643e7bc8a66f6; the current backend base is an ancestor of the UI head. Dispute/label-usage backend regressions passed 13/13 and UI tests passed 12/12. PR #472 has no hosted workflow run on this feature-base head. Risk reevaluation, integration and production acceptance remain; subtask remains IN PROGRESS. |
 
-Tracked scope: 213 parents + 340 subtasks = 553 unique entries.
+Tracked scope: 213 parents + 341 subtasks = 554 unique entries.
 <!-- AUTO-GENERATED ROADMAP PROGRESS END -->
 
 ## Current Expanded V2 checkpoint · 2026-12-16 · PR #401
