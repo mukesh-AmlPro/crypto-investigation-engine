@@ -15,6 +15,7 @@
       `<label class="hint">Keep records (years) <input class="field" id="wpYears" type="number" min="1" max="50" value="${e(p.retention_years ?? '')}" style="width:80px"${dis}></label></div>` +
       `<div class="formrow"><label class="hint">Reporting authority <input class="field" id="wpAuth" value="${e(p.authority)}" maxlength="200" style="width:360px"${dis}></label></div>` +
       `<div class="hint">Always review: <span id="wpCats">${cats}</span></div>` +
+      `<label class="hint mt" style="display:block"><input type="checkbox" id="wpRelease"${p.external_release ? ' checked' : ''}${dis}> Case content may leave AMLPro only after the case reviewer or the Super Admin released exactly that content</label>` +
       `<textarea class="field mt" id="wpNotes" rows="2" maxlength="1000" placeholder="Notes"${dis}>${e(p.notes)}</textarea>` +
       (d.can_edit ? '<div class="formrow mt"><button class="btn" type="button" id="wpSave">Save policy</button></div>'
         : '<p class="hint">Only the Super Admin can change this policy.</p>');
@@ -34,7 +35,7 @@
     el('wpSave').addEventListener('click', async () => {
       const body = {jurisdiction: el('wpJur').value, review_score: Number(el('wpScore').value),
         always_review: [...el('wpCats').querySelectorAll('input:checked')].map(i => i.value),
-        retention_years: el('wpYears').value ? Number(el('wpYears').value) : null, authority: el('wpAuth').value.trim(), notes: el('wpNotes').value};
+        retention_years: el('wpYears').value ? Number(el('wpYears').value) : null, authority: el('wpAuth').value.trim(), notes: el('wpNotes').value, external_release: el('wpRelease').checked};
       el('wpSave').disabled = true;
       try { const r = await api('/api/v1/workspace/policy', {method: 'PUT', body: JSON.stringify(body)});
         show(`Policy saved as version ${r.policy.version}. It applies to new wallet lookups.`, 'success'); load(); }

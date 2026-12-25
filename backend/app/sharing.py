@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app import audit, platform_settings
+from app import audit, platform_settings, release_gate
 from app.auth import get_current_user, hash_password, verify_password
 from app.db import connect
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -105,6 +105,8 @@ def create_share(payload: ShareCreate, request: Request, user=Depends(get_curren
                          "control. Labels and screening reflect AMLPro data at that time.",
         }
         body = json.dumps(content, sort_keys=True, default=str)
+        release_gate.gate(db, user, "share", inv["id"], content, title=inv["title"], case_id=release_gate.case_of_investigation(db, inv["id"]),
+                          sha=hashlib.sha256(body.encode()).hexdigest())
         token = secrets.token_urlsafe(32)
         share_id = "SHR-" + uuid.uuid4().hex[:10].upper()
         salt = digest = None
@@ -181,7 +183,8 @@ def view_share(payload: ViewRequest, request: Request):
         ensure_schema(db)
         row = db.execute("SELECT * FROM investigation_shares WHERE token_hash=?", (token_hash,)).fetchone()
         exists = row is not None and db.execute("SELECT 1 FROM investigations WHERE id=?", (row["investigation_id"],)).fetchone()
-        if row is None or row["revoked_at"] or row["expires_at"] <= now or not exists:
+        if row is None or row["revoked_at"] or row["expires_at"] <= now or not exists or not release_gate.may_leave(
+                db, row["tenant_id"], "share", row["investigation_id"], row["content_sha256"]):
             audit.record(db, "share.view_denied", outcome="denied", target_type="share",
                          target_id=row["id"] if row else "unknown",
                          tenant_id=row["tenant_id"] if row else None, details={"ip": ip, "reason": "invalid_or_expired"})

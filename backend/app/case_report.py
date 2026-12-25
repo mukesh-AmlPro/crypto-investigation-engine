@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
-from app import audit
+from app import audit, release_gate
 from app.auth import get_current_user
 from app.case_management import ensure_case, record_event, utc_now
 from app.chains.registry import ORDER
@@ -740,9 +740,20 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
     return _export_report(case_id, format, jurisdiction, user)
 
 
+@router.get("/{case_id}/report/preview")
+def preview_report(case_id: str, user=Depends(get_current_user)):
+    """The report for the screen, unsigned, so that it can be read before it is released (S1.12.05)."""
+    from app.entitlements import require_download_plan
+    require_download_plan(user)
+    with connect() as db:
+        return {**build_report(db, case_id, user), "audience": "preview, not released"}
+
+
 def _export_report(case_id, format, jurisdiction, user, *, release=None):
     from app.entitlements import require_download_plan
     require_download_plan(user)
+    from app.report_signing import private_key
+    private_key(create=True)  # a first-use key is written on its own connection, before ours holds any lock
     with connect() as db:
         if release:
             case = ensure_case(db, case_id, user, allow_reviewer=True)
@@ -754,6 +765,8 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
                 raise HTTPException(409, "Case content changed. Review the latest report before release.")
             if report["sensitive_information_check"]["high_severity_count"]:
                 raise HTTPException(409, "Resolve high-severity sensitive findings before release.")
+        release_gate.gate(db, user, "case_report", case_id, report, title=report["case"]["title"], case_id=case_id, sha=report["content_sha256"])
+        if release:
             from app.case_report_revisions import record_revision
             # Added after the content hash, like the signature: it describes the release, not the case content.
             report["revision"] = record_revision(db, case_id, report, user, release.change_summary)
