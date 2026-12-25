@@ -59,6 +59,9 @@ from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
+from app.intel.oracle_check import router as oracle_check_router
+from app.intel.liquidity import router as liquidity_router
+from app.intel.dependencies import router as dependencies_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -303,6 +306,8 @@ app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
+for protocol_router in (oracle_check_router, liquidity_router, dependencies_router):
+    app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(mev_proxy_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
