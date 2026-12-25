@@ -7,8 +7,9 @@ an investigation: they create fake "relationships" and hide real deposits.
 Three signals, all labelled "possible" because they are heuristics:
 - zero_value: the transfer moved nothing (amount 0).
 - lookalike_address: the counterparty shares its first 4 and last 4 characters with another counterparty in the same
-  page. In each look-alike group the address with the most transfers is treated as the real one; the others are
-  flagged. A tie flags none.
+  page. The one that this wallet paid is treated as the real one; then the one without empty token transfers, the one
+  paid more often, and the one with the earlier real transfer. The others are flagged. A tie flags none. Counting rows
+  alone is not safe: an imitator can write as many as it likes, and the real address was flagged (S13.8.03).
 - lookalike_token: the token symbol hides invisible characters or mixes Latin letters with look-alike letters from
   other scripts (for example a Cyrillic "Р" inside "USDT"): a fake token made to look like a real one.
 - dust_token: an incoming token transfer worth less than 0.000001 of a token. Spam tokens are airdropped in such
@@ -47,6 +48,8 @@ def _fake_symbol(symbol) -> bool:
     if any(unicodedata.category(c) == "Cf" for c in symbol):  # zero-width and other invisible format characters
         return True
     letters = [c for c in symbol if c.isalpha()]
+    if any(not c.isascii() and unicodedata.normalize("NFKC", c).isascii() for c in letters):  # full-width or mathematical Latin letters
+        return True
     return any(c.isascii() for c in letters) and any(not c.isascii() for c in letters)
 
 
@@ -104,23 +107,35 @@ def _unlisted_contract(t: dict) -> bool:
 def annotate(address: str, items: list[dict]) -> int:
     """Add ``flags`` to suspicious rows in place; return how many rows were flagged."""
     own = (address or "").lower()
-    counts: dict[str, int] = defaultdict(int)
+    seen: dict[str, dict] = defaultdict(lambda: {"paid": 0, "bait": False, "first": "~", "rows": 0})
     for t in items:
         cp = t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
-        if isinstance(cp, str) and cp.lower() != own:
-            counts[cp] += 1
+        if not isinstance(cp, str) or cp.lower() == own:
+            continue
+        s, zero = seen[cp], _is_zero(t.get("amount"))
+        s["rows"] += 1
+        if zero:
+            s["bait"] |= t.get("kind") != "native"  # a coin transfer of nothing is an ordinary contract call
+        elif not (_fake_symbol(t.get("asset")) or _is_dust_token(t)):
+            s["paid"] += t.get("direction") == "out"
+            s["first"] = min(s["first"], str(t.get("timestamp") or "~"))
     groups: dict[str, list[str]] = defaultdict(list)
-    for cp in counts:
+    for cp in seen:
         k = _key(cp)
         if k:
             groups[k].append(cp)
+
+    def rank(cp):
+        s = seen[cp]
+        return (not s["paid"], s["bait"], -s["paid"], s["first"], -s["rows"])
     fakes = set()
     for members in groups.values():
         distinct = {m.lower() for m in members}
         if len(distinct) < 2:
             continue
-        ranked = sorted(members, key=lambda m: counts[m], reverse=True)
-        if counts[ranked[0]] == counts[ranked[1]]:
+        ranked = sorted(members, key=rank)
+        other = next(m for m in ranked if m.lower() != ranked[0].lower())
+        if rank(ranked[0]) == rank(other):
             continue
         fakes.update(m for m in ranked[1:] if m.lower() != ranked[0].lower())
     flagged = 0

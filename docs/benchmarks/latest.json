@@ -26,7 +26,66 @@
       "recall": 1.0
     }
   },
-  "fixture_sha256": "aae2dd8cf5bc20750141b54d2384c1e993969a338f05a7f90de92027e9e623f0",
-  "run_at": "2026-12-18T15:04:04.738633+00:00",
+  "adversarial": {
+    "poisoning: imitator writes more rows than the one real payment": {
+      "tries": 20,
+      "caught": 20,
+      "real_address_accused": 0
+    },
+    "poisoning: imitator sends small real amounts": {
+      "tries": 20,
+      "caught": 20,
+      "real_address_accused": 0
+    },
+    "poisoning: the victim has already paid the imitator": {
+      "tries": 20,
+      "caught": 20,
+      "real_address_accused": 0
+    },
+    "poisoning: imitator appears before the only visible real payment": {
+      "tries": 20,
+      "caught": 20,
+      "real_address_accused": 0
+    },
+    "poisoning: only 3 first and 3 last characters copied": {
+      "tries": 20,
+      "caught": 0,
+      "real_address_accused": 0
+    },
+    "token: Cyrillic letter": {
+      "tries": 1,
+      "caught": 1
+    },
+    "token: invisible character": {
+      "tries": 1,
+      "caught": 1
+    },
+    "token: full-width letters": {
+      "tries": 1,
+      "caught": 1
+    },
+    "token: plain letters, other name": {
+      "tries": 1,
+      "caught": 0
+    },
+    "layering: sent on in 5 minutes to five wallets, one of them nearly all": {
+      "tries": 1,
+      "caught": 1
+    },
+    "layering: waits 61 minutes": {
+      "tries": 1,
+      "caught": 0
+    },
+    "layering: splits every payment five ways": {
+      "tries": 1,
+      "caught": 0
+    },
+    "layering: keeps 15 percent": {
+      "tries": 1,
+      "caught": 0
+    }
+  },
+  "fixture_sha256": "5ee652625e8a0f7a3945c130c5eb65af2023c4854ff63ffb95d50107a71757e0",
+  "run_at": "2026-12-25T04:21:33.774350+00:00",
   "note": "Synthetic, reproducible fixtures. Measures these detectors on these fixtures only, not real-world accuracy."
 }

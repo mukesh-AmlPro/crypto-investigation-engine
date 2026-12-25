@@ -10216,9 +10216,9 @@
             {
               "id": "S13.8.01",
               "title": "Reproducible test library",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the seeded fixtures, their hash, the published results and the command to repeat them are in the repository (backend/app/benchmark.py, docs/benchmarks), and the same seed gives the same result in the test.",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.02",
@@ -10230,16 +10230,16 @@
             {
               "id": "S13.8.03",
               "title": "Adversarial forensic benchmark suite",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 13 tricks run against the look-alike address, fake token and layering detectors (`backend/app/benchmark.py`, docs/benchmarks/README.md). It found that the old look-alike rule flagged the real address in three tricks, 20 of 20 tries each; fixed, now 0. Known misses are published. Synthetic data only. Tests: backend/tests/test_benchmark.py, test_poisoning.py.",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.04",
               "title": "Automated public benchmark regression",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the required `test` check compares every published benchmark figure with a fresh run and fails when one differs (backend/tests/test_benchmark.py).",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.05",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 44.99,
+    "subtask_weighted_completion_pct": 45.51,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 234,
+      "CODE COMPLETE": 237,
       "IN PROGRESS": 38,
-      "NOT STARTED": 66,
+      "NOT STARTED": 63,
       "BLOCKED": 1,
       "TESTING": 2
     }

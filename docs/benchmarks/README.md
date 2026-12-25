@@ -10,6 +10,24 @@ fails if any detector misses a positive or raises a false positive on these fixt
 | Address poisoning | 30 poisoned and 30 clean wallets | precision 1.0, recall 1.0 |
 | Pass-through (layering) | 20 mule-like and 20 ordinary wallets | precision 1.0, recall 1.0 |
 
+**Tricks meant to deceive them (S13.8.03, 2026-12-25).** "Caught" counts tries in which the trick was flagged and the real address was not.
+
+| Trick | Caught |
+|---|---|
+| Imitated address writes more rows than the one real payment | 20 of 20 |
+| Imitated address sends small real amounts | 20 of 20 |
+| The victim has already paid the imitated address | 20 of 20 |
+| Imitated address appears before the only visible real payment | 20 of 20 |
+| Only the first 3 and last 3 characters copied | 0 of 20 |
+| Token name with a Cyrillic, an invisible or full-width letters | 3 of 3 |
+| Token name in plain letters that adds a dot ("USDT.") | 0 of 1 |
+| Layering within minutes, one payment split five ways | 1 of 1 |
+| Layering that waits 61 minutes, splits every payment, or keeps 15 percent | 0 of 3 |
+
+The first run found a fault: looking only at the number of rows, the old rule flagged the *real* address in the first three tricks, 20 of 20 each time. The rule now
+starts from the address that the wallet paid. The misses in the table are known limits of fixed rules and stay listed. `test_benchmark.py` fails when a figure
+gets worse or when this file is not brought up to date (S13.8.04).
+
 These figures describe the detectors on these synthetic fixtures only. They are not a measure of real-world accuracy,
 which needs labelled real cases. The suite runs only from the command line or
 CI, never from the web application.
