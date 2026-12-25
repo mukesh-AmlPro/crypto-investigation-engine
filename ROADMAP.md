@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 63.52% ▓▓▓▓▓▓░░░░
+## Overall: 63.66% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 97 · IN PROGRESS: 43 · BLOCKED: 0 · NOT STARTED: 8 · total items: 213
+ACCEPTED: 61 · TESTING: 4 · CODE COMPLETE: 97 · IN PROGRESS: 44 · BLOCKED: 0 · NOT STARTED: 7 · total items: 213
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 49.55% ▓▓▓▓▓░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 154 | 49.74% ▓▓▓▓▓░░░░░ | Building |
 
 ## Sections
 
@@ -39,7 +39,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S10 OSINT engine](#s10) | 57.86% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 50.83% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 3 | 0 | 1 |
 | [S11 Admin control centre](#s11) | 74.44% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 4 | 1 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 57.89% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.67% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 6 | 8 | 0 | 0 |
-| [S13 Knowledge and research programme](#s13) | 30.00% ▓▓▓░░░░░░░ | — | 30.00% ▓▓▓░░░░░░░ | Building | 0 | 0 | 4 | 5 | 0 | 4 |
+| [S13 Knowledge and research programme](#s13) | 32.31% ▓▓▓░░░░░░░ | — | 32.31% ▓▓▓░░░░░░░ | Building | 0 | 0 | 4 | 6 | 0 | 3 |
 
 ## Deferred by the owner (not counted in the percentages)
 
@@ -660,7 +660,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.21.10 | v2 | P1 | ↳ Unified Super Admin command centre (one entry point to central intelligence, users, plans, backups, datasets and platform health) | **CODE COMPLETE** | 2026-12-25: one summary at the top of the control page with eight live areas (central intelligence, users and seats, plans, backups, datasets, health, audit, waiting requests); a part that fails is shown as unknown; 403 for investigators (`backend/app/command_centre.py`). Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_seats_and_plan_change.py. 2026-12-25 production after #790: answers with live figures, 543,154 active label records, 7 s on the first call. | Owner check with production backups and network checks; compare with docs/design/references/02-command-centre.jpg. | — |
 
 <a id="s13"></a>
-## S13 Knowledge and research programme: 30.00% · v1 0.00% · v2 30.00% (Building)
+## S13 Knowledge and research programme: 32.31% · v1 0.00% · v2 32.31% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -679,11 +679,11 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S13.8.03 | v2 | P1 | ↳ Adversarial forensic benchmark suite | **CODE COMPLETE** | 2026-12-25: 13 tricks run against the look-alike address, fake token and layering detectors (`backend/app/benchmark.py`, docs/benchmarks/README.md). It found that the old look-alike rule flagged the real address in three tricks, 20 of 20 tries each; fixed, now 0. Known misses are published. Synthetic data only. Tests: backend/tests/test_benchmark.py, test_poisoning.py. | Review by a person outside the project. | — |
 | S13.8.04 | v2 | P1 | ↳ Automated public benchmark regression | **CODE COMPLETE** | 2026-12-25: the required `test` check compares every published benchmark figure with a fresh run and fails when one differs (backend/tests/test_benchmark.py). | Review by a person outside the project. | — |
 | S13.8.05 | v2 | P1 | ↳ Behavioural detection benchmark | **CODE COMPLETE** | 2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5). 2026-12-25: the Ethereum measurement script, its pass limits and its wallet list are in the repository and tested on made-up histories; the run on real wallets is outstanding. | Check the new score on production. | — |
-| S13.9 | v2 | P2 | 2027–2029 research and release review | **NOT STARTED** | — | Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate | — |
-| S13.9.01 | v2 | P2 | ↳ Emerging threat register | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S13.9.02 | v2 | P2 | ↳ Academic research register | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S13.9.03 | v2 | P2 | ↳ Feature gap register | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S13.9.04 | v2 | P2 | ↳ Regulatory and behavioural rule register | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
+| S13.9 | v2 | P2 | 2027–2029 research and release review | **IN PROGRESS** | 2026-12-25: the four registers are in one document with a test. | Quarterly gap audit and yearly accuracy review have to be carried out when they are due; nothing can stand in for them now. | — |
+| S13.9.01 | v2 | P2 | ↳ Emerging threat register | **CODE COMPLETE** | 2026-12-25: docs/RESEARCH_REGISTER.md: five threats with source and date, what AMLPro covers and what is missing. Test: backend/tests/test_research_register.py. | Next review by the end of March 2027. | — |
+| S13.9.02 | v2 | P2 | ↳ Academic research register | **CODE COMPLETE** | 2026-12-25: docs/RESEARCH_REGISTER.md: four papers with their result and whether it is used. Test: backend/tests/test_research_register.py. | Next review by the end of March 2027. | — |
+| S13.9.03 | v2 | P2 | ↳ Feature gap register | **CODE COMPLETE** | 2026-12-25: docs/RESEARCH_REGISTER.md: the five gaps that matter most; the full list is the tracker itself. Test: backend/tests/test_research_register.py. | Next review by the end of March 2027. | — |
+| S13.9.04 | v2 | P2 | ↳ Regulatory and behavioural rule register | **CODE COMPLETE** | 2026-12-25: docs/RESEARCH_REGISTER.md: four rules with source and date; where the official text was not read, the row says so. Test: backend/tests/test_research_register.py. | Next review by the end of March 2027. | — |
 | S13.10 | v2 | P1 | Competitor feature parity and commercial permission register | **NOT STARTED** | — | 17 specialised competitors, sourced feature matrix, gap-to-existing-ID map, OSS/data licences and dated verification; no copying proprietary code or unverified superiority claims. | — |
 | S13.10.01 | v2 | P1 | ↳ Independent competitor comparison | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S13.10.02 | v2 | P1 | ↳ Membership pricing comparison | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -697,7 +697,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 341 · verification progress: 52.20%
+Tracked subfeatures: 341 · verification progress: 52.90%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

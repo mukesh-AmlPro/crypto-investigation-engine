@@ -10259,40 +10259,41 @@
         {
           "id": "S13.9",
           "title": "2027–2029 research and release review",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate",
+          "next": "Quarterly gap audit and yearly accuracy review have to be carried out when they are due; nothing can stand in for them now.",
           "subtasks": [
             {
               "id": "S13.9.01",
               "title": "Emerging threat register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/RESEARCH_REGISTER.md: five threats with source and date, what AMLPro covers and what is missing. Test: backend/tests/test_research_register.py.",
+              "next": "Next review by the end of March 2027."
             },
             {
               "id": "S13.9.02",
               "title": "Academic research register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/RESEARCH_REGISTER.md: four papers with their result and whether it is used. Test: backend/tests/test_research_register.py.",
+              "next": "Next review by the end of March 2027."
             },
             {
               "id": "S13.9.03",
               "title": "Feature gap register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/RESEARCH_REGISTER.md: the five gaps that matter most; the full list is the tracker itself. Test: backend/tests/test_research_register.py.",
+              "next": "Next review by the end of March 2027."
             },
             {
               "id": "S13.9.04",
               "title": "Regulatory and behavioural rule register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/RESEARCH_REGISTER.md: four rules with source and date; where the official text was not read, the row says so. Test: backend/tests/test_research_register.py.",
+              "next": "Next review by the end of March 2027."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: the four registers are in one document with a test."
         },
         {
           "id": "S13.10",
@@ -10428,24 +10429,24 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 63.52,
+    "parent_weighted_completion_pct": 63.66,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 49.55,
+    "v2_parent_weighted_completion_pct": 49.74,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 52.2,
+    "subtask_weighted_completion_pct": 52.9,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 97,
-      "IN PROGRESS": 43,
+      "IN PROGRESS": 44,
       "TESTING": 4,
-      "NOT STARTED": 8
+      "NOT STARTED": 7
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 275,
+      "CODE COMPLETE": 279,
       "IN PROGRESS": 38,
       "BLOCKED": 1,
       "TESTING": 2,
-      "NOT STARTED": 25
+      "NOT STARTED": 21
     }
   }
 }
