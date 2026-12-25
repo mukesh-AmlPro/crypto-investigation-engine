@@ -147,3 +147,27 @@ transactions (one from 16 days earlier was there, one from 43 days was not), so 
 all packs, mostly old seized wallets, could compare only 2 of 150. Without a Tronscan
 key old TRON cases therefore cannot be checked; with the owner's key the same six seeds were compared in full: 150 of 150 the same. `trace_verification_tron.json`
 holds the exchange run: `--networks tron --packs 'exchange_*'`.
+
+# How much work the product asks for (S13.11.01)
+
+`backend/scripts/browser_productivity.cjs` does four standard tasks in Chrome (1440 px) against the local server with invented chain data and counts what the
+product asks for. **This is not a study with people** (that is S13.11): a script knows where everything is, never hesitates and reads nothing. It says nothing about how long an
+investigator needs or how good the result is.
+
+`node backend/scripts/browser_productivity.cjs --compare docs/benchmarks/productivity.json` shows a new version beside the stored one and fails when a task needs more
+clicks or fields. `--write FILE` stores a run with its commit. An element behind a tab costs the click on that tab.
+
+Before (`57e9aa641e`, one long page for each tool) and after (`f81abd5124`, parts as tabs), 2026-12-25, middle of 5 runs:
+
+| Task | Clicks | Fields | Screens scrolled | Seconds of waiting (range after) |
+|---|---|---|---|---|
+| Look up a wallet | 2 → 2 | 2 → 2 | 0 → 0 | 0.8 → 0.9 (0.57 to 0.98) |
+| Save the wallet to the open case | 1 → 1 | 0 → 0 | 0 → 0 | 0.54 → 0.49 (0.2 to 0.63) |
+| Trace its funds | 2 → 2 | 0 → 0 | 0 → 0 | 1.41 → 1.42 (0.72 to 1.49) |
+| Open the case and download its report | 2 → 2 | 0 → 0 | 2.8 → 0.1 | 1.1 → 0.83 (0.46 to 1.35) |
+
+**What changed:** the way to the case report is short now. The tabs alone had made it one click longer (3 instead of 2); the button "PDF report" in the action row of
+the case took that back. The other tasks need the same work as before.
+
+**Limits:** the waiting times are not a comparison. Both versions were timed on a computer on which other jobs ran (load average 8.9 and 9.2 on two processors), and the
+differences are smaller than the spread. Real chain sources take seconds; here they answer at once. Only one way through each task is counted, and one width.
