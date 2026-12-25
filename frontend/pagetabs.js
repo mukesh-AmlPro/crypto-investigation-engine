@@ -21,7 +21,7 @@
       effects: ['Effects and calls', ['#txResult > .card:has(#txBal)', '#txResult > .card:has(#txDefi)', '#txResult > .card:has(#txMev)', '#txResult > .card:has(#txExecution)', '#txSmart']],
       contract: ['Contract', ['#txContractCard']], compare: ['Compare', ['#txCompareCard']]}},
     txFind: {page: 'transaction', label: 'Other ways to a transaction', after: '#txResult', move: true, tabs: {
-      examples: ['Public examples', ['#incidentExamples', '#txExamples']], partial: ['Find by partial details', ['.page > .card:has(#tsForm)']], two: ['Compare two', ['.page > .card:has(#tcForm)']]}},
+      partial: ['Find by partial details', ['.page > .card:has(#tsForm)']], two: ['Compare two', ['.page > .card:has(#tcForm)']], examples: ['Public examples', ['#incidentExamples', '#txExamples']]}},
     graph: {page: 'graph', label: 'Parts of the trace', before: '#fundflow', tabs: {
       graph: ['Graph', ['#fundflow']], exposure: ['Exposure and summary', ['.page > .two:has(#gExposure)']], destinations: ['Destinations', ['#gLandedCard']],
       transfers: ['Transfers', ['.page > .card:has(#gEdges)']], review: ['Gaps and review', ['.page > .card:has(#gGaps)', '#gReviewCard']]}},

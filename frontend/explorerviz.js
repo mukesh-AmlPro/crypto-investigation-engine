@@ -12,6 +12,24 @@
   const fmtN = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1 ? v.toLocaleString(undefined, {maximumFractionDigits: 4}) : String(+v.toPrecision(4)); };
   const sampleWord = p => ((p.coverage || {}).complete_history ? 'full history' : 'retrieved sample');
 
+  // Received and sent of the network's own coin; amounts in different assets are never added together.
+  function received(p) {
+    const v = (p.volumes || []).find(x => x.asset === (p.balance || {}).asset);
+    return v && v.incoming != null ? [[`Received / sent (${sampleWord(p)})`, `${e(fmtN(n(v.incoming)))} / ${e(fmtN(n(v.outgoing)))} ${e(v.asset)}`]] : [];
+  }
+
+  // Fixed points of the sample in time order. The largest transfer is the largest of the asset that moves most often.
+  function milestones(p, rows) {
+    const dated = rows.filter(t => t.timestamp).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    if (dated.length < 2) return '';
+    const count = {}, days = {};
+    for (const t of dated) { count[t.asset] = (count[t.asset] || 0) + 1; const d = t.timestamp.slice(0, 10); days[d] = (days[d] || 0) + 1; }
+    const asset = Object.entries(count).sort((a, b) => b[1] - a[1])[0][0], big = dated.filter(t => t.asset === asset).reduce((m, t) => n(t.amount) > n(m.amount) ? t : m), busy = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
+    const at = [[dated[0].timestamp, 'First transfer', txLink(p.network, dated[0].tx_hash)], [big.timestamp, `Largest ${e(asset)} transfer: ${e(fmtN(n(big.amount)))}`, txLink(p.network, big.tx_hash)],
+      ...(busy[1] > 1 ? [[busy[0], `Busiest day: ${e(busy[1])} transfers`, '']] : []), [dated.at(-1).timestamp, 'Latest transfer', txLink(p.network, dated.at(-1).tx_hash)]];
+    return `<h4 class="mt" style="margin-bottom:10px">Wallet timeline</h4><div class="ds-timeline">${at.sort((a, b) => a[0].localeCompare(b[0])).map(([t, what, link]) => `<div><time>${e(t.slice(0, 10))}</time><br><b>${what}</b> ${link}</div>`).join('')}</div>`;
+  }
+
   function strip(p) {
     const bal = p.balance || {}, r = p.risk || {}, s = p.sanctions || {}, ex = p.exposure || {};
     const flags = [];
@@ -21,6 +39,7 @@
     for (const l of (p.labels || []).slice(0, 2)) flags.push(['', l.label || l.category]);
     const cells = [['Network', e(p.network_name)], ['Balance', e(bal.error ? 'Unavailable' : `${bal.balance ?? '—'} ${bal.asset || ''}`)],
       ['Transactions', e(`${(p.transaction_count_in_sample || 0).toLocaleString()} (${sampleWord(p)})`)],
+      ...received(p), ['Counterparties', e((p.counterparty_count ?? (p.counterparties || []).length).toLocaleString())], ['Tokens held', bal.tokens ? e(bal.tokens.length) : '<span class="hint">not read</span>'],
       ['First seen', e(fmtTime(p.first_seen_in_sample) || '—')], ['Last seen', e(fmtTime(p.last_seen_in_sample) || '—')],
       ['Risk score', r.score != null ? `<span class="xv-score">${e(r.score)}</span><span class="hint"> / 100</span> <span class="${badgeClass(r.band)}">${e(r.band)}</span>` : `<span class="${badgeClass(r.band)}">${e(r.band || '—')}</span>`],
       ['Key flags', flags.length ? flags.map(([c, t]) => `<span class="badge ${c}">${e(t)}</span>`).join(' ') : '<span class="hint">None in this profile</span>']];
@@ -96,18 +115,20 @@
 
   function render() {
     const p = typeof W !== 'undefined' && W && W.profile; if (!p) return;
+    $('wKv').classList.remove('hidden');   // the plain figures stay when the strip below cannot be drawn
     const rows = (W.rows && W.rows.length ? W.rows : p.transfers) || [];
     let box = $('xvDash');
     if (!box) { const anchor = $('wKv').closest('.card'); anchor.insertAdjacentHTML('afterend', '<div id="xvDash" class="xv-dash mt" aria-label="Wallet overview"></div>'); box = $('xvDash'); }
     const panel = (t, body, extra = '') => `<div class="card${extra}"><div class="ds-panel-head"><h3>${t}</h3></div>${body}</div>`;
     box.innerHTML = `<div class="ds-strip">${strip(p)}</div>
-      <div class="xv-grid">${panel(`Activity <small class="hint">(${sampleWord(p)})</small>`, activity(rows))}${panel('Assets moved', donut(p))}${panel('Earliest funding', funding(p, rows))}</div>
+      <div class="xv-grid">${panel(`Activity <small class="hint">(${sampleWord(p)})</small>`, activity(rows))}${panel('Assets moved', donut(p))}${panel('Earliest funding', funding(p, rows) + milestones(p, rows))}</div>
       <div class="xv-grid two-col">${panel('Counterparty map', cpMap(p))}${panel('Transaction activity (hour × weekday, UTC)', heatmap(rows))}</div>`;
+    $('wKv').classList.add('hidden');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     const kv = $('wKv'); if (!kv) return;
     new MutationObserver(() => { try { render(); } catch (err) { console.warn('explorer dashboard', err); } }).observe(kv, {childList: true});
   });
-  if (typeof window !== 'undefined') window.__explorerviz = {render, views: {strip, activity, donut, funding, cpMap, heatmap}};
+  if (typeof window !== 'undefined') window.__explorerviz = {render, views: {strip, milestones, activity, donut, funding, cpMap, heatmap}};
 })();

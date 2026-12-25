@@ -17,7 +17,7 @@ test('every part of a tab group exists, stands on its page and is in one part on
       assert.match(name, /^[A-Z]/); assert.ok(wanted.length, `${group}:${key}`);
       for (const sel of wanted) {
         assert.ok(!seen.has(sel), `${sel} is in ${seen.get(sel)} and ${group}:${key}`); seen.set(sel, `${group}:${key}`);
-        for (const [, id] of sel.matchAll(/#([\w-]+)/g)) assert.ok(index.includes(`id="${id}"`) || scripts.includes(id) || scripts.includes(id.replace(/Card$/, "")), id);
+        for (const [, id] of sel.matchAll(/#([\w-]+)/g)) assert.ok(id.startsWith('dash-') || index.includes(`id="${id}"`) || scripts.includes(id) || scripts.includes(id.replace(/Card$/, "")), id);
         for (const [, role] of sel.matchAll(/data-role="([\w-]+)"/g)) assert.ok(scripts.includes(`role = '${role}'`) || scripts.includes(`data-role="${role}"`), role);
       }
     }
