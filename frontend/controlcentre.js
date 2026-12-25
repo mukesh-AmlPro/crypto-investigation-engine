@@ -121,6 +121,23 @@
     catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  // S11.9.05: organisation totals from case records; never a figure per person.
+  function throughputHtml(d) {
+    const t = d.time_to_close, o = d.open_now, days = v => `${e(v)} day${v === 1 ? '' : 's'}`;
+    return `<div class="tablewrap">${table(['Month', 'Opened', 'Closed'], d.months.map(m => [e(m.month), e(m.opened), e(m.closed)]))}</div>` +
+      `<p>Time to close: ` + (t.median_days == null ? `${e(t.cases)} case${t.cases === 1 ? '' : 's'} closed since ${e(d.from_month)}; at least ${e(t.minimum_cases)} are needed for a figure.`
+        : `<b>${days(t.median_days)}</b> is the middle value of ${e(t.cases)} cases closed since ${e(d.from_month)} (shortest ${days(t.shortest_days)}, longest ${days(t.longest_days)}).`) + '</p>' +
+      `<h3 style="font-size:14px">Open now: ${e(o.total)}, of which ${e(o.waiting_for_review)} wait for review</h3><div class="tablewrap">${table(['Age since opening', 'Open cases'], o.by_age.map(a => [e(a.age), e(a.cases)]).concat(o.unknown_age ? [['opening date not usable', e(o.unknown_age)]] : []))}</div>` +
+      (d.closed_without_usable_dates ? `<p class="hint">${e(d.closed_without_usable_dates)} closed case(s) have no usable dates and are not in the time to close.</p>` : '') +
+      (d.few_people ? '<p class="hint"><b>Fewer than three investigators are active, so these totals still describe individual people. Do not use them to judge anyone.</b></p>' : '') + `<p class="hint">${e(d.note)}</p>`;
+  }
+  async function loadThroughput() {
+    const box = $('ccThroughput');
+    if (!box) return;
+    try { box.innerHTML = throughputHtml(await api('/api/v1/admin/case-throughput')); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
   async function loadPlans() {
     try {
       const [d, users] = await Promise.all([
@@ -225,9 +242,9 @@
     $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); } } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); loadThroughput(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.controlCentreUx = {workloadHtml};
+  globalThis.controlCentreUx = {workloadHtml, throughputHtml};
 })();
