@@ -7,10 +7,10 @@ const { createContext, runInContext } = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../../frontend', file), 'utf8');
 const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const elements = {}, $ = id => elements[id] = elements[id] || {value: '', innerHTML: '', textContent: ''}, asked = [], evil = '<img src=x onerror=alert(1)>';
-const context = createContext({escapeHtml, $, document: {addEventListener() {}, querySelectorAll: () => []}, fmtTime: v => v, addrLink: (net, a, label) => `<button>${escapeHtml(label)}</button>`, api: async url => { asked.push(url); throw Error(evil); }});
+const context = createContext({escapeHtml, $, document: {addEventListener() {}, querySelectorAll: () => []}, fmtTime: v => v, addrLink: (net, a, label) => `<button>${escapeHtml(label)}</button>`, txLink: (net, h) => `<i>${escapeHtml(h)}</i>`, netName: n => n, api: async (url, options) => { asked.push(options ? [url, JSON.parse(options.body)] : url); throw Error(evil); }});
 runInContext(read('protocolchecks.js'), context);
 runInContext(read('identitycards.js'), context);
-const {tokenHtml, p2pHtml} = context.identityCardsUi, {run} = context.protocolChecksUi, A = '0x' + 'a'.repeat(40);
+const {tokenHtml, p2pHtml, bridgeHtml} = context.identityCardsUi, {run} = context.protocolChecksUi, A = '0x' + 'a'.repeat(40);
 const safe = html => { assert.doesNotMatch(html, /<img/); assert.doesNotMatch(html, /undefined|NaN|\[object/); return html; };
 const end = {network: 'ethereum', address: A, notes: [evil], source: evil, retrieved_at: 'now'};
 
@@ -38,10 +38,21 @@ html = safe(p2pHtml({...p2p, facts: [], own_service: [], first: null, last: null
 assert.doesNotMatch(html, /<table/, 'too few transfers show no result');
 assert.doesNotMatch(html, /P2P trader|is a trader|low risk/i);
 
+// ---- behind a bridge
+const far = {network: 'arbitrum-one', tx_hash: evil}, crossed = {tx_hash: evil, timestamp: null, asset: evil, amount: '9', bridge: evil, protocol: evil, reason: evil, far};
+const bridged = {...end, way: 'out', whole_history: false, history_problem: null, bridge_transfers: 2, denominator: evil, assets: [{asset: evil, bridged: '9', bridged_share_of_direct_percent: null, transfers: 2, matched: '4', matched_percent: '44', unknown_beyond: '5', unknown_percent: '56'}],
+  behind: [{network: 'arbitrum-one', address: A, asset: evil, crossed: '9', transfers: [crossed], categories: [{category: evil, at_most: '3', share_percent: '33', names: [evil]}], not_seen: '6', history: evil, sanctions_checked: false}], unmatched: [crossed]};
+html = safe(bridgeHtml(bridged));
+for (const word of [/Through a bridge, other network/, /At most/, /Not seen moving on/, /Unknown beyond the bridge/, /5 \(56%\)/, /not checked/, /newest part only/]) assert.match(html, word);
+assert.match(safe(bridgeHtml({...bridged, way: 'in', behind: [], unmatched: []})), /No bridge transfer could be matched by message ID/);
+assert.match(safe(bridgeHtml({...bridged, bridge_transfers: 0, behind: [], unmatched: [], assets: []})), /No outgoing transfer to a known bridge in what was read/);
+
 (async () => {
   for (const [kind, value] of [['token-identity', A], ['p2p-indicators', 'TXYZ']]) {
     $(kind + 'Net').value = 'tron'; $(kind + 'Address').value = value; await run(kind); safe($(kind + 'Out').innerHTML);
   }
+  $('bridge-exposureNet').value = 'optimism'; $('bridge-exposureAddress').value = A; $('bridgeWay').value = 'in'; await run('bridge-exposure'); safe($('bridge-exposureOut').innerHTML);
+  assert.deepEqual(asked.pop(), ['/api/v1/intel/bridge-exposure', {network: 'optimism', address: A, way: 'in'}]);
   assert.deepEqual(asked, [`/api/v1/intel/token-identity/tron/${A}`, '/api/v1/intel/p2p-indicators/tron/TXYZ']);
   assert.match(read('index.html'), /protocolchecks\.js.*identitycards\.js/);
   console.log('identity card UI checks passed');

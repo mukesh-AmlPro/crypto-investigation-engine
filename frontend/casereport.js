@@ -133,8 +133,8 @@
         '<span>' + esc(f.location) + ': ' + esc(f.kind) + ' <code>' + esc(f.sample) + '</code></span></label></li>').join('') + '</ul>' +
       (Number(check.finding_count) > rows.length ? '<p>' + esc(Number(check.finding_count) - rows.length) + ' more are not listed; "Black out all" covers them too.</p>' : '') +
       (rows.some(f => f.id) ? '<div class="formrow"><button type="button" class="btn secondary" data-black-out-copy="pdf">Copy with ticked values blacked out (PDF)</button><button type="button" class="btn secondary" data-black-out-copy="html">HTML</button>' +
-        '<button type="button" class="btn secondary" data-black-out-copy="json">JSON</button><label><input type="checkbox" id="crBlackOutAll"> Black out all</label></div>' +
-        '<p>Only the copy changes. The case, its evidence files and their SHA-256 stay as they are, and the copy says what kind of value was removed and how often. A release below uses the same ticks.</p>' : '') +
+        '<button type="button" class="btn secondary" data-black-out-copy="json">JSON</button><button type="button" class="btn secondary" data-black-out-copy="zip">Offline bundle (ZIP)</button><label><input type="checkbox" id="crBlackOutAll"> Black out all</label></div>' +
+        '<p>Only the copy changes. The case, its evidence files and their SHA-256 stay as they are, and the copy says what kind of value was removed and how often. The ZIP leaves evidence files out, because they can hold the same values. A release below uses the same ticks.</p>' : '') +
       '<small>' + esc(check.note || '') + '</small></div>';
   }
 
@@ -187,7 +187,7 @@
           const ticks = ticked(body), format = b.dataset.blackOutCopy;
           if (!Object.keys(ticks).length) { notify('Tick at least one value to black out', 'error'); return; }
           b.disabled = true;
-          try { await downloadPost('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/redacted', {content_sha256: report.content_sha256, format, ...ticks}, 'case-report-' + caseId + '-blacked-out.' + format); notify('Copy made. Read it before you share it.', 'success'); }
+          try { const zip = format === 'zip'; await downloadPost('/api/v1/cases/' + encodeURIComponent(caseId) + (zip ? '/bundle/redacted' : '/report/redacted'), {content_sha256: report.content_sha256, ...(zip ? {} : {format}), ...ticks}, (zip ? 'case-bundle-' : 'case-report-') + caseId + '-blacked-out.' + format); notify('Copy made. Read it before you share it.', 'success'); }
           catch (err) { notify(err.message, 'error'); }
           finally { b.disabled = false; }
         }));

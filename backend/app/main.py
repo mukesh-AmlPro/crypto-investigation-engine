@@ -70,6 +70,9 @@ from app.intel.real_world_assets import router as real_world_assets_router
 from app.intel.reconstruction import router as reconstruction_router
 from app.intel.token_identity import router as token_identity_router
 from app.intel.incident_timeline import router as incident_timeline_router
+from app.intel.bridge_exposure import router as bridge_exposure_router
+from app.intel.order_fills import router as order_fills_router
+from app.intel.lending_market import router as lending_market_router
 from app.intel.p2p_indicators import router as p2p_indicators_router
 from app.intel.wallet_compare import router as wallet_compare_router
 from app.intel.cluster_corrections import router as cluster_corrections_router
@@ -355,10 +358,10 @@ app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router, token_identity_router, p2p_indicators_router, incident_timeline_router):
+for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router, token_identity_router, p2p_indicators_router, incident_timeline_router, bridge_exposure_router, order_fills_router):
     app.include_router(bounded_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 for protocol_router in (oracle_check_router, liquidity_router, round_trades_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
-                        staking_router, vesting_router, lending_router, real_world_assets_router):
+                        staking_router, vesting_router, lending_router, lending_market_router, real_world_assets_router):
     app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)

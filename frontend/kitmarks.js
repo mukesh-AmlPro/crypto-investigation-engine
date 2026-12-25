@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s), hint = xs => xs.map(x => `<p class="hint">${e(x)}</p>`).join(''), grid = (heads, rows) => `<div class="tablewrap">${table(heads, rows)}</div>`;
-  const HOW = '<p class="hint">A recording is what a browser saves in its developer tools under Network, "Save all as HAR". Rename the file to end in .json and add it to this case as evidence. It can contain your own sign-in data for that site, so record a page only while signed out. The upload check refuses a file that shows page code in its first 4,000 characters; such a short recording cannot be added.</p>';
+  const HOW = '<p class="hint">A recording is what a browser saves in its developer tools under Network, "Save all as HAR". Rename the file to end in .json and add it to this case as evidence. It can contain your own sign-in data for that site, so record a page only while signed out. The upload check refuses a file that shows page code in its first 4,000 characters; such a short recording cannot be added. Then keep the recording outside AMLPro and write the parts that you see in it as a note in this case by hand.</p>';
   const missing = d => d.not_read.length ? `<div class="notice"><b>Not read, so unknown:</b> ${d.not_read.map(x => `${e(x.filename)} (${e(x.reason)})`).join('; ')}</div>` : '';
 
   function kitMarksHtml(d) {
