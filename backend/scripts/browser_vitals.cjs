@@ -8,7 +8,7 @@
 // CI machine), the times get that much more room, at most four times; the jumps (CLS) never do.
 // These are laboratory values: no slow network, no provider, no real phone, and no measurement of visitors.
 const assert = require('node:assert/strict');
-const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766', RUNS = Number(process.env.AMLPRO_VITALS_RUNS || 3), SLOW = 4, WORK_MS = 260;
+const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766', RUNS = Number(process.env.AMLPRO_VITALS_RUNS || 3), SLOW = 4, WORK_MS = 130;
 const WALLET = '1FixtureWa11etxxxxxxxxxxxxxxxxxxxx';
 // milliseconds, CLS without a unit
 const BUDGETS = {
