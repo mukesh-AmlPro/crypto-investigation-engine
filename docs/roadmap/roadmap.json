@@ -6680,29 +6680,29 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Text in screenshots (needs free text recognition that keeps the picture inside the platform) and an automatic check that a named transaction exists on its chain.",
+          "next": "Text in screenshots (S8.20.02).",
           "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`.",
           "subtasks": [
             {
               "id": "S8.20.01",
               "title": "Authorised message importer",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: an investigator uploads a WhatsApp .txt or Telegram .json export to the case; it is read only after its SHA-256 is checked, and nothing is collected from a messenger. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.02",
               "title": "Screenshot extraction",
               "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read.",
+              "next": "Free text recognition that keeps the picture inside the platform and needs no weaker security policy."
             },
             {
               "id": "S8.20.03",
               "title": "Media provenance metadata",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Picture details\" lists camera, software, time, place and PNG text entries of a picture as written, and says when content credentials (C2PA) are present but not verified. Their presence or absence is never a finding. Tests: backend/tests/test_media_evidence.py.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.04",
@@ -6714,16 +6714,16 @@
             {
               "id": "S8.20.05",
               "title": "Message evidence revision history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: two exports of one chat can be compared: same messages, messages with another text at one time and sender, and messages in one export only, with those inside the shared part first. Files stay unchanged in the evidence store. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.06",
               "title": "Message-level evidence fingerprinting",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: each message has a SHA-256 of its time, sender and text as written; it is shown with each mention, stored in the case link and used to compare exports. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             }
           ]
         }
@@ -8137,9 +8137,9 @@
             {
               "id": "S10.15.07",
               "title": "Authorised message-to-wallet graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a picture of which message of a chat export names which wallet, transaction or website, with the same facts in the table. A named transaction can be read on its chain (one search) and is compared with the wallets of the file. Senders are not made into profiles. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S10.15.08",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 44.11,
+    "subtask_weighted_completion_pct": 44.99,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 229,
+      "CODE COMPLETE": 234,
       "IN PROGRESS": 38,
-      "NOT STARTED": 71,
+      "NOT STARTED": 66,
       "BLOCKED": 1,
       "TESTING": 2
     }

@@ -13,9 +13,9 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro DeFi | 35 | 18 | 17 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
 | AMLPro Risk | 70 | 57 | 13 | 0.0% | 0 |
-| AMLPro Cases | 63 | 52 | 11 | 0.0% | 0 |
+| AMLPro Cases | 63 | 56 | 7 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
+| AMLPro OSINT | 37 | 23 | 14 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -362,12 +362,12 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.14 | Evidence | Evidence manifest and selective disclosure | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14.01 | Evidence | Evidence tampering and manifest verification | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.20 | Evidence | Authorised message and screenshot evidence extraction | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence/files/{file}/mentions | 0% |
-| S8.20.01 | Evidence | Authorised message importer | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.20.01 | Evidence | Authorised message importer | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.20.02 | Evidence | Screenshot extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
-| S8.20.03 | Evidence | Media provenance metadata | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S8.20.03 | Evidence | Media provenance metadata | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S8.20.04 | Evidence | Deepfake uncertainty assessment | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S8.20.05 | Evidence | Message evidence revision history | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
-| S8.20.06 | Evidence | Message-level evidence fingerprinting | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S8.20.05 | Evidence | Message evidence revision history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
+| S8.20.06 | Evidence | Message-level evidence fingerprinting | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.6 | Evidence | Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases | 0% |
 | S8.10 | Reports | Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/admin/report-signing/rotate, /api/v1/public/report-keys, /api/v1/public/report-verify | 0% |
 | S8.18 | Reports | Jurisdiction-aware report templates | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
@@ -433,7 +433,7 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.15.01 | Entities | Versioned attribution packs | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/attribution-packs | 0% |
 | S10.15.04 | Entities | Passive infrastructure vulnerability intelligence | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.15.06 | Entities | Public dependency vulnerability correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S10.15.07 | Entities | Authorised message-to-wallet graph | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S10.15.07 | Entities | Authorised message-to-wallet graph | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map | drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare | /api/v1/cases, /api/v1/osint | 0% |
 | S10.15.08 | Entities | Business counterparty risk comparison | NOT STARTED | Relationship map with entity grouping; Score gauge with contribution waterfall | group by entity, expand node, filter by label; factor expand, model version selector | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S10.10.01 | Indicators and sharing | Indicator expiry | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.12.01 | Indicators and sharing | Threat intelligence poisoning and source reliability | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
