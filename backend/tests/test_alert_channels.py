@@ -115,3 +115,25 @@ def test_deliver_respects_severity_and_enabled(monkeypatch):
         assert ac.deliver(db, "deliver-user", ALERT) == 1
         assert db.execute("SELECT last_status FROM alert_channels WHERE id='d0'").fetchone()[0] == "ok"
         assert db.execute("SELECT last_status FROM alert_channels WHERE id='d1'").fetchone()[0] is None
+
+
+TEAMS = "https://default1a2b.55.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/" + "a" * 32 + "/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers&sv=1.0&sig=" + "K" * 43
+
+
+def test_teams_link_and_card(monkeypatch):
+    """S6.18.03"""
+    config, hint = ac.build_config("teams", TEAMS, None)
+    assert config == {"url": TEAMS} and "sig" not in hint and "default1a2b" not in hint
+    for bad in ("https://contoso.webhook.office.com/webhookb2/x/IncomingWebhook/y/z", "https://api.powerplatform.com.evil.example/workflows/1?sig=x", "https://evil.example/workflows/1?sig=x&h=.logic.azure.com",
+                "https://a.logic.azure.com/workflows/1", TEAMS.replace("https", "http"), TEAMS + "x" * 1500):
+        with pytest.raises(ValueError):
+            ac.build_config("teams", bad, None)
+    client, seen = recorder()
+    monkeypatch.setattr(ac, "resolves_public", lambda host: False)
+    assert "public" in ac.send("teams", config, ALERT, client) and not seen
+    monkeypatch.setattr(ac, "resolves_public", lambda host: True)
+    assert ac.send("teams", config, {**ALERT, "title": "[click](https://evil.example)"}, client) == "ok"
+    sent = json.loads(seen[0].content)
+    card = sent["attachments"][0]
+    assert sent["type"] == "message" and card["contentType"] == "application/vnd.microsoft.card.adaptive" and card["content"]["type"] == "AdaptiveCard"
+    assert "](" not in seen[0].content.decode() and len(card["content"]["body"]) == 5

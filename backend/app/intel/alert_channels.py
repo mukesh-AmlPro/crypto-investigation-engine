@@ -1,10 +1,12 @@
-"""Alert delivery channels: Slack, Discord, Telegram and signed webhooks.
+"""Alert delivery channels: Slack, Discord, Microsoft Teams (S6.18.03), Telegram and signed webhooks.
 
 Each user adds their own channels. The target (webhook URL or bot token) is a secret: it is stored encrypted,
 never returned by the API (only a short hint), and never written to logs or the audit trail.
 
 Outbound rules (docs/SECURITY_BOUNDARIES.md, "User-supplied URLs"):
 * Slack, Discord and Telegram targets must be on the provider's own host.
+* Microsoft Teams targets are links of its Workflows app, on Microsoft's Power Automate hosts. The older connector links were
+  switched off by Microsoft in May 2026 and are refused with that reason. A link is a secret: it holds its own key.
 * A generic webhook must be https on port 443 with no credentials in the URL; its host must not be, or resolve
   to, a private, loopback, link-local or reserved address. Redirects are not followed.
 * Generic webhooks are signed: X-AMLPro-Signature = sha256=HMAC(signing secret, timestamp + "." + body).
@@ -39,7 +41,8 @@ from app.provider_config import private_url_host
 log = logging.getLogger("amlpro.alerts")
 router = APIRouter(prefix="/monitoring/channels", tags=["Monitoring and alerts"])
 
-KINDS = ("slack", "discord", "telegram", "webhook")
+KINDS = ("slack", "discord", "teams", "telegram", "webhook")
+TEAMS_HOSTS = (".logic.azure.com", ".api.powerplatform.com")  # each organisation has its own name below these
 SEVERITY = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 MAX_CHANNELS = 10
 TIMEOUT = 6.0
@@ -60,7 +63,17 @@ def ensure_schema(db):
 
 # ------------------------------------------------------------------------------------------- validation
 
-def public_webhook_url(url: str) -> str:
+def teams_url(url: str) -> str:
+    if ".webhook.office.com" in url or "outlook.office" in url:
+        raise ValueError("Microsoft switched these connector links off in May 2026. In Teams, make a link with a webhook template of the Workflows app")
+    url = public_webhook_url(url, longest=1500)
+    parts = urlsplit(url)
+    if not (parts.hostname or "").lower().endswith(TEAMS_HOSTS) or "/workflows/" not in parts.path or "sig=" not in parts.query:
+        raise ValueError("Paste the link that the Teams Workflows app gives (it holds /workflows/ and sig=)")
+    return url
+
+
+def public_webhook_url(url: str, longest: int = 500) -> str:
     """Shape and host checks for a generic webhook. DNS is checked again at send time."""
     url = (url or "").strip()
     parts = urlsplit(url)
@@ -72,7 +85,7 @@ def public_webhook_url(url: str) -> str:
         raise ValueError("Webhook URL must use the standard https port")
     if private_url_host(parts.hostname):
         raise ValueError("Webhook URL must point to a public host")
-    if len(url) > 500 or any(c.isspace() for c in url):
+    if len(url) > longest or any(c.isspace() for c in url):
         raise ValueError("Webhook URL is not valid")
     return url
 
@@ -96,6 +109,8 @@ def build_config(kind: str, target: str, chat_id: str | None) -> tuple[dict, str
         if not DISCORD_RE.fullmatch(target):
             raise ValueError("Paste a Discord webhook URL (https://discord.com/api/webhooks/…)")
         return {"url": target}, "discord.com/…" + target[-4:]
+    if kind == "teams":
+        return {"url": teams_url(target)}, "Microsoft Teams workflow"
     if kind == "telegram":
         chat = (chat_id or "").strip()
         if not TELEGRAM_TOKEN_RE.fullmatch(target):
@@ -116,6 +131,14 @@ def alert_text(alert: dict) -> str:
             f"Transaction: {alert.get('tx_hash') or '-'}\nOpen AMLPro → Watchlist → Alerts to review it.")
 
 
+def teams_card(alert: dict) -> dict:
+    """An Adaptive Card. TextBlock reads a little Markdown, so the characters that could make a link are taken out of alert data."""
+    lines = [re.sub(r"[\[\]()<>*_`]", " ", line) for line in alert_text(alert).split("\n")]
+    return {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None, "content": {
+        "type": "AdaptiveCard", "version": "1.4",
+        "body": [{"type": "TextBlock", "text": line[:500], "wrap": True, **({"weight": "Bolder"} if i == 0 else {})} for i, line in enumerate(lines)]}}]}
+
+
 def alert_payload(alert: dict) -> dict:
     keys = ("id", "alert_type", "severity", "title", "network", "address", "tx_hash", "created_at")
     return {"event": "monitoring.alert", **{k: alert.get(k) for k in keys}}
@@ -134,6 +157,10 @@ def send(kind: str, config: dict, alert: dict, client: httpx.Client | None = Non
             r = client.post(config["url"], json={"text": alert_text(alert)})
         elif kind == "discord":
             r = client.post(config["url"], json={"content": alert_text(alert)[:1900]})
+        elif kind == "teams":
+            if not resolves_public(urlsplit(config["url"]).hostname or ""):
+                return "error: webhook host does not resolve to a public address"
+            r = client.post(config["url"], json=teams_card(alert))
         elif kind == "telegram":
             r = client.post(f"{TELEGRAM_API}/bot{config['token']}/sendMessage",
                             json={"chat_id": config["chat_id"], "text": alert_text(alert), "disable_web_page_preview": True})
@@ -254,7 +281,7 @@ def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = N
 
 class ChannelIn(BaseModel):
     model_config = {"extra": "forbid"}
-    kind: str = Field(pattern="^(slack|discord|telegram|webhook)$")
+    kind: str = Field(pattern="^(slack|discord|teams|telegram|webhook)$")
     label: str = Field(default="", max_length=60)
     target: str = Field(min_length=10, max_length=500)
     chat_id: str | None = Field(default=None, max_length=40)

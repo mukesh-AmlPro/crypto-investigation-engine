@@ -4978,9 +4978,9 @@
             {
               "id": "S6.18.03",
               "title": "Microsoft Teams integration",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: Microsoft Teams is an alert channel. Only links of the Workflows app on Microsoft's Power Automate hosts are accepted; the older connector links, which Microsoft switched off in May 2026, are refused with that reason. The link is stored encrypted, the host must resolve to a public address, and an alert is sent as an Adaptive Card without links from alert data. Tests: backend/tests/test_alert_channels.py. Recorded requests only.",
+              "next": "Send one test alert to a real Teams channel; the owner has to make the link."
             },
             {
               "id": "S6.18.04",
@@ -10431,7 +10431,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 47.21,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 52.02,
+    "subtask_weighted_completion_pct": 52.2,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 88,
@@ -10440,11 +10440,11 @@
       "NOT STARTED": 11
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 274,
+      "CODE COMPLETE": 275,
       "IN PROGRESS": 38,
       "BLOCKED": 1,
       "TESTING": 2,
-      "NOT STARTED": 26
+      "NOT STARTED": 25
     }
   }
 }
