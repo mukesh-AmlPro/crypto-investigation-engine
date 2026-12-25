@@ -963,7 +963,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open.",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured.",
           "subtasks": [
             {
               "id": "S2.12.01",
@@ -4146,7 +4146,7 @@
               "id": "S5.12.02",
               "title": "Treasury flows",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s.",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s. 2026-12-25: a payment of a Safe treasury shows the Safe transaction (hash, nonce, confirmations) or the Safe module that carried it. 7 real DAO Safes on Ethereum, 196 payment transactions: 68 linked (61 Safe transactions, all with confirmations, and 7 by module), 127 with none found, 1 not checked. Hashes came from the Safe service, so the full page is not yet checked live. Aragon is not linked. Tests: backend/tests/test_treasury.py.",
               "next": "Safe and Aragon payments are not linked; check on production."
             },
             {
@@ -5607,9 +5607,9 @@
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
-              "status": "IN PROGRESS",
-              "evidence": "Backend PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6` records append-only entity-label appeals; only the original reporter may appeal a resolved report, and Super Admin dispositions do not mutate source labels or risk. Focused current-head tests passed 20/20 (1 warning), full backend suite 1,146/1 warning, and all six exact-head workflows passed (49845475905, 49845475732, 49845475840, 49845475599, 49845475675, 49845475591). UI PR #472 exact head `62dc45b7eb13ba793fa2025c363faea93227f375` adds reporter/admin controls; local feature-branch UI suite passed 12/12 and syntax/compile/diff checks passed. No hosted run exists because it targets the backend feature branch. Both PRs remain open/unmerged; controlled risk reevaluation and production acceptance remain. S7.13.01 stays IN PROGRESS.",
-              "next": "Implement controlled, explainable risk reevaluation for assessments affected by reviewed label changes; keep history immutable; finish dependent UI/CI and production gates.",
+              "status": "CODE COMPLETE",
+              "evidence": "Backend PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6` records append-only entity-label appeals; only the original reporter may appeal a resolved report, and Super Admin dispositions do not mutate source labels or risk. Focused current-head tests passed 20/20 (1 warning), full backend suite 1,146/1 warning, and all six exact-head workflows passed (49845475905, 49845475732, 49845475840, 49845475599, 49845475675, 49845475591). UI PR #472 exact head `62dc45b7eb13ba793fa2025c363faea93227f375` adds reporter/admin controls; local feature-branch UI suite passed 12/12 and syntax/compile/diff checks passed. No hosted run exists because it targets the backend feature branch. Both PRs remain open/unmerged; controlled risk reevaluation and production acceptance remain. S7.13.01 stays IN PROGRESS. 2026-12-25: a Super Admin can open \"Show results that rest on this label\" on a correction report (`GET /api/v1/labels/disputes/{id}/affected`, `backend/app/intel/label_impact.py`). It lists stored risk assessments, screenings and cases that hold or name the disputed address, the last result before the decision and the latest after it, how many were not checked since, and warns when the label is still in use. Nothing is recalculated or changed; a person checks each wallet again. Tests: backend/tests/test_label_impact.py, scripts/tests/test_label_impact_ui.cjs.",
+              "next": "Check one real correction from report to rechecked wallets on production with the owner.",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S7.13.01-dependent-ui-62dc45b-local",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 44.02,
+    "subtask_weighted_completion_pct": 44.11,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,8 +10436,8 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 228,
-      "IN PROGRESS": 39,
+      "CODE COMPLETE": 229,
+      "IN PROGRESS": 38,
       "NOT STARTED": 71,
       "BLOCKED": 1,
       "TESTING": 2
