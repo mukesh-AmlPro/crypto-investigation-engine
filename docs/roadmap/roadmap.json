@@ -192,7 +192,7 @@
               "id": "S1.12.05",
               "title": "External report release permissions",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: An organisation can require a release before case content leaves (workspace policy, set by the Super Admin, versioned, off by default). Reports, bundles, evidence graphs, manifests and files, saved investigations, share links, client updates and STIX bundles are then refused by the server until the case reviewer or the Super Admin released exactly that SHA-256. A policy that cannot be read counts as required; every step is audited. Tests: backend/tests/test_release_gate.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: An organisation can require a release before case content leaves (workspace policy, set by the Super Admin, versioned, off by default). Reports, bundles, evidence graphs, manifests and files, saved investigations, share links, client updates and STIX bundles are then refused by the server until the case reviewer or the Super Admin released exactly that SHA-256. A policy that cannot be read counts as required; every step is audited. Tests: backend/tests/test_release_gate.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: off, as delivered; no request exists.",
               "next": "Owner to confirm the list of downloads that are not covered (wallet, forensic, screening, breach, history, canvas and treasury files), then try the rule on a real case."
             }
           ]
@@ -3992,7 +3992,7 @@
               "id": "S5.8.01",
               "title": "Protocol dependency graph",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: Compound V3 on Ethereum: 66 addresses in 2 steps, 26 unknown, sanctions list checked, 9 s.",
               "next": "Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit."
             },
             {
@@ -4030,7 +4030,7 @@
               "id": "S5.9.01",
               "title": "Suspicious liquidity withdrawal evidence",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: removals from Uniswap V2 pairs and V3 pools with share of the reserves, signer, time since creation and whether the signer made the pool; liquidity that enters and leaves in one block is counted apart. Read live from this machine: 5 of 7 randomly picked week-old V2 pairs had 99.95-99.97% removed by the pool's maker within 8.5 hours. Unread blocks are named; never called fraud. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "evidence": "2026-12-25: removals from Uniswap V2 pairs and V3 pools with share of the reserves, signer, time since creation and whether the signer made the pool; liquidity that enters and leaves in one block is counted apart. Read live from this machine: 5 of 7 randomly picked week-old V2 pairs had 99.95-99.97% removed by the pool's maker within 8.5 hours. Unread blocks are named; never called fraud. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: USDC/WETH V2 pair: 163 removals in blocks 26,515,259 to 26,705,239, none large, 149 in-and-out passes counted apart; the page says that the whole life was not read; 57 s.",
               "next": "Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes."
             }
           ]
@@ -4099,7 +4099,7 @@
               "id": "S5.11.01",
               "title": "Oracle divergence",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: ETH/USD feed +0.024% from the pool's average, +0.067% at the feed's update, 3 s.",
               "next": "Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation."
             },
             {
@@ -5938,7 +5938,7 @@
               "id": "S7.18.01",
               "title": "Concept drift monitoring",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs.",
+              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs. 2026-12-25 production after #788: 8 wallets under risk-0.4 and 2 under risk-0.5, none under both, so no change can be shown yet.",
               "next": "Read it on production after wallets were checked with risk-0.5."
             },
             {
@@ -7816,7 +7816,7 @@
               "id": "S9.14.04",
               "title": "Client-friendly explanation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: 'Summary for the client' on a case writes a plain draft by fixed rules from recorded findings, without AI, in three lists: confirmed, estimated or reported, unknown. A loss that the blockchain check contradicts is not called confirmed, and no sanctions match is never called safe. The server refuses to save the draft until its first line is removed; saved texts are append-only versions. Tests: backend/tests/test_case_client_explanation.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: 'Summary for the client' on a case writes a plain draft by fixed rules from recorded findings, without AI, in three lists: confirmed, estimated or reported, unknown. A loss that the blockchain check contradicts is not called confirmed, and no sanctions match is never called safe. The server refuses to save the draft until its first line is removed; saved texts are append-only versions. Tests: backend/tests/test_case_client_explanation.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-25 production after #788: a draft was built for a real case (2 confirmed, 0 not confirmed, 4 unknown lines). Not read by a client.",
               "next": "Read by an investigator and a client on a real case. English only."
             },
             {
@@ -7837,7 +7837,7 @@
               "id": "S9.14.07",
               "title": "Counterparty due-diligence assistant",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: answers; no customer is saved yet, so nothing to list.",
               "next": "Wallet checks only: identity, ownership and licences are not checked. Check with real records."
             }
           ]
@@ -8077,7 +8077,7 @@
               "id": "S10.14.04",
               "title": "Public intelligence source change history",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: \"Versions of the lists\" on the Data transparency page (`GET /api/v1/intel/source-history`, `backend/app/intel/source_history.py`). At each start the bundled lists are compared with the last record; a change adds an append-only row with SHA-256, entries, new and gone. Downloaded sanctions versions are listed beside them, and a date shows which versions were in use. Days before the first record are said to be unknown. Tests: backend/tests/test_source_history.py, scripts/tests/test_source_history_ui.cjs.",
+              "evidence": "2026-12-25: \"Versions of the lists\" on the Data transparency page (`GET /api/v1/intel/source-history`, `backend/app/intel/source_history.py`). At each start the bundled lists are compared with the last record; a change adds an append-only row with SHA-256, entries, new and gone. Downloaded sanctions versions are listed beside them, and a date shows which versions were in use. Days before the first record are said to be unknown. Tests: backend/tests/test_source_history.py, scripts/tests/test_source_history_ui.cjs. 2026-12-25 production after #788: 51 records; bundled lists recorded since 2026-12-25 05:15 UTC.",
               "next": "Read it on production after the second release with this record."
             }
           ],
@@ -8357,14 +8357,14 @@
               "id": "S11.9.04",
               "title": "Monthly customer value statement",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: The control centre shows the Super Admin a monthly statement counted from records: searches, screenings, cases, reports and files, alerts raised and handled. No money and no time saved. A month before the first record is shown as not available, not as zero. Tests: backend/tests/test_activity_statement.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: The control centre shows the Super Admin a monthly statement counted from records: searches, screenings, cases, reports and files, alerts raised and handled. No money and no time saved. A month before the first record is shown as not available, not as zero. Tests: backend/tests/test_activity_statement.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: December: 341 wallet searches and 72 transaction searches, marked as unfinished and partly recorded.",
               "next": "Check one month against production."
             },
             {
               "id": "S11.9.05",
               "title": "Agency productivity analytics",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: The control centre shows the Super Admin the organisation's cases opened and closed per month, the time to close (only from 5 closed cases) and open work by age. No names, no ranking. Tests: backend/tests/test_case_throughput.py, test_rbac_matrix.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: The control centre shows the Super Admin the organisation's cases opened and closed per month, the time to close (only from 5 closed cases) and open work by age. No names, no ranking. Tests: backend/tests/test_case_throughput.py, test_rbac_matrix.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-25 production after #788: 4 cases opened and 3 closed in December; the middle time to close is withheld, because it needs 5 closed cases.",
               "next": "Check the figures against production cases."
             }
           ]
