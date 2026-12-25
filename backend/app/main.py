@@ -48,7 +48,8 @@ from app.intel.stablecoin_health import router as stablecoins_router
 from app.intel.usd_value import router as usd_router
 from app.intel.llm import router as llm_router
 from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
-from app.intel.designation_notices import router as designation_notices_router
+from app.activity_statement import router as activity_statement_router
+from app.intel.designation_notices import router as designation_notices_router, admin_router as designation_admin_router
 from app.intel.alert_latency import router as alert_latency_router
 from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
@@ -329,6 +330,8 @@ app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
 app.include_router(case_throughput_router)
+app.include_router(activity_statement_router)
+app.include_router(designation_admin_router)
 app.include_router(team_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(case_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(message_evidence_router)
