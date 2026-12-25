@@ -7,6 +7,8 @@ client_ip_var: ContextVar[str] = ContextVar("amlpro_client_ip", default="")
 user_agent_var: ContextVar[str] = ContextVar("amlpro_user_agent", default="")
 method_var: ContextVar[str] = ContextVar("amlpro_method", default="")
 path_var: ContextVar[str] = ContextVar("amlpro_path", default="")
+# The case a person says this request is work for (header X-AMLPro-Case). Unchecked text until case_quota has checked access.
+work_case_var: ContextVar[str] = ContextVar("amlpro_work_case", default="")
 
 
 def current_context() -> dict:
