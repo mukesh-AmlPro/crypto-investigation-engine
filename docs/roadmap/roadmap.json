@@ -387,7 +387,7 @@
               "id": "S1.18.02",
               "title": "Organisation seats",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: an optional number of seats for an organisation, off by default; held when an investigator is created, approved or switched on again, also under simultaneous requests; a lower number switches nobody off (`backend/app/seats.py`). Tests: backend/tests/test_seats_and_plan_change.py.",
+              "evidence": "2026-12-25: an optional number of seats for an organisation, off by default; held when an investigator is created, approved or switched on again, also under simultaneous requests; a lower number switches nobody off (`backend/app/seats.py`). Tests: backend/tests/test_seats_and_plan_change.py. 2026-12-25 production after #790: no number set, 1 investigator account.",
               "next": "Owner decides whether to set a number; seat billing is not built."
             },
             {
@@ -4017,7 +4017,7 @@
               "id": "S5.8.04",
               "title": "Protocol counterparty risk dashboard",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: Compound V3 on Ethereum answered in 19 s; the content was not read in detail.",
               "next": "Production check with a sanctions list. At most 40 addresses and 6 feeds; control events of about 50,000 blocks."
             }
           ]
@@ -4058,7 +4058,7 @@
               "id": "S5.10.02",
               "title": "Restaking and liquid-staking exposure",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: 12 liquid-staking and restaking tokens on Ethereum for one address, what each stands for according to its own contract, rate and block, plus EigenLayer deposits and operator. Read live on one wallet; unread tokens and rates stay unknown. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "evidence": "2026-12-25: 12 liquid-staking and restaking tokens on Ethereum for one address, what each stands for according to its own contract, rate and block, plus EigenLayer deposits and operator. Read live on one wallet; unread tokens and rates stay unknown. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: one wallet: 240,167.54 stETH and some wstETH with the rate, 8 s.",
               "next": "Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols."
             },
             {
@@ -4117,14 +4117,14 @@
               "id": "S5.11.03",
               "title": "Bridge reserve reconciliation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: for a bridged token on OP Mainnet, Arbitrum One or Polygon, the amount locked on Ethereum against the amount minted, with both blocks and times; the pair is confirmed from the operator's own contracts, otherwise no difference is given. Read live from this machine: OP USDT +16.754%, OP WBTC +1.057%, Arbitrum WBTC +0.169%, Polygon USDC +0.010%; four other tokens were not compared, with the reason. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "evidence": "2026-12-25: for a bridged token on OP Mainnet, Arbitrum One or Polygon, the amount locked on Ethereum against the amount minted, with both blocks and times; the pair is confirmed from the operator's own contracts, otherwise no difference is given. Read live from this machine: OP USDT +16.754%, OP WBTC +1.057%, Arbitrum WBTC +0.169%, Polygon USDC +0.010%; four other tokens were not compared, with the reason. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: OP WBTC: 465.24 locked against 460.28 minted, +1.079%, the two blocks 32 s apart, 8 s.",
               "next": "Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown."
             },
             {
               "id": "S5.11.04",
               "title": "Protocol invariant testing",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: stated rules for ERC-4626 vaults, V2 pairs, wrapped coins, Compound V3 markets and wstETH, each with text, values, block and holds / does not hold / could not be read. Read live from this machine on 7 contracts, all held; USDT fits no rule and is not called in order. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "evidence": "2026-12-25: stated rules for ERC-4626 vaults, V2 pairs, wrapped coins, Compound V3 markets and wstETH, each with text, values, block and holds / does not hold / could not be read. Read live from this machine on 7 contracts, all held; USDT fits no rule and is not called in order. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: WETH: 2,200,932.94 wrapped and held, rule holds, 8 s.",
               "next": "Production check. Five forms only; a broken rule was only tested with fixtures."
             }
           ],
@@ -6328,7 +6328,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PDF/JSON report and STR facts exist 2026-12-25: \"Summary for the report\" on a case: a starting text with fixed headings from the records, written by the investigator, kept as append-only versions, and shown first in the JSON, PDF and HTML report with name and time; it is part of the hashed content. Methodology, limitations, transaction table, graph and appendix were already in the report. Tests: backend/tests/test_case_summary.py, scripts/tests/test_case_summary_ui.cjs.",
+          "evidence": "PDF/JSON report and STR facts exist 2026-12-25: \"Summary for the report\" on a case: a starting text with fixed headings from the records, written by the investigator, kept as append-only versions, and shown first in the JSON, PDF and HTML report with name and time; it is part of the hashed content. Methodology, limitations, transaction table, graph and appendix were already in the report. Tests: backend/tests/test_case_summary.py, scripts/tests/test_case_summary_ui.cjs. 2026-12-25 production after #790: a starting text was built for a real case; no summary was saved.",
           "next": "Read a report of a real case with its investigator.",
           "acceptance_expansion_2026_12_13": "Client-facing report templates, historical valuation, exhibits, version history, review sign-off and accurate hash-verification.",
           "subtasks": [
@@ -6388,7 +6388,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Tamper-evident audit log exists; 2026-12-18 (vault files merged): GET /api/v1/cases/{case_id}/evidence/files/{file_id}/custody returns, in audit order, who uploaded or froze, downloaded, verified (or failed integrity), set/removed legal hold and deleted one vault file, read only from the append-only hash-chained audit log, with each entry's audit hash, bounded to 500 events (truncation flagged) and stated limitations (list views and post-download copies are not tracked). Same case access rules as download (tenant, owner/assignee/reviewer/named member); unknown or other-case file ids answer 404. 'Custody' button per file in the case evidence list (frontend/app.js). Tests: backend/tests/test_evidence_vault.py (custody tests), scripts/tests/test_evidence_custody_ui.cjs 2026-12-25: \"Chain of custody\" on a case (`GET /api/v1/cases/{id}/custody`, `backend/app/case_custody.py`) lists from the audit log what came in, was checked, was read, left the platform, who got access and what was refused, for files, evidence entries, reports, bundles, manifests, links, client updates and releases, with who, when and the audit hash. Tests: backend/tests/test_case_custody.py, scripts/tests/test_case_custody_ui.cjs.",
+          "evidence": "Tamper-evident audit log exists; 2026-12-18 (vault files merged): GET /api/v1/cases/{case_id}/evidence/files/{file_id}/custody returns, in audit order, who uploaded or froze, downloaded, verified (or failed integrity), set/removed legal hold and deleted one vault file, read only from the append-only hash-chained audit log, with each entry's audit hash, bounded to 500 events (truncation flagged) and stated limitations (list views and post-download copies are not tracked). Same case access rules as download (tenant, owner/assignee/reviewer/named member); unknown or other-case file ids answer 404. 'Custody' button per file in the case evidence list (frontend/app.js). Tests: backend/tests/test_evidence_vault.py (custody tests), scripts/tests/test_evidence_custody_ui.cjs 2026-12-25: \"Chain of custody\" on a case (`GET /api/v1/cases/{id}/custody`, `backend/app/case_custody.py`) lists from the audit log what came in, was checked, was read, left the platform, who got access and what was refused, for files, evidence entries, reports, bundles, manifests, links, client updates and releases, with who, when and the audit hash. Tests: backend/tests/test_case_custody.py, scripts/tests/test_case_custody_ui.cjs. 2026-12-25 production after #790: answers; the case looked at has no custody entry.",
           "next": "Check the record of a real case on production. Opening a case is not recorded."
         },
         {
@@ -8114,7 +8114,7 @@
               "id": "S10.15.03",
               "title": "Recovery scam intelligence",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: Public page /recovery-scams with eight warning signs, what to do, and a check of a message or website against fixed signs, the bundled phishing list and wallet lists. The text is not stored. 'Not listed' is never shown as safe. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: Public page /recovery-scams with eight warning signs, what to do, and a check of a message or website against fixed signs, the bundled phishing list and wallet lists. The text is not stored. 'Not listed' is never shown as safe. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-25 production after #790: page opens; a typical recovery offer gave three warning signs.",
               "next": "English only. No bundled list is specific to recovery scams, so most offers are on no list."
             },
             {
@@ -8347,7 +8347,7 @@
               "id": "S11.9.02",
               "title": "Support tracking",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: A signed-in person sends a question or problem and sees its status and answers; the Super Admin of the same organisation answers and closes. Text that looks like a secret is refused and not stored, messages are append-only, rate limits apply, and no e-mail is sent. Tests: backend/tests/test_support_desk.py, test_rbac_matrix.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: A signed-in person sends a question or problem and sees its status and answers; the Super Admin of the same organisation answers and closes. Text that looks like a secret is refused and not stored, messages are append-only, rate limits apply, and no e-mail is sent. Tests: backend/tests/test_support_desk.py, test_rbac_matrix.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-25 production after #790: answers; no request yet.",
               "next": "No attachments and no notice of a new answer. Secret detection is pattern-based and can miss one."
             },
             {
@@ -9104,7 +9104,7 @@
               "id": "S12.10.01",
               "title": "Interactive synthetic investigation demo",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: public page /demo with six guided steps on invented data; it makes no request and stores nothing. Tests: scripts/tests/test_handoff_command_demo.cjs.",
+              "evidence": "2026-12-25: public page /demo with six guided steps on invented data; it makes no request and stores nothing. Tests: scripts/tests/test_handoff_command_demo.cjs. 2026-12-25 production after #790: page opens.",
               "next": "Feedback from first-time users."
             }
           ],
@@ -9245,7 +9245,7 @@
               "id": "S12.13.02",
               "title": "Unified screening, monitoring and case workspace",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the same bar shows the person's own open alerts, last screening, watch, visible cases and saved investigations for the wallet (`backend/app/subject_context.py`); other users and organisations see none of it. Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_subject_context.py.",
+              "evidence": "2026-12-25: the same bar shows the person's own open alerts, last screening, watch, visible cases and saved investigations for the wallet (`backend/app/subject_context.py`); other users and organisations see none of it. Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_subject_context.py. 2026-12-25 production after #790: answers for a wallet without records and says that nothing recorded does not mean low risk.",
               "next": "Owner check on live data."
             }
           ],
@@ -9804,7 +9804,7 @@
               "id": "S12.17.06",
               "title": "Sample report library",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: public page /sample-reports with two invented cases as PDF, HTML, JSON and text, built by the real report code (`scripts/build_sample_reports.py`); \"SAMPLE, NOT A REAL CASE\" on every PDF page and in every file. Tests: backend/tests/test_sample_reports.py.",
+              "evidence": "2026-12-25: public page /sample-reports with two invented cases as PDF, HTML, JSON and text, built by the real report code (`scripts/build_sample_reports.py`); \"SAMPLE, NOT A REAL CASE\" on every PDF page and in every file. Tests: backend/tests/test_sample_reports.py. 2026-12-25 production after #790: page opens.",
               "next": "Owner reads both samples; rebuild when the report layout changes."
             },
             {
@@ -10044,7 +10044,7 @@
               "id": "S12.21.10",
               "title": "Unified Super Admin command centre (one entry point to central intelligence, users, plans, backups, datasets and platform health)",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: one summary at the top of the control page with eight live areas (central intelligence, users and seats, plans, backups, datasets, health, audit, waiting requests); a part that fails is shown as unknown; 403 for investigators (`backend/app/command_centre.py`). Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_seats_and_plan_change.py.",
+              "evidence": "2026-12-25: one summary at the top of the control page with eight live areas (central intelligence, users and seats, plans, backups, datasets, health, audit, waiting requests); a part that fails is shown as unknown; 403 for investigators (`backend/app/command_centre.py`). Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_seats_and_plan_change.py. 2026-12-25 production after #790: answers with live figures, 543,154 active label records, 7 s on the first call.",
               "next": "Owner check with production backups and network checks; compare with docs/design/references/02-command-centre.jpg."
             }
           ]
@@ -10134,7 +10134,7 @@
               "id": "S13.2.01",
               "title": "Public scam pattern reports",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs.",
+              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. 2026-12-25 production after #790: page opens.",
               "next": "Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment."
             }
           ]
