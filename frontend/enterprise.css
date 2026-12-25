@@ -80,10 +80,13 @@ body:not(.light) #nodePanel{background:var(--tone-blue-9-a97);border-color:var(-
 .ds-strip .link{text-align:left}.ds-strip .badge{white-space:normal}
 @media(max-width:560px){.ds-strip>div{min-width:0}.ds-more>summary{min-height:44px}}
 .ds-count{display:inline-block;min-width:20px;padding:1px 6px;margin-left:4px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+/* One bar made of several shares */
+.ds-stack{display:flex}.ds-stack>div{height:100%;min-width:2px}
 /* Signatures given and still missing */
 .ds-steps{display:inline-flex;gap:4px;vertical-align:-1px}.ds-steps i{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted)}.ds-steps i.on{background:var(--gold,var(--accent));border-color:var(--gold,var(--accent))}
 .pt-tabs a{min-height:44px;display:inline-flex;align-items:center;gap:6px}
 /* Further actions of a row or card, folded behind "More" */
+summary,.page li{overflow-wrap:anywhere}
 .ds-more{display:inline-block;order:9}.ds-more>summary{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}.ds-more[open]{display:block;flex-basis:100%}.ds-more>.formrow{margin-top:8px}
 .main>details:not([open]),.main>#wsTabs{display:inline-flex;vertical-align:top;margin:0 8px 12px 0}
 .ds-strip{display:flex;flex-wrap:wrap;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg,14px);margin-bottom:16px}

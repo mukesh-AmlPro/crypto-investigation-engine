@@ -62,6 +62,19 @@ test('signatures: only current owners count, and what is missing is named', () =
   assert.match(f({state: 'proposed', confirmations: [], confirmations_required: 1}, {threshold: 1, owners: []}), /<b>0 of 1<\/b>[\s\S]*1 more needed/);
 });
 
+test('the parts of the score add up, what was not judged is named, and unknown exposure is grey', () => {
+  vm.runInContext(read('riskviz.js'), ctx);
+  const {waterfall, exposure} = ctx.riskViz, f = (factor, weight, score, available = true) => ({factor, weight, score, available, contribution: available ? weight * score / 100 : null});
+  let html = safe(waterfall({score: 30, factors: [f('sanctions', 25, 0), f('exposure', 20, 60), f(evil, 10, 100), f('behaviour', 45, 0, false)]}));
+  assert.match(html, /Exposure<\/span>[\s\S]*\+21\.8[\s\S]*\+18\.2[\s\S]*Rounding and rules[\s\S]*-10[\s\S]*<b>30<\/b> of 100/); assert.match(html, /Not judged: Behaviour/); assert.match(html, /Adds nothing: Sanctions/);
+  html = waterfall({score: 60, factors: [f('exposure', 100, 20)]});
+  assert.match(html, /Minimum rule<\/span><div class="ds-bar-track"><div class="ds-bar-fill" style="margin-left:20%;width:40%/); assert.match(html, /A minimum rule raised the result/);
+  assert.equal(waterfall({score: null, factors: [f('exposure', 20, 60)]}), ''); assert.equal(waterfall({score: 0, factors: []}), '');
+  html = safe(exposure({source_of_funds: {[evil]: {transfers: 2, by_category: {unknown: {share_pct: '60'}, [evil]: {share_pct: 10}, scam: {share_pct: 30}, exchange: {share_pct: null}}}}, use_of_funds: {}}));
+  assert.ok(html.indexOf('#f6a36a') < html.indexOf('#6b6f78')); assert.doesNotMatch(html, /exchange/); assert.match(html, /<i style="background:#6b6f78"><\/i>unknown/);
+  assert.equal(exposure(null), '');
+});
+
 test('the scripts are loaded once and in the order that they need', () => {
   for (const f of ['pagetabs.js', 'caseworkspace.js']) assert.equal(index.split(`src="${f}"`).length, 2, f);
   for (const f of ['pagetabs.js', 'casereport.js', 'case-members.js', 'casesummary.js', 'casecustody.js']) assert.ok(index.indexOf(`src="${f}"`) < index.indexOf('src="caseworkspace.js"'), f);
