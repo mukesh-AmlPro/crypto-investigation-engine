@@ -200,11 +200,11 @@
         {
           "id": "S1.13",
           "title": "Passkeys, session revocation and scoped API tokens",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "S1.13.01 suspicious account activity detection; browser authenticator interoperability and production RP/origin check for passkeys (owner)",
-          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment/session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. UI draft [PR #423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423), exact head `1cb742cfe0a46c646f43debe664f21b635cd260a`, is stacked on #413. Exact-head isolated checks passed: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 6 passed/0 failed. No GitHub workflows are attached to this feature-base PR. S1.13 remains IN PROGRESS pending #413 integration, browser authenticator interoperability and authorized production RP/origin validation. Draft UI follow-up [PR #429](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429), exact head `5ca2ea8ee08ef6e8a26372699c3a843da5027aa1`, adds owner-scoped read-only token list/create/revoke controls and one-time secret disclosure safeguards on #423. Exact isolated Windows checks: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 9 passed/0 failed. No feature-base workflow is attached. Remains IN PROGRESS pending #412/#413 integration, browser authenticator interoperability and production configuration. 2026-12-16 exact-head CI refresh for PR #413 (167c5461549cdaa05a7fba2d3473d0b20743febe): commercial success (run 49009648123), browser success (run 49009648096), backend success (run 49009648024), frontend success (run 49009648021), security success (run 49009648067), live network success (run 49009648198). Current exact-head audit 2026-12-17: PR #423 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) head 1cb742cfe0a46c646f43debe664f21b635cd260a, base feat/s1-13-passkey-stepup, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit. Current exact-head audit 2026-12-17: PR #429 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429) head 5ca2ea8ee08ef6e8a26372699c3a843da5027aa1, base feat/s1-13-passkey-management-ui, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit.; Merged to main 2026-12-17 via integration #492/#493: #412, #413, #423, #429; CI and full backend/UI suites green; 2026-12-17: #412/#413/#423/#429 merged to main via #492/#493. Recovery gap fixed: password recovery, administrator 'revoke all sessions', administrator MFA reset and offline Super Admin recovery now also revoke the user's scoped API tokens (audited with a count); deactivated users' tokens are rejected; other users' tokens are untouched (backend/tests/test_auth_recovery_revocation.py); 2026-12-17: S1.13.01 suspicious sign-in signals merged (see subtask)",
+          "next": "Owner check of a passkey on the production address in two browsers.",
+          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment/session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. UI draft [PR #423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423), exact head `1cb742cfe0a46c646f43debe664f21b635cd260a`, is stacked on #413. Exact-head isolated checks passed: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 6 passed/0 failed. No GitHub workflows are attached to this feature-base PR. S1.13 remains IN PROGRESS pending #413 integration, browser authenticator interoperability and authorized production RP/origin validation. Draft UI follow-up [PR #429](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429), exact head `5ca2ea8ee08ef6e8a26372699c3a843da5027aa1`, adds owner-scoped read-only token list/create/revoke controls and one-time secret disclosure safeguards on #423. Exact isolated Windows checks: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 9 passed/0 failed. No feature-base workflow is attached. Remains IN PROGRESS pending #412/#413 integration, browser authenticator interoperability and production configuration. 2026-12-16 exact-head CI refresh for PR #413 (167c5461549cdaa05a7fba2d3473d0b20743febe): commercial success (run 49009648123), browser success (run 49009648096), backend success (run 49009648024), frontend success (run 49009648021), security success (run 49009648067), live network success (run 49009648198). Current exact-head audit 2026-12-17: PR #423 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) head 1cb742cfe0a46c646f43debe664f21b635cd260a, base feat/s1-13-passkey-stepup, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit. Current exact-head audit 2026-12-17: PR #429 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429) head 5ca2ea8ee08ef6e8a26372699c3a843da5027aa1, base feat/s1-13-passkey-management-ui, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit.; Merged to main 2026-12-17 via integration #492/#493: #412, #413, #423, #429; CI and full backend/UI suites green; 2026-12-17: #412/#413/#423/#429 merged to main via #492/#493. Recovery gap fixed: password recovery, administrator 'revoke all sessions', administrator MFA reset and offline Super Admin recovery now also revoke the user's scoped API tokens (audited with a count); deactivated users' tokens are rejected; other users' tokens are untouched (backend/tests/test_auth_recovery_revocation.py); 2026-12-17: S1.13.01 suspicious sign-in signals merged (see subtask) 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: passkeys, session revocation, API tokens and suspicious sign-in.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -370,11 +370,11 @@
         {
           "id": "S1.18",
           "title": "Membership entitlements and commercially safe case access",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner assigns Pro to investigators who should download; owner production check with a Free account",
-          "evidence": "2026-12-19 (owner decision): server-enforced download gate — entitlements.download_user/require_download_plan return 402 for Free users on every download and report (wallet PDF and CSV, history CSV/Excel/PDF, canvas PDF, case report PDF/JSON/STR facts, evidence graph GraphML, investigation export, evidence manifest, STIX export and the audit record every browser-side download needs); Super Admin never blocked; capability matrix per plan in /api/v1/entitlements/me and the admin plan list; Investigators can no longer browse imported datasets (label search limited to their workspace's labels, dataset labels only for one exact address). Tests: backend/tests/test_download_plan_gate.py; download buttons marked '· Pro' with an explanation for Free users and a notice in Plan and monthly usage (frontend/app.js markDownloadButtons); live check 2026-12-19: Free downloads off, Pro on, Super Admin unrestricted",
+          "next": "Owner check on production with a Free account.",
+          "evidence": "2026-12-19 (owner decision): server-enforced download gate — entitlements.download_user/require_download_plan return 402 for Free users on every download and report (wallet PDF and CSV, history CSV/Excel/PDF, canvas PDF, case report PDF/JSON/STR facts, evidence graph GraphML, investigation export, evidence manifest, STIX export and the audit record every browser-side download needs); Super Admin never blocked; capability matrix per plan in /api/v1/entitlements/me and the admin plan list; Investigators can no longer browse imported datasets (label search limited to their workspace's labels, dataset labels only for one exact address). Tests: backend/tests/test_download_plan_gate.py; download buttons marked '· Pro' with an explanation for Free users and a notice in Plan and monthly usage (frontend/app.js markDownloadButtons); live check 2026-12-19: Free downloads off, Pro on, Super Admin unrestricted 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: plans, seats, cancellation and export, plan changes, limits and limits per case. No payments.",
           "subtasks": [
             {
               "id": "S1.18.01",
@@ -3741,11 +3741,11 @@
         {
           "id": "S4.15",
           "title": "Contract privilege and upgrade forensic workbench",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Source-backed ABI export, proxy upgrade and owner history, privileged pause/mint/blacklist roles, deployer funding, supported chains and false-positive safeguards.",
-          "evidence": "—",
+          "next": "Owner review of one contract.",
+          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: ABI export, proxy upgrades, privileged functions, mint/pause/blacklist, deployer funding and owner history.",
           "subtasks": [
             {
               "id": "S4.15.01",
@@ -3986,10 +3986,10 @@
         {
           "id": "S5.8",
           "title": "Protocol dependency and security observatory",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Permissions, upgrades, governance, pause, liquidity and historical security events",
+          "next": "Owner review of one protocol.",
           "acceptance_expansion_2026_12_13": "Supported protocol proposal, timelock, Safe signer, treasury control and historical governance events.",
           "subtasks": [
             {
@@ -4020,7 +4020,8 @@
               "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: Compound V3 on Ethereum answered in 19 s; the content was not read in detail.",
               "next": "Production check with a sanctions list. At most 40 addresses and 6 feeds; control events of about 50,000 blocks."
             }
-          ]
+          ],
+          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: dependencies, shared dependencies, contract checklist and the card for one protocol; liquidity is S5.9.01."
         },
         {
           "id": "S5.9",
@@ -4094,10 +4095,10 @@
         {
           "id": "S5.11",
           "title": "Protocol invariant and stablecoin monitoring",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Oracle divergence, bridge reserves and protocol invariants.",
+          "next": "Production checks of the parts.",
           "subtasks": [
             {
               "id": "S5.11.01",
@@ -4128,16 +4129,16 @@
               "next": "Production check. Five forms only; a broken rule was only tested with fixtures."
             }
           ],
-          "evidence": "2026-12-24: stablecoin price and supply checks exist (S5.11.02)."
+          "evidence": "2026-12-24: stablecoin price and supply checks exist (S5.11.02). 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: price feeds, bridge reserves, stated rules, stablecoin price and supply."
         },
         {
           "id": "S5.12",
           "title": "DAO governance and treasury investigation",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Public governance proposal/voting, multisig signer/threshold, timelock, treasury movements, privileged contract changes; DeFi subsection, not a ninth tool.",
-          "evidence": "—",
+          "next": "Owner review of one DAO from proposal to payment.",
+          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: proposals, votes, Safe signers and thresholds, timelock, treasury and control alerts, all on the DeFi page.",
           "subtasks": [
             {
               "id": "S5.12.01",
@@ -5915,10 +5916,10 @@
         {
           "id": "S7.17",
           "title": "Expanded crime typology tests",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect",
+          "next": "Production check of the round-trade card. The limits (3 trades each way, 5% kept) are not calibrated.",
           "subtasks": [
             {
               "id": "S7.17.01",
@@ -5928,7 +5929,7 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits"
+          "evidence": "2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits 2026-12-25: detectors now exist for the three open typologies: wallets that go round in one pool (`backend/app/intel/round_trades.py`), liquidity taken out of a pool (S5.9.01) and CoinJoin shape (S3.16). Read live from this machine on four Ethereum pools: in WBTC/USDC one wallet with 19 buys and 25 sales made 35.3% of the volume read; none in the three others. The limits stay listed in docs/TYPOLOGY_COVERAGE.md. Tests: backend/tests/test_round_trades.py, test_typology_matrix.py, scripts/tests/test_round_trades_ui.cjs."
         },
         {
           "id": "S7.18",
@@ -6028,11 +6029,11 @@
         {
           "id": "S7.21",
           "title": "Unified transaction and wallet KYT investigation workspace",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask); 2026-12-19: S7.21.05 unknown versus low risk on case evidence and KYT report exports merged (see subtask) 2026-12-21 #144 PR #648 on 6b7997de, codex-resume-amlpro-20261221 35b63ac2. Saved screenings preserve match source versions. Transactions retain participant OFAC snapshot IDs and flag mixed coverage. Case evidence flags truncated transaction descriptions. Local backend python -m pytest -q tests/test_screening.py tests/test_screening_case_evidence.py tests/test_transaction_screenings.py tests/test_screening_queue.py tests/test_kyt_report.py tests/test_uk_sanctions.py passed 67 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_transaction_screening_history_ui.cjs scripts/tests/test_screening*.cjs passed 66. Legacy records cannot recover unsaved versions. Hosted checks and production acceptance pending. Follow-up 346a1c9b preserves per-address OFAC IDs and match versions in deposit and withdrawal history and KYT exports, distinguishes missing and legacy evidence, and flags mixed sender snapshots. Local backend python -m pytest -q tests/test_transfer_screenings.py tests/test_transaction_screenings.py tests/test_kyt_report.py tests/test_screening_case_evidence.py passed 39 with one Starlette deprecation warning. node --check frontend/screening-transfer.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/test_transaction_screening_history_ui.cjs passed 67. Fixture coverage only. 2026-12-23: S7.21.01 wallet KYT source and use of funds by category on address screening (see subtask).",
+          "next": "Owner review with real screenings.",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask); 2026-12-19: S7.21.05 unknown versus low risk on case evidence and KYT report exports merged (see subtask) 2026-12-21 #144 PR #648 on 6b7997de, codex-resume-amlpro-20261221 35b63ac2. Saved screenings preserve match source versions. Transactions retain participant OFAC snapshot IDs and flag mixed coverage. Case evidence flags truncated transaction descriptions. Local backend python -m pytest -q tests/test_screening.py tests/test_screening_case_evidence.py tests/test_transaction_screenings.py tests/test_screening_queue.py tests/test_kyt_report.py tests/test_uk_sanctions.py passed 67 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_transaction_screening_history_ui.cjs scripts/tests/test_screening*.cjs passed 66. Legacy records cannot recover unsaved versions. Hosted checks and production acceptance pending. Follow-up 346a1c9b preserves per-address OFAC IDs and match versions in deposit and withdrawal history and KYT exports, distinguishes missing and legacy evidence, and flags mixed sender snapshots. Local backend python -m pytest -q tests/test_transfer_screenings.py tests/test_transaction_screenings.py tests/test_kyt_report.py tests/test_screening_case_evidence.py passed 39 with one Starlette deprecation warning. node --check frontend/screening-transfer.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/test_transaction_screening_history_ui.cjs passed 67. Fixture coverage only. 2026-12-23: S7.21.01 wallet KYT source and use of funds by category on address screening (see subtask). 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: wallet, transaction, deposit and withdrawal screening, unknown against low, case evidence, report, decisions, customer policies, bulk screening and the queue.",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -8189,11 +8190,11 @@
         {
           "id": "S11.5",
           "title": "Investigator command centre: global search (wallet, tx, case ID, domain), my tasks, priority alerts, source health, quick actions",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification. Current stack verification 2026-12-17: PR #477 exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09 now includes current #425 backend head c2e5ebb4730bfabb2a8e9bed33b4235395a98c30 through a normal merge commit; GitHub confirms the PR targets that current feature branch. Combined backend tests passed 15/15 (1 existing warning), focused UI tests 10/10, JS syntax and diff checks passed. GitHub reports no hosted runs for this feature-base head. PR remains open/unmerged; main-targeted hosted compatibility and production verification remain.",
-          "next": "Run main-targeted hosted compatibility checks after owner-authorized stack integration; then verify the stored source-health history on production.",
+          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification. Current stack verification 2026-12-17: PR #477 exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09 now includes current #425 backend head c2e5ebb4730bfabb2a8e9bed33b4235395a98c30 through a normal merge commit; GitHub confirms the PR targets that current feature branch. Combined backend tests passed 15/15 (1 existing warning), focused UI tests 10/10, JS syntax and diff checks passed. GitHub reports no hosted runs for this feature-base head. PR remains open/unmerged; main-targeted hosted compatibility and production verification remain. 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: workload and organisation policy; search, tasks, alerts, source health and quick actions were already on the overview.",
+          "next": "Check the stored source-health history on production.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -10427,17 +10428,17 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 61.83,
+    "parent_weighted_completion_pct": 63.52,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 47.21,
+    "v2_parent_weighted_completion_pct": 49.55,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 52.2,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 88,
-      "IN PROGRESS": 49,
+      "CODE COMPLETE": 97,
+      "IN PROGRESS": 43,
       "TESTING": 4,
-      "NOT STARTED": 11
+      "NOT STARTED": 8
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 275,

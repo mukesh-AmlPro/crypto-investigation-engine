@@ -12,14 +12,15 @@ Tests: `backend/tests/test_typology_matrix.py` (synthetic fixtures) plus the det
 | Mixer exposure | Mixer-category labels and exposure analysis | test_typology_matrix |
 | Stablecoin freeze | Issuer freeze/unfreeze alerts on watched addresses | test_watch_targets |
 | Sanctions | Exact address match on ingested OFAC and UK lists | test_uk_sanctions, test_sanctions_asof and the OFAC sanctions tests |
+| Wash trading (indicator only) | One NFT: returns to earlier owners, repeated pairs, short round trips. A Uniswap V2 or V3 pool: share of the newest trades signed by wallets that buy and sell again and again and keep almost nothing | test_contract_signals_and_nft, test_round_trades |
+| Rug pull (fact, not named so) | Liquidity taken out of a Uniswap V2 or V3 pool: share of the reserves, signer, time since the pool was made | test_protocol_checks |
+| CoinJoin shape | Bitcoin transactions with equal outputs from several inputs are recognised and never used to join addresses | test_cluster_corrections, test_typology_matrix |
 
-## Not implemented (not claimed)
+## Limits that remain
 
-- **Wash trading**: needs DEX trade data and counterparty clustering that AMLPro does not collect.
-- **Rug pull**: needs liquidity-pool and token-supply history per token.
-- **CoinJoin detection**: Bitcoin transaction-shape analysis is not implemented; only labelled CoinJoin services are recognised.
-
-These are not shown to users as indicators until a detector with tests exists.
+- **Wash trading** by one person through many wallets that each trade one way is not found. Prices are not read. Arbitrage programs look the same.
+- **Rug pull**: locked or burned pool shares, Uniswap V4, Balancer and Curve are not read, and moving liquidity looks the same as taking it.
+- **CoinJoin**: unequal CoinJoins are missed, and ordinary payments with equal amounts can be caught.
 
 ## Typology library (S7.12)
 
