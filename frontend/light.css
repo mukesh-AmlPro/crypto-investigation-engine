@@ -115,9 +115,7 @@ body.light #fcPanel .fc-out{background:#fdecee;color:#9f1239}
 body.light .wstab{background:#fff;border-color:#eceef2}
 
 /* Central Intelligence uses the light surfaces too. */
-body.light .ci{--ci-gold:#c2410c;--ci-gold-2:#9a3412;--ci-panel:#ffffff;--ci-panel-2:#ffffff;--ci-line:#e4e7ec;--ci-mute:#5d6779}
-body.light .ci-bar i,body.light .ci-meter i{background:linear-gradient(90deg,#f0a45d,#c2410c)}body.light .ci-meter{background:#f2f4f7}
-body.light .ci-pill.ok{color:#056440}body.light .ci-pill.bad{color:#a4182f}
+body.light .ci{--ci-gold:#c2410c;--ci-gold-2:#9a3412;--ci-panel:#ffffff;--ci-panel-2:#ffffff;--ci-line:#e4e7ec;--ci-mute:#5d6779;--ci-gold-deep:#f0a45d;--ci-track:#f2f4f7;--ci-ok:#056440;--ci-bad:#a4182f}
 body.light .statnote{color:#5d6779;opacity:1}
 /* Selected chart tab and main buttons: text at least 4.5:1. */
 body.light [data-tv][aria-selected="true"]{background:#9a3412;color:#fff}
