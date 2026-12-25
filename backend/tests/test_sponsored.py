@@ -161,6 +161,11 @@ def test_a_real_signed_transfer_belongs_to_its_signer(monitoring_setup):
         assert y["proven"] is False and y["signer"] == x["signer"] and y["amount"] == "1940.112605", "the amount then comes from the token's own transfer event"
 
 
+def test_a_real_signature_in_one_piece_is_read_too(monitoring_setup):
+    x = view(REAL["eip3009_bytes"])["sponsored"]["signed"][0]
+    assert x["proven"] and x["signer"] != x["to"] and x["amount"] is not None and REAL["eip3009_bytes"]["tx"]["input"].startswith("0xcf092995")
+
+
 def test_a_real_relayed_call_belongs_to_its_signer(monitoring_setup):
     case = REAL["forwarder"]
     x = view(case)["sponsored"]["signed"][0]

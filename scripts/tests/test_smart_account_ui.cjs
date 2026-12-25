@@ -33,7 +33,7 @@ const signed = {signer: bad, sent_by: bad, contract: bad, to: bad, token: bad, s
 const paid = ui.txHtml({network: 'ethereum', user_operations: [op], sponsored: {symbol: bad, notes: [bad], labels: {[bad]: [bad]}, signed: [{...signed, kind: 'signed transfer'}, {...signed, kind: 'relayed call', proven: true, call: op.calls[0]}], signed_total: 5,
   fee: {paid_by: bad, amount: bad, symbol: bad, at_least: true, paid_back: bad}}});
 assert(!paid.includes(bad));
-for (const word of ['sponsored', 'runs that contract', '2 more are not shown', '7 raw units of', '<b>not proven</b>', '(signature checked)', 'Relayed call', '3 more are not shown', 'at least ']) assert(paid.includes(word), word);
+for (const word of ['sponsored', 'runs that contract', '2 more are not shown', '7 raw units of', '<b>not proven here</b>', '(signature checked)', 'Relayed call', '3 more are not shown', 'at least ']) assert(paid.includes(word), word);
 const own = ui.txHtml({network: 'ethereum', sponsored: {}, user_operations: [{...op, gas_payer: 'account', calls: null, moves: null}, {...op, gas_payer: 'sender', calls: [], calls_total: 0, moves: [], moves_total: 0}, {...op, verified: false, gas_payer: null}]});
 for (const word of ['the account itself', 'paid nothing back', 'as this contract reports', 'not read:', 'Tokens moved while it ran:</span> unknown', 'none for this account']) assert(own.includes(word), word);
 assert(ui.txHtml({network: 'ethereum', authorizations: {items: [{sponsored: true, effect: 'x', chain_id: '1'}, {sponsored: false, effect: 'x', chain_id: '1'}]}}).match(/another account|the signer</g).length === 2);

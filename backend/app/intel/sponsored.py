@@ -257,7 +257,7 @@ def authorization(data: bytes, signer: str, nonce: bytes, domain: bytes) -> dict
             if start < 0 or w(start) != _pad(signer):
                 continue
             terms, first = data[start:at + 32], w.number(at + 32)
-            if first < 256:
+            if first in (0, 1, 27, 28):
                 v, r, s = first, w(at + 64), w(at + 96)
             else:  # the signature as one piece of bytes
                 blob = w.dynamic(start + first)
