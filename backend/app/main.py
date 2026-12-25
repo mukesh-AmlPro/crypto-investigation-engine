@@ -139,6 +139,7 @@ from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
+from app.intel.score_drift import router as score_drift_router
 from app.intel.entity_groups import router as entity_groups_router
 from app.intel.mbal import router as mbal_router
 from app.db_intelligence import router as db_intel_router
@@ -384,6 +385,7 @@ app.include_router(packs_router)
 app.include_router(pursuit_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
+app.include_router(score_drift_router)
 app.include_router(entity_groups_router)
 app.include_router(mbal_router)
 app.include_router(db_intel_router)

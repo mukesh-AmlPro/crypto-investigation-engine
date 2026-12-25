@@ -12,7 +12,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 18 | 17 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
-| AMLPro Risk | 70 | 57 | 13 | 0.0% | 0 |
+| AMLPro Risk | 70 | 58 | 12 | 0.0% | 0 |
 | AMLPro Cases | 63 | 56 | 7 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 23 | 14 | 0.0% | 0 |
@@ -256,7 +256,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.17.01 | Policies | Configurable jurisdiction policy templates | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | direction toggle, asset selector, window selector; date range brush, granularity switch; factor expand, model version selector | /api/v1/workspace/policy | 0% |
 | S7.11 | Risk models | Risk-change history: why and when a score changed | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18 | Risk models | Explainable anomaly models and calibration | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.18.01 | Risk models | Concept drift monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S7.18.01 | Risk models | Concept drift monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/risk-models/drift | 0% |
 | S7.18.02 | Risk models | Risk-score sensitivity analysis | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.03 | Risk models | Behaviour deviation score | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.04 | Risk models | Risk policy impact simulator | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |

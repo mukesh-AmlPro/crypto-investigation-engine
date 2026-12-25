@@ -56,7 +56,7 @@
     const a = d.first.filename, b = d.second.filename;
     return `<p class="mt"><b>${e(d.same)} messages are the same.</b> ${e(a)} has ${e(d.first_count)}, ${e(b)} has ${e(d.second_count)}.</p>` +
       (!d.same && !d.changed_count ? '<p class="notice">Nothing matches, so these may be different chats, or the two phones write times and names differently. The lists below then mean nothing.</p>' : '') +
-      (d.changed_count ? `<h4>Same time and sender, other text: ${e(d.changed_count)}</h4><div class="tablewrap">${table(['Time and sender', e(a), e(b)], d.changed.map(c => [who(c), text(c.first), text(c.second)]))}</div>` + (d.changed_count > d.changed.length ? `<p class="hint">${e(d.changed_count - d.changed.length)} more are not shown.</p>` : '') : '') +
+      (d.changed_count ? `<h4>Same time and sender, other text: ${e(d.changed_count)}</h4><div class="tablewrap">${table(['Time and sender', a, b], d.changed.map(c => [who(c), text(c.first), text(c.second)]))}</div>` + (d.changed_count > d.changed.length ? `<p class="hint">${e(d.changed_count - d.changed.length)} more are not shown.</p>` : '') : '') +
       side(d.only_first, a, b) + side(d.only_second, b, a) + `<p class="hint">${e(d.note)}</p>`;
   };
 

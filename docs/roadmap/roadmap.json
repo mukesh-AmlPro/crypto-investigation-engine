@@ -5937,9 +5937,9 @@
             {
               "id": "S7.18.01",
               "title": "Concept drift monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs.",
+              "next": "Read it on production after wallets were checked with risk-0.5."
             },
             {
               "id": "S7.18.02",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 45.69,
+    "subtask_weighted_completion_pct": 45.87,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 238,
+      "CODE COMPLETE": 239,
       "IN PROGRESS": 38,
-      "NOT STARTED": 62,
+      "NOT STARTED": 61,
       "BLOCKED": 1,
       "TESTING": 2
     }

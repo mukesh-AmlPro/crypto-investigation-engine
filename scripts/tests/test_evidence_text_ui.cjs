@@ -8,7 +8,7 @@ const test = require('node:test');
 // SYNTHETIC TEST FIXTURE values only.
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const [html, request, checked, compared, media] = runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/evidencetext.js'), 'utf8') + ';[globalThis.evidenceTextHtml, globalThis.evidenceTextRequest, globalThis.evidenceTextChecked, globalThis.evidenceCompareHtml, globalThis.evidenceMediaHtml]',
-  {document: {addEventListener() {}}, escapeHtml: esc, netName: n => esc(n), addrLink: (n, a) => esc(a), txLink: (n, a) => esc(a), table: (h, r) => r.flat().join(' | ')});
+  {document: {addEventListener() {}}, escapeHtml: esc, netName: n => esc(n), addrLink: (n, a) => esc(a), txLink: (n, a) => esc(a), table: (h, r) => h.map(esc).join(' | ') + r.flat().join(' | ')});
 const bad = '<img src=x>', place = {number: 7, time_as_written: bad, sender_as_written: bad, excerpt: bad};
 const base = {format: 'whatsapp', filename: 'chat.txt', messages_read: 3, message_count: 9, sha256: 'ab', candidates: [], mentions_not_listed: 0, note: bad};
 test('nothing found is not a clean result', () => {
