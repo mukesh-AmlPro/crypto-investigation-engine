@@ -20,6 +20,9 @@ A watch follows a wallet's transfers. Investigators can now also opt a watch int
 
   governance         (EVM Governor contracts) each new proposal, with the points to check in it. See governance.py.
 
+  bridge, entity     (EVM) unusually large transfers and falling holdings of a bridge contract, or of all labelled addresses
+                     of the entity the watched address belongs to. See big_moves.py.
+
 Targets are opt-in per watch, checked at most every AMLPRO_WATCH_TARGET_MINUTES (default 360) because each check
 uses read-only RPC calls, and state is kept per target so each change alerts once. Nothing is signed or broadcast.
 """
@@ -37,7 +40,7 @@ from app.auth import get_current_user
 from app.db import connect
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
-TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation", "contract_control", "governance")
+TARGETS = ("stablecoin_freeze", "approvals", "stablecoin_anomaly", "delegation", "contract_control", "governance", "bridge", "entity")
 RISKY_CATEGORIES = {"scam", "phishing", "drainer", "hack", "exploit", "sanctioned", "ransomware", "mixer", "darknet"}
 
 
@@ -64,7 +67,10 @@ def supported(network: str) -> list[str]:
         out.append("stablecoin_freeze")
     try:
         if getattr(get_adapter(network), "family", "") == "EVM":
-            out += ["approvals", "contract_control", "governance"]
+            out += ["approvals", "contract_control", "governance", "bridge"]
+            from app.intel.asset_registry import issuer_asset_records
+            if any(r["network"] == network and r["symbol"] in ("USDT", "USDC") for r in issuer_asset_records()):
+                out.append("entity")
             from app.intel import smart_account
             if smart_account.supported(network):
                 out.append("delegation")
@@ -163,7 +169,17 @@ async def _governance(watch, state: dict) -> tuple[dict, list[tuple]]:
     return await governance.check(watch, state)
 
 
-CHECKS = {"contract_control": _control, "governance": _governance, "stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly, "delegation": _delegation}
+async def _bridge(watch, state: dict) -> tuple[dict, list[tuple]]:
+    from app.intel import big_moves
+    return await big_moves.bridge(watch, state)
+
+
+async def _entity(watch, state: dict) -> tuple[dict, list[tuple]]:
+    from app.intel import big_moves
+    return await big_moves.entity(watch, state)
+
+
+CHECKS = {"bridge": _bridge, "entity": _entity, "contract_control": _control, "governance": _governance, "stablecoin_freeze": _freeze, "approvals": _approvals, "stablecoin_anomaly": _anomaly, "delegation": _delegation}
 
 
 async def check_targets(watch_id: str, force: bool = False) -> int:
@@ -206,6 +222,8 @@ class TargetsIn(BaseModel):
     delegation: bool = False
     contract_control: bool = False
     governance: bool = False
+    bridge: bool = False
+    entity: bool = False
 
 
 def _owned(db, watch_id, user):
