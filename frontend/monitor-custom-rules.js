@@ -40,7 +40,18 @@
           `<select class="field" data-c="kind" aria-label="Condition">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === r.kind ? ' selected' : ''}>${v}</option>`).join('')}</select>` + valueField(r, state.cats) +
           (rule.rows.length > 1 ? '<button class="btn secondary" type="button" data-do="remove-row" aria-label="Remove condition">×</button>' : '') + '</div>').join('') +
         `<div class="formrow" style="margin-top:6px"><button class="btn secondary" type="button" data-do="add-row">Add condition</button><span class="hint">Alerts when: ${e(sentence(rule.rows))}</span></div></fieldset>`).join('') +
+      `<div class="formrow mt"><input class="field" data-draft="text" maxlength="400" placeholder="Describe a rule in English, for example: more than 5 ETH goes to an exchange" aria-label="Describe a rule in English" value="${e(state.draftText || '')}" style="flex:1;min-width:220px"><button class="btn secondary" type="button" data-do="draft"${state.rules.length < state.max ? '' : ' disabled'}>Write a draft</button></div>` +
+      `<div data-draft="result" aria-live="polite">${state.draft ? draftHtml(state.draft) : ''}</div>` +
       `<div class="formrow mt">${state.rules.length < state.max ? '<button class="btn secondary" type="button" data-do="add-rule">Add rule</button>' : ''}<button class="btn" type="button" data-do="save">Save your rules</button><span class="hint" role="status">${e(state.message || '')}</span></div></details>`;
+  }
+
+  // S9.5.02: what a sentence became. Used by the wallet rules and by the organisation risk rules.
+  function draftHtml(d) {
+    const missed = d.not_understood.length ? `<div class="message error"><b>${d.rule ? 'These parts are not in the rule, so it matches more or other transfers than your sentence:' : 'Not used:'}</b><ul>${d.not_understood.map(m => `<li>"${e(m.text)}": ${e(m.why)}</li>`).join('')}</ul></div>` : '';
+    return (d.fields.length ? '<div class="tablewrap"><table><thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">From your words</th></tr></thead><tbody>' +
+        d.fields.map(f => `<tr><td>${e(f.field)}</td><td>${e(f.value === true ? 'yes' : f.value === false ? 'no' : f.value === 'in' ? 'incoming' : f.value === 'out' ? 'outgoing' : f.value)}</td><td>${e(f.from)}</td></tr>`).join('') + '</tbody></table></div>' : '') +
+      missed + d.notes.map(n => `<p class="hint">${e(n)}</p>`).join('') + (d.missing.length ? `<p><b>Still to choose: ${e(d.missing.join(', '))}.</b></p>` : '') +
+      (d.rule ? '<p><b>The draft is in the form. Check it, then save it yourself.</b></p>' : '<p><b>No draft was made.</b></p>') + `<p class="hint">${e(d.note)}</p>`;
   }
 
   let current = null;
@@ -60,12 +71,14 @@
     } catch (err) { box.innerHTML = `<p class="hint">Your own rules could not be loaded: ${e(err.message)}</p>`; return; }
     const at = node => { const f = node.closest('[data-rule]'), row = node.closest('[data-row]'); const rule = f && state.rules[f.dataset.rule]; return {rule, i: f && +f.dataset.rule, row: row && rule.rows[row.dataset.row], j: row && +row.dataset.row}; };
     box.oninput = ev => {
+      if (ev.target.dataset.draft === 'text') { state.draftText = ev.target.value; return; }
       const {rule, row} = at(ev.target), r = ev.target.dataset.r, c = ev.target.dataset.c;
       if (r === 'name') rule.name = ev.target.value;
       if (r === 'enabled') rule.enabled = ev.target.checked;
       if (c === 'value') row.value = ev.target.value;
     };
     box.onchange = ev => {
+      if (ev.target.dataset.draft) return;
       const {row} = at(ev.target), c = ev.target.dataset.c;
       if (c === 'join') row.join = ev.target.value;
       if (c === 'kind') { row.kind = ev.target.value; row.value = row.kind === 'label' ? state.cats[0] : ''; }
@@ -80,7 +93,16 @@
       if (b.dataset.do === 'remove-rule') state.rules.splice(i, 1);
       if (b.dataset.do === 'add-row') rule.rows.push({join: 'and', kind: 'direction_out', value: ''});
       if (b.dataset.do === 'remove-row') { rule.rows.splice(j, 1); rule.rows[0].join = ''; }
+      if (b.dataset.do === 'draft') {
+        b.disabled = true;
+        try {
+          state.draft = await api('/api/v1/rule-drafts', {method: 'POST', body: JSON.stringify({kind: 'watch', text: state.draftText || ''})});
+          if (state.draft.rule) state.rules.push({name: state.draft.rule.name, enabled: true, rows: toRows(state.draft.rule.groups)});
+        } catch (err) { state.draft = null; state.message = err.message; }
+        if (current !== state) return;
+      }
       if (b.dataset.do === 'save') {
+        state.draft = null;
         b.disabled = true;
         try { fromServer(await api(url, {method: 'PUT', body: JSON.stringify({rules: state.rules.map(r => ({name: r.name, enabled: r.enabled, groups: toGroups(r.rows)}))})})); state.message = 'Saved.'; }
         catch (err) { state.message = err.message; }
@@ -89,5 +111,5 @@
       draw();
     };
   }
-  globalThis.customRulesUi = {open, toRows, toGroups, sentence, html};
+  globalThis.customRulesUi = {open, toRows, toGroups, sentence, html, draftHtml};
 }());

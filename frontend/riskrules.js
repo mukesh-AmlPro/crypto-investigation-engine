@@ -52,6 +52,19 @@
       categories: [...el('rrCats').querySelectorAll('input:checked')].map(x => x.value)};
   }
 
+  // S9.5.02: a sentence fills the form; nothing is saved here.
+  async function runDraft() {
+    try {
+      const d = await api('/api/v1/rule-drafts', {method: 'POST', body: JSON.stringify({kind: 'risk', text: el('rrDraftText').value.trim()})}), r = d.rule;
+      if (r) {
+        el('rrName').value = r.name; el('rrDirection').value = r.direction; el('rrMin').value = r.min_amount || ''; el('rrAsset').value = r.asset;
+        if (r.severity) el('rrSeverity').value = r.severity;
+        el('rrCats').querySelectorAll('input').forEach(x => { x.checked = r.categories.includes(x.value); });
+      }
+      el('rrDraftOut').innerHTML = globalThis.customRulesUi.draftHtml(d);
+    } catch (err) { el('rrDraftOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
   // S6.16: how many recent screenings a draft rule would have flagged, next to the active rules.
   function backtestHtml(r) {
     const line = (label, x) => `<li><b>${e(label)}:</b> ${e(x.addresses_flagged)} of ${e(x.addresses_in_sample)} screened address(es) flagged ` +
@@ -91,6 +104,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('rrCard')) return;
     el('rrCard').addEventListener('click', click);
+    el('rrForm').insertAdjacentHTML('beforebegin', '<div class="formrow"><input class="field" id="rrDraftText" maxlength="400" placeholder="Describe a rule in English, for example: flag high when more than 1 ETH is received from a mixer" aria-label="Describe a rule in English" style="flex:1;min-width:220px"><button class="btn secondary" type="button" id="rrDraft">Write a draft</button></div><div id="rrDraftOut" aria-live="polite"></div>');
+    el('rrDraft').addEventListener('click', runDraft);
     el('rrForm').addEventListener('submit', ev => {
       ev.preventDefault();
       const body = formBody();
