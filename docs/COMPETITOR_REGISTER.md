@@ -37,6 +37,21 @@ here says that AMLPro is better or worse. Prices change: read the source again b
 | Beosin Trace | [marketplace page](https://marketplace.huaweicloud.com/intl/contents/86eebef5-0571-4037-831b-e4174e9a1894) | 2026-12-25 | Tracing across networks; the maker states 120+ swaps and bridges | S3.17 |
 | ChainTrace | [third-party listing](https://saasbrowser.com/en/saas/1527994/chaintrace) | 2026-12-25 | Tracing up to 50 hops, sanctions check, team work, legal documents | S3.13 |
 
+## Security, data and community tools
+
+Read on 2026-12-25 from the maker's own pages. A press release or litepaper describes the product on its own date, which is given where it is old.
+
+| Tool | Source | Read | What the source states | Closest AMLPro work |
+|---|---|---|---|---|
+| Scorechain | [crypto AML page](https://www.scorechain.com/crypto/compliance-aml) | 2026-12-25 | Wallet screening, transaction monitoring, VASP risk assessment, Travel Rule and APIs; the maker names 350+ customer teams; no network count and no price shown | S6.9 |
+| Merkle Science Tracker | [press release of 10 Nov 2021](https://www.merklescience.com/blog/major-enhancements-to-blockchain-investigation-tool) | 2026-12-25 | Investigation tool for address clusters, DeFi and smart-contract transactions, with an "Auto-Investigate" function; no network count or price in the release | S7.18.03 |
+| Revoke.cash | [FAQ](https://revoke.cash/faq) and [repository](https://github.com/RevokeCash/revoke.cash) | 2026-12-25 | Inspects and revokes token approvals on many EVM networks; free apart from gas, 1.50 dollars per batch revoke without Premium; the repository is MIT-licensed | S4.12 |
+| GoPlus Security | [security API](https://gopluslabs.io/security-api) and [address API](https://docs.gopluslabs.io/reference/malicious-address-api) | 2026-12-25 | Token, NFT, approval, malicious-address, dApp and phishing checks; address check over 19 chain IDs with a key; Free plan, then 199 to 3,499 dollars a month | S4.12 |
+| Forta | [litepaper](https://docs.forta.network/en/0.1/2022-7-11%20Forta%20Litepaper.pdf) | 2026-12-25 | Permissionless network of threat-detection bots and scan nodes for EVM networks, run with the FORT token; the litepaper dates from 2021/2022 and says it may not be the current design | S6.13 |
+| Bubblemaps | [maker's explainer](https://blog.bubblemaps.io/what-is-bubblemaps-the-visual-onchain-analytics-tool-explained/) | 2026-12-25 | Token holders drawn as bubbles with wallet clusters, bundle checks, holder history and whale tracking on several networks; core free, more with its own token | S5.10 |
+| Chainabuse | [launch post of May 2022](https://www.trmlabs.com/post/announcing-the-launch-of-chainabuse-the-multi-chain-scam-reporting-tool-that-empowers-crypto-users-against-fraud) | 2026-12-25 | Community scam reports that others can vote on and comment, in one searchable database; launched on seven networks, free to use | S10.14 |
+| ThreatFox (abuse.ch) | [FAQ](https://threatfox.abuse.ch/faq/) and [API](https://threatfox.abuse.ch/api/) | 2026-12-25 | Indicators of compromise shared by the community; free API key under fair use, but commercial use may need the paid abuse.ch API, under the abuse.ch terms (not read) | S10.14 |
+
 ## Published prices
 
 US dollars, as the source showed them on the day of reading. A third-party listing can be out of date.
@@ -62,6 +77,8 @@ AMLPro has two plans, Free and Pro, with monthly search limits; downloads and re
 | MISP core | [licences](https://www.misp-project.org/license/) | 2026-12-25 | AGPL-3.0-or-later: its code must not be copied into AMLPro | S10.10 |
 | MISP objects, taxonomies, galaxy | [licences](https://www.misp-project.org/license/) | 2026-12-25 | CC0-1.0 or BSD-2-Clause: the formats may be used | S10.10 |
 | crypttrace | [repository](https://github.com/bobslayerX/crypttrace) | 2026-12-25 | MIT; not used | S3.17 |
+| Revoke.cash | [repository](https://github.com/RevokeCash/revoke.cash) | 2026-12-25 | MIT; not used, AMLPro reads approvals itself | S4.12 |
+| ThreatFox data | [API](https://threatfox.abuse.ch/api/) | 2026-12-25 | Free under fair use with a key; commercial use may need the paid abuse.ch API; not imported until the terms are reviewed | S10.14 |
 
 ## What others state and AMLPro does not have
 
@@ -76,7 +93,6 @@ AMLPro has two plans, Free and Pro, with monthly search limits; downloads and re
 
 ## Candidates not yet read
 
-From the list in `docs/roadmap/V2_MISSION.md`: Blockchain Intelligence Group, Scorechain, Coinfirm, Merkle Science, ChainArgos, Tenderly, OpenChain, OpenTracer,
-Heimdall-rs, Blockaid, Hypernative, Forta, Scam Sniffer, Wallet Guard, Nansen, Bubblemaps, Dune, Token Terminal, DexScreener, EigenPhi, DefiLlama, DeFiSafety,
-GoPlus Security, Revoke.cash, Chainabuse, CryptoScamDB, ThreatFox, URLhaus, OpenCTI, ChainGraph, Orbit, Maltego, SpiderFoot, Aleph, Evidencly. A name on this
-list is not a finding.
+From the list in `docs/roadmap/V2_MISSION.md`, 27 left: Blockchain Intelligence Group, Coinfirm, ChainArgos, Tenderly, OpenChain, OpenTracer, Heimdall-rs,
+Blockaid, Hypernative, Scam Sniffer, Wallet Guard, Nansen, Dune, Token Terminal, DexScreener, EigenPhi, DefiLlama, DeFiSafety, CryptoScamDB, URLhaus, OpenCTI,
+ChainGraph, Orbit, Maltego, SpiderFoot, Aleph, Evidencly. A name on this list is not a finding.
