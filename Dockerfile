@@ -10,8 +10,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     AMLPRO_AUDIT_CHECKPOINT_DIR=/var/lib/amlpro/audit-checkpoints
 
 WORKDIR /app
-COPY backend/requirements.txt backend/requirements.txt
-RUN pip install --upgrade pip && pip install -r backend/requirements.txt
+# requirements.lock pins every runtime package so each build installs the versions CI tested.
+COPY backend/requirements.txt backend/requirements.lock backend/
+RUN pip install --upgrade pip && pip install -r backend/requirements.txt -c backend/requirements.lock
 
 COPY backend backend
 COPY frontend frontend

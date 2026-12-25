@@ -313,7 +313,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Pin versions so the runtime SBOM (S1.15.02) is reproducible; review commercial SaaS, cache, redistribution and AI terms",
+          "next": "Licence review by a person of the SBOM findings; review commercial SaaS, cache, redistribution and AI terms",
           "evidence": "Partial direct-dependency and vendored-asset inventory. PR #452 exact current head `df75570827d6c47808072cb48f4d4a2c03b525af`; all six exact-head hosted workflows passed (frontend 49075889944, commercial 49075889894, security 49075889974, browser 49075889976, live 49075889918, backend 49075890007). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; status IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #452; CI and full backend/UI suites green",
           "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM. Gate backup destinations, dataset storage, caching, display, export and retention by documented source-specific permissions. Unknown rights remain blocked; repository code licences do not grant data rights.",
           "subtasks": [
@@ -328,8 +328,8 @@
               "id": "S1.15.02",
               "title": "Transitive backend runtime SBOM and licence gate",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: scripts/runtime_sbom.py builds a CycloneDX 1.5 SBOM of the runtime closure of backend/requirements.txt from pip inspect (markers and extras evaluated, runner tooling left out) and fails the security-tests job on strong copyleft (GPL/AGPL/SSPL) or a missing declared dependency; weak copyleft and unreadable licences are listed. The SBOM is kept as the amlpro-backend-sbom artifact of each security run. Local run (Python 3.13, Linux): 44 packages from 15 declared requirements, gate passed, one weak-copyleft package (certifi, MPL-2.0), no unknown licences. Tests: backend/tests/test_runtime_sbom.py (synthetic reports). Categories come from package metadata and are not legal clearance.",
-              "next": "Pin exact versions so the SBOM is reproducible; licence review by a person."
+              "evidence": "2026-12-25: scripts/runtime_sbom.py builds a CycloneDX 1.5 SBOM of the runtime closure of backend/requirements.txt from pip inspect (markers and extras evaluated, runner tooling left out) and fails the security-tests job on strong copyleft (GPL/AGPL/SSPL) or a missing declared dependency; weak copyleft and unreadable licences are listed. The SBOM is kept as the amlpro-backend-sbom artifact of each security run. Local run (Python 3.13, Linux): 44 packages from 15 declared requirements, gate passed, one weak-copyleft package (certifi, MPL-2.0), no unknown licences. Tests: backend/tests/test_runtime_sbom.py (synthetic reports). Categories come from package metadata and are not legal clearance. 2026-12-25: reproducible pins. backend/requirements.lock (uv pip compile, universal, Python 3.12) pins all 45 runtime packages exactly; the production Dockerfile and every CI install use `pip install -r requirements.txt -c requirements.lock`, so builds install the versions CI tested. runtime_sbom.py --lock fails the security-tests job if an installed package is unpinned, differs from its pin, or a declared requirement's pin is outside its specifier; dependency-audit also runs pip-audit on the exact pins. Local Python 3.12 venv installed with the lock: 44 packages, licence and lock gate passed. Tests: backend/tests/test_runtime_sbom.py (13, synthetic reports plus repository lock/Dockerfile/workflow checks); full backend suite 3,056 passed.",
+              "next": "Licence review by a person; refresh the lock when raising a requirement floor (command in its header)."
             }
           ],
           "evidence_history": [
