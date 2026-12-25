@@ -59,6 +59,8 @@ SOURCES = [
     {"id": "sec", "name": "US SEC: company filings and litigation releases", "url": "https://data.sec.gov/submissions/",
      "terms": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
      "personal_data": "Releases can name people: only the release number, date and link are shown. Insider filings are left out."},
+    {"id": "osv", "name": "OSV: known faults in public software libraries", "url": "https://api.osv.dev/v1/query",
+     "terms": "https://osv.dev/", "personal_data": "None: only a library's name and version are sent."},
     {"id": "gdelt", "name": "GDELT Project (news links)", "url": "https://api.gdeltproject.org/api/v2/doc/doc",
      "terms": "https://www.gdeltproject.org/about.html", "personal_data": "Headlines can name people; only the title and link are shown."},
 ]

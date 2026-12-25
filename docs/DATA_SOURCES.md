@@ -82,6 +82,7 @@ Public sources only (owner decision 2026-12-11). Used by `GET /api/v1/osint/doma
 | rdap.org (redirects to the registry's RDAP server, https and public hosts only) | Registrar, dates, status, name servers | https://about.rdap.org/ |
 | cloudflare-dns.com | A, AAAA, MX, NS records (DNS over HTTPS) | https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/ |
 | crt.sh | Certificate transparency: certificates and subdomains | https://crt.sh/ |
+| OSV (osv.dev) | Known faults in public software libraries, by name and version; free, no key. Mostly the GitHub Advisory Database (CC BY 4.0). Only when an investigator asks, and only the library's name and version are sent | https://osv.dev/ |
 | archive.org, web.archive.org | Wayback Machine availability | https://archive.org/about/terms.php |
 
 ## Known limitations

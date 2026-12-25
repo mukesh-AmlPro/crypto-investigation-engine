@@ -21,7 +21,7 @@ ACTIONS = {
     "case.external_evidence_submitted": ("received", "File received through a submission link (unverified)"), "case.investigation_snapshot_frozen": ("received", "Investigation snapshot frozen"),
     "case.screening_attached": ("received", "Screening attached"), "case.exhibit_registered": ("received", "Exhibit registered"), "case.exhibit_withdrawn": ("kept", "Exhibit withdrawn"),
     "evidence.verified": ("checked", "File hash checked"), "case.loss_entry_verified": ("checked", "Loss checked on the blockchain"),
-    "evidence.text_read": ("read", "Text of a file searched for wallets and websites"), "evidence.media_described": ("read", "Entries inside a picture read"), "evidence.redaction_previewed": ("read", "Redaction preview made"),
+    "evidence.text_read": ("read", "Text of a file searched for wallets and websites"), "evidence.recordings_read": ("read", "Browser recordings searched for websites and shared parts"), "evidence.media_described": ("read", "Entries inside a picture read"), "evidence.redaction_previewed": ("read", "Redaction preview made"),
     "case.receipt_extracted": ("read", "Receipt read"), "evidence.downloaded": ("left", "Evidence file downloaded"), "case.evidence_manifest_created": ("left", "Evidence manifest made"),
     "case.export_generated": ("left", "Export made"), "case.report_generated": ("left", "Case report made"), "case.report_release_authorized": ("left", "Official report released"),
     "case.client_update_posted": ("left", "Update published for the client"), "case.preservation_packet_drafted": ("left", "Preservation letter drafted"), "case.referral_document_drafted": ("left", "Referral document drafted"),
