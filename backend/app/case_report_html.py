@@ -120,6 +120,9 @@ def report_html(r: dict) -> bytes:
              if signature.get("status") == "signed" else "Not signed; the content hash can be compared."]] + [[_e(a), _e(b)] for a, b in revision_rows(r.get("revision"))]
     parts = ['<section><div class="w"><table><tbody class="head">' + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in head) + "</tbody></table></div>"
              + (f'<p>{_e(c["description"])}</p>' if c.get("description") else "") + "</section>"]
+    if es := r.get("executive_summary"):
+        parts.append(_section("Summary by the investigator", "".join(f"<p>{_e(line)}</p>" for line in es["text"].split("\n") if line.strip())
+                              + f'<p class="muted">Written by {_e(es["written_by"])} at {_e(es["written_at"])} (version {_e(es["version"])}). The sections below list the records.</p>'))
     parts.append(_section("Final analyst decision", _table(["Decision", "Rationale", "By", "When"], [[_e(d["decision"] or "Not recorded"), _e(d["rationale"]), _e(d["by"]), _e(d["at"])]], "")))
     parts.append(_section(f'Wallets ({len(r["wallets"])})', f'<p>{_e(list_line(r.get("sanctions_list")))}</p>' + _table(
         ["Network", "Address", "Sanctions", "Labels (classification · source)"],
