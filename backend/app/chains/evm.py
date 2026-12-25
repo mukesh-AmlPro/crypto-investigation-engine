@@ -960,7 +960,10 @@ class EVMChain(ChainAdapter):
             read_from["token"] = _read_from(d.get("items", []), nxt["tok"], "block_number")
         internal_error = None
         if isinstance(int_page, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):  # the two main streams are still worth showing
-            internal_error, nxt["int"] = str(int_page) or "no answer in time", state.get("int") or False
+            # Asked again only when the list had moved on already. At its start every later page would wait for the same silence, and a trace
+            # with 20 seconds for a wallet would read two pages instead of five.
+            at_start = not state.get("int") or not (state["int"].get("index") or state["int"].get("transaction_index"))
+            internal_error, nxt["int"] = str(int_page) or "no answer in time", False if at_start else state["int"]
         elif isinstance(int_page, BaseException):
             raise int_page
         elif int_page is not None:

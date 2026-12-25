@@ -122,3 +122,17 @@ def test_no_block_no_guess(monkeypatch):
     got = asyncio.run(history_window.start(get_adapter("ethereum"), "2025-02-28"))
     assert got == {"cursor": None, "block": None, "note": history_window.NOT_FOUND}
     assert asyncio.run(history_window.start(get_adapter("ethereum"), "2999-01-01"))["note"] is None
+
+
+@pytest.mark.parametrize("position,kept", [({"block_number": 101, "index": 0, "items_count": 50, "transaction_index": 0}, False), ({"block_number": 90, "index": 4}, {"block_number": 90, "index": 4})])
+def test_a_silent_internal_list_is_not_waited_for_on_every_page(monkeypatch, position, kept):
+    adapter = get_adapter("ethereum")
+
+    async def request(_self, _method, url, params=None, **_k):
+        if url.endswith("internal-transactions"):
+            raise SourceUnavailable("TEST")
+        return {"items": [], "next_page_params": {"block_number": 80, "index": 1}}
+    monkeypatch.setattr(type(adapter), "request", request)
+    above = {"block_number": 101, "index": 0, "items_count": 50}
+    page = asyncio.run(adapter._blockscout_history(A, 50, evm._cursor_encode({"tx": above, "tok": above, "int": position}), "https://a.test"))
+    assert evm._blockscout_cursor_decode(page["next_cursor"])["int"] == kept and page["history_coverage"] == "bounded" and page["complete_history"] is False
