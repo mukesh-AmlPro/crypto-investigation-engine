@@ -510,7 +510,7 @@
     if (!box) return;
     if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    box.innerHTML = '<p class="hint">Loading comments…</p>';
+    box.innerHTML = globalThis.loadingHtml?.('the comments', 2) ?? '<p class=\"hint\">Loading…</p>';
     try { box.innerHTML = commentsHtml(id, (await api(`/api/v1/monitoring/alerts/${id}/comments`)).items || []); }
     catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }

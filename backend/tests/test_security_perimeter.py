@@ -63,6 +63,8 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/public/report-verify-document",
     # Report page totals: two counts of accepted contributions, no report content or contact details.
     "GET /api/v1/public/scam-reports/stats",
+    # Pages built from the bundled public lists (S13.2.01, S10.15.03): counts and fixed warning signs. A posted text is not stored.
+    "GET /api/v1/public/scam-patterns", "GET /api/v1/public/recovery-scams", "POST /api/v1/public/recovery-check",
     # Public legal/contact page reads operator contact details that the owner configures for publication.
     "GET /api/v1/public/site-info",
     # Sign-in page: which sign-in methods are offered, and the emailed one-time-code login flow.

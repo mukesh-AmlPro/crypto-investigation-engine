@@ -1,0 +1,145 @@
+"""Public pages from the lists that ship with AMLPro: scam patterns in numbers, and a check of "we recover your crypto" offers
+(roadmap S13.2.01, S10.15.03).
+
+GET /api/v1/public/scam-patterns: counts only, each with its source, date, licence and limit. No company, person or wallet is named, and no
+user data is read. POST /api/v1/public/recovery-check: looks for fixed warning signs in a text and compares its websites and wallets with the
+bundled lists. The text is not stored and not logged, and nothing is sent to another service. An empty result is worded as "no finding here",
+never as safe: most recovery scams are on no list.
+"""
+import gzip
+import json
+import re
+from collections import Counter
+from functools import lru_cache
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+from app.intel import open_lists
+from app.intel.labels import PACK_DIR
+
+router = APIRouter(prefix="/api/v1/public", tags=["Public website"])
+MAX_TEXT = 4000
+# Words that phishing sites put in their names. Counted, never shown with a site.
+NAME_WORDS = ("wallet", "claim", "airdrop", "connect", "app", "swap", "stake", "reward", "support", "bridge", "mint", "restore", "verify", "login", "recover")
+PATTERNS_NOTE = ("Counts of what these lists hold. They are not the number of scams, victims or losses, and the lists cannot be added together: they count different things and can overlap. "
+                 "A name or wallet that is on no list is not shown to be safe.")
+SCAM_PACKS = ("community_mew_darklist", "official_us_forfeiture", "official_fbi_dprk_2023", "official_fbi_bybit_2025", "official_fbi_binance_2026")
+
+
+def _pack(name: str) -> dict:
+    return json.loads((PACK_DIR / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def _rows(counter) -> list[dict]:
+    return [{"name": str(k), "count": n} for k, n in counter]
+
+
+@lru_cache(maxsize=1)
+def patterns() -> dict:
+    m, sol, cf, sec = open_lists.meta(), open_lists.solana_meta(), open_lists.complaints_meta(), open_lists.sec_meta()
+    words = Counter(w for d in open_lists.domains() for w in NAME_WORDS if w in d.rpartition(".")[0])
+    ends = Counter(d.rsplit(".", 1)[-1] for d in open_lists.domains())
+    issues, years = Counter(), Counter()
+    for company in json.loads(gzip.decompress((open_lists.HERE / "crypto_complaints.json.gz").read_bytes())).values():
+        issues.update(company["issues"])
+        years.update(company["years"])
+    sec_years = Counter(line.split("\t")[1][:4] for line in gzip.decompress((open_lists.HERE / "sec_company_cases.tsv.gz").read_bytes()).decode("utf-8").splitlines())
+    sol_years = Counter(last[:4] for _, _, last in open_lists._solana_tokens().values())
+    mew, court = _pack("community_mew_darklist"), _pack("official_us_forfeiture")
+    thefts = [_pack(p) for p in SCAM_PACKS[2:]]
+    by_year = lambda c: _rows(sorted(c.items()))  # noqa: E731
+    return {"note": PATTERNS_NOTE, "lists": [
+        {"title": "Crypto phishing websites", "count": m["domains"], "unit": "websites", "date": m["date"], "source": m["name"], "url": m["url"], "licence": m["licence"],
+         "limit": "A community list at a fixed date. Phishing sites change within days, so new ones are missing.",
+         "tables": [{"title": "Words in the names", "note": "A name can hold several of these words.", "rows": _rows(words.most_common(10))}, {"title": "Most frequent endings", "note": "", "rows": _rows(ends.most_common(8))}]},
+        {"title": "Complaints about virtual currency in the USA", "count": cf["complaints"], "unit": "complaints", "date": cf["updated"], "source": cf["name"], "url": cf["url"], "licence": cf["licence"],
+         "limit": "What consumers reported to one US authority. Complaints are not checked facts, and a year with more complaints can also mean more reporting. The last year is not finished.",
+         "tables": [{"title": "What people complained about", "note": "", "rows": _rows(issues.most_common(8))}, {"title": "By year", "note": "", "rows": by_year(years)}]},
+        {"title": "US court releases that name a company", "count": sec["releases"], "unit": "releases", "date": sec["updated"], "source": sec["name"], "url": sec["url"], "licence": sec["licence"],
+         "limit": "All kinds of securities cases, not only crypto. A release reports a case, which is not always a finding of guilt.", "tables": [{"title": "By year, last ten", "note": "", "rows": by_year(sec_years)[-10:]}]},
+        {"title": "Solana tokens whose liquidity was taken out", "count": sol["tokens"], "unit": "tokens", "date": sol["cutoff"], "source": sol["name"], "url": sol["url"], "licence": sol["licence"], "credit": sol["credit"],
+         "limit": "A research signal. It occurs in rug pulls and also when a project is given up, so it is not a count of scams.", "tables": [{"title": "By year of the last activity", "note": "", "rows": by_year(sol_years)}]},
+        {"title": "Wallets that a community reported as scams", "count": len(mew["entries"]), "unit": "Ethereum addresses", "date": mew["version"], "source": mew["source"], "url": mew["source_url"], "licence": mew["license"],
+         "limit": "Community reports, mostly from 2017 and 2018, not official findings.", "tables": [{"title": "By year of the report", "note": "Reports without a date are left out here.", "rows": by_year(Counter(e["publication_date"][:4] for e in mew["entries"] if e.get("publication_date")))}]},
+        {"title": "Wallets in US court filings about investment scams", "count": len(court["entries"]), "unit": "addresses", "date": court["version"], "source": "US civil forfeiture complaints", "url": court["entries"][0]["source_url"],
+         "licence": "US government work", "limit": "What the government alleged in court, not a finding of guilt. The link opens one of the filings.", "tables": [{"title": "By network", "note": "", "rows": _rows(Counter(e["network"] for e in court["entries"]).most_common())}]},
+        {"title": "Wallets that the FBI named in large thefts", "count": sum(len(t["entries"]) for t in thefts), "unit": "addresses", "date": max(t["version"] for t in thefts), "source": "FBI announcements",
+         "url": thefts[0]["entries"][0]["source_url"], "licence": "US government work", "limit": "Only addresses that ship with AMLPro, partly a selection. The link opens one of the announcements.",
+         "tables": [{"title": "By year of the announcement", "note": "", "rows": by_year(Counter({"2023": len(thefts[0]["entries"]), "2025": len(thefts[1]["entries"]), "2026": len(thefts[2]["entries"])}))}]},
+    ]}
+
+
+SIGNS = (
+    ("fee_first", "Payment before any result", "They ask for a fee, tax, deposit or \"gas\" before you get anything back.",
+     r"\b(?:up[ -]?front|advance|activation|release|unlock(?:ing)?|processing|recovery|clearance|withdrawal|gas|tax|legal)[ -](?:fees?|payments?|deposits?|charges?)\b|" + r"\bpay (?:us )?(?:first|in advance|up[ -]?front|a (?:small )?(?:fee|deposit))\b"),
+    ("wallet_secret", "Request for wallet secrets", "They want your recovery phrase, private key, password or a code, or want you to connect or \"validate\" your wallet.",
+     r"\b(?:send|provide|share|enter|submit|give|need|confirm)\b[^.\n]{0,40}\b(?:(?:seed|recovery|secret) (?:phrase|words)|private keys?|passwords?|one[- ]time code|otp)\b|" + r"\b(?:validate|synchroni[sz]e|sync|connect) (?:your |the )?wallet\b"),
+    ("guarantee", "Promise of success", "They guarantee that the money comes back. Nobody can promise that.", r"\bguarantee(?:d|s)?\b|\b100 ?% (?:recovery|success|refund|safe)\b|\bmoney[- ]back\b"),
+    ("remote_access", "Remote access to your device", "They want you to install a program so that they can control your screen.", r"\b(?:anydesk|teamviewer|quicksupport|remote (?:access|desktop|control)|screen ?shar(?:e|ing))\b"),
+    ("hacker", "Hacking for you", "They say that they can hack the thief or \"reverse\" a transaction. A confirmed transaction cannot be reversed.",
+     r"\b(?:ethical hackers?|hire a hacker|hack(?:ing)? (?:back|into)|revers(?:e|ing) (?:the |a |your )?(?:blockchain |crypto |bitcoin )?transactions?|crack(?:ing)? the wallet)\b"),
+    ("authority", "Claim to be an authority or partner of one", "They say that they work for the police, a court, a bank or an exchange. Call that office on a number from its own website.",
+     r"\b(?:fbi|ic3|interpol|europol|cia|police|cyber ?crime (?:unit|department)|federal|government[- ](?:agent|approved|authori[sz]ed)|(?:binance|coinbase|kraken) (?:support|agent|recovery))\b"),
+    ("pressure", "Time pressure or secrecy", "They say that you must act today, or must not tell your bank, family or the police.",
+     r"\b(?:act now|immediately|within (?:24|48) hours|today only|last chance|before it is too late|do not tell|don't tell|keep (?:this|it) (?:secret|confidential|between us))\b"),
+    ("chat_only", "Contact only by chat", "They move you to WhatsApp, Telegram or a private e-mail address.", r"\b(?:whats ?app|telegram|signal)\b|\b[\w.+-]+@(?:gmail|outlook|hotmail|proton(?:mail)?|yahoo)\.\w+\b"),
+)
+DO = ("Do not pay and do not share secrets. Stop the contact; you owe no explanation.", "Keep the messages, addresses, names and payment details. Do not delete the chat.",
+      "Report it to the police or the cybercrime portal of your country, and tell your bank or exchange at once if you paid.", "If you shared a recovery phrase, move what is left to a new wallet that you create yourself.",
+      "Be careful with later contacts: people who paid once are often approached again, also by the same group.")
+CHECK_NOTE = "This check knows only fixed warning signs and lists at a fixed date. Most recovery scams are on no list. No finding does not mean that an offer is honest."
+_HOST = re.compile(r"(?<![@\w.-])(?:https?://)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})(?![\w-])", re.I)
+_WALLET = re.compile(r"\b(?:0x[0-9a-fA-F]{40}|bc1[0-9a-z]{25,87}|[13][1-9A-HJ-NP-Za-km-z]{25,34}|T[1-9A-HJ-NP-Za-km-z]{33})\b")
+
+
+@lru_cache(maxsize=1)
+def _wallets() -> dict[str, tuple[str, str]]:
+    out = {}
+    for name in SCAM_PACKS:
+        pack = _pack(name)
+        for e in pack["entries"]:
+            key = e["address"].lower() if e["address"].lower().startswith(("0x", "bc1")) else e["address"]
+            out[key] = (e["label"], e.get("source") or pack["source"])
+    return out
+
+
+class OfferIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    text: str = Field(min_length=3, max_length=MAX_TEXT)
+
+
+def _said(pattern: str, text: str) -> bool:
+    """The sign is in the text and not denied just before it, as in "we never ask for a fee"."""
+    return any(not re.search(r"\b(?:never|not|no|without|cannot|\w+n't)\b[^.!?;,]{0,25}$", text[max(0, m.start() - 40):m.start()], re.I) for m in re.finditer(pattern, text, re.I))
+
+
+def check_offer(text: str) -> dict:
+    plain = re.sub(r"\s+", " ", text.replace("’", "'"))
+    found = [{"id": i, "title": title, "why": why} for i, title, why, pattern in SIGNS if _said(pattern, plain)]
+    hosts = list(dict.fromkeys(h.lower() for h in _HOST.findall(plain)))[:20]
+    wallets = list(dict.fromkeys(_WALLET.findall(plain)))[:20]
+    sites = [{"website": h, "listed": open_lists.check(h)["listed"]} for h in hosts]
+    known = [(w, _wallets().get(w.lower() if w.lower().startswith(("0x", "bc1")) else w)) for w in wallets]
+    addresses = [{"address": w, "listed": k is not None, "label": k[0] if k else None, "source": k[1] if k else None} for w, k in known]
+    hits = sum(x["listed"] for x in sites + addresses)
+    m = open_lists.meta()
+    return {"signs": found, "websites": sites, "wallets": addresses,
+            "summary": (f"{len(found)} warning sign{'' if len(found) == 1 else 's'} and {hits} entr{'y' if hits == 1 else 'ies'} on the lists. Do not pay and do not share secrets." if found or hits
+                        else "Nothing was found here, and that does not mean that the offer is honest. Do not pay a fee before you have the money back."),
+            "list_date": m["date"], "source": {"name": m["name"], "url": m["url"], "licence": m["licence"]}, "note": CHECK_NOTE, "stored": False}
+
+
+@router.get("/scam-patterns")
+def scam_patterns():
+    return patterns()
+
+
+@router.get("/recovery-scams")
+def recovery_signs():
+    return {"signs": [{"id": i, "title": t, "why": w} for i, t, w, _ in SIGNS], "do": DO, "note": CHECK_NOTE}
+
+
+@router.post("/recovery-check")
+def recovery_check(payload: OfferIn):
+    return check_offer(payload.text)
