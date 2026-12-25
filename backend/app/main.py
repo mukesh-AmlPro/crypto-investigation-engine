@@ -591,6 +591,16 @@ def report_page(request: Request):
     return _page(request, "report.html")
 
 
+SOLUTION_PAGES = ("compliance", "vasps", "investigators", "institutions", "web3", "law-enforcement")
+
+
+@app.get("/solutions/{name}", include_in_schema=False)
+def solution_page(name: str, request: Request):
+    if name not in SOLUTION_PAGES:
+        raise StarletteHTTPException(status_code=404)
+    return _page(request, f"solution-{name}.html")
+
+
 PRODUCT_PAGES = ("trace", "explorer", "defi", "monitor", "risk", "cases", "ai", "osint")
 
 

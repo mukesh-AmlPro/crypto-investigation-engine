@@ -624,7 +624,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.17.02 | v2 | P1 | ↳ Interactive blockchain background | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.17.03 | v2 | P1 | ↳ KYT page | **CODE COMPLETE** | 2026-12-25: /kyt, a KYT section on the public risk page and buttons to the six parts of the Screening page. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. | Owner reads the page. | — |
 | S12.17.04 | v2 | P1 | ↳ Entity subsection | **CODE COMPLETE** | 2026-12-25: an entity section on the public OSINT page. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. | Owner reads the page. | — |
-| S12.17.05 | v2 | P1 | ↳ Customer solution pages | **IN PROGRESS** | #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page. | Separate page per customer group, only where there is enough real content. | — |
+| S12.17.05 | v2 | P1 | ↳ Customer solution pages | **CODE COMPLETE** | #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page. 2026-12-25: one page per customer group (/solutions/compliance, vasps, investigators, institutions, web3, law-enforcement): five steps that lead to real pages, what is kept and three limits each. Seen at 1440 and 360 px. Tests: backend/tests/test_solution_pages.py. | Owner reads the six pages. | — |
 | S12.17.06 | v2 | P1 | ↳ Sample report library | **CODE COMPLETE** | 2026-12-25: public page /sample-reports with two invented cases as PDF, HTML, JSON and text, built by the real report code (`scripts/build_sample_reports.py`); "SAMPLE, NOT A REAL CASE" on every PDF page and in every file. Tests: backend/tests/test_sample_reports.py. 2026-12-25 production after #790: page opens. | Owner reads both samples; rebuild when the report layout changes. | — |
 | S12.17.07 | v2 | P1 | ↳ Trust centre | **CODE COMPLETE** | #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px. | Owner review of the wording. | — |
 | S12.18 | v2 | P0 | Professional frontend design system and investigation UX | **IN PROGRESS** | 2026-12-24 (#754, live): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs. | Flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass. | — |
@@ -697,7 +697,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 341 · verification progress: 56.16%
+Tracked subfeatures: 341 · verification progress: 56.25%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

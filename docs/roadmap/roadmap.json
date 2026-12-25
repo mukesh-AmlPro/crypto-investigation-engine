@@ -9799,9 +9799,9 @@
             {
               "id": "S12.17.05",
               "title": "Customer solution pages",
-              "status": "IN PROGRESS",
-              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page.",
-              "next": "Separate page per customer group, only where there is enough real content."
+              "status": "CODE COMPLETE",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /solutions answers 200 and describes the customer groups on one page. 2026-12-25: one page per customer group (/solutions/compliance, vasps, investigators, institutions, web3, law-enforcement): five steps that lead to real pages, what is kept and three limits each. Seen at 1440 and 360 px. Tests: backend/tests/test_solution_pages.py.",
+              "next": "Owner reads the six pages."
             },
             {
               "id": "S12.17.06",
@@ -10436,7 +10436,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 53.44,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 56.16,
+    "subtask_weighted_completion_pct": 56.25,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 112,
@@ -10445,8 +10445,8 @@
       "NOT STARTED": 3
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 305,
-      "IN PROGRESS": 23,
+      "CODE COMPLETE": 306,
+      "IN PROGRESS": 22,
       "BLOCKED": 1,
       "TESTING": 2,
       "NOT STARTED": 10
