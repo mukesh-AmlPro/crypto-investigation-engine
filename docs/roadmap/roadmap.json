@@ -6196,8 +6196,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Calibration on real labelled cases; model card screen; owner decision record for the running version",
-          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions."
+          "next": "Calibration on real labelled cases; owner decision record for the running version.",
+          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions. 2026-12-25: model cards for the wallet and the transaction risk model on the Risk page: inputs, weights, bands, minimum scores from the scoring code, stored measurements, known errors, versions, and a person's decision or that there is none."
         }
       ]
     },
@@ -9493,9 +9493,9 @@
             {
               "id": "S12.16.01",
               "title": "Release readiness register",
-              "status": "IN PROGRESS",
-              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. The read-only readiness matrix does not authorize release; legal, capacity and owner review remain outstanding.",
-              "next": "Review incomplete evidence with the owner and preserve existing registration and legal deferrals.",
+              "status": "CODE COMPLETE",
+              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. The read-only readiness matrix does not authorize release; legal, capacity and owner review remain outstanding. 2026-12-25: \"Release and acceptance\" for the Super Admin: a copy of this tracker ships with the app and is checked in CI; it shows who has to do the next thing and gaps in the record. Tests: backend/tests/test_release_register.py, scripts/tests/test_release_register_ui.cjs.",
+              "next": "Owner reads it on production. Registration and legal deferrals stay.",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S12.16.01-release-register-695242d-ci-pending",
@@ -9566,9 +9566,9 @@
             {
               "id": "S12.16.02",
               "title": "Individual feature acceptance matrix",
-              "status": "IN PROGRESS",
-              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied.",
-              "next": "Review the exported evidence and validate individual acceptance decisions before release.",
+              "status": "CODE COMPLETE",
+              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied. 2026-12-25: the Super Admin can record \"accepted\" or \"not accepted\" with a reason per entry; the record is marked as old when the entry changes, and can be exported as CSV or JSON. It changes no tracker entry and releases nothing.",
+              "next": "The owner's decisions per feature.",
               "active_execution": {
                 "agent_id": "/root",
                 "role": "Master Coordinator",
@@ -9911,8 +9911,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Web-vitals budgets, manual screen-reader pass.",
-          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\".",
+          "next": "Manual screen-reader pass; budgets become blocking after some days on hosted machines; Firefox, Safari and a real phone.",
+          "evidence": "2026-12-24 (#757, live): pages name their scripts and styles with a content fingerprint, so unchanged files are not asked for again. Repeat dashboard load with 300 ms delay: 5.6 s before, 0.8 s after (local test); the first visit is unchanged. Test: backend/tests/test_static_pages.py. #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. 2026-12-24 (#764, live: 0.4 s): on the live site the first visit waited 6.3 s for the label list, which read the whole label table although the dashboard needs only two short lists; it now reads none. 2026-12-24 (#765, merged): backend/scripts/browser_lookup_flow.cjs runs wallet lookup, transaction lookup, case and report through the real forms at 1440, 768 and 360 px in CI, with invented chain data, and fails when a panel stays on \"Loading\". 2026-12-25: speed budgets (docs/PERFORMANCE_BUDGETS.md, backend/scripts/browser_vitals.cjs) with first measurements; pages no longer jump while they are built. A start race is closed: when the sign-in answer came before all scripts were there (slow connection), the workspace stayed incomplete and the network lists empty.",
           "subtasks": [
             {
               "id": "S12.20.01",
@@ -9977,9 +9977,9 @@
             {
               "id": "S12.21.00",
               "title": "Design system: black, gold and charcoal tokens, typography, cards, KPI tiles, tabs, advanced tables, chart palette, focus states",
-              "status": "IN PROGRESS",
-              "evidence": "frontend/enterprise.css: charcoal/black/gold tokens from docs/design/references (neutral charcoal surfaces, gold accent #e3b25b, risk badge palette, sentence-case table headers, gold focus ring) applied to the existing shell, cards, controls, tables and badges, plus shared components .ds-kpi, .ds-tabs, .ds-strip, .ds-bar, .ds-legend, .ds-timeline, .ds-donut, .ds-empty for the per-tool redesigns. Dark enterprise is now the default theme; light remains one click away and a saved choice wins (theme.js, test_theme_ui.cjs).",
-              "next": "Shared stylesheet and components used by every tool; reference images followed. Design reference: docs/design/references/all pages (shared tokens, sidebar, top search, tabs, KPI tiles, badges, tables); verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "frontend/enterprise.css: charcoal/black/gold tokens from docs/design/references (neutral charcoal surfaces, gold accent #e3b25b, risk badge palette, sentence-case table headers, gold focus ring) applied to the existing shell, cards, controls, tables and badges, plus shared components .ds-kpi, .ds-tabs, .ds-strip, .ds-bar, .ds-legend, .ds-timeline, .ds-donut, .ds-empty for the per-tool redesigns. Dark enterprise is now the default theme; light remains one click away and a saved choice wins (theme.js, test_theme_ui.cjs). 2026-12-25: one height and one distance above every page; tokens, cards, tabs, tables, chart colours and focus states are shared by all tools and measured in both themes by backend/scripts/browser_layout_check.cjs.",
+              "next": "Owner review of the look."
             },
             {
               "id": "S12.21.01",
@@ -10040,9 +10040,9 @@
             {
               "id": "S12.21.09",
               "title": "Platform pages: Overview, Central intelligence, Control centre, Network centre, Data transparency, Account security, Audit trail, Users, Analytics, public website, login",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: production showed an Overview 55,186 pixels long: the check history of every network was open. It is one closed line per network now. The label list scrolls in its own box, and the date of the sanctions list is shown again.",
-              "next": "Same visual acceptance as the tool rows; screenshot evidence per page. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: production showed an Overview 55,186 pixels long: the check history of every network was open. It is one closed line per network now. The label list scrolls in its own box, and the date of the sanctions list is shown again. 2026-12-25: platform pages: search first and the latest saved graph on the Overview, parts behind tabs, long tables with filter and portions, folded sources and networks, restore test beside the storage. Measured at 1440, 768 and 360 px in both themes: 24 pages and 70 parts, 0 problems.",
+              "next": "Production screenshots against the reference pictures; owner review."
             },
             {
               "id": "S12.21.10",
@@ -10343,9 +10343,9 @@
             {
               "id": "S13.11.01",
               "title": "Investigator productivity benchmark",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: clicks, fields, scrolling and waiting are measured for four standard tasks with the product itself and compared between versions in CI (backend/scripts/browser_productivity.cjs, docs/benchmarks/productivity.json). It says nothing about real investigators yet.",
+              "next": "A trial with consenting investigators is S13.11."
             }
           ]
         },
@@ -10437,7 +10437,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 56.56,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 58.24,
+    "subtask_weighted_completion_pct": 58.77,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 132,
@@ -10446,10 +10446,10 @@
       "NOT STARTED": 2
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 327,
+      "CODE COMPLETE": 332,
       "BLOCKED": 4,
-      "IN PROGRESS": 8,
-      "NOT STARTED": 2
+      "IN PROGRESS": 4,
+      "NOT STARTED": 1
     }
   }
 }
