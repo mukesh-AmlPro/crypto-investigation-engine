@@ -30,7 +30,7 @@ def test_the_file_holds_escaped_data_its_hash_and_nothing_from_outside():
     assert hashlib.sha256(data.encode()).hexdigest() == re.search(r'id="hash">([0-9a-f]{64})<', page)[1]
     d = json.loads(data)
     assert d["notes"].endswith(EVIL) and d["nodes"][0]["note"] == EVIL and len(d["edges"]) == 3 and d["edges"][1]["imported"] == "yes" and d["snapshot_integrity"] == "intact"
-    assert not re.search(r'<\w+[^>]*\s(?:src|href)=|https?://(?!www\.w3\.org)', page.replace(data, ""))
+    assert not re.search(r'<\w+[^>]*\s(?:src|href)=|https?://', page.replace(data, ""))
     script = base64.b64encode(hashlib.sha256(graph_html.SCRIPT.encode()).digest()).decode()
     assert f"script-src 'sha256-{script}'" in page and "default-src 'none'" in page and "innerHTML" not in graph_html.SCRIPT and "eval" not in graph_html.SCRIPT
 

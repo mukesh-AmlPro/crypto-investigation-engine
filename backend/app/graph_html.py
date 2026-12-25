@@ -27,7 +27,7 @@ p{margin:6px 0;overflow-wrap:anywhere}.muted{color:var(--muted)}.pre{white-space
 """
 SCRIPT = r"""
 (function(){'use strict';
-var raw=document.getElementById('data').textContent,d=JSON.parse(raw),$=function(i){return document.getElementById(i)},NS='http://www.w3.org/2000/svg',MAX=300,ROWS=500;
+var raw=document.getElementById('data').textContent,d=JSON.parse(raw),$=function(i){return document.getElementById(i)},NS=$('g').namespaceURI,MAX=300,ROWS=500;
 function el(t,x,p,svg){var n=svg?document.createElementNS(NS,t):document.createElement(t);if(x!=null)n.textContent=String(x);if(p)p.appendChild(n);return n}
 function short(v){v=String(v);return v.length>16?v.slice(0,8)+'…'+v.slice(-5):v}
 function name(n){return n.label||short(n.address||n.id)}
