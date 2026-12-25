@@ -9,8 +9,9 @@ patterns across transfers and alerts, using only transfers monitoring already re
   possible_structuring  3 or more transfers in one check, same direction and fungible asset, each between 80% and 100% of the
                         large-transfer limit that applies to the wallet
   rapid_pass_through    90% to 110% of one incoming transfer leaves in the same asset within 60 minutes
-  circular_flow         90% to 110% of an outgoing transfer returns from the same address, same asset, within 24 hours
-                        (direct round trips only; loops through other addresses need a trace)
+  circular_flow         90% to 110% of an outgoing transfer returns in the same asset within 24 hours, from the same address, or through two
+                        other addresses (wallet -> A -> B -> wallet). For the second form one history page of B is read, for at most
+                        MAX_LOOP_SENDERS addresses per check and only when the wallet's own transfers already fit. Longer loops need a trace.
                         Both flow rules need a watch that covers both directions and the asset.
   coordinated_wallets   3 or more wallets the same investigator watches sent to, or received from, one address within 24 hours
                         (labelled services and the investigator's own watched wallets are left out)
@@ -70,6 +71,15 @@ def _flow_row(stamp, t) -> dict | None:
             "at": stamp, "key": json.dumps([t["tx_hash"], direction, asset_key, other, str(amount)])}
 
 
+def _stored_flow(db, watch_id: str) -> dict[str, dict]:
+    out = {}
+    for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=?", (watch_id,)):
+        key = one_form_text(r["flow_key"])
+        out[key] = {"direction": r["direction"], "asset_key": one_form_text(r["asset_key"]), "amount": Decimal(r["amount"]),
+                    "counterparty": one_form_text(r["counterparty"]), "tx_hash": r["tx_hash"], "at": _stamp(r["happened_at"]), "key": key}
+    return out
+
+
 def _flow_alerts(db, watch, dated, now) -> int:
     """Transfers are kept for two days, because the two halves of a pattern often arrive in different checks."""
     from app.intel.labels import labels_for
@@ -79,12 +89,7 @@ def _flow_alerts(db, watch, dated, now) -> int:
     db.execute("DELETE FROM monitor_recent_flow WHERE watch_id NOT IN (SELECT id FROM watchlist)")
     db.execute("DELETE FROM monitor_recent_flow WHERE watch_id=? AND happened_at<?",
                (watch["id"], (now - FLOW_RETENTION).isoformat()))
-    rows = dict(fresh)
-    for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=?", (watch["id"],)):
-        key = one_form_text(r["flow_key"])
-        rows.setdefault(key, {"direction": r["direction"], "asset_key": one_form_text(r["asset_key"]), "amount": Decimal(r["amount"]),
-                              "counterparty": one_form_text(r["counterparty"]), "tx_hash": r["tx_hash"],
-                              "at": _stamp(r["happened_at"]), "key": key})
+    rows = {**_stored_flow(db, watch["id"]), **fresh}
     db.executemany("INSERT OR IGNORE INTO monitor_recent_flow VALUES (?,?,?,?,?,?,?,?)", [
         (watch["id"], r["key"], r["direction"], r["asset_key"], str(r["amount"]), r["counterparty"], r["tx_hash"], r["at"].isoformat())
         for r in fresh.values() if r["at"] >= now - FLOW_RETENTION])
@@ -143,6 +148,70 @@ def _flow_alerts(db, watch, dated, now) -> int:
                                f"{info['share_pct']}% of an outgoing {info['asset']} transfer came back from the same address",
                                {**info, "window_minutes": 1440}, back["tx_hash"])
     return raised
+
+
+MAX_LOOP_SENDERS = 3
+LOOP_NOTE = ("The amounts, the asset and the times fit a loop through two other addresses. Coins of one amount look alike, so this does not show that the same "
+             "money came back. An exchange, payment service or trading contract without a label can give the same picture.")
+
+
+def loops_to_check(db, watch, events) -> list[tuple[dict, dict]]:
+    """(outgoing, incoming) pairs of the wallet that fit a loop through two other addresses. The transfer between those two is not known yet."""
+    from app.intel.burn_addresses import is_burn
+    from app.intel.labels import labels_for, norm
+    from app.intel.risk import SERVICE_CATEGORIES
+    network, own = watch["network"], norm(watch["network"], watch["address"])
+    fresh = {r["key"] for t, _ in events if (stamp := _stamp(t.get("timestamp"))) and (r := _flow_row(stamp, t))}
+    ordered = sorted(_stored_flow(db, watch["id"]).values(), key=lambda r: (r["at"], r["key"]))
+    pairs = []
+    for i, first in enumerate(ordered):
+        if first["direction"] != "out" or not first["counterparty"]:
+            continue
+        later = [r for r in ordered[i + 1:] if first["at"] < r["at"] <= first["at"] + CIRCULAR_WINDOW and r["tx_hash"] != first["tx_hash"]]
+        if len(later) > BUSY_WINDOW_TRANSFERS:
+            continue
+        for back in later:
+            if (back["direction"] == "in" and back["asset_key"] == first["asset_key"] and back["counterparty"] and (first["key"] in fresh or back["key"] in fresh)
+                    and SHARE_LOW * first["amount"] <= back["amount"] <= SHARE_HIGH * first["amount"]
+                    and len({own, norm(network, first["counterparty"]), norm(network, back["counterparty"])}) == 3):
+                pairs.append((first, back))
+    ends = list(dict.fromkeys(r["counterparty"] for pair in pairs for r in pair))
+    labels = labels_for(db, network, ends, watch["tenant_id"]) if ends else {}
+    left_out = {a for a in ends if is_burn(network, a) or any(x.get("category") in SERVICE_CATEGORIES for x in labels.get(a, []))}
+    return [p for p in pairs if not left_out & {p[0]["counterparty"], p[1]["counterparty"]}]
+
+
+def loop_alerts(db, watch, pairs: list[tuple[dict, dict]], histories: dict[str, list[dict]]) -> dict:
+    """Raise circular_flow where the last address received a fitting amount from the first one in between. Says how many pairs stay unknown."""
+    from app.intel.labels import norm
+    from app.intel.monitoring import _raise_alert
+    from app.intel.poisoning import is_noise
+    network, raised, unknown, done = watch["network"], 0, 0, set()
+    for first, back in pairs:
+        if back["key"] in done:
+            continue
+        received = histories.get(back["counterparty"])
+        if received is None:  # not read: over the limit, or the source failed
+            unknown += 1
+            continue
+        between = [r for t in received if not is_noise(t) and (stamp := _stamp(t.get("timestamp"))) and first["at"] <= stamp <= back["at"] and (r := _flow_row(stamp, t))]
+        if len(between) > BUSY_WINDOW_TRANSFERS:
+            continue  # an address with this much traffic always has a transfer that fits
+        middle = next((r for r in sorted(between, key=lambda r: (r["at"], r["key"])) if r["asset_key"] == first["asset_key"] and r["tx_hash"] != back["tx_hash"]
+                       and norm(network, r["counterparty"]) == norm(network, first["counterparty"]) and SHARE_LOW * first["amount"] <= r["amount"] <= SHARE_HIGH * first["amount"]), None)
+        if middle is None:
+            oldest = min((s for t in received if (s := _stamp(t.get("timestamp")))), default=None)
+            unknown += oldest is None or oldest > first["at"]  # the page may not reach back to the start of the loop
+            continue
+        done.add(back["key"])
+        kind, asset, contract = json.loads(first["asset_key"])
+        share = round(float(100 * back["amount"] / first["amount"]), 1)
+        raised += _raise_alert(db, watch, "circular_flow", f"{share}% of an outgoing {asset} transfer came back through two other addresses", {
+            "asset": asset, "contract": contract, "kind": kind, "first_amount": str(first["amount"]), "first_tx": first["tx_hash"], "first_at": first["at"].isoformat(),
+            "matched_amount": str(back["amount"]), "share_pct": share, "minutes": round((back["at"] - first["at"]).total_seconds() / 60, 1), "window_minutes": 1440,
+            "counterparty": back["counterparty"], "through": [first["counterparty"], back["counterparty"]], "middle_tx": middle["tx_hash"], "middle_amount": str(middle["amount"]),
+            "middle_at": middle["at"].isoformat(), "transfers": [middle["tx_hash"], back["tx_hash"]], "note": f"{NOTE} {LOOP_NOTE}"}, back["tx_hash"])
+    return {"pairs": len(pairs), "raised": raised, "unknown": unknown}
 
 
 COORDINATED_WALLETS, COORDINATED_WINDOW = 3, timedelta(hours=24)
