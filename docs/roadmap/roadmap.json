@@ -651,9 +651,9 @@
             {
               "id": "S2.8.01",
               "title": "Evidence freshness indicator",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144, PR #648, codex-resume-amlpro-20261221 on 6b7997de. dbc17c75 adds sanctions freshness to collapsed address results, transaction participants and both CSVs. Separates warnings from stale snapshots and marks missing or inconsistent sync evidence unverified. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 66 local tests. No live or hosted acceptance claimed.",
-              "next": "Review freshness for non-sanctions evidence and verify deployed UI with owner authorization."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144, PR #648, codex-resume-amlpro-20261221 on 6b7997de. dbc17c75 adds sanctions freshness to collapsed address results, transaction participants and both CSVs. Separates warnings from stale snapshots and marks missing or inconsistent sync evidence unverified. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 66 local tests. No live or hosted acceptance claimed. Production 2026-12-25: two real addresses screened; each closed result line shows the state of the sanctions list at screening.",
+              "next": "Owner review."
             }
           ]
         },
@@ -959,11 +959,11 @@
         {
           "id": "S2.12",
           "title": "Provider failover, deduplication and permitted caching",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine.",
+          "next": "Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine. 2026-12-25: a refusing or slow source hands over within 18 s where a second one exists; a cached answer shows the time of the real read and its age; the list of sources in docs/NETWORK_SOURCE_HEALTH.md is compared with the code by a test. TRON spending permissions are no longer read as payments; NEAR history works again after its source changed; Sui fees, Stellar and XRP asset changes, closed Algorand accounts and Solana owners are shown as what they are.",
           "subtasks": [
             {
               "id": "S2.12.01",
@@ -2305,9 +2305,9 @@
             {
               "id": "S3.11.01",
               "title": "Observed inferred unverified edge evidence",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-20: Reproduced loss of block when transferring Trace results to the canvas and missing source/time in path search on 6b7997de. Follow-up a0a2907d (feat/trace-evidence-review, #144) preserves provenance, labels observed, inferred and unverified records, marks imports and evidence gaps, and keeps drawer selection consistent with filters. Local node --test scripts/tests/*.cjs passed 470 tests. Chromium browser_trace_case_check.cjs passed populated desktop/mobile drawer, keyboard, both themes and filtered removal against an ephemeral database. A local check of 4608c66e at 14:21 UTC with Blockstream Esplora (22 Bitcoin rows, partial history, 12 visible) showed source, block and retrieval time on a selected transfer at 360 px. [PR #646](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/646) at 57ae752a retained the transfer count and passed the hosted browser security job. Full local backend suite after adding per-page provenance passed 1,944 tests with four warnings.",
-              "next": "Review CI and merge with owner approval, then verify real transfers, bridge correlation, incomplete data and the drawer against 03-trace.jpg on production."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-20: Reproduced loss of block when transferring Trace results to the canvas and missing source/time in path search on 6b7997de. Follow-up a0a2907d (feat/trace-evidence-review, #144) preserves provenance, labels observed, inferred and unverified records, marks imports and evidence gaps, and keeps drawer selection consistent with filters. Local node --test scripts/tests/*.cjs passed 470 tests. Chromium browser_trace_case_check.cjs passed populated desktop/mobile drawer, keyboard, both themes and filtered removal against an ephemeral database. A local check of 4608c66e at 14:21 UTC with Blockstream Esplora (22 Bitcoin rows, partial history, 12 visible) showed source, block and retrieval time on a selected transfer at 360 px. [PR #646](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/646) at 57ae752a retained the transfer count and passed the hosted browser security job. Full local backend suite after adding per-page provenance passed 1,944 tests with four warnings. Production 2026-12-25: a real transfer on the canvas opens by keyboard and shows state (Observed), transaction, time, block, source and time of reading.",
+              "next": "Owner review."
             },
             {
               "id": "S3.11.02",
@@ -2580,11 +2580,11 @@
         {
           "id": "S3.21",
           "title": "Independent trace verification",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Run the received-transfer check on production; most networks have no free node that searches by receiver.",
-          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out. 2026-12-24: the second source now also counts all transactions of each opened Bitcoin and Litecoin wallet, which shows what a trace did not read. Live run over 51 wallets: 23 read in full with identical counts, 28 busy wallets marked partly read, none with an unexplained gap. 2026-12-24: first independent Ethereum run on production (explorer history against a node): 136 of 152 transfers agree; all 16 differences are in one trace and led to a real fault, now fixed: traces followed the zero address, where tokens are minted and burned, into the wallets of strangers. Tests: backend/tests/test_burn_addresses.py. 2026-12-24: repeated on production after #775: 177 of 177 the same, none from the zero address; three of six traces hit the time limit. 2026-12-24: on EVM networks the number of transactions a wallet sent is compared with the node's own count (nonce); wallets and explorer lists of a trace are read together and one slow wallet has its own time limit. Bitcoin, same results: heaviest seed 16.5 s before, 7.9 s after. 2026-12-24: production after #777: 170 of 170 compared Ethereum transfers the same; sent transactions match the node for 10 wallets, 5 busy wallets are marked as partly read, none has an unexplained gap; traces took 12 to 24 s. 2026-12-25: on Ethereum-type networks the tokens a wallet received are compared with a node of another operator (backend/app/intel/received_check.py), and native coin by balance on Ethereum and Avalanche. 16 wallets in hash order, history from Routescan: 715 received token transfers the same, none missing or extra, mostly over part of the block range; the balance check found one internal payment of 0.3521 ETH that Routescan does not list. The path with Blockscout, which production uses, has only been tested with invented data. Production 2026-12-25 (#781): six Ethereum wallets in hash order, history from Blockscout, checked by a node of another operator: 314 received token transfers the same, five reported missing in three wallets. All five were read on the chain: tokens whose names advertise websites and which Blockscout leaves out; no real transfer was missing. Such tokens are now recognised by name and left out of traces and totals (not live yet). Native balance agreed for two wallets and was not checked for four; every wallet was searched over part of its block range only. Production 2026-12-25 (#783): three wallets checked again: 229 received transfers the same; the advert tokens in two of them are now left out. One advert token was still called missing, although its name can be read; a token whose name is not read now counts as \"could not be compared\" (not live yet)."
+          "next": "Networks without a node that searches by receiver stay without the received check, and the page says so.",
+          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out. 2026-12-24: the second source now also counts all transactions of each opened Bitcoin and Litecoin wallet, which shows what a trace did not read. Live run over 51 wallets: 23 read in full with identical counts, 28 busy wallets marked partly read, none with an unexplained gap. 2026-12-24: first independent Ethereum run on production (explorer history against a node): 136 of 152 transfers agree; all 16 differences are in one trace and led to a real fault, now fixed: traces followed the zero address, where tokens are minted and burned, into the wallets of strangers. Tests: backend/tests/test_burn_addresses.py. 2026-12-24: repeated on production after #775: 177 of 177 the same, none from the zero address; three of six traces hit the time limit. 2026-12-24: on EVM networks the number of transactions a wallet sent is compared with the node's own count (nonce); wallets and explorer lists of a trace are read together and one slow wallet has its own time limit. Bitcoin, same results: heaviest seed 16.5 s before, 7.9 s after. 2026-12-24: production after #777: 170 of 170 compared Ethereum transfers the same; sent transactions match the node for 10 wallets, 5 busy wallets are marked as partly read, none has an unexplained gap; traces took 12 to 24 s. 2026-12-25: on Ethereum-type networks the tokens a wallet received are compared with a node of another operator (backend/app/intel/received_check.py), and native coin by balance on Ethereum and Avalanche. 16 wallets in hash order, history from Routescan: 715 received token transfers the same, none missing or extra, mostly over part of the block range; the balance check found one internal payment of 0.3521 ETH that Routescan does not list. The path with Blockscout, which production uses, has only been tested with invented data. Production 2026-12-25 (#781): six Ethereum wallets in hash order, history from Blockscout, checked by a node of another operator: 314 received token transfers the same, five reported missing in three wallets. All five were read on the chain: tokens whose names advertise websites and which Blockscout leaves out; no real transfer was missing. Such tokens are now recognised by name and left out of traces and totals (not live yet). Native balance agreed for two wallets and was not checked for four; every wallet was searched over part of its block range only. Production 2026-12-25 (#783): three wallets checked again: 229 received transfers the same; the advert tokens in two of them are now left out. One advert token was still called missing, although its name can be read; a token whose name is not read now counts as \"could not be compared\" (not live yet). Production 2026-12-25 (after #791): 36 of 37 transfers of a real Ethereum trace confirmed by a second source, 1 without an answer, 0 different; received tokens compared with a node of another operator over 300,000 blocks."
         },
         {
           "id": "S3.22",
@@ -3592,10 +3592,10 @@
         {
           "id": "S4.11",
           "title": "Token and NFT intelligence",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Balances below the first page of holders; creator and impersonation.",
+          "next": "Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.",
           "subtasks": [
             {
               "id": "S4.11.01",
@@ -3633,7 +3633,7 @@
               "next": "Not calibrated on labelled cases; one token at a time."
             }
           ],
-          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine. 2026-12-25: production after #778: holder lists answer in about 2 seconds: USDT 17.1 million holders, top 1 18.88% (a Binance reserve wallet), 6.23% without services; one NFT collection with 6,769 holders."
+          "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine. 2026-12-25: production after #778: holder lists answer in about 2 seconds: USDT 17.1 million holders, top 1 18.88% (a Binance reserve wallet), 6.23% without services; one NFT collection with 6,769 holders. 2026-12-25: \"Who made this token\": maker, age and signs of a copy, each with its ordinary explanation and without a verdict. Real data: four tokens gave a maker and an age; 10 of 248 newly paired tokens copied USDT, and the real frxETH was flagged wrongly before the letter rule was tightened."
         },
         {
           "id": "S4.12",
@@ -4026,10 +4026,10 @@
         {
           "id": "S5.9",
           "title": "Exploit and economic anomaly intelligence",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check of the sender's funding. An incident with several transactions is not joined.",
+          "next": "Related transactions are chosen by the investigator, one network per run.",
           "subtasks": [
             {
               "id": "S5.9.01",
@@ -4039,7 +4039,7 @@
               "next": "Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes."
             }
           ],
-          "evidence": "2026-12-25: one transaction in order: value moves, flash loans by event, new contracts, the sender's past and who had more afterwards; facts only. Read live from this machine on the documented Euler transaction (30,000,000 DAI flash loan, 20 moves); the sender's funding was not read there. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
+          "evidence": "2026-12-25: one transaction in order: value moves, flash loans by event, new contracts, the sender's past and who had more afterwards; facts only. Read live from this machine on the documented Euler transaction (30,000,000 DAI flash loan, 20 moves); the sender's funding was not read there. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-25: 2 to 10 chosen transactions of one network in one ordered list with shared addresses, their role in each and who had more afterwards; unread transactions are named. Three real Euler transactions read in 45 s. Tests: backend/tests/test_incident_timeline.py. Production after #791: the documented Euler transaction read with 20 moves and the sender's first funder (12 February 2023, whole history) in 73 s."
         },
         {
           "id": "S5.10",
@@ -4326,9 +4326,9 @@
             {
               "id": "S6.8.01",
               "title": "Monitoring outage impact assessment",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20.",
-              "next": "Verify paginated watch health and recovery in an authorized operational exercise. Hosted CI and production acceptance pending."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "next": "Production check with a watch, an alert or a case of the owner."
             }
           ],
           "verified_checkpoints": [
@@ -4749,9 +4749,9 @@
             {
               "id": "S6.13.01",
               "title": "Supported pre-confirmation monitoring",
-              "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: opt-in unconfirmed-transfer checks about every 90 seconds. Bitcoin and Litecoin use the provider mempool in both directions. Ethereum detects outgoing transactions only, by comparing pending and mined nonces in two agreeing checks. Tests: backend/tests/test_pending_checks.py. Fixtures only.",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "— 2026-12-22: opt-in unconfirmed-transfer checks about every 90 seconds. Bitcoin and Litecoin use the provider mempool in both directions. Ethereum detects outgoing transactions only, by comparing pending and mined nonces in two agreeing checks. Tests: backend/tests/test_pending_checks.py. Fixtures only. 2026-12-25 real data, not saved: 4 of 4 Bitcoin addresses with a waiting transfer and 3 of 3 Ethereum senders gave one alert each, the Ethereum ones after two agreeing checks; an address without one gave none.",
+              "next": "Production check with a watch of the owner."
             },
             {
               "id": "S6.13.02",
@@ -4859,16 +4859,16 @@
             {
               "id": "S6.14.11",
               "title": "Rapid pass-through indicators",
-              "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: rapid_pass_through alert when 90% to 110% of an incoming transfer leaves in the same asset within 60 minutes, including across checks. Busy windows are skipped. Tests: backend/tests/test_monitor_behaviour.py, scripts/tests/test_monitor_behaviour_ui.cjs. Fixtures only; thresholds are not calibrated.",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "— 2026-12-22: rapid_pass_through alert when 90% to 110% of an incoming transfer leaves in the same asset within 60 minutes, including across checks. Busy windows are skipped. Tests: backend/tests/test_monitor_behaviour.py, scripts/tests/test_monitor_behaviour_ui.cjs. Fixtures only; thresholds are not calibrated. 2026-12-25: rule and tests exist; read on real data: 6 alerts on one TRON wallet, for example 50,000 USDT in and 52,150 out after 14 minutes.",
+              "next": "Production check with a watch of the owner."
             },
             {
               "id": "S6.14.12",
               "title": "Circular fund-flow detection",
-              "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: circular_flow alert when 90% to 110% of an outgoing transfer returns from the same address in the same asset within 24 hours, except labelled services. Direct returns only; multi-address loops are not detected. Tests: backend/tests/test_monitor_behaviour.py. Fixtures only. 2026-12-23: the forensic evidence report also lists loops back to the wallet through other addresses, same asset and possible time order, with labelled services marked. Tests: backend/tests/test_forensic_report.py. Monitoring still covers direct returns only.",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "— 2026-12-22: circular_flow alert when 90% to 110% of an outgoing transfer returns from the same address in the same asset within 24 hours, except labelled services. Direct returns only; multi-address loops are not detected. Tests: backend/tests/test_monitor_behaviour.py. Fixtures only. 2026-12-23: the forensic evidence report also lists loops back to the wallet through other addresses, same asset and possible time order, with labelled services marked. Tests: backend/tests/test_forensic_report.py. Monitoring still covers direct returns only. 2026-12-25: monitoring also finds loops through up to two other addresses: same asset, 90 to 110% of the amount, within 24 hours, possible time order, labelled services left out, at most three more histories per check, unread history is unknown. Real data: two direct returns on one TRON wallet (80,000,000 USDT out, 81,412,028 back after 79 minutes). Loops through other addresses only with test data.",
+              "next": "A real loop through other addresses."
             }
           ],
           "evidence": "2026-12-18: backend/app/intel/monitor_behaviour.py adds pattern alerts over transfers monitoring already read: dormant_reactivated (first transfer after AMLPRO_DORMANT_DAYS, default 90, idle), velocity_spike (daily transfers reach max(20, 5x the average active day of the last 30 days, after 7 baseline days), possible_structuring (3+ same-direction transfers at 80-100% of the large-transfer threshold in one check) and correlated_alerts (3+ distinct medium-or-higher alert types within an hour); new counterparties were already covered. Poisoning noise is ignored and each alert says it is a lead, not evidence. Tests: backend/tests/test_monitor_behaviour.py"
@@ -5155,9 +5155,9 @@
             {
               "id": "S7.8.01",
               "title": "Independent sanctions and behavioural risk reconciliation",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. e731ec3a exposes organisation transfer rule outcomes alongside sanctions decisions in screening API and UI. Matches, no hits on the retrieved page, empty pages, missing history, no active rules and skipped checks are distinct. Existing decision precedence is unchanged. Local fixtures include simultaneous matches. From backend, python -m pytest -q tests/test_screening.py tests/test_risk_rules.py passed 25 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs passed 60. 66df55fa appends transfer_rule_outcome alongside existing sanctions fields in both CSV exports. Same 60 UI tests passed including simultaneous matches and skipped participant checks in CSV. No hosted or live verification claimed. 595ed6e1 uses the OFAC snapshot for wallet and counterparty checks. Stale negative results contribute no sanctions score. Exact matches retain their floor and independent behavioural overrides can still produce a score with a coverage warning. Local backend python -m pytest -q tests/test_intel.py tests/test_risk_calibration_cases.py tests/test_trace_weighted_exposure.py tests/test_screening.py tests/test_sanctions_refresh.py passed 86 with one Starlette deprecation warning. node --check frontend/intel.js passed. node --test scripts/tests/test_wallet_risk_notice_ui.cjs scripts/tests/test_stablecoin_freeze_ui.cjs scripts/tests/test_risk_history_ui.cjs passed 14. Synthetic fixtures only.",
-              "next": "Review incomplete and mixed-source evidence with investigators and verify wallet and screening results in an authorized environment."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. e731ec3a exposes organisation transfer rule outcomes alongside sanctions decisions in screening API and UI. Matches, no hits on the retrieved page, empty pages, missing history, no active rules and skipped checks are distinct. Existing decision precedence is unchanged. Local fixtures include simultaneous matches. From backend, python -m pytest -q tests/test_screening.py tests/test_risk_rules.py passed 25 with one Starlette deprecation warning. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs passed 60. 66df55fa appends transfer_rule_outcome alongside existing sanctions fields in both CSV exports. Same 60 UI tests passed including simultaneous matches and skipped participant checks in CSV. No hosted or live verification claimed. 595ed6e1 uses the OFAC snapshot for wallet and counterparty checks. Stale negative results contribute no sanctions score. Exact matches retain their floor and independent behavioural overrides can still produce a score with a coverage warning. Local backend python -m pytest -q tests/test_intel.py tests/test_risk_calibration_cases.py tests/test_trace_weighted_exposure.py tests/test_screening.py tests/test_sanctions_refresh.py passed 86 with one Starlette deprecation warning. node --check frontend/intel.js passed. node --test scripts/tests/test_wallet_risk_notice_ui.cjs scripts/tests/test_stablecoin_freeze_ui.cjs scripts/tests/test_risk_history_ui.cjs passed 14. Synthetic fixtures only. Production 2026-12-25: a real listed address shows the official match, the organisation rules (\"No active rules\") and the partial history as separate statements.",
+              "next": "Check with an active rule of an organisation."
             }
           ],
           "verified_checkpoints": [
@@ -5833,9 +5833,9 @@
             {
               "id": "S7.15.06",
               "title": "P2P behavioural indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: four facts over USDT and USDC with value, limit, result and other explanations; under 20 transfers gives no result; not calibrated, no statement about a person. Nine real TRON wallets read: three with too few transfers, six met one or two facts. Route GET /api/v1/intel/p2p-indicators/{network}/{address}.",
+              "next": "The limits are untested because no known trader wallet was available. Production check."
             },
             {
               "id": "S7.15.07",
@@ -6312,16 +6312,16 @@
             {
               "id": "S8.8.01",
               "title": "Mandatory human review gate",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified.",
-              "next": "Review closure policy and UI guidance, verify hosted checks and obtain owner acceptance. Next independent candidate S8.8.02."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "next": "Production check with a watch, an alert or a case of the owner."
             },
             {
               "id": "S8.8.02",
               "title": "Bulk alert assignment and disposition",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 codex-bulk-alerts-20261221 on 6b7997de, c7987f4e and 7f1bd941. Confirm up to 50 selected alerts for atomic assignment or status changes. Checks tenant, permissions and timestamps with per-alert audit. Local backend python -m pytest -q tests/test_monitor*.py tests/test_safe_monitor.py passed 104, node --test scripts/tests/test_monitor*.cjs passed 18. Same commands on temporary combined code with #649 aa3be295 and #650 f8180a3b passed 114 and 24. Synthetic fixtures and simulated DOM only.",
-              "next": "Verify hosted CI and signed-in browser flow, regenerate shared roadmap summaries upon integration and obtain owner review. Check S8.19.02 overlap next."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 codex-bulk-alerts-20261221 on 6b7997de, c7987f4e and 7f1bd941. Confirm up to 50 selected alerts for atomic assignment or status changes. Checks tenant, permissions and timestamps with per-alert audit. Local backend python -m pytest -q tests/test_monitor*.py tests/test_safe_monitor.py passed 104, node --test scripts/tests/test_monitor*.cjs passed 18. Same commands on temporary combined code with #649 aa3be295 and #650 f8180a3b passed 114 and 24. Synthetic fixtures and simulated DOM only. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "next": "Production check with a watch, an alert or a case of the owner."
             }
           ]
         },
@@ -6714,9 +6714,9 @@
             {
               "id": "S8.20.04",
               "title": "Deepfake uncertainty assessment",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Picture details\" also says what the file states about being made by a machine (IPTC source type, entries of picture generators), that this can be removed or added by anyone, and what a person can do to lower the doubt. No detector and no score. Tests: backend/tests/test_media_evidence.py, scripts/tests/test_evidence_text_ui.cjs. Test data only.",
+              "next": "Check on production with a real case. Sound and video are not read."
             },
             {
               "id": "S8.20.05",
@@ -6804,16 +6804,16 @@
             {
               "id": "S9.6.01",
               "title": "KYT factor explanation",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 PR #648 codex-resume-amlpro-20261221 on 6b7997de, 505df96d. kyt-report-4 explains results, data gaps and review policy using saved evidence only. JSON pointers and one-based CSV fields identify supporting records. Local backend python -m pytest -q tests/test_kyt*.py tests/test_result_coverage.py tests/test_screening_case_evidence.py tests/test_transfer_screenings.py tests/test_transaction_screenings.py passed 73 with one Starlette deprecation warning. node --check frontend/screening-report.js passed. node --test scripts/tests/test_screening_report_ui.cjs passed 4. Separate earlier local combined check of 3b75ab4d plus code and tests from #649 aa3be295 and #650 f8180a3b passed 360 backend and 112 UI tests. That check excludes this report change and generated roadmap files.",
-              "next": "Verify version 4 compatibility with report consumers and review explanations with investigators. Hosted CI and production validation pending."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 PR #648 codex-resume-amlpro-20261221 on 6b7997de, 505df96d. kyt-report-4 explains results, data gaps and review policy using saved evidence only. JSON pointers and one-based CSV fields identify supporting records. Local backend python -m pytest -q tests/test_kyt*.py tests/test_result_coverage.py tests/test_screening_case_evidence.py tests/test_transfer_screenings.py tests/test_transaction_screenings.py passed 73 with one Starlette deprecation warning. node --check frontend/screening-report.js passed. node --test scripts/tests/test_screening_report_ui.cjs passed 4. Separate earlier local combined check of 3b75ab4d plus code and tests from #649 aa3be295 and #650 f8180a3b passed 360 backend and 112 UI tests. That check excludes this report change and generated roadmap files. Production 2026-12-25: kyt-report-4 of a real match and of a real \"no match\" name the result, the gaps, their evidence and six limits; \"no match\" says that it is not low risk.",
+              "next": "Review by an investigator."
             },
             {
               "id": "S9.6.02",
               "title": "Behavioural alert explanation",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-21 #144 codex-alert-explanations-20261221 on 6b7997de, db332623. Local explanations cite the alert ID and describe dormancy, velocity, near-threshold transfers and correlated alerts. Aggregate identifiers no longer link to transactions in the alerts table. Daily counts use UTC and undated transfers cannot establish a dormancy gap. Local backend python -m pytest -q tests/test_monitor*.py tests/test_alert_triage.py passed 84 with one Starlette deprecation warning. node --check frontend/monitoring.js passed. node --test scripts/tests/test_monitor*.cjs passed 19. Synthetic fixtures only. PR #650 follow-up ee228258 separates near-threshold alerts by direction, asset and contract. Skips NFTs, multi-token records and tokens without a contract for this rule. Shows recorded units and the 20-reference cap. New monitoring keys distinguish contracts while retaining legacy boundaries to avoid replay. Old keys cannot distinguish historical same-symbol contracts. Local backend python -m pytest -q tests/test_monitor*.py tests/test_alert_triage.py passed 87 with one Starlette deprecation warning. node --check frontend/monitoring.js passed. node --test scripts/tests/test_monitor*.cjs passed 20.",
-              "next": "Review historical alert limitations, validate explanations with investigators and verify in an authorized environment. Hosted checks pending."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-21 #144 codex-alert-explanations-20261221 on 6b7997de, db332623. Local explanations cite the alert ID and describe dormancy, velocity, near-threshold transfers and correlated alerts. Aggregate identifiers no longer link to transactions in the alerts table. Daily counts use UTC and undated transfers cannot establish a dormancy gap. Local backend python -m pytest -q tests/test_monitor*.py tests/test_alert_triage.py passed 84 with one Starlette deprecation warning. node --check frontend/monitoring.js passed. node --test scripts/tests/test_monitor*.cjs passed 19. Synthetic fixtures only. PR #650 follow-up ee228258 separates near-threshold alerts by direction, asset and contract. Skips NFTs, multi-token records and tokens without a contract for this rule. Shows recorded units and the 20-reference cap. New monitoring keys distinguish contracts while retaining legacy boundaries to avoid replay. Old keys cannot distinguish historical same-symbol contracts. Local backend python -m pytest -q tests/test_monitor*.py tests/test_alert_triage.py passed 87 with one Starlette deprecation warning. node --check frontend/monitoring.js passed. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "next": "Production check with a watch, an alert or a case of the owner."
             }
           ],
           "verified_checkpoints": [
@@ -8298,10 +8298,10 @@
         {
           "id": "S11.7",
           "title": "Operational cost and licence command centre",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Hard limits, provider permissions, security, backups and feature release gates",
+          "next": "Owner review.",
           "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified.",
           "subtasks": [
             {
@@ -8319,7 +8319,7 @@
               "next": "Owner production check: Control centre → Data shows Heavy request capacity"
             }
           ],
-          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask)"
+          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask) 2026-12-25: on production the control centre shows use, plan limits, provider permissions and keys, capacity, alert delay, errors of the last seven days, backups and the release rule in one place."
         },
         {
           "id": "S11.8",
@@ -9404,10 +9404,10 @@
         {
           "id": "S12.15",
           "title": "Accessible multilingual professional workspace",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Responsive navigation, keyboard access, dark/light and English/Hindi guidance",
+          "next": "English only by owner decision of 2026-12-17. A person with a screen reader.",
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -9465,7 +9465,7 @@
             "verified_at": "2026-12-16 03:50 UTC",
             "stale": false
           },
-          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green; Owner decision 2026-12-17: Hindi removed from the workspace guide; the interface is English only until the owner asks for another language",
+          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green; Owner decision 2026-12-17: Hindi removed from the workspace guide; the interface is English only until the owner asks for another language 2026-12-25: 24 pages at 360, 768 and 1440 px in both themes without a finding; every page opens at its top; the form comes before the figures on Screening, Safe and OSINT.",
           "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts.",
           "subtasks": [
             {
@@ -9771,7 +9771,7 @@
             {
               "id": "S12.17.01",
               "title": "Premium landing",
-              "status": "IN PROGRESS",
+              "status": "CODE COMPLETE",
               "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px. #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: the shorter homepage loads at 1440 and 360 px without script errors.",
               "next": "Owner review."
             },
@@ -9831,7 +9831,7 @@
             {
               "id": "S12.18.01",
               "title": "Dark light themes",
-              "status": "IN PROGRESS",
+              "status": "CODE COMPLETE",
               "evidence": "2026-12-24 (#763, live): all 27 workspace pages audited in the light theme at 1440 and 360 px with axe-core, no findings after fixes, and seven pages again with results from public addresses; the fund flow side panel had faded text and dark controls and now follows the theme. The graph canvas stays dark by design.",
               "next": "Owner review."
             },
@@ -9916,14 +9916,14 @@
             {
               "id": "S12.20.01",
               "title": "Mobile",
-              "status": "IN PROGRESS",
+              "status": "CODE COMPLETE",
               "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 360 px in browser_lookup_flow.cjs.",
               "next": "Owner review."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
-              "status": "IN PROGRESS",
+              "status": "CODE COMPLETE",
               "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07). 2026-12-24 (#765, merged): wallet, transaction, case and report path passes at 768 px in browser_lookup_flow.cjs.",
               "next": "Owner review."
             },
@@ -10040,7 +10040,7 @@
               "id": "S12.21.09",
               "title": "Platform pages: Overview, Central intelligence, Control centre, Network centre, Data transparency, Account security, Audit trail, Users, Analytics, public website, login",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs",
+              "evidence": "2026-12-19: Command Centre (#overview): quick actions, KPI tiles (Super Admin: consolidated, MBAL, BitcoinHeist, labels from central-intel overview; investigators: own alerts, cases, tasks, live networks; dataset figures never shown to investigators), recent investigations, open alerts by severity donut, network coverage grid. Central intelligence overview: dataset inventory and storage ring added, enterprise palette; references 02 and 11. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: production showed an Overview 55,186 pixels long: the check history of every network was open. It is one closed line per network now. The label list scrolls in its own box, and the date of the sanctions list is shown again.",
               "next": "Same visual acceptance as the tool rows; screenshot evidence per page. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
             },
             {
@@ -10172,11 +10172,12 @@
         {
           "id": "S13.6",
           "title": "Global 50-candidate competitor and academic register",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review public features, missions, challenges and sources; distinguish forecast from confirmed plans",
-          "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates."
+          "next": "Read the remaining candidates.",
+          "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates.",
+          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 15 of the 50 named candidates were read; 35 are listed as not read."
         },
         {
           "id": "S13.7",
@@ -10231,8 +10232,8 @@
               "id": "S13.8.02",
               "title": "False positive dataset",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests.",
-              "next": "Other networks, and alerts besides the behaviour rules."
+              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests. 2026-12-25: 100 sanctioned and 100 ordinary active TRON wallets (docs/benchmarks/behaviour_tron.json). A wallet page now shows the shares of its own network and says when a network was not measured.",
+              "next": "EVM networks (the source limits requests) and alerts besides the behaviour rules."
             },
             {
               "id": "S13.8.03",
@@ -10300,32 +10301,32 @@
         {
           "id": "S13.10",
           "title": "Competitor feature parity and commercial permission register",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "17 specialised competitors, sourced feature matrix, gap-to-existing-ID map, OSS/data licences and dated verification; no copying proprietary code or unverified superiority claims.",
-          "evidence": "—",
+          "next": "Public statements only, no hands-on test. Read prices again before use.",
+          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 17 specialist tools: 11 read, 6 not confirmed and marked so.",
           "subtasks": [
             {
               "id": "S13.10.01",
               "title": "Independent competitor comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks.",
+              "next": "Statements of the makers, not a test of their products."
             },
             {
               "id": "S13.10.02",
               "title": "Membership pricing comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Eight price rows; prices from listings are marked as such.",
+              "next": "Read prices again before use."
             },
             {
               "id": "S13.10.03",
               "title": "Competitor matrix",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Six gaps point at our own tasks.",
+              "next": "Repeat when a product changes."
             }
           ]
         },
@@ -10431,24 +10432,24 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 65.07,
+    "parent_weighted_completion_pct": 66.34,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 51.69,
+    "v2_parent_weighted_completion_pct": 53.44,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 53.96,
+    "subtask_weighted_completion_pct": 56.16,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 105,
-      "IN PROGRESS": 38,
+      "CODE COMPLETE": 112,
+      "IN PROGRESS": 33,
       "TESTING": 4,
-      "NOT STARTED": 5
+      "NOT STARTED": 3
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 285,
-      "IN PROGRESS": 38,
+      "CODE COMPLETE": 305,
+      "IN PROGRESS": 23,
       "BLOCKED": 1,
       "TESTING": 2,
-      "NOT STARTED": 15
+      "NOT STARTED": 10
     }
   }
 }
