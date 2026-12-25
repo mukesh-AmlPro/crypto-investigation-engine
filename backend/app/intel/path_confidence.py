@@ -3,7 +3,7 @@
 The level of a path is the level of its weakest link. It is a reading of the retrieved records, not a probability,
 and it never says who owns a wallet or that the same coins moved.
 """
-from app.intel.forensic_report import _amount, _time
+from app.intel.forensic_report import _amount, _asset, _text, _time, path_evidence, usable_edges
 
 NOT_ESTABLISHED, LOW, MEDIUM, HIGH = range(4)
 LEVELS = ("Not established", "Low", "Medium", "High")
@@ -133,11 +133,60 @@ def assess(trace: dict, path: list[str]) -> dict:
     return {"level": LEVELS[level], "flow": flow, "hops": hops}
 
 
+def uncertainty(trace: dict, path: list[str], flow: str | None) -> dict:
+    """What is certain, what is only an upper bound and what was not read, for each transfer step and for the whole path (S3.18). No probability."""
+    way = path[::-1] if flow == "to_seed" else path
+    nodes, edges = {n["address"]: n for n in trace.get("nodes") or []}, usable_edges(trace)
+    legs, mixed, unread_wallets = [], 0, 0
+    for i, (a, b) in enumerate(zip(way, way[1:])):
+        moves = [e for e in edges if e["from"] == a and e["to"] == b]
+        sums, unread = {}, []
+        for e in moves:
+            if _amount(e.get("amount")):
+                sums[_asset(e)] = sums.get(_asset(e), 0) + _amount(e["amount"])
+        if missing := sum(not _amount(e.get("amount")) for e in moves):
+            unread.append(f"{missing} transfer(s) have no amount.")
+        if undated := sum(not _time(e.get("timestamp")) for e in moves):
+            unread.append(f"{undated} transfer(s) have no time.")
+        others = False
+        if i:
+            node = nodes.get(a) or {}
+            whole = node.get("history_coverage") == "COMPLETE" and not node.get("error")
+            unread_wallets += not whole
+            if not whole:
+                unread.append("The history of the sending wallet was not read whole, so other money in and out of it can be missing.")
+            elif trace.get("direction") != "both" or any((trace.get("filters") or {}).get(k) for k in ("min_amount", "date_from", "date_to", "excluded")):
+                unread.append("This trace looked one way or used a filter, so other money in and out of the sending wallet can be missing.")
+            others = any(e["to"] == a and e["from"] != way[i - 1] and _asset(e) in sums for e in edges)
+            mixed += others
+        reach = path_evidence(edges, way[:i + 2])["amounts"] if moves else []
+        legs.append({"from": a, "to": b, "certain": [f"{_text(v)} {asset[0]}" for asset, v in sorted(sums.items())], "transfers": len(moves),
+                     "at_most": [f"{r['at_most']} {r['asset']}" for r in reach], "mixed": others, "unread": unread})
+    result = path_evidence(edges, way) if all(leg["transfers"] for leg in legs) else {"status": "MISSING", "amounts": []}
+    if result["amounts"]:
+        text = (f"In the recorded transfers at most {' and '.join(a['at_most'] + ' ' + a['asset'] for a in result['amounts'])} can have gone the whole way along this path. This is the smallest sum on the way, not an amount that is shown to have arrived.")
+    else:
+        text = {"MISSING": "For at least one step no settled transfer in this direction is recorded, so nothing can be said about the whole way.",
+                "TIME_ORDER_CONTRADICTED": "The recorded times do not allow the same money to go the whole way.",
+                "ASSET_CHANGED": "The asset changes on the way, or amounts are missing. These records do not show how much, if anything, went the whole way."}[result["status"]]
+    if mixed:
+        text += f" In {mixed} wallet(s) between, money from others came in too, so the coins cannot be told apart."
+    if unread_wallets:
+        text += f" {unread_wallets} wallet(s) between were not read whole, so transfers that are not recorded here can exist."
+    pooled = [a for a in way[1:-1] if {str(x.get("category")) for x in (nodes.get(a) or {}).get("labels") or []} & POOLED]
+    if pooled:
+        text += " The way leads through a shared service, where the money of many people is pooled."
+    return {"statement": text, "legs": legs}
+
+
 def annotate(trace: dict) -> None:
-    """Add a confidence to every exposure path and to the path to the target."""
+    """Add a confidence and its uncertainty to every exposure path and to the path to the target."""
     for x in trace.get("exposures") or []:
         if len(x.get("path") or []) > 1:
             x["confidence"] = assess(trace, x["path"])
+            x["confidence"]["uncertainty"] = uncertainty(trace, x["path"], x["confidence"]["flow"])
     path = trace.get("path_to_target") or []
     trace["target_confidence"] = assess(trace, path) if len(path) > 1 else None
+    if trace["target_confidence"]:
+        trace["target_confidence"]["uncertainty"] = uncertainty(trace, path, trace["target_confidence"]["flow"])
     trace["path_confidence_rule"] = RULE

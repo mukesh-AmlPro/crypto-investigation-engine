@@ -33,10 +33,14 @@ assert.doesNotMatch(html, /None in what was read/, 'a part that failed does not 
 
 // ---- side by side
 const wallet = {address: A, read: true, labels: label, sanctions: evil, transfers: 1, whole_history: false, first_day: null, last_day: null, active_days: 0, counterparties: 1, first_funder: {address: A, scope: evil}, services: [{address: A, labels: label, in: 1, out: 0}]};
-html = safe(ui.compareHtml({network: 'bitcoin', wallets: [wallet, {address: evil, read: false, labels: [], sanctions: 'not checked'}], pairs: [{wallets: [A, evil], lead: 'unknown', reasons: [], shared_days: null, same_period: null}], shared: [{address: A, service: true, labels: label, sanctions: evil, wallets: [{address: A, in: 1, out: 0, first: null, last: null}]}],
+const half = {timestamp: null, amount: '1', asset: evil, direction: evil, tx_hash: evil}, steps = {state: 'similar order', statement: evil, skipped: [0, 1], stretch: [{wallets: [half, half], wait: [null, evil]}]};
+html = safe(ui.compareHtml({network: 'bitcoin', wallets: [wallet, {address: evil, read: false, labels: [], sanctions: 'not checked'}], pairs: [{wallets: [A, evil], lead: 'unknown', reasons: [], shared_days: null, same_period: null, steps: null}, {wallets: [A, A], lead: 'no lead', reasons: [], shared_days: 0, same_period: false, steps}], steps_rule: evil, shared: [{address: A, service: true, labels: label, sanctions: evil, wallets: [{address: A, in: 1, out: 0, first: null, last: null}]}],
   shared_omitted: 2, not_read: [{address: evil, reason: evil}], sanctions_checked: false, rules: {[evil]: evil}, notes: [evil], retrieved_at: 'now'}));
 assert.match(html, /Not read, so unknown/);
 assert.match(html, /Sanctions list: not checked/);
+assert.match(html, /one of the two was not read/);
+assert.match(html, /1 steps; 0 and 1 other steps/);
+assert.doesNotMatch(html, /same person|same owner/i);
 
 // ---- past balance, evidence
 html = safe(ui.historyHtml({...end, asked_day: evil, unread: 1, balances: [{asset: evil, contract: A, listed: evil, amount: null, state: 'not readable', reason: evil}, {asset: 'ETH', contract: null, listed: 'own coin', amount: '1', state: 'read'}]}));
