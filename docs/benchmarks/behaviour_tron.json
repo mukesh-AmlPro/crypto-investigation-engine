@@ -1,0 +1,1952 @@
+{
+ "network": "tron",
+ "run_at": "2026-12-25T06:58:39.367313+00:00",
+ "block_height": 89163479,
+ "listed_addresses": 353,
+ "block_addresses": 989,
+ "minimum_transfers": 10,
+ "rules": {
+  "consolidation": {
+   "sanctioned_percent": 33.0,
+   "ordinary_percent": 43.0
+  },
+  "dormant_activation": {
+   "sanctioned_percent": 52.0,
+   "ordinary_percent": 11.0
+  },
+  "high_volume": {
+   "sanctioned_percent": 92.0,
+   "ordinary_percent": 60.0
+  },
+  "peel_chain_like": {
+   "sanctioned_percent": 0.0,
+   "ordinary_percent": 0.0
+  },
+  "possible_layering": {
+   "sanctioned_percent": 8.0,
+   "ordinary_percent": 8.0
+  },
+  "rapid_movement": {
+   "sanctioned_percent": 66.0,
+   "ordinary_percent": 54.0
+  },
+  "repeated_counterparty": {
+   "sanctioned_percent": 80.0,
+   "ordinary_percent": 74.0
+  },
+  "splitting": {
+   "sanctioned_percent": 10.0,
+   "ordinary_percent": 12.0
+  },
+  "unusual_frequency": {
+   "sanctioned_percent": 30.0,
+   "ordinary_percent": 46.0
+  }
+ },
+ "groups": {
+  "sanctioned": {
+   "wallets": 100,
+   "too_few_transfers": 8,
+   "no_answer": 0,
+   "fired": {
+    "consolidation": 33,
+    "dormant_activation": 52,
+    "repeated_counterparty": 80,
+    "high_volume": 92,
+    "rapid_movement": 66,
+    "unusual_frequency": 30,
+    "splitting": 10,
+    "possible_layering": 8
+   },
+   "none_fired": 1,
+   "details": [
+    {
+     "address": "TA39q3p75XRSWYAEaSF7dANtyksoa3sLge",
+     "transfers": 115,
+     "rules": [
+      "consolidation",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TEAqwfMhXLaomXhZ8KeMhx3njGmQEDnsUR",
+     "transfers": 120,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXR4FDAZZLDSvuRxveW9aBMybbaS12WWHk",
+     "transfers": 172,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TGu8xk3u1QcA9FNCQZ4RUTvniiCjNkjXkA",
+     "transfers": 139,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TYZKYK2fbvw3EAPES2daFvoV4DqPna43Jd",
+     "transfers": 115,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TS729BUXeZWBhJGPKCdK75q7VU4nhkJkYT",
+     "transfers": 30,
+     "rules": [
+      "dormant_activation",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TCUTmWspsaJb3U5JUs5AhVcGwaftyK1qtp",
+     "transfers": 122,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TVgJTK9qPg7wGTyeTG2MYF8aKMEx883xYU",
+     "transfers": 60,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TG83Fk56S2mycAUMYHZyZp9wMg6DCf4bUn",
+     "transfers": 186,
+     "rules": [
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TCUmMCHQEbFFdGvfdg2LeS64QfzUKP2AgW",
+     "transfers": 139,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJjRAn9kLiyh8h6gjBjaYjkfDkskgZfyW9",
+     "transfers": 100,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TAgZxxuvfuKYJY5UPC1DXF8NPHbKtTzEGu",
+     "transfers": 10,
+     "rules": []
+    },
+    {
+     "address": "TQKQ4ntejdYYJpuYkFz8oCSDoXW6RKRDdY",
+     "transfers": 68,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TCA9vmjsYw9MtPKEwRBtGhKFRfr4CLxJAv",
+     "transfers": 42,
+     "rules": [
+      "rapid_movement",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TT4WKPQscK7fkxrPj1E9PjZp1HTVBUpoTm",
+     "transfers": 147,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TCu5onCzXuqxjvVzdB2tR4FLuF66d4yRqf",
+     "transfers": 154,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TKRNCETxbiMmyyMraCkgdXKdLr1ZkmKxV5",
+     "transfers": 81,
+     "rules": [
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TBEmt7kPSwAv6NJTYKNdBVW524bUfPwJpJ",
+     "transfers": 81,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TMStbg5fgb4uTV7fK1gEYF9hKAzP3siPsG",
+     "transfers": 123,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TWoRwYzsifrD79DHDpTHC8fq787MvH9Qro",
+     "transfers": 93,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TEKeY9i4CcVySJMmhuh2AxZhtgTmugYUMW",
+     "transfers": 15,
+     "rules": [
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TEsxMcVocweTM82Mdmc5diKC6qyCWqSpPv",
+     "transfers": 124,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TMECKT19hfumcK3KqQKbhxkn1ohyeR58xu",
+     "transfers": 96,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBYRhsZR7Mdn9ezpGVLwZiNVnGm8wZGLAD",
+     "transfers": 59,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep",
+     "transfers": 133,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TCV4qdpTxoMyqkn7sSPeRrXmhH5JFxMvmT",
+     "transfers": 121,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TJBg9SxwiUUoqJGk18vK9avxkuV8GrKMK7",
+     "transfers": 29,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBmqXsFNYTMkyw9jVGBAecGaLyLwbxFTM1",
+     "transfers": 21,
+     "rules": [
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TWHwre81Mv4hvupNdHnsYX9FPocm29dQQQ",
+     "transfers": 135,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TAhwhFv3JpK39Nc2m8W5LPCcoTisutiRfp",
+     "transfers": 147,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TVttWTHTCU9kULP51m9BaHpmCW8H1BJJNQ",
+     "transfers": 112,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TEtLieZwyjJTth7S5EJqUNjtSbM1ui9toK",
+     "transfers": 146,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TPcwqbJ3ViWMUQMiKfMjDM7VTiCzdRu1cH",
+     "transfers": 133,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THHb5iMAbZgQYY19h6uY66y5xt6e11gcZC",
+     "transfers": 46,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TNHNySUf8LMzhzSiQnHCXCbgatscQbM4ZQ",
+     "transfers": 47,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THEQTsqPhRDDfgcfBW5npH5Lr9PZhpthrf",
+     "transfers": 28,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNwe3WoEX6XrQ5NPAeWPkvpTtdaf27XYxK",
+     "transfers": 108,
+     "rules": [
+      "splitting",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTiDLWE6fZK8okMJv6ijg42yrH6W2pjSr9",
+     "transfers": 161,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGjYoJLhfAiD2BRV9hwCeuHhZ54D3gLKTd",
+     "transfers": 120,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TWPma8xH48AEN93x2krdukV9e1j6sPsBeS",
+     "transfers": 191,
+     "rules": [
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJ6NznpBV5uUpp5uZGDub9zD1999999999",
+     "transfers": 101,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TMuCgBejD5RsNANZdjGtaM3YyKGNgDoy7N",
+     "transfers": 182,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TVgUsVzA7mpFExP4zS7HHbtKti6UuBDuwZ",
+     "transfers": 128,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV",
+     "transfers": 140,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TTgcTTNbNuFdbrhvbjMZVrdU5KALyzDaPw",
+     "transfers": 133,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTKnV2S1295UrPr7N67Tp9ykNL7xX2Z4Uj",
+     "transfers": 33,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTzMs5AR66jr9mQMkWfCHVwd3AiLLYPepQ",
+     "transfers": 51,
+     "rules": [
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THh5woR8qfmDsNknQ3agPYzQSiRtMnKsTh",
+     "transfers": 112,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTVJuXWCusAURrpNShiypauagEH1N4CrxV",
+     "transfers": 144,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TF7LUSoZQyDFxTFzCL11saBHAqMAyPh8dK",
+     "transfers": 196,
+     "rules": [
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TThRMUSidD4gQeCnu56cFfCmqS421Nmbu7",
+     "transfers": 131,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTYf9kcvABTSizXsdbC2E5co6jx9jvJ111",
+     "transfers": 182,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTUDyVhhpCC1xJoPmWzdjLAzeoPwbSABdr",
+     "transfers": 125,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBXMiRqUp1XH1zLazWu8cWitMAScv4HsYq",
+     "transfers": 36,
+     "rules": [
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBWRDpQsW1ZVPGGaBAwVLNb7iqmVBuM1nj",
+     "transfers": 42,
+     "rules": [
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNDjh6WGLYyWmkh8vfu42bXVHUqFNQ3rDq",
+     "transfers": 20,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TPD4pmojFA2f2RvgnSDa7YCuGJ4BeS9yK2",
+     "transfers": 158,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXc4kRiMEcdXRxWpSKkD5qKaARExN4uxPq",
+     "transfers": 31,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLM3zA3EWycoDX4ZX4gKze7sgfbdkntTum",
+     "transfers": 81,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38",
+     "transfers": 156,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "THUqqeevBQS3EYordDJKwp8DLFknesnfCD",
+     "transfers": 65,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TZB4NrX7k9ZsV6PRc1GigAztLL8WHpLvwP",
+     "transfers": 85,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TCqKhk7MpPnGH3UfygE1TRzUo92a5tuVy6",
+     "transfers": 144,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TPnUDsrLYZg1UXGkpXSmhFEY5J5etfzE9S",
+     "transfers": 25,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUa7BcRjT3eT7kPyNWPvHQkz4qF9v68D7A",
+     "transfers": 16,
+     "rules": [
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGLrjZc9c48iMFB4ZmDnSjSRMq27MXPg2k",
+     "transfers": 118,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLRMHPjLGXsVpD9RVzSfat6zDiVDrd4b4w",
+     "transfers": 12,
+     "rules": [
+      "splitting",
+      "dormant_activation"
+     ]
+    },
+    {
+     "address": "TPF9UQhqpV18BPWg5xo6MeB3h8t4iEg9gP",
+     "transfers": 50,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXtH3iUipk6DZnYNu3kgjDsnSSLHLz8ZZU",
+     "transfers": 146,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTct1DezYvriNWU7Wi3mygLoskkaw61mra",
+     "transfers": 45,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TDNKsLvsY2iSznyghddXz7ZDRc4X3191Z8",
+     "transfers": 38,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TYvR9x3Dqx39s9rooaSAHwVwF8psBrcFBV",
+     "transfers": 88,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TYD6a4PAAfAgegEdDf9oZUnW4DFmS8jeFT",
+     "transfers": 156,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNTFhgFoKH4srBMiWbfrVFqP2AThSmdwf1",
+     "transfers": 38,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TZ42sU5kQ2n5rLZ6PhEGkmfLtmHjoi2vpr",
+     "transfers": 149,
+     "rules": [
+      "rapid_movement",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJT3JZKJWVHVkKRKSmWmg5UYHhAqBM7mfP",
+     "transfers": 157,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TDHJNJHosn6xNDxMecFZwXyTzE9bYGXp9L",
+     "transfers": 46,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTrHak4biV5ZtNwN1K8oi7916CjmeVVeH8",
+     "transfers": 122,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TGdpkwNVFjw2DnbHBCFKLvCygPVPz9w4iM",
+     "transfers": 29,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLC3piEQ5n4tcULKHqLTGhmYFUyHUVSxck",
+     "transfers": 97,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGMFaAXH15oaW8MpcNHLid6NbMKWaaNPdC",
+     "transfers": 36,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TM9c5uR2UKwd5fMySgaoYSjphRyi3AjAtc",
+     "transfers": 128,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJ812KESWjzJZGEWBPFCu74Js5zQS7jN5A",
+     "transfers": 62,
+     "rules": [
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TW3RgbhYkFEFnmRJ9mE9b83T9XYSMkjwuD",
+     "transfers": 49,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TCifMAMwst3oEJx8GaNfqZw75dkFUa8vjG",
+     "transfers": 127,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRqbVMHWck3j2vKzA16L69v3cwuoyQSY8L",
+     "transfers": 34,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXFUYHVJMDyKikutvCG6qNgTUS5pxtZhHs",
+     "transfers": 15,
+     "rules": [
+      "dormant_activation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBFW9gF4oDX5cG44gS7AoxQeujScmm3z6h",
+     "transfers": 182,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNKyDgjn2WHZwHhH2Mj5AGMnK4moBX9xQd",
+     "transfers": 67,
+     "rules": [
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGckaiamj5NzaYx6Qp6Zu7kahuHArzUo99",
+     "transfers": 11,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TByksCkUtMaYwHCSaetmAGufpeyfdXBrJk",
+     "transfers": 86,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLDtPq9PQsDuQunME8CSeVdYaLtRdrVgoJ",
+     "transfers": 165,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXgm2Pej4dHzh6oAJvaxAVFDevgGJqfSKr",
+     "transfers": 10,
+     "rules": [
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNmRfnSUXZoWWzxcDDbf95eGQYXt1mJDt8",
+     "transfers": 175,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUCsTq7TofTCJRRoHk6RvhMoS2mJLm5Yzq",
+     "transfers": 103,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLNRT524dzL5FF1nJHDhYEMFpeWjLjRbz1",
+     "transfers": 157,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXT9atp8qBMXKbFYnRyWkM88UXYyobQNLP",
+     "transfers": 143,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGRZZsD8gxahF5oE6C7K8LLRHqQzoPa5bX",
+     "transfers": 64,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRWDtgCfXzTcMv8W6iJxh6umeqeF3zG7n5",
+     "transfers": 18,
+     "rules": [
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTrJwfL8SCSWBXWAPcZV8Pd5fZf1rznRhz",
+     "transfers": 127,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    }
+   ]
+  },
+  "ordinary": {
+   "wallets": 100,
+   "too_few_transfers": 41,
+   "no_answer": 2,
+   "fired": {
+    "rapid_movement": 54,
+    "consolidation": 43,
+    "repeated_counterparty": 74,
+    "high_volume": 60,
+    "splitting": 12,
+    "unusual_frequency": 46,
+    "possible_layering": 8,
+    "dormant_activation": 11
+   },
+   "none_fired": 11,
+   "details": [
+    {
+     "address": "TAegtf3ppC3PgehnSBpTCghEPbVDkV7CKp",
+     "transfers": 55,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUKM4BFMp345pQurYTaPLjwvecC46EuXHY",
+     "transfers": 149,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TERCwHRnW3TsMgWVY7CHboiir2irTdZgEg",
+     "transfers": 100,
+     "rules": [
+      "unusual_frequency"
+     ]
+    },
+    {
+     "address": "TYqvLf5VEHr3nzqenWYxEAtBkDQsWELGwY",
+     "transfers": 87,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THnL72nBSfCBY2Nrjk8eVnfhcbGPc5sQS1",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TFK8ktNcK5G3ksomF4Uw4XjCRg65hQwu2z",
+     "transfers": 151,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TF41MrVbmEaz3do8ocvLMJXMeEdUdc7Ezy",
+     "transfers": 157,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUyw5AzBkMt68geeJuT5zxWW8VyVCh8VDR",
+     "transfers": 128,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TSFce9yMJSBCuUqJXNtUUteMhejWofnKzp",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TYA4K83BJPcJMRtxftNdfvQcxQX385DUqW",
+     "transfers": 94,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTFppZKGnjgVsy7wDySNFKMGEr4pFBbvuk",
+     "transfers": 139,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TSGfgTL5sdMLCMfiG8MLJRNDz4Asa5ezRG",
+     "transfers": 158,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TQ6ogoQbE75y916fxyTFgjYWdkRYaKvVdc",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TUiKevTVaczLxKN12zEing9pGiPkDZaQNF",
+     "transfers": 65,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUhtT3sQQGj6p6SC7N3FUjF912YUZEweXx",
+     "transfers": 144,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLNVxHhkbA3j2ZZRmNEFiEW9RaTFAtPKGe",
+     "transfers": 11,
+     "rules": [
+      "dormant_activation"
+     ]
+    },
+    {
+     "address": "TDrzmUPgTSF93GoofBG9NDfcYkrDXhUayv",
+     "transfers": 179,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TFBP7Sghuh1NpULwRPnkUbsR59j1sWgqj9",
+     "transfers": 140,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TPNXiE5DtuvABgG6ynsxesDLeWWbuxvyuu",
+     "transfers": 138,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TBJUJfkFCkNjb5Ys1PeAAC49w5q41ETQi4",
+     "transfers": 100,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNySugH91mfqiuyHPszSmcEhGYFsivAqNp",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TG74Ezad5Zm7q9zp1z5NhohLC7wHr1LLSj",
+     "transfers": 75,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TQHG8tKrnzCVrhkzgCC6XoA41hmzNgj3PS",
+     "transfers": 121,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBTZs4F7tVKoZyjc9kiADBBS7Hn1Wzj5mA",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TPdMMFcLKgJiUSmYsViAFvf6Nsb2WV52vs",
+     "transfers": 100,
+     "rules": [
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJgQX5aqCB2tZpCSJ72TL7YcchFf1cZG1u",
+     "transfers": 170,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRaa3jkoTSX4JKrGYBVdwDxgkSjrhJ8cyq",
+     "transfers": 120,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TWKtpevR3WoHQoeVSxXa9AMAUUakEJw8Gb",
+     "transfers": 100,
+     "rules": [
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBbv1digRgBJ7ZfwifMR8Lze9z2qaGxokG",
+     "transfers": 56,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "T9zWi13HigCNHAoXi8WpZpKdbcBLVXwW74",
+     "transfers": 124,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TUqzCMaBVbDwhcbcSAuk6CccqkVnDuuN34",
+     "transfers": 14,
+     "rules": [
+      "dormant_activation"
+     ]
+    },
+    {
+     "address": "TY4Zi98PYMxn1CsYnf9YXA4Swpr1qwf7D9",
+     "transfers": 120,
+     "rules": [
+      "unusual_frequency"
+     ]
+    },
+    {
+     "address": "TRHX9LfTpcEfMBxzYbPJMsEVc3AKhsraFc",
+     "transfers": 104,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TN82oToeR3jpLAPk9hWsqnDatmwvyar9Su",
+     "transfers": 155,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TLf6vnPJrrib527JvPcvSj6jjaFjZM8ZFS",
+     "transfers": 131,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TC4DfsyMsVTsjzKoFrgFnmTMKu339zfHgY",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TSgSKnPu1vSo6St9dM6F5d15rws5LsNFEf",
+     "transfers": 114,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "dormant_activation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TJszusD676NeCiQnNFxRfXWjJKN4KdN3nE",
+     "transfers": 45,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TSMASuPcQrjQJs6t2PHxLfWKcpBoh7Jrzq",
+     "transfers": 194,
+     "rules": [
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRnWJkhDRBqCf69hg9CPNMZciHzs3ZUzss",
+     "transfers": 12,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TN6aaYCix7556nyxMi97wuDtep2UteTRWr",
+     "transfers": 119,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TDKrdzyz1wiXyPhRQu8JnMUcLVYP5Rs1xq",
+     "transfers": 144,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TCqZkyExhEMjaLQXjy9sUqJ43qinqUbYnP",
+     "transfers": 39,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TR24mdqgnpkZqLNk5FFG4RQirx9ZD3uzhP",
+     "transfers": 157,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTSzQ7oZEnkKrj8yBKNKHVfXv6bZpXSWPJ",
+     "transfers": 11,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TTEKwskTwmpAdvxqc3mgXLiTnBnDv21Dup",
+     "transfers": 157,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THN6f4Z21wBRt16W7SWb6wFaDnZpi4h1r8",
+     "transfers": 112,
+     "rules": [
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TJatTyzuQ8t85exAUq15rRzMAmVHbUxb35",
+     "transfers": 99,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "T9ySS92K5t3EFysMkJgm9RbUTses54XEdb",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TSzgzPykDrPky4TGVqwCCCk1s9M1hcHgbQ",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "THFVu7GtrPGAiPs9niiJ2PuZuP9b2FJbbb",
+     "transfers": 42,
+     "rules": [
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TUgF9WhTuDnZPAZtFBmZDCeauzNkLHhxpV",
+     "transfers": 157,
+     "rules": [
+      "rapid_movement",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THkPrgaW1JfPgWjgE4MAnuC2wTEFe1XbHd",
+     "transfers": 97,
+     "rules": [
+      "rapid_movement",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXz9dPvtTAX8nuyp6gKKHsapGeEQjMzT8t",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TH2ycLsEEUiHsjPFL78nxwzFHHFgs915py",
+     "transfers": 119,
+     "rules": [
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TVUeYtSLV7tHzmDovAeCTMrP3iFuuS3B7u",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TBrbF45Ug7hrJcFhf8TjWqVvmaa4gq9KKr",
+     "transfers": 29,
+     "rules": [
+      "dormant_activation"
+     ]
+    },
+    {
+     "address": "TAFrE4WvZN5WtMUpYEU1Zw13eZmuiw9oTi",
+     "transfers": 16,
+     "rules": [
+      "consolidation",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TW7fFgbNeFVyacQgA5vQSKbeWSK66jbKWQ",
+     "transfers": 120,
+     "rules": [
+      "splitting",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRjJSk1HB9kt6Ub29EQzFh8MPwLT4NcLG3",
+     "transfers": 148,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRfeujRrEnxTgKHtsKzhAo5TEn7hRu2wit",
+     "transfers": 108,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TALD8deJ8xcreNkghtQNoCGP9x5WmUNiMJ",
+     "transfers": 145,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TV9zCE48aWSN9bWUKxGwk8aAuDLFE28rpr",
+     "transfers": 115,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TNUYbeXGtrUPcn6Cf5Qxa14dAm6VbTtyTv",
+     "transfers": 138,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TSsNDjNQHMpcbEf1K88fVBfNu9BzKpCSu5",
+     "transfers": 100,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TYqQNQcUuS6HDGVt4dB8rX2W7L9ikcgNEK",
+     "transfers": 82,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TTuFFk67fEacdsukx9K59oiC9jkwQP1Czx",
+     "transfers": 13,
+     "rules": []
+    },
+    {
+     "address": "TUy6QWhiFBfM8mLcuFvJH5obLU91KsNNrg",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TV4LCXNZLRu2RV3GfpM9Mmg3hu7YEnGTeS",
+     "transfers": 11,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TQsLvXCMehsiF2aKi4SGc3ysvt6WZK4Les",
+     "transfers": 156,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXFHJ3oPBouDYF2C6M6KBm9pkutReeAzXB",
+     "transfers": 160,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TMsJvHT9ooC2WKiorvZDpRvzGLxeHjt2ZZ",
+     "transfers": 111,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TRFCqtRciZbFodEG384tfpfP1XC4DdLz9k",
+     "transfers": 19,
+     "rules": [
+      "rapid_movement",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TN4XNCdVUENuao8FLgVMbUVCenpRC638r4",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TVCYvhnQbbTPV9ij1XZtPHs7pio84HMVUN",
+     "transfers": 103,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TSAybL8fkjQ38azNhufhWYxEeDomTy7ttv",
+     "transfers": 104,
+     "rules": [
+      "splitting",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TDRfTBJJqK7PKBUrrSKRdoW6Zs87ECcVkF",
+     "transfers": 12,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TJG8Ad5TetnybUXC618GewPrgsa5dhbpie",
+     "transfers": 92,
+     "rules": [
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TFzwj4XvXwtToW1V666LRrZBYhcCbmpNCR",
+     "transfers": 99,
+     "rules": []
+    },
+    {
+     "address": "TRKcJtxPeyPTg4iH6QeV5GtMWgyPnG7NwU",
+     "transfers": 35,
+     "rules": [
+      "rapid_movement",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TGp7ddDFF9418JXZedBGCRgC22H8VyjKVT",
+     "transfers": 106,
+     "rules": [
+      "rapid_movement",
+      "dormant_activation",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXtegiXZ8QCRcjC29vRD16NeKq8A2tVN7N",
+     "transfers": 150,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "THMYiksr9gSWV3W21aAB8vpGJccPhvaEWE",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TDTstSHWvwhHsoitg9DrU9CpSArC9KW4SW",
+     "transfers": 139,
+     "rules": [
+      "rapid_movement",
+      "splitting",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume",
+      "possible_layering"
+     ]
+    },
+    {
+     "address": "TTdVTfE2NfhKXfWstvL384U6h5VAi6DRFD",
+     "transfers": 100,
+     "rules": []
+    },
+    {
+     "address": "TMY3kSwGLhwpPbTqZYrJfBLo3yw4WhA1L2",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TAG93SgAtsoNYphCdswDZJq9x8ZP7RPv1H",
+     "transfers": 117,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TPBGC92FxyLWX3uNZzSUiPn1PiXe3sqxnf",
+     "transfers": 158,
+     "rules": [
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TB275k15AYB58uwD3hQuMCdRUwVFCaD2z7",
+     "transfers": 111,
+     "rules": [
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TSCxZWE7gjLv3gHHn6wEBa919gZgcPueV2",
+     "transfers": 128,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TAozS2x1Q98GLRUJWDM1A21uY3tsKALQf4",
+     "transfers": 100,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TWfaUMbuu92BaevSR9RZqnf4YZXqhGTTSS",
+     "transfers": 116,
+     "rules": [
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TXPQB41rKtEMW9sfwjUsJRJeiAAAAAAAAA",
+     "transfers": 197,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TEfXBDU1Q7MbbkZyhcEbdBjvSgxxZsHkJ7",
+     "transfers": 128,
+     "rules": [
+      "rapid_movement",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TWNZxrczEwsxjU8p1U47CStczv2qvr9eYG",
+     "transfers": 151,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TBZ96CkMq6ovZzWC1dKZ2bGzhFzpphNJXi",
+     "transfers": 156,
+     "rules": [
+      "rapid_movement",
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TWueSh7nxzY7g7sMGer8dNUfmG1Jhxa9UW",
+     "transfers": 162,
+     "rules": [
+      "consolidation",
+      "unusual_frequency",
+      "repeated_counterparty",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "TYAavN2xCDro5Gdip8UU6W9oQmM43rNxzQ",
+     "transfers": 106,
+     "rules": [
+      "splitting",
+      "unusual_frequency",
+      "high_volume"
+     ]
+    },
+    {
+     "address": "THVjwJ5PrYBQJbq8bK8Jwyybny8aLY8onH",
+     "transfers": 99,
+     "rules": [
+      "repeated_counterparty"
+     ]
+    },
+    {
+     "address": "TKdeWkPRP2fbmBztbX5w2T4De1t7DzFbCR",
+     "transfers": 100,
+     "rules": []
+    }
+   ]
+  }
+ },
+ "note": "Shares of wallets on which each rule fired. Not accuracy: nobody checked the ordinary wallets, and a sanctioned wallet need not behave oddly."
+}

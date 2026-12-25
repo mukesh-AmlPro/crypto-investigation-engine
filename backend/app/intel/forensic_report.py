@@ -26,6 +26,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
 from app.intel.asset_registry import issuer_asset_records
+from app.intel.burn_addresses import is_nobody
 from app.intel.labels import norm
 from app.intel.risk import SERVICE_CATEGORIES
 from app.report_signing import recompute_content_hash
@@ -221,8 +222,9 @@ def _cosine(a: Counter, b: Counter) -> float:
 def _behaviour(edges: list[dict], address: str) -> dict:
     rows = [e for e in edges if address in (e["from"], e["to"])]
     dated = sorted((e for e in rows if _time(e.get("timestamp"))), key=lambda e: _time(e["timestamp"]))
-    funder = next((e["from"] for e in dated if e["to"] == address), None)
-    return {"count": len(rows), "counterparties": {e["to"] if e["from"] == address else e["from"] for e in rows},
+    funder = next((e["from"] for e in dated if e["to"] == address and not is_nobody(e["from"])), None)
+    met = {e["to"] if e["from"] == address else e["from"] for e in rows}
+    return {"count": len(rows), "counterparties": {a for a in met if not is_nobody(a)},  # strangers all "share" the zero address
             "hours": Counter(_time(e["timestamp"]).astimezone(timezone.utc).hour for e in dated),
             "assets": Counter(_asset(e) for e in rows), "first_funder": funder}
 

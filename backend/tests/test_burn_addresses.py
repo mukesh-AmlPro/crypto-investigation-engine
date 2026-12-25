@@ -68,3 +68,48 @@ def test_wrapping_is_confirmed_by_the_contracts_own_event_only():
         assert state(edge, {**event, **wrong}) == "DIFFERENT"
     assert state({**edge, "from": OTHER}, event) == "DIFFERENT"
     assert state({**edge, "from": SEED, "to": ZERO}, {**event, "event": "unwrap"}) == "CONFIRMED"
+
+
+def test_a_dataset_label_for_the_zero_address_is_never_shown(tmp_path, monkeypatch):
+    """Production check 2026-12-25: GraphSense calls the zero address "maker_FAUCET" (defi), so every wallet that got new tokens seemed to use Maker."""
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "t.sqlite3"))
+    from app.db import connect
+    from app.intel import early_warning
+    from app.intel.labels import add_label, labels_for
+    from app.intel.profile import defi_exposure
+    with connect() as db:
+        add = lambda a, name, **k: add_label(db, network="ethereum", address=a, label=name, category="defi", classification="PUBLICLY REPORTED", source="TEST FIXTURE", **k)
+        add(ZERO, "maker_FAUCET", origin="graphsense"), add(ZERO, "our own note", tenant_id="ours"), add(OTHER, "a protocol")
+        got = labels_for(db, "ethereum", [ZERO, OTHER], "ours")
+        assert [x["label"] for x in got[ZERO]] == ["Zero or burn address: tokens are created or destroyed here, nobody uses it", "our own note"]
+        assert got[ZERO][0]["category"] == "other" and [x["label"] for x in got[OTHER]] == ["a protocol"]
+        assert len(labels_for(db, "ethereum", [ZERO], "theirs")[ZERO]) == 1 and labels_for(db, "bitcoin", [ZERO]) == {}
+        stored = dict(db.execute("SELECT * FROM address_labels WHERE label='a protocol'").fetchone())
+        assert set(got[ZERO][0]) == set(stored)  # the same fields as a stored label, so no page has to know about it
+        assert not defi_exposure([{"address": ZERO, "labels": labels_for(db, "ethereum", [ZERO])[ZERO], "interactions": 3}])["protocols"]
+        assert early_warning.on_label_active(db, {**stored, "address": ZERO, "category": "scam"}) == 0
+
+
+def test_nobody_is_not_a_funder_a_contact_or_a_common_link():
+    from app.intel import account_clustering, behaviour, dna, forensic_report, funding
+    day = lambda n: f"2030-01-{n:02d}T00:00:00+00:00"  # noqa: E731
+    mints = [{**row(ZERO, SEED, SEED, "0x" + f"{n:064x}"), "timestamp": day(n)} for n in range(1, 8)]
+    assert funding.first_funder(mints, SEED, True, {}, {}) is None
+    paid = {**row(OTHER, SEED, SEED, "0x" + "9" * 64), "timestamp": day(9)}
+    assert funding.first_funder([*mints, paid], SEED, True, {}, {})["address"] == OTHER
+    repeated = next(i for i in behaviour.analyse(mints, SEED, "EVM", "ethereum")["indicators"] if i["id"] == "repeated_counterparty")
+    assert not repeated["triggered"]
+    assert dna.profile([*mints, paid], SEED)["counterparties"] == 1
+    edges = [{"from": ZERO, "to": who, "asset": "X", "timestamp": day(n), "amount": "1"} for who in (SEED, OTHER) for n in range(1, 12)]
+    alike = forensic_report.behaviour_similarity({"seed": SEED, "nodes": [{"address": SEED, "expanded": True}, {"address": OTHER, "expanded": True}]}, edges)
+    assert alike["wallets"][0]["shared_counterparty_addresses"] == [] and alike["wallets"][0]["common_first_funder_in_sample"] is None
+    many = [{"from_address": ZERO, "to_address": "0x" + f"{n:040x}"} for n in range(1, 15)]
+    assert account_clustering.service_wallet_reason([], {"items": many}, SEED) is None  # 14 people, not 15
+
+
+def test_the_measured_share_of_a_rule_fits_the_network():
+    from app.intel.behaviour import analyse
+    tron, ether, coin = analyse([], "a", "TRON", "tron"), analyse([], "a", "EVM", "ethereum"), analyse([], "a", "UTXO", "bitcoin")
+    assert tron["ordinary_network"] == "TRON" and "peel_chain_like" not in tron["ordinary_percent"]
+    assert ether["ordinary_network"] == "Bitcoin" and "Only Bitcoin and TRON" in ether["ordinary_note"]
+    assert coin["ordinary_percent"]["peel_chain_like"] == 24 and "Only" not in coin["ordinary_note"]

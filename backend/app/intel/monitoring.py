@@ -36,6 +36,7 @@ from app.chains.base import ChainError, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import alert_escalation, alert_mutes, custom_rules, customer_limits, finality, flagged_inflow, sanctions
+from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -581,7 +582,7 @@ async def check_watch(watch_id: str) -> dict:
                     continue
             # Partial results may raise alerts, but they must not become the next coverage boundary.
             seen.add(key)
-            is_new_cp = bool(cp) and cp not in known
+            is_new_cp = bool(cp) and cp not in known and not is_burn(watch["network"], cp)
             if cp:
                 db.execute("INSERT OR IGNORE INTO monitor_counterparties (watch_id, address) VALUES (?,?)", (watch_id, cp))
                 known.add(cp)

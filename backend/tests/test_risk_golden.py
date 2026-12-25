@@ -33,7 +33,7 @@ def test_behaviour_alone_sets_no_minimum_but_real_findings_still_do():
     from app.intel.risk import wallet_risk
     base = dict(sanctions={"classification": "No match found", "dataset_available": True, "confirmed": [], "potential": []}, counterparty_labels={},
                 coverage={"transfers": 80, "complete_history": True}, counterparties=[], last_seen=None,
-                behaviour={"sample_transfers": 80, "triggered": list(ORDINARY)})
+                behaviour={"sample_transfers": 80, "triggered": list(ORDINARY["bitcoin"])})
     clean = wallet_risk(exposure={"direct_sanctioned": [], "direct_high_risk": []}, labels=[], **base)
     assert not clean["overrides"] and next(f for f in clean["factors"] if f["evidence"])["score"] == 100
     mixer = wallet_risk(exposure={"direct_sanctioned": [], "direct_high_risk": []}, labels=[{"category": "mixer", "classification": "OFFICIALLY CONFIRMED", "label": "TEST FIXTURE", "source": "TEST FIXTURE"}], **base)

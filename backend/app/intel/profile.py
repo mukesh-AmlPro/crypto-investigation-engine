@@ -216,7 +216,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if items and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
     real = [t for t in items if not is_noise(t)]
-    beh = behaviour.analyse(real, a, adapter.family)
+    beh = behaviour.analyse(real, a, adapter.family, network)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}

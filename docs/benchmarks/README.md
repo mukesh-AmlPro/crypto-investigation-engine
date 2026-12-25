@@ -53,8 +53,27 @@ dated transfers in the first two pages. Nobody checked the ordinary wallets. Wal
 
 **What it means:** only the first two rules clearly separate the groups. 94 of the 100 ordinary wallets showed at least one pattern, and 41 of them showed
 enough for the risk score's behaviour rule to set a Medium minimum (46 of the sanctioned ones). The patterns describe a wallet; they do not tell a
-criminal wallet from a busy one. The wallet page says so. This is one network, one block and the first two pages of history, and active addresses in a block are often
-services, so the figures are a rough guide.
+criminal wallet from a busy one. The wallet page says so. These are the first two pages of history, and active addresses in a block are often services, so the
+figures are a rough guide.
+
+TRON, 2026-12-25, block 89,163,479, the same way with `--network tron --out ../docs/benchmarks/behaviour_tron.json`. Passed over for fewer than ten
+transfers: 8 sanctioned and 41 ordinary wallets; 2 ordinary wallets gave no answer.
+
+| Rule | Sanctioned wallets | Ordinary wallets |
+|---|---|---|
+| Dormant wallet re-activated | 52% | 11% |
+| High value against own activity | 92% | 60% |
+| Rapid movement | 66% | 54% |
+| Repeated counterparty | 80% | 74% |
+| Possible layering | 8% | 8% |
+| Splitting into many recipients | 10% | 12% |
+| Consolidation | 33% | 43% |
+| Unusual frequency | 30% | 46% |
+| Peel-chain-like spending | 0% | 0% |
+
+**What it adds:** a dormant wallet that wakes up is the only rule that clearly separates the groups on both networks. High value separates them on TRON but not
+on Bitcoin. Three rules fired more often on ordinary TRON wallets. The peel-chain rule reads Bitcoin-style change outputs, so it says nothing on TRON.
+89 of the 100 ordinary wallets showed at least one pattern.
 
 # Can signals tell theft wallets from ordinary ones? (S7.18.03, S13.8.05, S13.8.02)
 

@@ -14,6 +14,7 @@ from app.chains.base import ChainError, SourceUnavailable, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import funding, sanctions
+from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for
 from app.intel.one_click import metered
 from app.intel.poisoning import is_noise
@@ -42,7 +43,7 @@ async def _wallet(network: str, address: str) -> dict:
     met = {}
     for t in real:
         other = t.get("from_address") if t["direction"] == "in" else t.get("to_address")
-        if other and other != address and other != "coinbase":
+        if other and other != address and other != "coinbase" and not is_burn(network, other):  # everyone who got new tokens "met" the zero address
             c = met.setdefault(other, {"in": 0, "out": 0, "first": None, "last": None})
             c[t["direction"]] += 1
             when = t.get("timestamp")

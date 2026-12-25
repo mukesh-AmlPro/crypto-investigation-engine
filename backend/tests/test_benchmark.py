@@ -25,9 +25,13 @@ def test_tricks_are_caught_no_less_often_than_published():
 def test_figures_shown_on_the_wallet_page_are_the_measured_ones():
     import json
     from pathlib import Path
-    from app.intel.behaviour import ORDINARY, ORDINARY_NOTE, analyse
-    measured = json.loads((Path(__file__).resolve().parents[2] / "docs/benchmarks/behaviour.json").read_text())
-    assert ORDINARY == {rule: v["ordinary_percent"] for rule, v in measured["rules"].items()}
-    assert set(ORDINARY) == {i["id"] for i in analyse([], "a")["indicators"]}
-    ordinary = measured["groups"]["ordinary"]
-    assert ordinary["wallets"] == 100 == len(ordinary["details"]) and f"{100 - ordinary['none_fired']} showed at least one" in ORDINARY_NOTE
+    from app.intel.behaviour import ORDINARY, analyse, ordinary
+    docs = Path(__file__).resolve().parents[2] / "docs/benchmarks"
+    for network, name in (("bitcoin", "behaviour.json"), ("tron", "behaviour_tron.json")):
+        measured = json.loads((docs / name).read_text())
+        assert ORDINARY[network] == {rule: v["ordinary_percent"] for rule, v in measured["rules"].items()}
+        assert set(ORDINARY[network]) == {i["id"] for i in analyse([], "a")["indicators"]}
+        group = measured["groups"]["ordinary"]
+        assert group["wallets"] == 100 == len(group["details"]) and f"{100 - group['none_fired']} showed at least one" in ordinary(network)[1]
+        assert "Only Bitcoin" not in ordinary(network)[1]
+    assert ordinary("ethereum")[0] == ORDINARY["bitcoin"] and "Only Bitcoin and TRON were measured" in ordinary("ethereum")[1]

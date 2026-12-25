@@ -10,6 +10,8 @@ from collections import Counter
 from datetime import datetime
 from statistics import median
 
+from app.intel.burn_addresses import is_nobody
+
 METHODOLOGY = "dna-1 (2026-12-18)"
 
 
@@ -36,7 +38,7 @@ def profile(items: list[dict], address: str) -> dict:
     assets = Counter(str(t.get("asset") or "?") for t in rows)
     own = address.lower()
     cps = Counter(str((t.get("to_address") if t["direction"] == "out" else t.get("from_address")) or "?") for t in rows
-                  if str((t.get("to_address") if t["direction"] == "out" else t.get("from_address")) or "").lower() != own)
+                  if str(other := (t.get("to_address") if t["direction"] == "out" else t.get("from_address")) or "").lower() != own and not is_nobody(other))
     total_cp = sum(cps.values()) or 1
     hhi = round(sum((n / total_cp) ** 2 for n in cps.values()), 3)
     top3 = round(sum(n for _, n in cps.most_common(3)) / total_cp, 3)
