@@ -64,7 +64,7 @@ class Chain:
             start, end = int(q["fromBlock"], 16), int(q["toBlock"], 16)
             if self.refuse and start < self.refuse:
                 raise SourceUnavailable("TEST FIXTURE refuses old blocks")
-            return [log for log in self.logs if log["address"] == q["address"] and start <= int(log["blockNumber"], 16) <= end and log["topics"][0] in q["topics"][0]]
+            return [log for log in self.logs if log["address"] in ([q["address"]] if isinstance(q["address"], str) else q["address"]) and start <= int(log["blockNumber"], 16) <= end and log["topics"][0] in q["topics"][0]]
         to, data = params[0]["to"], params[0]["data"]
         value = self.calls.get((to, data), self.calls.get((to, data[:10])))
         value = value(data, params[1]) if callable(value) else value
