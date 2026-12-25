@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app import audit
@@ -18,7 +18,7 @@ from app.chains.base import now_iso
 from app.chains.registry import ORDER
 from app.db import connect
 from app.intel.labels import norm
-from app.intel import customer_limits, customer_policy, customer_risk
+from app.intel import customer_checks, customer_limits, customer_policy, customer_risk
 from app.intel.screening import STATUSES, ScreenIn, screen
 from app.intel.screening_queue import PRIORITY
 from app.roles import SUPER_ADMIN
@@ -109,6 +109,31 @@ def create_customer(payload: CustomerIn, user=Depends(get_current_user)):
                       VALUES (:id,:tenant_id,:name,:reference,:notes,:created_by,:created_at,:updated_at)""", row)
         audit.record(db, "customer.created", actor=user, target_type="customer", target_id=row["id"])
         return _profile(db, _own(db, user, row["id"]))
+
+
+def _checked(db, row, user) -> dict:
+    addrs = db.execute("SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY network, address", (row["id"],)).fetchall()
+    policy = customer_policy.current(db, row["id"], row["tenant_id"])
+    return customer_checks.build(db, dict(row), addrs, user, policy, customer_limits.watches(db, row["id"], user))
+
+
+@router.get("/checks")
+def list_checks(user=Depends(get_current_user)):
+    """Which due-diligence checks are done, missing or out of date for each customer (S9.14.07). No provider is called."""
+    with connect() as db:
+        ensure_schema(db)
+        rows = db.execute("SELECT * FROM customers WHERE tenant_id=? ORDER BY name COLLATE NOCASE, id LIMIT ?", (user.get("tenant_id", "default"), customer_checks.MAX_LISTED + 1)).fetchall()
+        return {"items": [_checked(db, r, user) for r in rows[:customer_checks.MAX_LISTED]], "partial": len(rows) > customer_checks.MAX_LISTED, "check_names": customer_checks.NAMES, "note": customer_checks.NOTE}
+
+
+@router.get("/compare")
+def compare_customers(id: list[str] = Query(min_length=2, max_length=5), user=Depends(get_current_user)):
+    """Two to five customers side by side, in the order asked for (S10.15.08). No ranking and no score."""
+    if len(set(id)) != len(id):
+        raise HTTPException(status_code=422, detail="Choose two to five different customers")
+    with connect() as db:
+        ensure_schema(db)
+        return {"items": [_checked(db, _own(db, user, i), user) for i in id], "check_names": customer_checks.NAMES, "note": customer_checks.NOTE}
 
 
 @router.get("/{customer_id}")
