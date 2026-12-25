@@ -2,3 +2,5 @@
 # The index of the samples holds a SHA-256 of each file: no line-end conversion.
 frontend/samples/* -text
 frontend/samples/*.pdf binary
+# Vendored files are listed with their SHA-256: no line-end conversion.
+frontend/vendor/tesseract/* -text -whitespace -diff linguist-vendored

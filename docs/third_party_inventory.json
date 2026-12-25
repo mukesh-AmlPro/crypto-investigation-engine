@@ -161,6 +161,30 @@
       "notes": "The vendored header identifies MIT and the upstream project. The vendored release/tag or source commit is not recorded."
     },
     {
+      "path": "frontend/vendor/tesseract/tesseract-core.asm.js",
+      "component": "tesseract.js-core",
+      "version_status": "RECORDED",
+      "version": "2.2.0",
+      "license_expression": "Apache-2.0",
+      "license_file": "frontend/vendor-licenses/tesseract-Apache-2.0.txt",
+      "source_url": "https://github.com/naptha/tesseract.js-core",
+      "sha256": "74f5e06a95c3a6611575b180462549998350ace14e95bb98c6d3ea73d8f5faf7",
+      "review_status": "PARTIAL",
+      "notes": "Unchanged file from the npm package tesseract.js-core 2.2.0 (tarball SHA-256 38f84aab729f1698a3727b7ce10484c0bea3f8fb05521432c1a474fcd991047c): Tesseract 4.1.1 compiled to plain JavaScript, without WebAssembly. Per its README it also contains Leptonica 1.74.2, zlib 1.2.5, libtiff 3.9.4, libjpeg 8.4.0 and libpng 1.4.22 under their own permissive licences; the package ships only the Apache-2.0 text, so those notices still need a review. These old image libraries are compiled in but never receive a file: the browser decodes the picture and the program gets grey values only."
+    },
+    {
+      "path": "frontend/vendor/tesseract/eng-no-words.traineddata",
+      "component": "tessdata_fast English model, word list removed",
+      "version_status": "RECORDED",
+      "version": "4.00.00alpha:eng:synth20170629",
+      "license_expression": "Apache-2.0",
+      "license_file": "frontend/vendor-licenses/tesseract-Apache-2.0.txt",
+      "source_url": "https://github.com/tesseract-ocr/tessdata_fast",
+      "sha256": "59e8362f8d83592cbebb4cf3dedb17e291af753767527bd32985791650818dbb",
+      "review_status": "PARTIAL",
+      "notes": "CHANGED FILE: made by scripts/build_picture_text_data.py from eng.traineddata (SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2). Only the English word list was left out (418 KB instead of 4.1 MB); the recognition network is unchanged."
+    },
+    {
       "path": "frontend/flowgraph3d.bundle.js",
       "component": "3D visualization vendor bundle set",
       "version_status": "UNKNOWN",
