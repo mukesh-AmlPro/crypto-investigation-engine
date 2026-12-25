@@ -206,8 +206,13 @@ def test_other_people_and_organisations_get_nothing():
     assert report()["total"] == 2
     become("colleague-c")
     assert report()["total"] == 0 and BTC not in json.dumps(report())
-    become("boss", role="super_admin")          # the organisation's alerts, but not a colleague's own screenings
-    assert [b["record"] for b in report()["breaches"]] == ["alert a"]
+    become("boss", role="super_admin")          # owner decision 2026-12-25: a Super Admin sees the organisation's screenings, and whose they are
+    d = report()
+    assert d["total"] == 2 and d["scope"] == "organisation" and "by everyone in the organisation" in d["statement"]
+    ran = next(b for b in d["breaches"] if b["record"].startswith("address screening"))
+    assert ran["evidence"][0].startswith("Screened by analyst-a")
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='screening.breach_report_viewed'").fetchone()[0] == 1
     become("other-tenant", "tenant-2", "super_admin")
     d = report()
     assert d["total"] == 0 and all(x["count"] == 0 for x in d["looked_at"])

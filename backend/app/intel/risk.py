@@ -8,7 +8,7 @@ becomes Low risk: it is reported as insufficient data.
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-METHODOLOGY_VERSION = "risk-0.4-trace-weighted-exposure"
+METHODOLOGY_VERSION = "risk-0.5-behaviour-sets-no-minimum"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
@@ -256,11 +256,8 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
         floors.append((40, "Possible sanctions match sets a minimum score of 40 (Medium) until it is reviewed."))
     if risky and not direct:
         floors.append((30, "Direct transfer with a high-risk-labelled counterparty sets a minimum score of 30 (Medium)."))
-    b_factor = factors[2]
-    # risk-0.3: busy ordinary wallets trigger two or three indicators (real-case review 2026-12-12), so behaviour alone
-    # sets a floor only with a layering pattern or four or more indicators.
-    if b_factor["available"] and ((b_factor["score"] or 0) >= 80 or "possible_layering" in (b_factor["evidence"] or [])):
-        floors.append((min(55, b_factor["score"]), "Behavioural indicators set a minimum score (capped below High: patterns are not proof)."))
+    # risk-0.5 (owner decision 2026-12-25): behaviour sets no floor. It fired on 41 of 100 ordinary active Bitcoin wallets and 46 of 100 sanctioned
+    # ones (docs/benchmarks/behaviour.json), so it does not tell them apart. It still counts with its weight and is listed.
     if factors[5]["available"] and (factors[5]["score"] or 0) >= 60:
         floors.append((30, "Many high-risk-labelled counterparties set a minimum score of 30 (Medium)."))
     for value, reason in floors:

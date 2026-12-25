@@ -21,6 +21,7 @@ from app.blockchain.solana_routes import router as solana_router
 from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
+from app.intel.label_impact import router as label_impact_router
 from app.intel.labels import router as labels_router
 from app.intel.asset_registry import router as asset_registry_router
 from app.intel.label_divergence import router as label_divergence_router
@@ -77,6 +78,8 @@ from app.control_centre import router as control_router
 from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
+from app.case_campaign import router as case_campaign_router
+from app.message_evidence import router as message_evidence_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
@@ -254,6 +257,7 @@ app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, depend
 app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_sync_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(label_impact_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(label_divergence_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -312,6 +316,8 @@ app.include_router(team_workload_router)
 app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
+app.include_router(case_campaign_router)
+app.include_router(message_evidence_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)

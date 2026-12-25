@@ -545,7 +545,7 @@ function renderTxRows() {
   const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
   $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
     const cp = t.direction === 'out' ? t.to_address : t.from_address;
-    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}${t.block_unconfirmed ? ' <span class="badge b-warn" title="The source lists this transaction with two different blocks or times. It may be counted twice.">block not confirmed</span>' : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
   $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
@@ -1209,6 +1209,7 @@ function recordReconciliationHtml(r) {
     ['Provider records returned', r.provider_records_returned],
     ['Non-object rows skipped', r.non_object_records_skipped],
     ['Overlapping-page duplicates removed', r.overlapping_page_duplicates_removed],
+    ['Rows of a replaced block left out', r.replaced_block_records],
     ['Failed transactions (nothing moved)', r.failed_transaction_records],
     ['Suspected spam left out', r.suspected_spam_records],
     ['Malformed direction rows', r.malformed_direction_records],

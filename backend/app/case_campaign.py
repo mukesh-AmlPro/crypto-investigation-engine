@@ -1,0 +1,170 @@
+"""Cases that record the same wallet, transaction or website, so that victims of one campaign can be handled together (roadmap S8.11.01, S7.15.03).
+
+Only cases that the person may open are read; nothing says that other cases exist. Two cases are connected when both hold the same reference.
+Addresses labelled as services, and burn addresses, are listed apart and never connect cases, because strangers use them. A connection is a
+record in common. It does not show one offender.
+"""
+import json
+import re
+from collections import defaultdict, deque
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, Depends
+
+from app.auth import SUPER_ADMIN, get_current_user
+from app.case_management import ensure_case
+from app.db import connect
+from app.intel.burn_addresses import is_burn
+from app.intel.labels import labels_for, norm
+from app.intel.risk import SERVICE_CATEGORIES
+
+router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
+MAX_CASES, MAX_GROUP, MAX_REFERENCES, MAX_GRAPH = 1000, 50, 100, 400
+# Sites with pages of many people: the host alone says nothing about one campaign.
+PLATFORMS = ("facebook.com", "instagram.com", "whatsapp.com", "wa.me", "telegram.org", "telegram.me", "t.me", "twitter.com", "x.com", "youtube.com", "youtu.be", "tiktok.com",
+             "linkedin.com", "reddit.com", "discord.com", "discord.gg", "google.com", "goo.gl", "bit.ly", "tinyurl.com", "github.com", "github.io", "medium.com", "blogspot.com",
+             "wordpress.com", "wixsite.com", "weebly.com", "pages.dev", "vercel.app", "netlify.app", "web.app", "apple.com", "etherscan.io", "tronscan.org", "blockchain.com",
+             "blockstream.info", "mempool.space", "archive.org")
+OWN_PAGES = {"github.io", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "pages.dev", "vercel.app", "netlify.app", "web.app", "medium.com"}
+POOLS = SERVICE_CATEGORIES | {"mixer", "gambling", "merchant"}
+NOTE = ("Connected means that both cases record the same wallet, transaction or website. It does not show that one person is behind them. Services that "
+        "many people use never connect cases. Totals add what clients reported or investigators entered; a loss with the same transaction in two cases counts once.")
+
+
+def _visible(db, user: dict) -> list[dict]:
+    from app.case_members import ensure_schema as ensure_members
+    ensure_members(db)
+    where, params = "tenant_id=?", [user.get("tenant_id", "default")]
+    if user["role"] != SUPER_ADMIN:
+        where += " AND (owner_user_id=? OR assigned_user_id=? OR reviewer_user_id=? OR id IN (SELECT case_id FROM case_members WHERE user_id=?))"
+        params += [user["id"]] * 4
+    return [dict(r) for r in db.execute(f"SELECT id, title, status, network, subject_address, created_at FROM cases WHERE {where} ORDER BY updated_at DESC LIMIT ?",
+                                        (*params, MAX_CASES + 1))]
+
+
+def _host(text: str) -> str | None:
+    text = str(text or "").strip()
+    try:
+        host = urlsplit(text if "://" in text else "//" + text).hostname or ""
+    except ValueError:
+        return None
+    host = host.lower().removeprefix("www.").rstrip(".")
+    return host if re.fullmatch(r"(?:[a-z0-9-]{1,63}\.)+[a-z][a-z0-9-]{1,62}", host) else None
+
+
+def _references(db, cases: list[dict]) -> dict[str, dict[tuple, set]]:
+    """case id -> {(kind, network, value): how the case records it}"""
+    found: dict[str, dict[tuple, set]] = {c["id"]: defaultdict(set) for c in cases}
+    have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    marks = ",".join("?" * len(found))
+    rows = lambda table, sql: db.execute(sql.format(marks), list(found)) if table in have and found else ()
+
+    def add(case, kind, network, value, how):
+        if value:
+            found[case][(kind, network or "", value)].add(how)
+    tx = lambda value: str(value or "").strip().lower() if re.fullmatch(r"(0x)?[0-9a-fA-F]{64}", str(value or "").strip()) else str(value or "").strip()
+    for c in cases:
+        if c["subject_address"]:
+            add(c["id"], "wallet", c["network"], norm(c["network"] or "", c["subject_address"]), "subject wallet")
+    investigations = []
+    for r in rows("case_links", "SELECT case_id, kind, network, reference FROM case_links WHERE case_id IN ({})"):
+        if r["kind"] == "wallet":
+            add(r["case_id"], "wallet", r["network"], norm(r["network"], r["reference"]), "linked wallet")
+        elif r["kind"] == "transaction":
+            add(r["case_id"], "transaction", r["network"], tx(r["reference"]), "linked transaction")
+        else:
+            investigations.append((r["case_id"], r["reference"]))
+    for r in rows("case_loss_entries", "SELECT case_id, network, tx_hash FROM case_loss_entries WHERE withdrawn_at IS NULL AND tx_hash<>'' AND case_id IN ({})"):
+        add(r["case_id"], "transaction", r["network"], tx(r["tx_hash"]), "loss")
+    for r in rows("case_evidence", "SELECT case_id, evidence_type, reference FROM case_evidence WHERE case_id IN ({})"):
+        if re.search(r"url|domain|web|site", r["evidence_type"], re.I) and (host := _host(r["reference"])):
+            add(r["case_id"], "website", "", host, "evidence reference")
+    if "investigations" in have:
+        for case, ref in investigations:
+            row = db.execute("SELECT network, address, graph_json FROM investigations WHERE id=?", (ref,)).fetchone()
+            if row is None:
+                continue
+            add(case, "wallet", row["network"], norm(row["network"], row["address"] or ""), "saved investigation")
+            graph = json.loads(row["graph_json"] or "{}")
+            for n in (graph.get("nodes") or [])[:MAX_GRAPH] if isinstance(graph, dict) else ():
+                if isinstance(n, dict) and isinstance(n.get("address"), str):
+                    network = str(n.get("net") or row["network"])
+                    add(case, "wallet", network, norm(network, n["address"]), "saved investigation")
+    return found
+
+
+def _losses(db, ids: set[str]) -> list[dict]:
+    if not ids or not db.execute("SELECT 1 FROM sqlite_master WHERE name='case_loss_entries'").fetchone():
+        return []
+    totals, seen = {}, set()
+    for r in db.execute(f"SELECT * FROM case_loss_entries WHERE withdrawn_at IS NULL AND case_id IN ({','.join('?' * len(ids))}) ORDER BY created_at, id", sorted(ids)):
+        if r["tx_hash"]:
+            mark = (r["network"], r["tx_hash"].lower(), r["asset"].upper(), r["amount"])
+            if mark in seen:
+                continue
+            seen.add(mark)
+        row = totals.setdefault(r["asset"].upper(), {"asset": r["asset"].upper(), "confirmed": Decimal(0), "estimated": Decimal(0), "entries": 0, "without_amount": 0, "cases": set()})
+        row["entries"] += 1
+        row["cases"].add(r["case_id"])
+        try:
+            row[r["basis"]] += Decimal(r["amount"])
+        except (InvalidOperation, TypeError, KeyError):
+            row["without_amount"] += 1
+    return [{**t, "confirmed": format(t["confirmed"], "f"), "estimated": format(t["estimated"], "f"), "cases": len(t["cases"])} for _, t in sorted(totals.items())]
+
+
+def campaign(db, case_id: str, user: dict) -> dict:
+    cases = _visible(db, user)
+    partial, cases = len(cases) > MAX_CASES, cases[:MAX_CASES]
+    if all(c["id"] != case_id for c in cases):  # an old case beyond the limit is still read
+        cases.append(dict(db.execute("SELECT id, title, status, network, subject_address, created_at FROM cases WHERE id=?", (case_id,)).fetchone()))
+    refs, by_id = _references(db, cases), {c["id"]: c for c in cases}
+    holders = defaultdict(set)
+    for cid, items in refs.items():
+        for key in items:
+            holders[key].add(cid)
+    shared = {k: v for k, v in holders.items() if len(v) > 1}
+    services, wallets = {}, defaultdict(set)
+    for kind, network, value in shared:
+        if kind == "wallet":
+            wallets[network].add(value)
+    for network, addresses in wallets.items():
+        labels = labels_for(db, network, sorted(addresses), user.get("tenant_id", "default"))
+        for a in addresses:
+            named = next((x for x in labels.get(a, []) if x.get("category") in POOLS), None)
+            if named or is_burn(network, a):
+                services[("wallet", network, a)] = named["label"] if named else "burn address"
+    for key in shared:
+        # github.io itself is a platform; name.github.io is one person's page
+        if key[0] == "website" and (key[2] in PLATFORMS or any(key[2].endswith("." + p) for p in PLATFORMS if p not in OWN_PAGES)):
+            services[key] = "a site with pages of many people"
+    near = defaultdict(set)
+    for key, ids in shared.items():
+        if key not in services:
+            for cid in ids:
+                near[cid] |= ids - {cid}
+    steps, queue = {case_id: 0}, deque([case_id])
+    while queue:
+        here = queue.popleft()
+        for other in sorted(near[here], key=lambda c: by_id[c]["created_at"], reverse=True):
+            if other not in steps:
+                steps[other] = steps[here] + 1
+                queue.append(other)
+    group = sorted(steps, key=lambda c: (steps[c], by_id[c]["created_at"]))
+    listed = lambda keys, ids: [{"kind": k[0], "network": k[1] or None, "value": k[2], "service": services.get(k),
+                                 "cases": [{"id": c, "recorded_as": sorted(refs[c][k])} for c in sorted(shared[k] & ids)]} for k in keys]
+    inside = set(group)
+    keys = sorted((k for k in shared if k not in services and shared[k] & inside), key=lambda k: (-len(shared[k]), k))
+    pooled = sorted((k for k in services if case_id in shared[k]), key=lambda k: (-len(shared[k]), k))
+    return {"case_id": case_id, "cases_compared": len(cases), "partial": partial,
+            "cases": [{**{k: by_id[c][k] for k in ("id", "title", "status", "created_at")}, "steps": steps[c]} for c in group[:MAX_GROUP]], "case_count": len(group),
+            "shared": listed(keys[:MAX_REFERENCES], inside), "shared_count": len(keys), "services": listed(pooled[:MAX_REFERENCES], set(by_id)), "losses": _losses(db, inside) if len(group) > 1 else [],
+            "note": NOTE}
+
+
+@router.get("/{case_id}/campaign")
+def case_campaign(case_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_case(db, case_id, user, allow_reviewer=True)
+        return campaign(db, case_id, user)

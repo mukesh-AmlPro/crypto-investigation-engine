@@ -17,17 +17,23 @@ const flows = {network: 'ethereum', address: T, period: {coin: null, tokens: {af
   spam: [{asset: evil, incoming: '1', outgoing: '0', reason: evil, contract: B}], spam_total: 1, left_out: {[evil]: 3}, sanctions_checked: false, recipients_total: 1,
   recipients: [{address: B, payments: 1, usd_now: null, usd_part: false, burn: true, copy: true, assets: [{asset: evil, amount: '2'}], facts: {labels: [{label: evil, classification: 'c', source: 's'}], sanctions: 'No match', warning: [evil]}}],
   payments: [pay({status: 'none', steps: []}), pay({status: 'not_checked', reason: evil, steps: []}), pay({status: 'linked', steps: [{kind: 'proposal', id: '7', contract: B, confirmed: true}]}),
-    pay({status: 'same_transaction', steps: [{kind: 'operation', id: '0x1', contract: B, confirmed: false}]})], payments_total: 9, links: {none: 1, linked: 1},
+    pay({status: 'same_transaction', steps: [{kind: 'operation', id: '0x1', contract: B, confirmed: false}]}),
+    pay({status: 'linked', steps: [{kind: 'safe', id: evil, contract: T, confirmed: true, nonce: evil, required: 2, confirmations: [{owner: B, at: evil}]}, {kind: 'safe', id: '0x2', contract: T, confirmed: true},
+      {kind: 'safe_module', id: B, contract: T, confirmed: true}]})], payments_total: 9, links: {none: 1, linked: 2}, carried_by: {safe: 1, proposal: 1, [evil]: 1},
   holdings: {error: null, assets: [{asset: evil, amount: '1', usd_value: '2'}], total_usd: '2', note: evil}, prices: {source: 's'}, notes: [evil], source: evil, retrieved_at: 'now'};
 let html = flowsHtml(flows);
 assert.doesNotMatch(html, /<img|unauthori[sz]ed/i);
 assert.match(html, /no proposal found in what was read/);
 assert.match(html, /proposal <span class="mono">7<\/span>/);
 assert.match(html, /could not confirm that it belongs to this treasury.*unconfirmed contract/);
+assert.match(html, /1 confirmation, 2 needed/);
+assert.match(html, /0x2<\/span> of this treasury \(nonce and signers not known\)/);
+assert.match(html, /Safe module \(no owner signatures needed\)/);
+assert.match(html, /\(Safe transaction: 1, proposal: 1/);
 assert.match(html, /Coin transfers:<\/span> not read/);
 assert.match(html, /Token transfers:<\/span> read after block 9/);
 assert.match(html, /Sanctions list:<\/span> not checked/, 'without a list nothing reads as "no match"');
-assert.match(html, /the newest 4 of 9 payments/);
+assert.match(html, /the newest 5 of 9 payments/);
 assert.match(html, /1 token only received, without a market price/);
 
 const line = {asset: evil, contract: B, state: 'DIFFERENT', reason: 'the balance is 1 lower', from_block: 10, to_block: 20, opening: '0', incoming: '3', outgoing: '1', fees: '0', expected: '2', closing: '1', in_count: 1, out_count: 1, rows_outside: 1};

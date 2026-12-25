@@ -215,6 +215,12 @@
       } finally { loading = false; }
     });
     article.append(events);
+    if (isAdmin) {
+      // labelimpact.js loads and shows the list.
+      const impact = el('div', undefined, 'mt'), show = el('button', 'Show results that rest on this label', 'btn secondary'), out = el('div');
+      show.type = 'button'; show.dataset.labelImpact = String(item.id); out.setAttribute('aria-live', 'polite');
+      impact.append(show, out); article.append(impact);
+    }
     if (isAdmin && reviewable(item)) article.append(reviewControls(item, async () => refreshDisputes()));
     if (appealable(item)) article.append(appealPanel(item, isAdmin, async () => refreshDisputes()));
     return article;

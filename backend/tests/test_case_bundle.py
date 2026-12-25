@@ -27,7 +27,8 @@ ADDR = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
 
 
 def _as(monkeypatch, user):
-    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: user)
+    # Set directly: the client fixture clears it, whereas monkeypatch would put the owner's override back after that, for the next test file.
+    app.dependency_overrides[get_current_user] = lambda: user
 
 
 def _case(client, title="Bundle case"):

@@ -106,7 +106,7 @@ def test_sanctions_floor_does_not_replace_or_recalculate_behaviour():
             assert result["score"] >= 90
         elif classification == "Insufficient data":
             assert factors["sanctions"]["contribution"] is None
-            assert result["score"] == 50
-            assert any("Behavioural indicators" in reason for reason in result["overrides"])
+            # risk-0.5: behaviour sets no minimum, so without sanctions data there is no score instead of a behaviour-only 50
+            assert result["score"] is None and result["band"] == "Insufficient data" and not result["overrides"]
         else:
             assert factors["sanctions"]["score"] == 0 and result["score"] < 90

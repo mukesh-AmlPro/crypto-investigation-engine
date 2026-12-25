@@ -404,9 +404,9 @@
     const items = d.items || [];
     const cur = Object.entries(rec.reported_value_by_currency || {});
     return '<details' + (items.length ? ' open' : '') + '><summary>Loss schedule</summary>' +
-      (rec.by_asset.length ? '<table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed</th><th>Estimated</th><th>Unknown amounts</th></tr></thead><tbody>' +
+      (rec.by_asset.length ? '<div class="tablewrap"><table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed</th><th>Estimated</th><th>Unknown amounts</th></tr></thead><tbody>' +
         rec.by_asset.map(g => `<tr><td>${esc(g.asset)}</td><td>${esc(g.network || '—')}</td><td>${esc(g.confirmed)}</td><td>${esc(g.estimated)}</td><td>${esc(g.unknown_count)}</td></tr>`).join('') +
-        '</tbody></table>' : '<p class="hint">No losses scheduled yet.</p>') +
+        '</tbody></table></div>' : '<p class="hint">No losses scheduled yet.</p>') +
       (cur.length ? '<p class="hint">Client-reported values (not AMLPro prices): ' + cur.map(([c, v]) => `${esc(c)} confirmed ${esc(v.confirmed)}, estimated ${esc(v.estimated)}`).join(' · ') + '</p>' : '') +
       ((rec.issues || []).length ? '<p><b>To reconcile</b></p><ul style="margin:2px 0 0 18px">' + rec.issues.map(i =>
         `<li>${esc(i.detail)}${i.tx_hash ? ' <span class="mono">' + esc(i.network) + ' ' + esc(i.tx_hash) + '</span>' : ''}</li>`).join('') + '</ul>'
@@ -552,9 +552,9 @@
     const items = d.items || [], s = d.summary || {by_asset: [], issues: []};
     const open = items.filter(x => !x.withdrawn_at && (x.next_stages || []).length);
     return '<details' + (items.length ? ' open' : '') + '><summary>Recovery outcomes</summary>' +
-      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed loss</th><th>Frozen</th><th>Seized</th><th>Returned</th><th>Released</th><th>Recovered</th></tr></thead><tbody>' +
+      (items.length ? '<div class="tablewrap"><table style="margin-top:4px"><thead><tr><th>Asset</th><th>Network</th><th>Confirmed loss</th><th>Frozen</th><th>Seized</th><th>Returned</th><th>Released</th><th>Recovered</th></tr></thead><tbody>' +
         s.by_asset.map(g => `<tr><td>${esc(g.asset)}</td><td>${esc(g.network || '—')}</td><td>${esc(g.confirmed_loss)}</td><td>${esc(g.frozen)}</td><td>${esc(g.seized)}</td><td>${esc(g.returned)}</td><td>${esc(g.released)}</td><td>${g.recovered_percent == null ? '—' : esc(g.recovered_percent) + '%'}</td></tr>`).join('') +
-        '</tbody></table>' : '<p class="hint">No outcomes recorded yet.</p>') +
+        '</tbody></table></div>' : '<p class="hint">No outcomes recorded yet.</p>') +
       ((s.issues || []).length ? '<ul style="margin:4px 0 0 18px">' + s.issues.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>' : '') +
       (items.length ? '<ul style="margin:4px 0 0 18px">' + items.map(x => `<li${x.withdrawn_at ? ' style="text-decoration:line-through"' : ''}>${esc(x.occurred_on)} · ${esc(STAGE_LABEL[x.stage] || x.stage)} · ${esc(x.amount)} ${esc(x.asset)}` +
         `${x.network ? ' on ' + esc(x.network) : ''}${x.held_by ? ' · ' + esc(x.held_by) : ''} · ${esc(x.evidence)}${x.tx_hash ? ' · <span class="mono">' + esc(x.tx_hash) + '</span>' : ''}` +
@@ -609,12 +609,12 @@
       ? `${esc(x.file_name)} <span class="mono">sha256 ${esc(x.file_sha256)}</span>`
       : `${esc(x.kind)} <span class="mono">${esc(x.network)} ${esc(x.reference)}</span>`;
     return '<details' + (items.length ? ' open' : '') + '><summary>Exhibit register</summary>' +
-      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Exhibit</th><th>Title</th><th>Refers to</th><th>Source</th><th>Obtained</th><th>Integrity</th><th></th></tr></thead><tbody>' +
+      (items.length ? '<div class="tablewrap"><table style="margin-top:4px"><thead><tr><th>Exhibit</th><th>Title</th><th>Refers to</th><th>Source</th><th>Obtained</th><th>Integrity</th><th></th></tr></thead><tbody>' +
         items.map(x => `<tr${x.withdrawn_at ? ' style="text-decoration:line-through"' : ''}><td>${esc(x.label)}</td><td>${esc(x.title)}` +
           `${x.relevance ? '<br><span class="hint">' + esc(x.relevance) + '</span>' : ''}</td><td>${target(x)}${x.available ? '' : ' <b>(no longer available)</b>'}</td>` +
           `<td>${esc(SOURCE_LABEL[x.source] || x.source)}</td><td>${esc(x.obtained_on)}</td><td>${esc(INTEGRITY_LABEL[x.integrity] || x.integrity)}</td><td>` +
           (x.withdrawn_at ? `<span class="hint">withdrawn: ${esc(x.withdraw_reason || '')}</span>` : `<button class="secondary" type="button" data-exhibit-withdraw="${esc(x.id)}">Withdraw</button>`) +
-          '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">No exhibits registered yet.</p>') +
+          '</td></tr>').join('') + '</tbody></table></div>' : '<p class="hint">No exhibits registered yet.</p>') +
       ((d.issues || []).length ? '<p><b>To resolve</b></p><ul style="margin:2px 0 0 18px">' + d.issues.map(i => `<li>${esc(i.exhibit)}: ${esc(i.detail)}</li>`).join('') + '</ul>' : '') +
       (open.length ? '<form data-role="exhibit-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
         '<select class="field" required aria-label="Evidence to exhibit" data-role="x-target" style="flex:1;min-width:220px">' +
@@ -676,13 +676,13 @@
     const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
     return '<details' + (items.length ? ' open' : '') + '><summary>Preservation requests</summary>' + queueHtml(queue) +
       (queue === null ? '<p class="hint">The list of services to ask first could not be loaded. This does not mean there are none; reopen the case to retry.</p>' : '') +
-      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Recipient</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
+      (items.length ? '<div class="tablewrap"><table style="margin-top:4px"><thead><tr><th>Version</th><th>Recipient</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
         items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.recipient)}<br><span class="hint">${esc(kinds[p.recipient_kind] || p.recipient_kind)}</span></td>` +
           `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
           `<td class="mono">${esc(String(p.sha256 || '').slice(0, 16))}…</td>` +
           `<td><button class="secondary" type="button" data-packet-download="${esc(p.id)}">Download draft</button></td></tr>` +
           `<tr><td colspan="6"><details><summary class="hint">Show text</summary><pre style="white-space:pre-wrap">${esc(p.body_text)}</pre></details></td></tr>`).join('') +
-        '</tbody></table>' : '<p class="hint">No preservation requests drafted yet.</p>') +
+        '</tbody></table></div>' : '<p class="hint">No preservation requests drafted yet.</p>') +
       (hasSubject ? '<form data-role="packet-form" style="margin-top:6px">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<input class="field" required minlength="2" maxlength="120" placeholder="Service name, as you will address it" aria-label="Recipient service" data-role="p-recipient" style="flex:1;min-width:220px">' +
@@ -928,13 +928,13 @@
     const refs = ((authority || {}).items || []).filter(r => !r.withdrawn_at && (!r.state || r.state.status !== 'withdrawn'));
     const ref = x => x.kind === 'file' ? `${esc(x.file_name)}` : `${esc(x.network)} ${esc(x.reference)}`;
     return '<details' + (items.length ? ' open' : '') + '><summary>Referral documents</summary>' +
-      (items.length ? '<table style="margin-top:4px"><thead><tr><th>Version</th><th>Authority</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
+      (items.length ? '<div class="tablewrap"><table style="margin-top:4px"><thead><tr><th>Version</th><th>Authority</th><th>Exhibits</th><th>Prepared</th><th>SHA-256</th><th></th></tr></thead><tbody>' +
         items.map(p => `<tr><td>v${esc(p.version)}</td><td>${esc(p.authority)}<br><span class="hint">${esc(kinds[p.authority_kind] || p.authority_kind)}${p.jurisdiction ? ', ' + esc(p.jurisdiction) : ''}</span></td>` +
           `<td>${esc((p.exhibit_ids || []).length)}</td><td>${esc(String(p.created_at || '').slice(0, 10))} ${esc(p.created_by)}</td>` +
           `<td class="mono">${esc(String(p.sha256 || '').slice(0, 16))}…</td>` +
           `<td><button class="secondary" type="button" data-refdoc-download="${esc(p.id)}">Download draft</button></td></tr>` +
           `<tr><td colspan="6"><details><summary class="hint">Show text</summary><pre style="white-space:pre-wrap">${esc(p.body_text)}</pre></details></td></tr>`).join('') +
-        '</tbody></table>' : '<p class="hint">No referral documents drafted yet.</p>') +
+        '</tbody></table></div>' : '<p class="hint">No referral documents drafted yet.</p>') +
       (hasSubject ? '<form data-role="refdoc-form" style="margin-top:6px">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<input class="field" required minlength="2" maxlength="160" placeholder="Authority, e.g. district cyber cell" aria-label="Authority" data-role="r-authority" style="flex:1;min-width:220px">' +
