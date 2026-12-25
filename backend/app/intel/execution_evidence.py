@@ -1,7 +1,7 @@
-"""Everything that can be read about the execution of one EVM transaction, as one file with a hash (roadmap S4.14).
+"""Everything that can be read about the execution of one EVM transaction, as one file with a hash (roadmap S4.14, S4.9).
 
 The transaction, receipt and block are kept as the node gave them. The balance changes, calls and state changes come from the readers that the transaction page
-uses. A part that a provider cannot give is in the file with its reason. The content hash is the shared one, so /verify-report accepts the file.
+uses. The contract versions say which code the called contracts had before the block and whether it is the same now. A part that a provider cannot give is in the file with its reason. The content hash is the shared one, so /verify-report accepts the file.
 """
 import asyncio
 import json
@@ -14,13 +14,13 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, NotFound, SourceUnavailable, now_iso
 from app.db import connect
 from app.entitlements import download_user
-from app.intel import balance_changes, evm_execution, governance, smart_account
+from app.intel import balance_changes, contract_versions, evm_execution, governance, smart_account
 from app.intel.governance import NET
 
 router = APIRouter(prefix="/intel", tags=["Execution forensics"])
 MAX_BYTES, SECONDS = 5_000_000, 45
 TX = Path(pattern=r"^0x[0-9a-fA-F]{64}$")
-VERSION = "execution-evidence-1"
+VERSION = "execution-evidence-2"  # 2: contract versions at the block (S4.9)
 LIMITS = (
     "The transaction, receipt and block are what one node returned. They were not checked against a second operator.",
     "Calls and state changes need a provider with debug access. Input data and storage values are not in the file, only method identifiers and counts.",
@@ -51,9 +51,9 @@ async def collect(network: str, tx_hash: str, adapter=None) -> dict:
         return {k: got.get(k) for k in ("number", "hash", "parentHash", "timestamp", "miner", "stateRoot", "receiptsRoot", "transactionsRoot", "gasUsed", "baseFeePerGas")}
     given = lambda x, what: {"state": "read" if isinstance(x, dict) else "not read", "reason": None if isinstance(x, dict) else f"no node gave the {what}", "data": x if isinstance(x, dict) else None}
     waiting = {"state": "not read", "reason": "the transaction is not in a block yet", "data": None}
-    names = ("block", "balance_changes", "calls", "state_changes")
+    names = ("block", "balance_changes", "calls", "state_changes", "contract_versions")
     got = await asyncio.gather(part(block()), part(balance_changes.balance_changes(network, tx_hash, adapter)), part(evm_execution.trace_evm_execution(network, tx_hash)),
-                               part(evm_execution.state_diff(network, tx_hash))) if number else [waiting] * 4
+                               part(evm_execution.state_diff(network, tx_hash)), part(contract_versions.contract_versions(network, tx_hash, adapter))) if number else [waiting] * 5
     parts = {"transaction": given(tx, "transaction"), "receipt": given(receipt, "receipt"), **dict(zip(names, got))}
     checks = []
     if parts["block"]["data"] and receipt:

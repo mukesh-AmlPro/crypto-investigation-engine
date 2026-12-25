@@ -991,6 +991,22 @@ $('txDefiBtn').addEventListener('click', async () => {
     }
   }
 });
+// S4.9: which code each contract had before the transaction's block, and whether it is the same now.
+function contractVersionsMarkup(d, network) {
+  const side = v => !v || v.state !== 'read' ? `<span class="badge warn">not read</span><br><small class="hint">${esc(v && v.reason || 'no answer')}</small>`
+    : `${esc(v.kind || '—')}${v.code_hash ? `<br><small class="mono" title="keccak-256 of the code">code ${esc(v.code_hash.slice(0, 18))}…</small>` : ''}` +
+      (v.implementation ? `<br><small>runs the code of</small> ${addrLink(network, v.implementation)}${v.implementation_code_hash ? `<br><small class="mono">code ${esc(v.implementation_code_hash.slice(0, 18))}…</small>` : '<br><small class="hint">no code there</small>'}` : '') +
+      (v.notes || []).map(n => `<br><small class="hint">${esc(n)}</small>`).join('');
+  const verdict = r => r.same_now === true ? '<span class="badge">same now</span>' : r.same_now === false ? '<span class="badge warn">changed since</span>' : '<span class="badge warn">unknown</span>';
+  const rows = (d.contracts || []).map(r => [addrLink(network, r.address) + `<br><small class="hint">${esc((r.roles || []).join(', '))}</small>`, side(r.before_block), side(r.latest),
+    verdict(r) + (r.changes || []).map(c => `<br><small>${esc(c)}</small>`).join('')]);
+  const s = d.summary || {};
+  return `<p><b>${esc(s.same ?? 0)}</b> the same now · <b>${esc(s.changed ?? 0)}</b> changed since · <b>${esc(s.unknown ?? 0)}</b> unknown · read at block ${esc(d.read_at_block)}, the block before the transaction</p>` +
+    ((s.changed_in_transaction || []).length ? `<div class="message error">The code behind ${s.changed_in_transaction.map(a => addrLink(network, a)).join(', ')} changed during this transaction (Upgraded event).</div>` : '') +
+    '<div class="tablewrap">' + table(['Contract', `Before block ${d.block}`, 'Latest block', 'Compared'], rows) + '</div>' +
+    ((d.not_checked || []).length ? `<p class="hint">${d.not_checked.length} more contract(s) of this transaction were not checked (limit reached).</p>` : '') +
+    (d.limitations || []).map(x => `<p class="hint">• ${esc(x)}</p>`).join('') + `<p class="hint">Source: ${esc(d.source || '—')}</p>`;
+}
 function executionReplayMarkup(data, network) {
   const payload = data && typeof data === 'object' ? data : {};
   const frames = Array.isArray(payload.calls) ? payload.calls : [];
@@ -1095,7 +1111,7 @@ $('txExecutionBtn').addEventListener('click', async () => {
       ((d.token_transfers || []).length ? '<h3 style="font-size:14px;margin-top:14px">Token Transfer events by call frame</h3>' +
         '<div class="tablewrap">' + table(['Call #', 'Token contract', 'From', 'To', 'Raw amount'], d.token_transfers.map(x => [x.call_index, addrLink(net, x.contract), addrLink(net, x.from_address), addrLink(net, x.to_address), esc(x.raw_amount)])) + '</div>' : '') +
       `<p class="hint">Event logs: ${esc(d.log_correlation || '—')}</p>` +
-      '<p><button class="btn secondary" type="button" id="txStateDiffBtn">Balance changes (state diff)</button></p><div id="txStateDiff"></div>' +
+      '<p><button class="btn secondary" type="button" id="txStateDiffBtn">Balance changes (state diff)</button> <button class="btn secondary" type="button" id="txVersionsBtn" title="Counts as one search">Contract versions at this block</button></p><div id="txStateDiff"></div><div id="txVersions" aria-live="polite"></div>' +
       `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` +
       d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
     $('txStateDiffBtn').addEventListener('click', async ev => {
@@ -1107,6 +1123,13 @@ $('txExecutionBtn').addEventListener('click', async () => {
             esc(a.balance_before ?? '—'), esc(a.balance_after ?? '—'), esc(a.native_delta ?? '—'), a.storage_slots_changed,
             esc([a.created && 'created', a.destroyed && 'destroyed', a.code_changed && 'code changed'].filter(Boolean).join(', ') || '—')])) + '</div>' +
           sd.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+      } catch (err) { out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
+      finally { ev.target.disabled = false; }
+    });
+    $('txVersionsBtn').addEventListener('click', async ev => {
+      const out = $('txVersions'); ev.target.disabled = true; out.innerHTML = '<p class="hint">Reading the code before the block and now…</p>';
+      try {
+        out.innerHTML = contractVersionsMarkup(await api(`/api/v1/intel/execution/${encodeURIComponent(net)}/${encodeURIComponent(TX.tx_hash)}/contract-versions`), net);
       } catch (err) { out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
       finally { ev.target.disabled = false; }
     });

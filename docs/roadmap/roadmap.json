@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -3436,11 +3436,11 @@
         {
           "id": "S4.9",
           "title": "Transaction digital twin expansion",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Slice merged 2026-12-17; complete the remaining scope in the title, then a production check",
-          "evidence": "PR #445 exact head `16a10ef0dc0ed90581669c554d90c16968317db6`: joins provider-ordered call frames to internal native/token transfer evidence by valid call index; reverted, unmatched, ambiguous and invalid-index movements are excluded, with truncation/index gaps explicit. Exact-head local `node --check frontend/intel.js`, focused execution-replay UI tests (7 passed), and `git diff --check` passed. All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live 49107697841. PR open/unmerged; no intermediate-state/simulation claim. Review/integration and provider-backed verification remain.; Merged to main 2026-12-17 via integration #492/#493: #445; CI and full backend/UI suites green",
+          "next": "Owner production check: open an Ethereum transaction that called a proxy, press Trace execution and then Contract versions at this block",
+          "evidence": "PR #445 exact head `16a10ef0dc0ed90581669c554d90c16968317db6`: joins provider-ordered call frames to internal native/token transfer evidence by valid call index; reverted, unmatched, ambiguous and invalid-index movements are excluded, with truncation/index gaps explicit. Exact-head local `node --check frontend/intel.js`, focused execution-replay UI tests (7 passed), and `git diff --check` passed. All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live 49107697841. PR open/unmerged; no intermediate-state/simulation claim. Review/integration and provider-backed verification remain.; Merged to main 2026-12-17 via integration #492/#493: #445; CI and full backend/UI suites green 2026-12-26: contract versions at the transaction's block. For the called contract, a contract made by the transaction and every contract that emitted its events (at most 8), the code hash (keccak-256 of eth_getCode) and where the address forwards its calls (EIP-1967 implementation or beacon, EIP-1822, legacy OpenZeppelin, EIP-1167 clone, EIP-7702 delegation) with that code's hash are read at the block before the transaction and at the latest block and compared; an Upgraded event inside the transaction is named. A node without old state gives 'not read', never 'same'. GET /api/v1/intel/execution/{network}/{tx}/contract-versions (counts one search, audited), a button beside the state diff on the transaction page, and a new part of the execution evidence file (execution-evidence-2). With the call frames, balance and state changes and the read-only simulation already merged, the item's scope is covered. Tests: backend/tests/test_contract_versions.py, backend/tests/test_investigation_cards.py, scripts/tests/test_contract_versions_ui.cjs (synthetic nodes only); full backend suite 1,877 + 1,886 passed. Not checked against a live archive node.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -10431,18 +10431,18 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-25",
+    "updated": "2026-12-26",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 69.01,
+    "parent_weighted_completion_pct": 69.15,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 57.14,
+    "v2_parent_weighted_completion_pct": 57.34,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 59.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 134,
-      "IN PROGRESS": 16,
+      "CODE COMPLETE": 135,
+      "IN PROGRESS": 15,
       "TESTING": 1,
       "NOT STARTED": 1
     },

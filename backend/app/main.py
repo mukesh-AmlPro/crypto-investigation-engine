@@ -63,6 +63,7 @@ from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
 from app.intel.execution_evidence import router as execution_evidence_router
+from app.intel.contract_versions import router as contract_versions_router
 from app.intel.historical_balance import router as historical_balance_router
 from app.intel.lending import router as lending_router
 from app.intel.one_click import router as one_click_router
@@ -360,7 +361,7 @@ app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router, token_identity_router, p2p_indicators_router, incident_timeline_router, bridge_exposure_router, order_fills_router):
+for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, contract_versions_router, reconstruction_router, token_identity_router, p2p_indicators_router, incident_timeline_router, bridge_exposure_router, order_fills_router):
     app.include_router(bounded_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 for protocol_router in (oracle_check_router, liquidity_router, round_trades_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
                         staking_router, vesting_router, lending_router, lending_market_router, real_world_assets_router):
