@@ -132,3 +132,96 @@ def test_cli_writes_valid_cyclonedx_and_exit_codes(tmp_path):
 def test_current_backend_requirements_parse():
     reqs = sbom.parse_requirements((ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8"))
     assert {"fastapi", "cryptography", "webauthn"} <= {sbom.normalize_name(r.name) for r in reqs}
+
+
+# ---- Exact-pin lock (S1.15.02 reproducibility) -------------------------------------------
+
+def test_lock_pins_closure_and_reports_unpinned_drift_and_conflicts():
+    rep = report(pkg("app-lib", version="2.0", requires=["core-lib"], expression="MIT"),
+                 pkg("core-lib", version="1.5", expression="MIT"))
+    reqs = sbom.parse_requirements("app-lib>=2\n")
+    ok = sbom.build(rep, reqs, TS, sbom.parse_lock("app-lib==2.0\ncore-lib==1.5  # via app-lib\n"))
+    assert ok["policy"]["passed"] is True and ok["policy"]["lock_checked"] is True
+    props = {p["name"]: p["value"] for p in ok["bom"]["metadata"]["properties"]}
+    assert props["amlpro:lock-checked"] == "true"
+
+    unpinned = sbom.build(rep, reqs, TS, sbom.parse_lock("app-lib==2.0\n"))["policy"]
+    assert unpinned["unpinned"] == ["core-lib"] and unpinned["passed"] is False
+
+    drift = sbom.build(rep, reqs, TS, sbom.parse_lock("app-lib==2.0\ncore-lib==1.4\n"))["policy"]
+    assert drift["lock_drift"] == [{"package": "core-lib", "installed": "1.5", "locked": "1.4"}]
+    assert drift["passed"] is False
+    assert "core-lib: installed 1.5, locked 1.4" in sbom.render_summary(drift)
+
+    conflict_reqs = sbom.parse_requirements("app-lib>=3\n")
+    conflict = sbom.build(rep, conflict_reqs, TS, sbom.parse_lock("app-lib==2.0\ncore-lib==1.5\n"))["policy"]
+    assert conflict["lock_conflicts"] == [{"package": "app-lib", "requirement": ">=3", "locked": "2.0"}]
+    assert conflict["passed"] is False
+
+    no_lock = sbom.build(rep, reqs, TS)["policy"]
+    assert no_lock["lock_checked"] is False and no_lock["passed"] is True
+    assert "Lock: not checked" in sbom.render_summary(no_lock)
+
+
+def test_lock_markers_select_the_platform_pin():
+    lock = sbom.parse_lock("win-only==1.0 ; sys_platform == 'win32'\nloop==2.0 ; sys_platform != 'win32'\n"
+                           "loop==1.9 ; sys_platform == 'win32'\n")
+    rep = report(pkg("app", requires=["loop", "win-only; sys_platform == 'win32'"], expression="MIT"),
+                 pkg("loop", version="2.0", expression="MIT"))
+    result = sbom.build(rep, sbom.parse_requirements("app\n"), TS, {**lock, "app": [("1.0", None)]})
+    assert result["policy"]["passed"] is True
+    assert names(result) == ["app", "loop"]
+
+
+def test_parse_lock_rejects_ranges_urls_extras_and_empty_files():
+    for bad in ("fastapi>=1\n", "fastapi\n", "fastapi==1.*\n", "uvicorn[standard]==1.0\n",
+                "pkg @ https://example.invalid/pkg.whl\n", "# only a comment\n", "-r requirements.txt\n"):
+        try:
+            sbom.parse_lock(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad!r}")
+
+
+def test_cli_lock_drift_exits_1(tmp_path):
+    inspect = tmp_path / "inspect.json"
+    inspect.write_text(json.dumps(report(pkg("a", version="1.1", expression="MIT"))), encoding="utf-8")
+    reqs = tmp_path / "requirements.txt"
+    reqs.write_text("a\n", encoding="utf-8")
+    lock = tmp_path / "requirements.lock"
+    lock.write_text("a==1.1\n", encoding="utf-8")
+    base = ["--inspect", str(inspect), "--requirements", str(reqs), "--lock", str(lock), "--timestamp", TS]
+    assert sbom.main(base) == 0
+    lock.write_text("a==1.0\n", encoding="utf-8")
+    assert sbom.main(base) == 1
+    lock.write_text("a>=1\n", encoding="utf-8")
+    assert sbom.main(base) == 2
+
+
+def test_repository_lock_pins_every_declared_requirement_within_its_specifier():
+    lock = sbom.parse_lock((ROOT / "backend" / "requirements.lock").read_text(encoding="utf-8"))
+    reqs = sbom.parse_requirements((ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8"))
+    for req in reqs:
+        key = sbom.normalize_name(req.name)
+        assert key in lock, f"{req.name} is declared but not pinned in requirements.lock"
+        for version, _marker in lock[key]:
+            assert req.specifier.contains(version, prereleases=True), f"{key}=={version} breaks {req}"
+    # Extras of declared requirements are resolved into the lock too (uvicorn[standard]).
+    assert {"uvloop", "httptools", "watchfiles", "websockets"} <= set(lock)
+    header = (ROOT / "backend" / "requirements.lock").read_text(encoding="utf-8").splitlines()[1]
+    assert "uv pip compile requirements.txt --universal --python-version 3.12" in header
+
+
+def test_production_image_and_ci_install_with_the_lock():
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "pip install -r backend/requirements.txt -c backend/requirements.lock" in dockerfile
+    assert "backend/requirements.lock" in dockerfile.split("COPY backend/requirements.txt", 1)[1].splitlines()[0]
+    workflows = ROOT / ".github" / "workflows"
+    for path in sorted(workflows.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if "pip install -r requirements.txt" in line:
+                assert "-c requirements.lock" in line, f"{path.name}: install without the lock: {line.strip()}"
+    security = (workflows / "security.yml").read_text(encoding="utf-8")
+    assert "--lock backend/requirements.lock" in security
+    assert "pip-audit -r requirements.lock --no-deps --disable-pip" in security

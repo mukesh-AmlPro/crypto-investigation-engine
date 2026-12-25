@@ -37,6 +37,9 @@ jobs:
           ignore=()
           if [[ "$(date -u +%F)" < "2027-01-31" ]]; then ignore=(--ignore-vuln CVE-2026-137940); fi
           pip-audit -r requirements.txt "${ignore[@]}"
+          # The production image installs these exact pins, so audit them too. To fix a finding,
+          # raise the floor in requirements.txt and regenerate the lock with the command in its header.
+          pip-audit -r requirements.lock --no-deps --disable-pip "${ignore[@]}"
 
   security-tests:
     runs-on: ubuntu-latest
@@ -56,7 +59,7 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -c requirements.lock
 
       - name: Record installed Python environment snapshot (not a lockfile or SBOM)
         run: |
@@ -65,10 +68,11 @@ jobs:
             --inspect "$RUNNER_TEMP/amlpro-pip-inspect.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Build backend runtime SBOM and licence gate (strong copyleft fails)
+      - name: Build backend runtime SBOM, licence and lock gate (strong copyleft or lock drift fails)
         run: |
           python scripts/runtime_sbom.py \
             --inspect "$RUNNER_TEMP/amlpro-pip-inspect.json" \
+            --lock backend/requirements.lock \
             --output "$RUNNER_TEMP/amlpro-backend-sbom.cdx.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 

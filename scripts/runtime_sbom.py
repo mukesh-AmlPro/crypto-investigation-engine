@@ -5,9 +5,13 @@ installed. Starting from the declared requirements, the script follows each inst
 package's Requires-Dist with environment markers and extras evaluated, so runner tooling
 that the backend does not need is left out.
 
+With --lock, every package in that closure must also be pinned in backend/requirements.lock
+at exactly the installed version, and every declared requirement's pin must satisfy its
+specifier, so the SBOM describes the same versions each production build installs.
+
 Licence data is what each package declares in its own metadata. The category assigned
 here is a screening aid, not legal clearance. Exit codes: 0 pass, 1 licence policy
-failure (strong copyleft or a declared dependency missing), 2 bad input.
+failure (strong copyleft, a declared dependency missing, or a lock mismatch), 2 bad input.
 """
 from __future__ import annotations
 
@@ -152,6 +156,38 @@ def parse_requirements(contents: str) -> list[Requirement]:
     return found
 
 
+def parse_lock(contents: str) -> dict[str, list[tuple[str, Marker | None]]]:
+    """Read an exact-pin lock: one `name==version` per line, optionally `; marker`.
+
+    Returns normalised name -> list of (version, marker); a name may repeat with
+    mutually exclusive markers (a universal lock for several platforms).
+    """
+    pins: dict[str, list[tuple[str, Marker | None]]] = {}
+    for line_number, line in enumerate(contents.splitlines(), 1):
+        declaration = line.split("#", 1)[0].strip()
+        if not declaration:
+            continue
+        try:
+            req = Requirement(declaration)
+        except InvalidRequirement as exc:
+            raise ValueError(f"invalid lock entry at line {line_number}: {exc}") from exc
+        specs = list(req.specifier)
+        if len(specs) != 1 or specs[0].operator != "==" or "*" in specs[0].version or req.url or req.extras:
+            raise ValueError(f"lock entry at line {line_number} is not an exact name==version pin")
+        pins.setdefault(normalize_name(req.name), []).append((specs[0].version, req.marker))
+    if not pins:
+        raise ValueError("lock file has no pins")
+    return pins
+
+
+def _pin_for(pins: dict[str, list[tuple[str, Marker | None]]], key: str,
+             environment: dict[str, str]) -> str | None:
+    for version, marker in pins.get(key, ()):
+        if _marker_applies(marker, environment, set()):
+            return version
+    return None
+
+
 def _marker_applies(marker: Marker | None, environment: dict[str, str], extras: set[str]) -> bool:
     if marker is None:
         return True
@@ -161,7 +197,8 @@ def _marker_applies(marker: Marker | None, environment: dict[str, str], extras: 
     return False
 
 
-def build(report: Any, requirements: list[Requirement], timestamp: str) -> dict[str, Any]:
+def build(report: Any, requirements: list[Requirement], timestamp: str,
+          lock: dict[str, list[tuple[str, Marker | None]]] | None = None) -> dict[str, Any]:
     if not isinstance(report, dict) or report.get("version") != "1":
         raise ValueError("pip inspect report must be a version 1 object")
     environment = report.get("environment")
@@ -238,6 +275,25 @@ def build(report: Any, requirements: list[Requirement], timestamp: str) -> dict[
                 "licence": lic.get("expression") or lic["name"], "source": lic["source"],
             })
 
+    unpinned: list[str] = []
+    drift: list[dict[str, str]] = []
+    conflicts: list[dict[str, str]] = []
+    if lock is not None:
+        for key in sorted(extras_needed):
+            pinned = _pin_for(lock, key, env)
+            installed_version = packages[key]["version"]
+            if pinned is None:
+                unpinned.append(key)
+            elif pinned != installed_version:
+                drift.append({"package": key, "installed": installed_version, "locked": pinned})
+        for req in requirements:
+            key = normalize_name(req.name)
+            if not _marker_applies(req.marker, env, set()):
+                continue
+            pinned = _pin_for(lock, key, env)
+            if pinned is not None and not req.specifier.contains(pinned, prereleases=True):
+                conflicts.append({"package": key, "requirement": str(req.specifier), "locked": pinned})
+
     refs = {key: f"pkg:pypi/{key}@{packages[key]['version']}" for key in extras_needed}
     dependencies = [
         {"ref": refs[key], "dependsOn": sorted(refs[c] for c in edges.get(key, ()) if c in refs)}
@@ -259,6 +315,7 @@ def build(report: Any, requirements: list[Requirement], timestamp: str) -> dict[
                  "inspected environment, markers and extras evaluated. Includes the test tools listed there."},
                 {"name": "amlpro:python", "value": env.get("python_full_version", "unknown")},
                 {"name": "amlpro:platform", "value": env.get("sys_platform", "unknown")},
+                {"name": "amlpro:lock-checked", "value": "true" if lock is not None else "false"},
                 {"name": "amlpro:limitation", "value": "Licence categories come from package-declared "
                  "metadata and are a screening aid, not legal clearance. Data-source terms are not covered."},
             ],
@@ -274,7 +331,11 @@ def build(report: Any, requirements: list[Requirement], timestamp: str) -> dict[
         "strong_copyleft": findings["strong-copyleft"],
         "weak_copyleft": findings["weak-copyleft"],
         "unknown": findings["unknown"],
-        "passed": not missing and not findings["strong-copyleft"],
+        "lock_checked": lock is not None,
+        "unpinned": unpinned,
+        "lock_drift": drift,
+        "lock_conflicts": conflicts,
+        "passed": not missing and not findings["strong-copyleft"] and not unpinned and not drift and not conflicts,
     }
     return {"bom": bom, "policy": policy}
 
@@ -288,14 +349,27 @@ def render_summary(policy: dict[str, Any]) -> str:
         "and are not legal clearance.",
         "",
     ]
+    lines[3:3] = ["", "Lock: every package checked against the exact-pin lock." if policy.get("lock_checked")
+                  else "Lock: not checked (no --lock given)."]
     for label, key in (("Missing declared dependencies", "missing"), ("Strong copyleft (fails the gate)", "strong_copyleft"),
                        ("Weak copyleft (allowed when used unmodified)", "weak_copyleft"),
-                       ("Licence not determinable from metadata (review)", "unknown")):
-        items = policy[key]
+                       ("Licence not determinable from metadata (review)", "unknown"),
+                       ("Installed but not pinned in the lock (fails the gate)", "unpinned"),
+                       ("Installed version differs from the lock (fails the gate)", "lock_drift"),
+                       ("Lock pin outside the declared requirement (fails the gate)", "lock_conflicts")):
+        items = policy.get(key, [])
+        if key in {"unpinned", "lock_drift", "lock_conflicts"} and not policy.get("lock_checked"):
+            continue
         lines.append(f"- {label}: {len(items)}")
         for item in items:
-            lines.append(f"  - {item}" if isinstance(item, str)
-                         else f"  - {item['package']} {item['version']}: {item['licence']} ({item['source']})")
+            if isinstance(item, str):
+                lines.append(f"  - {item}")
+            elif "installed" in item:
+                lines.append(f"  - {item['package']}: installed {item['installed']}, locked {item['locked']}")
+            elif "requirement" in item:
+                lines.append(f"  - {item['package']}: locked {item['locked']}, requires {item['requirement']}")
+            else:
+                lines.append(f"  - {item['package']} {item['version']}: {item['licence']} ({item['source']})")
     return "\n".join(lines) + "\n"
 
 
@@ -303,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inspect", type=Path, required=True, help="pip inspect v1 JSON report")
     parser.add_argument("--requirements", type=Path, default=ROOT / "backend" / "requirements.txt")
+    parser.add_argument("--lock", type=Path, help="exact-pin lock to compare the installed closure with")
     parser.add_argument("--output", type=Path, help="write the CycloneDX JSON here")
     parser.add_argument("--summary", type=Path, help="append a Markdown summary (GitHub step summary)")
     parser.add_argument("--timestamp", help="ISO-8601 timestamp for the SBOM; default now (UTC)")
@@ -311,7 +386,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = json.loads(args.inspect.read_text(encoding="utf-8"))
         requirements = parse_requirements(args.requirements.read_text(encoding="utf-8"))
-        result = build(report, requirements, timestamp)
+        lock = parse_lock(args.lock.read_text(encoding="utf-8")) if args.lock else None
+        result = build(report, requirements, timestamp, lock)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"Could not build the runtime SBOM: {exc}", file=sys.stderr)
         return 2
