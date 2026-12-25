@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/v1/cases", tags=["Evidence"])
 KINDS = {"received": "Received", "checked": "Checked", "read": "Read by a function", "left": "Left the platform", "access": "Access given or taken back", "kept": "Kept, held or deleted", "refused": "Refused"}
 ACTIONS = {
     "case.evidence_added": ("received", "Evidence entry added"), "case.evidence_file_uploaded": ("received", "Evidence file uploaded"),
+    "case.evidence_file_redacted_copy": ("received", "Redacted copy of a file saved as new evidence"),
     "case.external_evidence_submitted": ("received", "File received through a submission link (unverified)"), "case.investigation_snapshot_frozen": ("received", "Investigation snapshot frozen"),
     "case.screening_attached": ("received", "Screening attached"), "case.exhibit_registered": ("received", "Exhibit registered"), "case.exhibit_withdrawn": ("kept", "Exhibit withdrawn"),
     "evidence.verified": ("checked", "File hash checked"), "case.loss_entry_verified": ("checked", "Loss checked on the blockchain"),
@@ -32,7 +33,7 @@ ACTIONS = {
     "release.export_refused": ("refused", "Export refused without a release"), "release.decided": ("access", "Release decided"), "release.used": ("left", "Released content left"),
 }
 # case.evidence_file_downloaded repeats evidence.downloaded and is left out.
-SAFE = ("sha256", "content_sha256", "size_bytes", "legal_hold", "outcome", "kind", "format", "version", "file_id", "evidence_id", "status")
+SAFE = ("source_file_id", "source_sha256", "sha256", "content_sha256", "size_bytes", "legal_hold", "outcome", "kind", "format", "version", "file_id", "evidence_id", "status")
 LIMIT = 1000
 LIMITATIONS = ["Opening a case, a list or a page is not recorded.", "A file, report or link that has left the platform can be copied further without a trace here.",
                "Each entry carries its audit hash. A Super Admin can check the whole chain in the audit trail."]
