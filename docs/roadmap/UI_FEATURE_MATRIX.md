@@ -15,7 +15,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Risk | 70 | 62 | 8 | 0.0% | 0 |
 | AMLPro Cases | 63 | 57 | 6 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 29 | 5 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 27 | 10 | 0.0% | 0 |
+| AMLPro OSINT | 37 | 28 | 9 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -423,15 +423,15 @@ Design reference: `docs/design/references/10-osint.jpg`
 | ID | Sub-tab | Feature | Status | Visualisation | Controls | Data source | Visual % |
 |---|---|---|---|---|---|---|---|
 | S10.15.02 | Domains | Domain change timeline | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Domain change timeline and infrastructure map | date range brush, granularity switch; event filter, snapshot compare | /api/v1/osint/domain-watches/{id}/timeline | 0% |
-| S10.15.05 | Domains | Certificate relationship graph | NOT STARTED | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
+| S10.15.05 | Domains | Certificate relationship graph | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S10.2 | Domains | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | ACCEPTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.4 | Domains | Threat intelligence in domain checks: URLhaus and ThreatFox (abuse.ch) | ACCEPTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.7 | Domains | Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review | CODE COMPLETE | Relationship map with entity grouping; Domain change timeline and infrastructure map; Source provenance chips with confidence meter | group by entity, expand node, filter by label; event filter, snapshot compare; source filter, confidence filter | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/osint, /api/v1/intel/central | 0% |
 | S10.9 | Domains | OSINT monitoring: alert when a watched domain changes (DNS, certificates) | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline; Domain change timeline and infrastructure map | severity filter, status tabs, bulk actions; event filter, snapshot compare | /api/v1/monitoring/alerts, /api/v1/osint | 0% |
-| S10.9.01 | Domains | Authorised public-channel monitoring | NOT STARTED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
+| S10.9.01 | Domains | Authorised public-channel monitoring | BLOCKED | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
 | S10.15 | Entities | Attribution packs, safe OSINT enrichment and campaign intelligence | IN PROGRESS | Relationship map with entity grouping; Domain change timeline and infrastructure map | group by entity, expand node, filter by label; event filter, snapshot compare | /api/v1/intel/attribution-packs, /api/v1/osint/domain-watches/{id}/timeline, /api/v1/osint/source-register | 0% |
 | S10.15.01 | Entities | Versioned attribution packs | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/attribution-packs | 0% |
-| S10.15.04 | Entities | Passive infrastructure vulnerability intelligence | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S10.15.04 | Entities | Passive infrastructure vulnerability intelligence | BLOCKED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.15.06 | Entities | Public dependency vulnerability correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.15.07 | Entities | Authorised message-to-wallet graph | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map | drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare | /api/v1/cases, /api/v1/osint | 0% |
 | S10.15.08 | Entities | Business counterparty risk comparison | CODE COMPLETE | Relationship map with entity grouping; Score gauge with contribution waterfall | group by entity, expand node, filter by label; factor expand, model version selector | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
@@ -454,7 +454,7 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.11.01 | Scam intelligence | Scam infrastructure graph | CODE COMPLETE | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.11.03 | Scam intelligence | Public fraud-as-a-service indicator correlation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.14 | Scam intelligence | Official advisory and scam infrastructure intelligence | IN PROGRESS | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
-| S10.14.01 | Scam intelligence | Public scam advertisement intelligence | NOT STARTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
+| S10.14.01 | Scam intelligence | Public scam advertisement intelligence | BLOCKED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.14.02 | Scam intelligence | Official advisory change detection | IN PROGRESS | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.14.03 | Scam intelligence | Public-source disappearance warning | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.14.04 | Scam intelligence | Public intelligence source change history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Source provenance chips with confidence meter | date range brush, granularity switch; source filter, confidence filter | /api/v1/intel/source-history | 0% |

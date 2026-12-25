@@ -7957,9 +7957,9 @@
             {
               "id": "S10.9.01",
               "title": "Authorised public-channel monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "BLOCKED",
+              "evidence": "2026-12-25: reviewed, not built. Reading public channels of a messenger by program needs an account and a telephone number of the owner and the acceptance of its terms.",
+              "next": "Owner: decide whether such an account is wanted, and which channels."
             }
           ],
           "evidence": "2026-12-18: app/intel/domain_watch.py: watched domains (50 per user) rechecked daily via the OSINT lookup; fingerprint of registrar, expiry, status, name servers, DNS and newest certificate; unreadable sections are not compared; changes raise 'domain_changed' monitoring alerts with before/after values and a triage checklist; background job (20 domains per run). Tests: backend/tests/test_domain_watch.py"
@@ -8062,9 +8062,9 @@
             {
               "id": "S10.14.01",
               "title": "Public scam advertisement intelligence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "BLOCKED",
+              "evidence": "2026-12-25: reviewed, not built. The advertisement library of Meta answers programs only after a person has confirmed identity and location, and it holds commercial advertisements only where they reached the EU or the UK.",
+              "next": "Owner: confirm identity with Meta and accept its terms, or name another library with usable terms."
             },
             {
               "id": "S10.14.02",
@@ -8123,16 +8123,16 @@
             {
               "id": "S10.15.04",
               "title": "Passive infrastructure vulnerability intelligence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "BLOCKED",
+              "evidence": "2026-12-25: reviewed, not built. The free lookup that was considered (Shodan InternetDB) states no licence and no terms for commercial use on its page.",
+              "next": "A source of open ports and known faults with terms that allow this use."
             },
             {
               "id": "S10.15.05",
               "title": "Certificate relationship graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Other sites on these certificates\" on a website lookup: up to six certificates from the public log, spread over time, their other websites in a small graph and a table; a certificate for ten or more websites is marked as saying little; a certificate that did not answer is unread, not empty. The websites are never opened. Tests: backend/tests/test_cert_links.py, scripts/tests/test_cert_links_ui.cjs. The log listed the certificates of two real sites but answered 502 for each single certificate that day, so no real pair was seen.",
+              "next": "Read one real pair when the log answers."
             },
             {
               "id": "S10.15.06",
@@ -10436,7 +10436,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 53.44,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 56.25,
+    "subtask_weighted_completion_pct": 56.42,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 112,
@@ -10445,11 +10445,11 @@
       "NOT STARTED": 3
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 306,
+      "CODE COMPLETE": 307,
       "IN PROGRESS": 22,
-      "BLOCKED": 1,
+      "BLOCKED": 4,
       "TESTING": 2,
-      "NOT STARTED": 10
+      "NOT STARTED": 6
     }
   }
 }

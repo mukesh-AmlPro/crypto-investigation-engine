@@ -333,7 +333,7 @@ def _check_rate(user) -> None:
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     with connect() as db:
         audit.ensure_audit_schema(db)
-        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action='osint.domain_lookup' AND created_at>=?",
+        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action IN ('osint.domain_lookup','osint.certificate_links') AND created_at>=?",
                        (user["id"], since)).fetchone()[0]
     if n >= HOURLY_LIMIT:
         raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} domain lookups per hour")

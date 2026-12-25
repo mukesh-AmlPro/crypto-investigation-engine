@@ -43,6 +43,7 @@ from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
 from app.intel.risk_rules import router as risk_rules_router
+from app.intel.cert_links import router as cert_links_router
 from app.intel.osint import router as osint_router
 from app.intel.domain_watch import router as domain_watch_router
 from app.intel.stablecoin_health import router as stablecoins_router
@@ -329,6 +330,7 @@ app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("risk_rules")])
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
+app.include_router(cert_links_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(entity_profile_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)

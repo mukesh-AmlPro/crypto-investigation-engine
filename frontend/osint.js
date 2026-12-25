@@ -98,6 +98,7 @@
     el('osRdap').innerHTML = rdapHtml(r.rdap); badge('osRdapState', r.rdap);
     el('osDns').innerHTML = dnsHtml(r.dns); badge('osDnsState', r.dns);
     el('osCerts').innerHTML = certHtml(r.certificates); badge('osCertState', r.certificates);
+    if (r.certificates && r.certificates.status !== 'disabled') globalThis.certLinks?.mount(r.domain);
     el('osWb').innerHTML = wbHtml(r.wayback); badge('osWbState', r.wayback);
     if (el('osThreat')) { el('osThreat').innerHTML = phishListHtml(r.phishing_list) + sbHtml(r.safebrowsing) + threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.safebrowsing); }
     el('osNote').textContent = r.note || '';

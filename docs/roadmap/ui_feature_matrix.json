@@ -6792,7 +6792,7 @@
       "sub_tab": "Domains",
       "feature": "Authorised public-channel monitoring",
       "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "functional_status": "BLOCKED",
       "visualisation": "Alert funnel and severity heatmap; per-wallet activity sparkline",
       "controls": "severity filter, status tabs, bulk actions",
       "data_source": "/api/v1/monitoring/alerts",
@@ -6800,7 +6800,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/10-osint.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -7020,7 +7020,7 @@
       "sub_tab": "Scam intelligence",
       "feature": "Public scam advertisement intelligence",
       "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "functional_status": "BLOCKED",
       "visualisation": "Domain change timeline and infrastructure map",
       "controls": "event filter, snapshot compare",
       "data_source": "/api/v1/osint",
@@ -7028,7 +7028,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/10-osint.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -7172,7 +7172,7 @@
       "sub_tab": "Entities",
       "feature": "Passive infrastructure vulnerability intelligence",
       "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "functional_status": "BLOCKED",
       "visualisation": "KPI cards and an advanced table (sort, filter, column chooser, sticky header)",
       "controls": "search, column filters, pagination",
       "data_source": "tool API",
@@ -7180,7 +7180,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/10-osint.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -7190,8 +7190,8 @@
       "route": "#osint",
       "sub_tab": "Domains",
       "feature": "Certificate relationship graph",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Relationship map with entity grouping",
       "controls": "group by entity, expand node, filter by label",
       "data_source": "/api/v1/intel/dossier, /api/v1/workspace/entity-groups",
@@ -7199,7 +7199,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/10-osint.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
