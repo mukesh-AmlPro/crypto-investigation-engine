@@ -67,7 +67,7 @@ def test_sui_history_pairs_counterparty_only_when_unambiguous(transport):
     transport(handler)
     page = run(get_adapter("sui").history(A))
     one, two = page["items"]
-    assert one["tx_hash"] == "DigestOne" and one["to_address"] == B and one["amount"] == "2.001"
+    assert one["tx_hash"] == "DigestOne" and one["to_address"] == B and one["amount"] == "2"  # 2.001 left, of which 0.001 is the network fee
     assert one["direction"] == "out" and one["fee"] == "0.001" and one["block"] == 1000
     assert two["tx_hash"] == "DigestTwo" and two["to_address"] is None  # two recipients: never guessed
     assert page["next_cursor"] and page["complete_history"] is False

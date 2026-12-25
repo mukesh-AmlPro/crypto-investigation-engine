@@ -75,55 +75,36 @@ def test_cosmos_rejects_malformed_cursor_via_api_error_type():
 
 
 def _near_row(h):
-    return {"transaction_hash": h, "block_timestamp": "1700000000000000000", "predecessor_account_id": "alice.near",
-            "receiver_account_id": "wrap.near", "actions": [{"action": "TRANSFER", "deposit": 1e24}],
-            "outcomes": {"status": True}, "block": {"block_height": 1}}
+    return {"transaction_hash": h, "block_timestamp": "1700000000000000000", "signer_account_id": "alice.near", "receiver_account_id": "wrap.near",
+            "actions": [{"action": "TRANSFER"}], "actions_agg": {"deposit": str(10 ** 24)}, "outcomes": {"status": True}, "block": {"block_height": "1"}}
 
 
-def test_near_uses_provider_cursor_then_page_fallback(transport):
+def test_near_uses_the_opaque_provider_cursor(transport):
     def handler(request):
         q = parse_qs(urlparse(str(request.url)).query)
-        if "cursor" in q:
-            assert q["cursor"] == ["987"] and "page" not in q
-            return httpx.Response(200, json={"txns": [_near_row("N3")]})
-        return httpx.Response(200, json={"txns": [_near_row("N1"), _near_row("N2")], "cursor": "987"})
+        assert "page" not in q and q["limit"] == ["2"]
+        if "next" in q:
+            assert q["next"] == ["eyJ0IjoxfQ=="]
+            return httpx.Response(200, json={"data": [_near_row("N3")], "meta": {}})
+        return httpx.Response(200, json={"data": [_near_row("N1"), _near_row("N2")], "meta": {"next_page": "eyJ0IjoxfQ=="}})
     transport(handler)
     near = get_adapter("near")
     first = run(near.history("wrap.near", limit=2))
-    assert first["next_cursor"] == "c987" and first["source"] == "NearBlocks API"
-    last = run(near.history("wrap.near", limit=2, cursor="c987"))
+    assert first["next_cursor"] == "ceyJ0IjoxfQ==" and first["source"] == "NearBlocks API" and first["complete_history"] is False
+    last = run(near.history("wrap.near", limit=2, cursor=first["next_cursor"]))
     assert last["next_cursor"] is None and last["complete_history"] and len(last["items"]) == 1
 
 
-def test_near_page_fallback_and_invalid_cursor(transport):
+def test_near_full_page_without_a_usable_cursor_is_not_complete_and_bad_cursors_are_refused(transport):
     from app.chains.account import InvalidCursor
-
-    def handler(request):
-        q = parse_qs(urlparse(str(request.url)).query)
-        assert q["page"] == ["3"]
-        row = dict(_near_row("N9"), actions=[{"action": "FUNCTION_CALL", "deposit": 0}])
-        return httpx.Response(200, json={"txns": [row, dict(row, transaction_hash="N10")]})
-    transport(handler)
+    row = dict(_near_row("N9"), actions=[{"action": "FUNCTION_CALL"}], actions_agg={"deposit": "0"})
+    transport(lambda request: httpx.Response(200, json={"data": [row, dict(row, transaction_hash="N10")], "meta": {"next_page": "<bad>"}}))
     near = get_adapter("near")
-    res = run(near.history("wrap.near", limit=2, cursor="3"))
-    assert res["next_cursor"] == "4" and res["items"] == [] and "contract calls only" in res["coverage_note"]
-    for bad in ("0", "201", "c", "c$$", "x"):
+    res = run(near.history("wrap.near", limit=2))
+    assert res["next_cursor"] is None and res["complete_history"] is False and res["items"] == [] and "contract calls only" in res["coverage_note"]
+    for bad in ("0", "201", "3", "c", "c$$", "x"):
         with pytest.raises(InvalidCursor):
             run(near.history("wrap.near", cursor=bad))
-
-
-def test_near_accepts_opaque_provider_cursor(transport):
-    def handler(request):
-        q = parse_qs(urlparse(str(request.url)).query)
-        if "cursor" in q:
-            assert q["cursor"] == ["eyJ0IjoxfQ=="]
-            return httpx.Response(200, json={"txns": []})
-        return httpx.Response(200, json={"txns": [_near_row("N1"), _near_row("N2")], "cursor": "eyJ0IjoxfQ=="})
-    transport(handler)
-    near = get_adapter("near")
-    first = run(near.history("wrap.near", limit=2))
-    assert first["next_cursor"] == "ceyJ0IjoxfQ=="
-    assert run(near.history("wrap.near", limit=2, cursor=first["next_cursor"]))["next_cursor"] is None
 
 
 def test_evm_transaction_falls_back_to_blockscout_when_rpc_refuses(transport):
