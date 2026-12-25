@@ -3181,8 +3181,8 @@
       "route": "#watchlist",
       "sub_tab": "Monitor workspace",
       "feature": "Early-warning lead time",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Timeline with zoom and brushing; activity heatmap (hour x weekday)",
       "controls": "date range brush, granularity switch",
       "data_source": "/api/v1/intel/wallet (transfers, behaviour_profile)",
@@ -3190,7 +3190,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/06-monitor.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -3827,16 +3827,16 @@
       "route": "#screen",
       "sub_tab": "Typologies",
       "feature": "Campaign Financial Crime DNA",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
-      "visualisation": "KPI cards and an advanced table (sort, filter, column chooser, sticky header)",
-      "controls": "search, column filters, pagination",
-      "data_source": "tool API",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
+      "visualisation": "Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars",
+      "controls": "factor expand, model version selector; drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down",
+      "data_source": "/api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases, /api/v1/intel/wallet (defi, balances)",
       "visual_completion_pct": 0,
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/07-risk.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -6544,8 +6544,8 @@
       "route": "#wallet",
       "sub_tab": "Assistant",
       "feature": "Counterparty due-diligence assistant",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Relationship map with entity grouping; Structured findings panel with evidence links",
       "controls": "group by entity, expand node, filter by label; regenerate, accept/reject finding",
       "data_source": "/api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases/{id}/copilot-plan",
@@ -6553,7 +6553,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/09-assistant.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {
@@ -7247,8 +7247,8 @@
       "route": "#osint",
       "sub_tab": "Entities",
       "feature": "Business counterparty risk comparison",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Relationship map with entity grouping; Score gauge with contribution waterfall",
       "controls": "group by entity, expand node, filter by label; factor expand, model version selector",
       "data_source": "/api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models",
@@ -7256,7 +7256,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/10-osint.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     }
   ]

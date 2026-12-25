@@ -191,9 +191,9 @@
             {
               "id": "S1.12.05",
               "title": "External report release permissions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: An organisation can require a release before case content leaves (workspace policy, set by the Super Admin, versioned, off by default). Reports, bundles, evidence graphs, manifests and files, saved investigations, share links, client updates and STIX bundles are then refused by the server until the case reviewer or the Super Admin released exactly that SHA-256. A policy that cannot be read counts as required; every step is audited. Tests: backend/tests/test_release_gate.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Owner to confirm the list of downloads that are not covered (wallet, forensic, screening, breach, history, canvas and treasury files), then try the rule on a real case."
             }
           ]
         },
@@ -4942,9 +4942,9 @@
             {
               "id": "S6.17.03",
               "title": "Early-warning lead time",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: For wallets that the organisation assessed or watched and that were later added to an official list, the control centre shows the days from the first own High or Critical assessment or alert to the listing, as at least and at most. A middle value needs five wallets; otherwise 'not enough data'. Tests: backend/tests/test_designation_lead_time.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Needs real listings before any figure exists. A High sign is not a prediction of sanctions."
             }
           ],
           "evidence": "2026-12-18: backend/app/intel/early_warning.py: when a scam, hack, ransomware, darknet, mixer, seizure or sanctions label becomes active with an officially confirmed, independently verified or publicly reported classification (added approved or approved after review), every enabled watch that already transacted with that address gets a high counterparty_flagged_illicit alert (victim-cluster/destination warning) and a watch on the address itself a critical watched_address_flagged alert; heuristic, unverified, community and user labels never trigger; global labels reach all organisations, organisation labels only their own; with S6.10/S6.19.01 for sanctions designations. Tests: backend/tests/test_early_warning.py"
@@ -5833,9 +5833,9 @@
             {
               "id": "S7.15.07",
               "title": "Campaign Financial Crime DNA",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 'Find connected cases' also shows which networks, assets, websites and kinds of incident at least two connected cases record, and for each case the loss dates, the lowest and highest amount per asset and what is not recorded. No score. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Check with real connected cases."
             },
             {
               "id": "S7.15.08",
@@ -7836,9 +7836,9 @@
             {
               "id": "S9.14.07",
               "title": "Counterparty due-diligence assistant",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Wallet checks only: identity, ownership and licences are not checked. Check with real records."
             }
           ]
         }
@@ -8144,9 +8144,9 @@
             {
               "id": "S10.15.08",
               "title": "Business counterparty risk comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: Two to five customers can be compared side by side: checks, most serious saved result with its reasons, networks, decisions and policy, in the chosen order, without ranking or score. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Covers counterparties that are saved as customers. Check with real records."
             }
           ]
         }
@@ -8356,9 +8356,9 @@
             {
               "id": "S11.9.04",
               "title": "Monthly customer value statement",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The control centre shows the Super Admin a monthly statement counted from records: searches, screenings, cases, reports and files, alerts raised and handled. No money and no time saved. A month before the first record is shown as not available, not as zero. Tests: backend/tests/test_activity_statement.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Check one month against production."
             },
             {
               "id": "S11.9.05",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 47.1,
+    "subtask_weighted_completion_pct": 48.15,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 246,
+      "CODE COMPLETE": 252,
       "IN PROGRESS": 38,
-      "NOT STARTED": 54,
+      "NOT STARTED": 48,
       "BLOCKED": 1,
       "TESTING": 2
     }
