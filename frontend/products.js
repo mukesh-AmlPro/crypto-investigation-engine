@@ -39,6 +39,7 @@
       helps: 'A bare score is hard to defend. AMLPro shows why the score was given and says so when there is not enough data.',
       steps: ['Enter addresses', 'Read the result and reasons', 'Record a decision', 'Keep the evidence'], uses: ['Customer onboarding', 'Deposit checks', 'Periodic review'],
       faq: [['Does “no match” mean safe?', 'No. It means that no listed address was found in the data that was checked.'], ['Does AMLPro screen people?', 'No. There is no person, PEP or adverse-media screening. It covers blockchain addresses and transactions.']],
+      part: ['kyt', 'Know your transaction (KYT)', 'One page for the checks before and after a transfer. Open it in the workspace under Screening.', [['Address and transaction', 'Check an address or a transaction, with the reasons for the result.'], ['Deposits and withdrawals', 'Check the other side of a customer transfer.'], ['Review queue', 'Work through open results and record who decided what.'], ['Policy and rules', 'Set your own thresholds and review rules.'], ['Report', 'Download a saved result with its evidence references.']]],
       limits: 'Scores support a decision and do not replace one. See the <a href="/dashboard/methodology.html">methodology</a>.'},
     cases: {name: 'AMLPro Cases', app: 'cases', line: 'Organize evidence and report', lead: 'Organize investigations, preserve evidence and prepare reviewable reports.',
       shot: ['The case board with sample cases.', 1400, 565],
@@ -60,6 +61,7 @@
       helps: 'A scam wallet usually has a website and a company name in front of it. OSINT brings those records into the same case.',
       steps: ['Enter a website or company', 'Read the records', 'Propose a link', 'Review it and add it to the case'], uses: ['Scam websites', 'Counterparty checks', 'Payment address research'],
       faq: [['Can I search for a private person?', 'No. OSINT covers websites, organizations and projects.'], ['Does a record prove who runs a website?', 'No. It is a lead that needs review.']],
+      part: ['entities', 'Companies and other entities', 'What public records say about an organization, each entry with source and date. Private people are not covered.', [['Company profile', 'Register entries, official releases, complaints and news links in one search.'], ['Exchange and protocol directory', 'Names from official and licensed lists. A licence is shown as not known unless somebody has checked the register.'], ['Regulatory references', 'Dated official texts. Allegation, charge, settlement and conviction stay apart.'], ['Entity groups', 'Your own private groups of addresses, with the reason for each one.'], ['Company records of a case', 'Keep what a company says about its own compliance rules, with link and date.']]],
       limits: 'Public records can be missing, old or wrong. Each result shows its source and time.'}
   };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -77,6 +79,7 @@
   // faq answers and limits may hold links written in this file; nothing here comes from a visitor or an API.
   main.innerHTML = `<section class="pagehead"><h1>${esc(p.name)}</h1><p class="tag2">${esc(p.line)}</p><p class="lead">${esc(p.lead)}</p><div class="ctas"><a class="btn" href="/dashboard/#signup">Request early access</a><a class="btn ghost" href="/dashboard/#${esc(p.app)}">Open in AMLPro</a></div></section>${shot}` +
     `<section><h2>Key capabilities</h2><div class="pcaps">${p.caps.map(c => `<div><h3>${esc(c[0])}</h3><p>${esc(c[1])}</p></div>`).join('')}</div></section>` +
+    (p.part ? `<section id="${esc(p.part[0])}"><h2>${esc(p.part[1])}</h2><p>${esc(p.part[2])}</p><div class="pcaps">${p.part[3].map(c => `<div><h3>${esc(c[0])}</h3><p>${esc(c[1])}</p></div>`).join('')}</div></section>` : '') +
     `<section class="phelp"><h2>How it helps</h2><p>${esc(p.helps)}</p><p class="uses">${p.uses.map(u => `<span>${esc(u)}</span>`).join('')}</p></section>` +
     `<section><h2>How it works</h2><ol class="flow5 n4">${p.steps.map(s => `<li><h3>${esc(s)}</h3></li>`).join('')}</ol></section>` +
     (p.shot ? `<section><h2>Example</h2>${picture}</section>` : '') +

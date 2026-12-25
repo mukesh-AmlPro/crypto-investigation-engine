@@ -1,11 +1,11 @@
 """How often do the behaviour rules fire on wallets that were not chosen by hand? (roadmap S13.8.02, S13.8.05)
 
-Bitcoin, public data, no key. Two groups, each in SHA-256 order so that nobody can pick easy ones:
+Bitcoin or TRON, public data, no key. Two groups, each in SHA-256 order so that nobody can pick easy ones:
   sanctioned   Bitcoin addresses on the official OFAC list
-  ordinary     addresses paid in one recent block (the height is recorded). Nobody checked who they are; most people are not criminals.
+  ordinary     addresses paid in one recent Bitcoin block, or that sent or received TRX or a token in three TRON blocks (the height is recorded). Nobody checked who they are; most people are not criminals.
 A wallet needs at least 10 dated transfers in the first pages, because rules cannot fire on an empty wallet. The share of ordinary wallets that
 a rule marks is its false alarm rate at best guess. It is not an accuracy figure: a sanctioned wallet need not behave oddly, and an ordinary one may.
-Run: PYTHONPATH=. python scripts/behaviour_benchmark.py --sdn sdn.xml [--wallets 40] [--out ../docs/benchmarks/behaviour.json]
+Run: PYTHONPATH=. python scripts/behaviour_benchmark.py --sdn sdn.xml [--network tron] [--wallets 40] [--out ../docs/benchmarks/behaviour.json]
 """
 import argparse
 import asyncio
@@ -28,6 +28,30 @@ API = "https://blockstream.info/api"
 
 def order(addresses) -> list[str]:
     return sorted(set(addresses), key=lambda a: hashlib.sha256(a.encode()).hexdigest())
+
+
+TRONGRID = "https://api.trongrid.io"
+
+
+async def tron_addresses(adapter, height: int | None) -> tuple[int, list[str]]:
+    from app.chains.vectors import b58encode
+
+    def text(hex21: str) -> str:
+        raw = bytes.fromhex(hex21)
+        return b58encode(raw + hashlib.sha256(hashlib.sha256(raw).digest()).digest()[:4])
+    if height is None:
+        now = await adapter.request("POST", f"{TRONGRID}/wallet/getnowblock", json={}, source="TronGrid", cache=False)
+        height = int(now["block_header"]["raw_data"]["number"]) - 5000
+    found = []
+    for number in range(height, height + 3):
+        block = await adapter.request("POST", f"{TRONGRID}/wallet/getblockbynum", json={"num": number}, source="TronGrid", cache=False)
+        for tx in block.get("transactions") or []:
+            for contract in tx["raw_data"].get("contract") or []:
+                value = contract["parameter"]["value"]
+                found += [text(value[k]) for k in ("owner_address", "to_address") if len(value.get(k) or "") == 42]
+                if str(value.get("data") or "").startswith("a9059cbb") and len(value["data"]) >= 72:
+                    found.append(text("41" + value["data"][32:72]))
+    return height, found
 
 
 async def block_addresses(adapter, height: int) -> list[str]:
@@ -65,17 +89,21 @@ async def group(adapter, name: str, addresses: list[str], wanted: int, skip: set
     return {"wallets": len(used), "too_few_transfers": small, "no_answer": failed, "fired": dict(fired), "none_fired": sum(not u["rules"] for u in used), "details": used}
 
 
-async def main(sdn: bytes, wanted: int, height: int | None) -> dict:
-    adapter = get_adapter("bitcoin")
+async def main(sdn: bytes, wanted: int, height: int | None, network: str = "bitcoin") -> dict:
+    adapter = get_adapter(network)
     parsed = parse_sdn_xml(sdn)
-    listed = order(e["address"] for e in parsed["addresses"] if "bitcoin" in networks_for(e["address"], e["currency_code"]))
-    if height is None:
-        height = int(await adapter.request("GET", f"{API}/blocks/tip/height", source="Blockstream")) - 1000
-    ordinary = order(await block_addresses(adapter, height))
+    listed = order(e["address"] for e in parsed["addresses"] if network in networks_for(e["address"], e["currency_code"]))
+    if network == "tron":
+        height, found = await tron_addresses(adapter, height)
+        ordinary = order(found)
+    else:
+        if height is None:
+            height = int(await adapter.request("GET", f"{API}/blocks/tip/height", source="Blockstream")) - 1000
+        ordinary = order(await block_addresses(adapter, height))
     groups = {"sanctioned": await group(adapter, "sanctioned", listed, wanted, set()), "ordinary": await group(adapter, "ordinary", ordinary, wanted, set(listed))}
     rules = sorted({i["id"] for i in analyse([], "a")["indicators"]})
     share = lambda g, r: round(100 * groups[g]["fired"].get(r, 0) / groups[g]["wallets"], 1) if groups[g]["wallets"] else None
-    return {"network": "bitcoin", "run_at": datetime.now(timezone.utc).isoformat(), "block_height": height, "listed_addresses": len(listed), "block_addresses": len(ordinary),
+    return {"network": network, "run_at": datetime.now(timezone.utc).isoformat(), "block_height": height, "listed_addresses": len(listed), "block_addresses": len(ordinary),
             "minimum_transfers": MIN_ROWS, "rules": {r: {"sanctioned_percent": share("sanctioned", r), "ordinary_percent": share("ordinary", r)} for r in rules}, "groups": groups,
             "note": "Shares of wallets on which each rule fired. Not accuracy: nobody checked the ordinary wallets, and a sanctioned wallet need not behave oddly."}
 
@@ -83,9 +111,9 @@ async def main(sdn: bytes, wanted: int, height: int | None) -> dict:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--sdn", type=Path, required=True); p.add_argument("--wallets", type=int, default=40)
-    p.add_argument("--height", type=int); p.add_argument("--out", type=Path)
+    p.add_argument("--height", type=int); p.add_argument("--network", choices=("bitcoin", "tron"), default="bitcoin"); p.add_argument("--out", type=Path)
     a = p.parse_args()
-    result = asyncio.run(main(a.sdn.read_bytes(), a.wallets, a.height))
+    result = asyncio.run(main(a.sdn.read_bytes(), a.wallets, a.height, a.network))
     text = json.dumps(result, indent=1)
     if a.out:
         a.out.write_text(text + "\n", encoding="utf-8")

@@ -70,6 +70,7 @@ Not a data source: AMLPro only sends to these hosts when a user adds an alert ch
 |---|---|---|
 | hooks.slack.com | Slack incoming webhooks | https://slack.com/terms-of-service |
 | discord.com | Discord channel webhooks | https://discord.com/terms |
+| `*.logic.azure.com`, `*.api.powerplatform.com` | Links of the Microsoft Teams Workflows app; each user pastes their own | https://www.microsoft.com/servicesagreement |
 | api.telegram.org | Telegram Bot API `sendMessage` | https://telegram.org/tos/bot-developers |
 
 ## OSINT: domains and URLs

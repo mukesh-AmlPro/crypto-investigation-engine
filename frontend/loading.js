@@ -9,7 +9,7 @@
     cases: {caseRows: 'your cases'}, watchlist: {wlTable: 'your watchlist'}, customers: {cuList: 'your customers'}, analytics: {anTiles: 'the figures', anDaily: 'searches per day'},
     investigations: {invTable: 'your saved investigations'}, labels: {lbTable: 'the labels'}, sanctions: {snKv: 'the sanctions list', snVersions: 'the list versions'}, networks: {ncTable: 'the networks'},
     data: {dsTable: 'the data sources'}, playbooks: {pbList: 'the playbooks', tpList: 'your checklists'}, screen: {rrList: 'the risk rules', wpForm: 'the review policy'}, accountSecurity: {supList: 'your requests'},
-    control: {ccmdOut: 'the administration areas', ccStats: 'the figures', ccUsage: 'usage', ccSecurity: 'security events', ccData: 'data and networks', ccBackup: 'backups', ccWorkload: 'the workload', ccThroughput: 'the case totals', ccStatement: 'the statement',
+    control: {ccmdOut: 'the administration areas', ccStats: 'the figures', ccUsage: 'usage', ccSecurity: 'security events', ccData: 'data and networks', ccBackup: 'backups', erOut: 'the evidence files', ccWorkload: 'the workload', ccThroughput: 'the case totals', ccStatement: 'the statement',
       ccLead: 'the lead times', ccErrors: 'errors', ccConfig: 'the configuration', ccPlans: 'the plans', pvTable: 'the providers', suaList: 'the support requests'}
   };
   function show(page) {

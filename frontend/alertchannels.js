@@ -5,11 +5,12 @@
   const HELP = {
     slack: 'Slack: Apps → Incoming Webhooks → Add to a channel, then paste the https://hooks.slack.com/services/… link.',
     discord: 'Discord: Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.',
+    teams: 'Microsoft Teams: in the channel open Workflows, choose a template that posts when a webhook request is received, and paste the link it gives. Old connector links (webhook.office.com) no longer work.',
     telegram: 'Telegram: create a bot with @BotFather, paste its token, add the bot to your group or channel, and enter the chat ID (or @channelname).',
     webhook: 'Webhook: an https URL on a public host. Each alert is POSTed as JSON and signed (X-AMLPro-Signature). The signing secret is shown once.'
   };
   const PLACEHOLDER = {slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…',
-    telegram: 'Bot token (123456:ABC…)', webhook: 'https://your-server.example/amlpro'};
+    teams: 'https://….api.powerplatform.com/…/workflows/…', telegram: 'Bot token (123456:ABC…)', webhook: 'https://your-server.example/amlpro'};
   const SEV = {low: 'Low+', medium: 'Medium+', high: 'High+', critical: 'Critical'};
   const el = id => document.getElementById(id);
   const e = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s ?? ''));

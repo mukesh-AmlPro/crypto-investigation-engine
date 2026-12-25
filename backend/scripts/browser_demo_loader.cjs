@@ -24,7 +24,7 @@ async function open(browser, product, available) {
     return route.abort();
   });
   await page.goto('https://demo.test/products/' + product);
-  await page.locator('.pcaps').waitFor();
+  await page.locator('.pcaps').first().waitFor();
   return state;
 }
 

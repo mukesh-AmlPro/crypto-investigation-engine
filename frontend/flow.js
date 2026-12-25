@@ -269,6 +269,23 @@ function fcCaptionLayout(nodes) {
   };
 }
 
+// While addresses are dragged only they and their lines move, at most once per frame. Everything is drawn again when they are let go.
+let fcDragFrame = 0;
+function fcRenderDrag(ids) {
+  fcDragFrame = fcDragFrame || requestAnimationFrame(() => { fcDragFrame = 0; fcMoveDrawn(ids); });
+}
+function fcMoveDrawn(ids) {
+  for (const g of $('fcNodes').children) if (ids.has(g.dataset.node)) { const n = FC.nodes.get(g.dataset.node); if (n) g.setAttribute('transform', `translate(${n.x},${n.y})`); }
+  const drawn = new Set(Array.from($('fcEdges').children, g => g.dataset.edge));
+  for (const g of $('fcEdges').children) {
+    const key = g.dataset.edge, l = key.startsWith('link:') ? FC.links[Number(key.slice(5))] : null, [from, to] = l ? [l.from, l.to] : key.split('>');
+    if (!ids.has(from) && !ids.has(to)) continue;
+    const a = FC.nodes.get(from), b = FC.nodes.get(to);
+    if (!a || !b) continue;
+    const c = fcCurve(a, b, !l && drawn.has(to + '>' + from) ? (from < to ? -12 : 12) : 0);
+    for (const part of g.children) if (part.tagName === 'path') part.setAttribute('d', c.d); else if (part.tagName !== 'title') part.style.display = 'none';
+  }
+}
 function fcRender() {
   fcComputeHidden();
   fcRefreshAssets();
@@ -856,7 +873,7 @@ $('fcPanel').addEventListener('change', e => {
     if (drag.memo && far) { const p = pt(e); drag.memo.x = Math.round(p.x - drag.dx); drag.memo.y = Math.round(p.y - drag.dy); drag.moved = true; fcRender(); return; }
     if (drag.node && far) { const p = pt(e); const nx = Math.round(p.x - drag.dx), ny = Math.round(p.y - drag.dy);
       if (drag.group) drag.group.forEach(g => { g.m.x = g.x + nx - drag.ox; g.m.y = g.y + ny - drag.oy; }); else { drag.node.x = nx; drag.node.y = ny; }
-      drag.moved = true; fcRender(); }
+      drag.moved = true; fcRenderDrag(new Set(drag.group ? drag.group.map(g => g.m.id) : [drag.node.id])); }
     else if (drag.pan) { FC.view.x = e.clientX - drag.ox; FC.view.y = e.clientY - drag.oy; drag.moved = drag.moved || far; fcApplyView(); }
   });
   svg.addEventListener('pointerup', () => {
@@ -867,7 +884,7 @@ $('fcPanel').addEventListener('change', e => {
       $('fcNodes').querySelectorAll('[data-node]').forEach(g => { const n = FC.nodes.get(g.dataset.node); if (n && n.x >= a.x && n.x <= b.x && n.y >= a.y && n.y <= b.y) FC.multi.add(n.id); });
       return fcRender(); }
     if (d.memo) { if (d.moved) FC.undo.push(d.before); else fcEditMemo(d.memo.id); return; }
-    if (d.node) { if (d.moved) { FC.undo.push(d.before); } else fcSelectNode(d.node.id); }
+    if (d.node) { if (d.moved) { FC.undo.push(d.before); fcRender(); } else fcSelectNode(d.node.id); }
     else if (d.edge) fcSelectEdge(d.edge);
     else if (d.pan && !d.moved && (FC.sel || FC.selEdge)) { FC.sel = FC.selEdge = null; fcToggleDrawer(false); fcRender(); }
   });
@@ -1109,7 +1126,7 @@ function fcInitCompare() {
 }
 function fcRenderComparePicker() {
   const choices = $('fcCompareChoices');
-  if (!choices) return;
+  if (!choices || $('fcCompareCard')?.classList.contains('hidden')) return;  // drawn when it is opened
   const output = $('fcCompareResults');
   if (output && FC.compareResultVisible) {
     output.textContent = 'The canvas changed after this comparison. Run it again to refresh the evidence.';

@@ -61,9 +61,17 @@ from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
+from app.intel.execution_evidence import router as execution_evidence_router
+from app.intel.historical_balance import router as historical_balance_router
+from app.intel.lending import router as lending_router
+from app.intel.one_click import router as one_click_router
+from app.intel.real_world_assets import router as real_world_assets_router
+from app.intel.reconstruction import router as reconstruction_router
+from app.intel.wallet_compare import router as wallet_compare_router
 from app.intel.cluster_corrections import router as cluster_corrections_router
 from app.intel.oracle_check import router as oracle_check_router
 from app.intel.liquidity import router as liquidity_router
+from app.intel.round_trades import router as round_trades_router
 from app.intel.dependencies import router as dependencies_router
 from app.intel.bridge_reserves import router as bridge_reserves_router
 from app.intel.invariants import router as invariants_router
@@ -94,7 +102,10 @@ from app.case_custody import router as case_custody_router
 from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
 from app.release_gate import router as release_gate_router
+from app.case_company import router as case_company_router
 from app.command_centre import router as command_centre_router
+from app.evidence_retention import router as evidence_retention_router
+from app.intel.directory import router as directory_router
 from app.seats import router as seats_router
 from app.subject_context import router as subject_context_router
 from app.case_quota import router as case_quota_router
@@ -334,8 +345,10 @@ app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-for protocol_router in (oracle_check_router, liquidity_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
-                        staking_router, vesting_router):
+for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router):
+    app.include_router(bounded_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+for protocol_router in (oracle_check_router, liquidity_router, round_trades_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
+                        staking_router, vesting_router, lending_router, real_world_assets_router):
     app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -356,7 +369,10 @@ app.include_router(case_summary_router)
 app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
+app.include_router(case_company_router)
 app.include_router(command_centre_router)
+app.include_router(directory_router)
+app.include_router(evidence_retention_router)
 app.include_router(seats_router)
 app.include_router(subject_context_router)
 app.include_router(case_throughput_router)
@@ -580,6 +596,13 @@ def utilities_page():
     """The utilities (decoder, approvals, contract inspection) are part of AMLPro Explorer; old links keep working."""
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/products/explorer", status_code=308)
+
+
+@app.get("/kyt", include_in_schema=False)
+def kyt_page():
+    """KYT is part of AMLPro Risk & KYT; this short address leads there."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/products/risk", status_code=308)
 
 
 @app.get("/products/{name}", include_in_schema=False)

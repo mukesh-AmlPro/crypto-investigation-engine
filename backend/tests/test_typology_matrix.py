@@ -1,6 +1,7 @@
 """S7.17 crime typology test matrix: each typology AMLPro claims to indicate is exercised on a synthetic TEST FIXTURE,
 and the output is checked to be an indicator with stated limits, never a conviction. Typologies without a detector are
 listed in docs/TYPOLOGY_COVERAGE.md and asserted here as not claimed."""
+import re
 from pathlib import Path
 
 from app.db import connect
@@ -48,8 +49,12 @@ def test_scam_ransomware_and_mixer_come_only_from_sourced_labels():
     assert all(l["source"] and l["classification"] == "PUBLICLY REPORTED" for l in got)
 
 
-def test_coverage_document_lists_unimplemented_typologies():
+def test_coverage_document_names_existing_tests_and_the_limits_that_remain():
     text = (ROOT / "docs" / "TYPOLOGY_COVERAGE.md").read_text()
+    named = {n for line in text.splitlines() if line.startswith("| ") for n in re.findall(r"\btest_[a-z0-9_]+", line)}
+    assert named and [n for n in named if not (ROOT / "backend/tests" / f"{n}.py").exists()] == []
+    limits = text.split("## Limits that remain")[1].split("## ")[0]
+    assert all(f"**{name}**" in limits for name in ("Wash trading", "Rug pull", "CoinJoin"))
     for name in ("Wash trading", "Rug pull", "CoinJoin"):
         assert name in text
     assert "not proof" in text.lower()
