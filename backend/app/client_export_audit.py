@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app import audit
+from app import audit, release_gate
 from app.auth import get_current_user
 from app.entitlements import download_user
 from app.db import connect
@@ -51,6 +51,10 @@ def record_client_export(payload: ClientExportEvent, current=Depends(download_us
         raise HTTPException(status_code=422, detail="Export metadata is invalid")
     if _ALLOWED_MIME[payload.format] != payload.mime_type:
         raise HTTPException(status_code=422, detail="Export format and media type do not match")
+    if payload.export_kind == "investigation_snapshot":  # the browser writes this file itself, so its content cannot be checked against a release
+        with connect() as db:
+            if release_gate.required(db, current.get("tenant_id", "default")):
+                raise HTTPException(status_code=409, detail="Your organisation requires a release before a saved investigation leaves AMLPro. Use its GraphML download, which can be released.")
     details = {
         "source": "browser_client_assertion",
         "export_kind": payload.export_kind,

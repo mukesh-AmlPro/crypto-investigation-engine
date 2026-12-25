@@ -88,3 +88,27 @@ def test_saved_investigations_count(client):  # noqa: F811
     assert {tuple(x["recorded_as"]) for x in d["shared"][0]["cases"]} == {("linked wallet",), ("saved investigation",)}
     with connect() as db:
         assert case_campaign._losses(db, set()) == []
+
+
+def test_facts_in_common_and_different(client, monkeypatch):  # noqa: F811
+    a = case(client, "Victim A", wallets=[ADDR], sites=["https://t.me/x", "same.example"], losses=[{"amount": "1.5", "tx_hash": TX}, {"amount": "3", "tx_hash": "b" * 64, "occurred_on": "2026-02-01"}])
+    b = case(client, "Victim B", wallets=[ADDR], sites=["https://t.me/x", "same.example"], losses=[{"amount": "2", "tx_hash": "c" * 64}, {"asset": "USDT", "basis": "unknown", "basis_note": "not known"}])
+    c = case(client, "Victim C", wallets=[ADDR])
+    for cid, kind in ((a, "phishing_or_wallet_drainer"), (b, "investment_scam")):
+        with connect() as db:
+            from app.case_client_intake import ensure_schema
+            ensure_schema(db)
+            for v, k in ((1, "other"), (2, kind)):
+                db.execute("INSERT INTO case_client_intake_versions VALUES (?,?,?,?,'','x','x','x')", (f"{cid}{v}", cid, v, '{"incident_type": "%s"}' % k))
+    d = get(client, a)["facts"]
+    common = {(r["kind"], r["value"]): (r["cases"], r["recorded_in"]) for r in d["common"]}
+    assert common == {("network", "bitcoin"): (3, 3), ("asset", "BTC"): (2, 2), ("website", "same.example"): (2, 2)}
+    by = {x["id"]: x for x in d["cases"]}
+    assert by[a]["amounts"] == [{"asset": "BTC", "entries": 2, "lowest": "1.5", "highest": "3"}] and (by[a]["first_loss_on"], by[a]["last_loss_on"]) == ("2026-01-01", "2026-02-01")
+    assert by[a]["kind_of_incident"] == ["phishing or wallet drainer"] and by[b]["losses_without_amount"] == 1 and by[b]["asset"] == ["BTC", "USDT"]
+    assert by[c]["not_recorded"] == ["asset", "website", "kind of incident", "loss"] and by[c]["first_loss_on"] is None
+    alone = case(client, "Alone")
+    assert get(client, alone)["facts"] is None
+    _as(monkeypatch, MATE)
+    theirs = case(client, "Theirs", wallets=[ADDR])
+    assert get(client, theirs)["facts"] is None                      # nothing of the owner's cases is read

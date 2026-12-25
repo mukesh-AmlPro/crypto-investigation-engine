@@ -24,7 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import audit, malware, upload_safety
+from app import audit, malware, release_gate, upload_safety
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.roles import SUPER_ADMIN
 from app.case_management import connect, ensure_case, insert_case_evidence, record_event, utc_now
@@ -303,11 +303,14 @@ def list_evidence_files(case_id: str, user=Depends(get_current_user)):
 @router.get("/{case_id}/evidence/files/{file_id}/download")
 def download_evidence_file(case_id: str, file_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        ensure_case(db, case_id, user, allow_reviewer=True)
+        case = ensure_case(db, case_id, user, allow_reviewer=True)
         row = _file_row(db, case_id, file_id)
         if row["deleted_at"]:
             raise HTTPException(status_code=410, detail="Evidence file was deleted after its retention period")
         plaintext, result = _read_and_verify(row)
+        if result["intact"] and user["role"] != SUPER_ADMIN and user["id"] != case["reviewer_user_id"]:  # they open a file to decide on it
+            release_gate.gate(db, user, "evidence_file", file_id, {"name": row["original_filename"], "size_bytes": row["size_bytes"], "sha256": row["sha256"]},
+                              title=row["original_filename"], case_id=case_id)
         _record_verification(db, row, result, user, "evidence.downloaded" if result["intact"] else "evidence.integrity_failure")
         if result["intact"]:  # S1.11: released files appear in the case export history
             record_event(db, case_id, "evidence_file_downloaded", user["email"],

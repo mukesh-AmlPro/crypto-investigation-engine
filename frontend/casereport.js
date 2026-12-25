@@ -57,7 +57,7 @@
     catch (err) { notify(err.message, 'error'); }
   }
 
-  globalThis.caseReportUi = {renderRiskHistory};
+  globalThis.caseReportUi = {renderRiskHistory, renderReportPreview: r => renderReportPreview(r)};
 
   function renderReportPreview(report) {
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -163,7 +163,7 @@
       previewPanel.classList.remove('hidden'); previewButton.setAttribute('aria-expanded', 'true');
       const body = $('crPreviewBody'); body.textContent = 'Loading report evidence…'; previewButton.disabled = true;
       try {
-        const report = await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report?format=json');
+        const report = await api('/api/v1/cases/' + encodeURIComponent(caseId) + (globalThis.releasesUi?.required() ? '/report/preview' : '/report?format=json'));
         if (selectedCaseId !== caseId) return;
         let revisions = {revisions: []};
         try { revisions = await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/revisions'); }

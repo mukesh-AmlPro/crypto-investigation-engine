@@ -131,6 +131,35 @@
       (d.closed_without_usable_dates ? `<p class="hint">${e(d.closed_without_usable_dates)} closed case(s) have no usable dates and are not in the time to close.</p>` : '') +
       (d.few_people ? '<p class="hint"><b>Fewer than three investigators are active, so these totals still describe individual people. Do not use them to judge anyone.</b></p>' : '') + `<p class="hint">${e(d.note)}</p>`;
   }
+  // S11.9.04: counts only; no money, no time saved.
+  function statementHtml(d) {
+    if (!d.available) return `<p><b>No statement for ${e(d.month)}.</b> ${d.first_record_at ? 'The first record is from ' + e(fmtTime(d.first_record_at)) + '.' : 'There are no records yet.'} This does not mean that nothing was done.</p>`;
+    return (d.unfinished ? '<p><b>This month is not finished.</b></p>' : '') + (d.partly_recorded ? `<p><b>Recording began on ${e(fmtTime(d.first_record_at))}, so earlier work of this month is missing.</b></p>` : '') +
+      `<div class="tablewrap">${table(['Area', 'What', 'Count'], d.lines.map((l, i) => [i && d.lines[i - 1].group === l.group ? '' : `<b>${e(l.group)}</b>`, e(l.name), e(l.count)]))}</div><p class="hint">${e(d.note)}</p>`;
+  }
+  // S6.17.03
+  function leadHtml(d) {
+    if (!d.items.length) return `<p>Not enough data: no wallet that you assessed or watched was later added to an official sanctions list.</p><p class="hint">${e(d.note)}</p>`;
+    const range = i => i.days_at_least == null ? '—' : i.days_at_least === i.days_at_most ? e(i.days_at_least) : `${e(i.days_at_least)} to ${e(i.days_at_most)}`;
+    return `<p>${e(d.wallets)} wallet${d.wallets === 1 ? '' : 's'} later listed. ` + (d.median_days_at_least == null ? `Not enough data for a middle value: at least ${e(d.minimum_for_median)} wallets with an earlier sign are needed.`
+      : `Where you had an earlier sign, the middle value is <b>at least ${e(d.median_days_at_least)} days</b>.`) + '</p>' + `<div class="tablewrap">${table(['Result', 'Wallets'], Object.keys(d.states).map(s => [e(d.states[s]), e(d.counts[s])]))}</div>` +
+      `<div class="tablewrap">${table(['Wallet', 'First own sign', 'Listing first seen', 'Days'], d.items.map(i => [`<span class="mono">${e(i.address)}</span><br><span class="hint">${e(i.network)}${i.entity_name ? ' · ' + e(i.entity_name) : ''}</span>`,
+        i.first_sign ? `${e(i.first_sign)}<br><span class="hint">${e(fmtTime(i.first_sign_at))}</span>` : e(d.states[i.state] || i.state), `${e(fmtTime(i.listed_seen_at))}<br><span class="hint">${e(i.list)}</span>`, range(i)]))}</div>` +
+      (d.partial ? '<p class="hint"><b>Only the newest 200 are listed.</b></p>' : '') + `<p class="hint">${e(d.note)}</p>`;
+  }
+  async function into(id, path, html) {
+    if (!$(id)) return;
+    try { $(id).innerHTML = html(await api(path)); }
+    catch (err) { $(id).innerHTML = `<div class="message error">This part could not be loaded, so do not read it as empty. ${e(err.message)}</div>`; }
+  }
+  const loadLead = () => into('ccLead', '/api/v1/admin/designation-lead-times', leadHtml);
+  function loadStatement() {
+    if (!$('ccMonth')) return;
+    const now = new Date().toISOString().slice(0, 7);
+    $('ccMonth').max = now;
+    if (!$('ccMonth').value) $('ccMonth').value = now;
+    into('ccStatement', '/api/v1/admin/monthly-statement?month=' + encodeURIComponent($('ccMonth').value), statementHtml);
+  }
   async function loadThroughput() {
     const box = $('ccThroughput');
     if (!box) return;
@@ -242,9 +271,10 @@
     $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); loadThroughput(); } } };
+    if ($('ccMonth')) $('ccMonth').addEventListener('change', loadStatement);
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); loadThroughput(); loadStatement(); loadLead(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.controlCentreUx = {workloadHtml, throughputHtml};
+  globalThis.controlCentreUx = {workloadHtml, throughputHtml, statementHtml, leadHtml};
 })();

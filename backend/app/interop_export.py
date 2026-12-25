@@ -144,12 +144,16 @@ def to_graphml(g: dict, title: str, description: str = "") -> str:
 
 @router.get("/{iid}/export")
 def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json)$"), user=Depends(download_user)):
-    from app import audit
+    from app import audit, release_gate
+    from app.db import connect
     from app.intel.workspace import get_investigation
     item = get_investigation(iid, user)
     g = normalise(item)
     if not g["nodes"]:
         raise HTTPException(status_code=422, detail="This saved investigation has no graph to export")
+    with connect() as db:
+        release_gate.gate(db, user, "investigation", iid, {"title": item.get("title"), "network": item.get("network"), "address": item.get("address"), **g}, title=item.get("title") or iid,
+                          case_id=release_gate.case_of_investigation(db, iid))
     audit.record_standalone("investigation.exported", actor=user, target_type="investigation", target_id=iid,
                             details={"format": format, "nodes": len(g["nodes"]), "edges": len(g["edges"])})
     if format == "graphml":
