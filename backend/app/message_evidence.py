@@ -164,7 +164,7 @@ def compare(first: str, second: str) -> dict:
             "only_first": rows("a", only_a, shared), "only_second": rows("b", only_b, shared_b), "note": COMPARE_NOTE}
 
 
-def open_file(db, case_id: str, file_id: str, user: dict, action: str, limit: int) -> tuple[bytes, dict]:
+def open_file(db, case_id: str, file_id: str, user: dict, action: str, limit: int, counts: dict | None = None) -> tuple[bytes, dict]:
     """The bytes of an evidence file of this case after its hash is checked and the reading is audited."""
     ensure_case(db, case_id, user, allow_reviewer=True)
     row = _file_row(db, case_id, file_id)
@@ -173,7 +173,7 @@ def open_file(db, case_id: str, file_id: str, user: dict, action: str, limit: in
     if row["size_bytes"] > limit:
         raise HTTPException(413, f"Files up to {limit // 1_000_000} MB can be read here.")
     data, result = _read_and_verify(row)
-    _record_verification(db, row, result, user, action if result["intact"] else "evidence.integrity_failure")
+    _record_verification(db, row, result, user, action if result["intact"] else "evidence.integrity_failure", counts)
     db.commit()
     if not result["intact"]:
         raise HTTPException(409, "Evidence integrity check failed. The file was not read.")
@@ -187,7 +187,7 @@ def _text(data: bytes) -> str:
     except UnicodeDecodeError:
         text = "\x00"
     if "\x00" in text or data.startswith((b"%PDF-", b"PK\x03\x04")):
-        raise HTTPException(415, "Only text can be read: a WhatsApp .txt export, a Telegram .json export, or another text file. Pictures and PDF files are not read.")
+        raise HTTPException(415, "Only text can be read: a WhatsApp .txt export, a Telegram .json export, or another text file. PDF files are not read; a picture has its own button.")
     return text
 
 
