@@ -8215,9 +8215,9 @@
             {
               "id": "S11.5.02",
               "title": "Organisation risk-policy management",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25 checked: the saved organisation policy (`backend/app/policy_templates.py`, Screening page) holds the review score, the categories that always need review, authority and record keeping; every change is a new version with who and when, only a Super Admin can change it, and the breach report applies the version in force at the time. Stricter policies per customer: customer_policy.py. Tests: backend/tests/test_policy_templates.py, test_breach_report.py, test_customer_policy.py.",
+              "next": "Owner review on production."
             }
           ],
           "evidence_history": [
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 45.87,
+    "subtask_weighted_completion_pct": 46.04,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 239,
+      "CODE COMPLETE": 240,
       "IN PROGRESS": 38,
-      "NOT STARTED": 61,
+      "NOT STARTED": 60,
       "BLOCKED": 1,
       "TESTING": 2
     }
