@@ -83,7 +83,7 @@
   function signedHtml(s, who2) {
     return '<div class="sectionhead mt"><div><h2>Signed by one, sent by another</h2><small>The address that signed gave the order. The sender only carried it and paid the network.</small></div></div>' +
       s.signed.map(x => `<div class="message"><b>${x.kind === 'relayed call' ? 'Relayed call' : 'Signed token transfer'}</b> ${x.sponsored ? '<span class="badge">sponsored</span>' : ''} ${x.success ? '' : '<span class="badge b-warn">failed</span>'}` +
-        row('Signed by', who2(x.signer) + (x.proven ? ' (signature checked)' : ' <b>not proven</b>: only the contract reports this')) + row('Sent and paid by', who2(x.sent_by, 'unknown')) +
+        row('Signed by', who2(x.signer) + (x.proven ? ' (signature checked)' : ' <b>not proven here</b>: the contract reports it, but the signature is not in the transaction in a form that could be checked')) + row('Sent and paid by', who2(x.sent_by, 'unknown')) +
         (x.kind === 'relayed call' ? row('Contract called', x.call ? `${who2(x.call.to)} ${e(x.call.function || (x.call.selector ? 'function ' + x.call.selector : 'payment without a function call'))}${x.call.value && x.call.value !== '0' ? ` with ${e(x.call.value)} ${e(s.symbol || '')}` : ''}` : 'not known') + row('Forwarder', who2(x.contract)) :
           row('Moved', `${sum(x)} to ${who2(x.to, 'unknown')}`) + row('Token contract', who2(x.contract))) + '</div>').join('') +
       (s.signed_total > s.signed.length ? `<p class="hint">${e(s.signed_total - s.signed.length)} more are not shown.</p>` : '');
