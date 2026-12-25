@@ -26,6 +26,7 @@ api.koios.rest
 api.mainnet-beta.solana.com
 api.mainnet.aptoslabs.com
 api.nearblocks.io
+api.osv.dev
 api.routescan.io
 api.safe.global
 api.telegram.org
@@ -114,6 +115,7 @@ optimism-rpc.publicnode.com
 optimism.blockscout.com
 optimism.drpc.org
 optimistic.etherscan.io
+osv.dev
 pacific-explorer.manta.network
 pacific-rpc.manta.network
 polkadot.api.subscan.io

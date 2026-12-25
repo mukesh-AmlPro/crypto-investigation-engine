@@ -264,7 +264,12 @@ function pathConfidenceHtml(c, rule) {
   if (!c) return '';
   return `<details style="max-width:16rem"><summary class="hint">Path confidence: <b>${esc(c.level)}</b></summary>` +
     c.hops.map((h, i) => `<div class="hint">${i + 1}. ${esc(short(h.from))} → ${esc(short(h.to))}: <b>${esc(h.level)}</b>. ${h.reasons.map(esc).join(' ')}</div>`).join('') +
-    `<p class="hint">${esc(rule)}</p></details>`;
+    (c.uncertainty ? pathUncertaintyHtml(c.uncertainty) : '') + `<p class="hint">${esc(rule)}</p></details>`;
+}
+// S3.18: per step what is certain, what is only an upper bound and what was not read
+function pathUncertaintyHtml(u) {
+  return `<p><b>What the whole path shows</b><br>${esc(u.statement)}</p>` + u.legs.map((l, i) => `<div class="hint">${i + 1}. Certain: ${l.transfers ? `${esc(l.transfers)} transfer(s)${l.certain.length ? ', ' + esc(l.certain.join(', ')) : ', no amount known'}` : 'no transfer recorded'}. ` +
+    `From the start at most: ${esc(l.at_most.join(', ') || 'unknown')}.${l.mixed ? ' Mixed with money from others.' : ''}${l.unread.length ? ' Not known: ' + l.unread.map(esc).join(' ') : ''}</div>`).join('');
 }
 // S3.22: first funder and exchange endpoints
 function fundingHtml(p) {

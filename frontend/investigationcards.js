@@ -45,11 +45,20 @@
   }
 
   // ---------------------------------------------------------------- side by side
+  function stepsHtml(d, short) {  // S3.18: the same steps in the same order
+    const one = (t, wait) => `${when(t.timestamp)}<br>${e(t.direction)} ${e(t.amount)} ${e(t.asset)}, ${tx(d.network, t.tx_hash)}<br><small class="hint">wait before it: ${e(wait || 'unknown')}</small>`;
+    return '<h3>The same steps in the same order?</h3>' + d.pairs.map(p => {
+      const s = p.steps, names = p.wallets.map(short);
+      if (!s) return `<p>${names.join(' and ')}: ${badge('unknown', true)} one of the two was not read.</p>`;
+      return `<p>${names.join(' and ')}: ${badge(s.state, s.state === 'similar order')} ${e(s.statement)}</p>` + (s.stretch.length ? `<details><summary style="min-height:24px">The matching stretch (${e(s.stretch.length)} steps${s.skipped.some(Boolean) ? `; ${s.skipped.map(e).join(' and ')} other steps between them` : ''})</summary>` +
+        table(['#', 'First wallet', 'Second wallet'], s.stretch.map((x, i) => [i + 1, one(x.wallets[0], x.wait[0]), one(x.wallets[1], x.wait[1])])) + '</details>' : '');
+    }).join('') + `<p class="hint">${e(d.steps_rule)}</p>`;
+  }
   function compareHtml(d) {
     const net = d.network, short = a => e(a.slice(0, 8) + '…' + a.slice(-4)), warn = {'strong lead': true, unknown: true};
     return (d.not_read.length ? `<div class="notice">Not read, so unknown: ${d.not_read.map(x => `${who(net, x.address)} (${e(x.reason)})`).join('; ')}</div>` : '') +
       '<h3>Pairs</h3>' + table(['Wallets', 'Lead', 'Why', 'Days both were active', 'Active in the same period'], d.pairs.map(p => [p.wallets.map(short).join('<br>'), badge(p.lead, warn[p.lead]), p.reasons.map(e).join('<br>') || 'nothing found', e(p.shared_days ?? 'unknown'), p.same_period == null ? 'unknown' : p.same_period ? 'yes' : 'no'])) +
-      plain(Object.entries(d.rules).map(([k, v]) => `<b>${e(k)}</b>: ${e(v)}`)) +
+      plain(Object.entries(d.rules).map(([k, v]) => `<b>${e(k)}</b>: ${e(v)}`)) + stepsHtml(d, short) +
       '<h3>Side by side</h3>' + table(['Wallet', 'Read', 'Active', 'Counterparties', 'First funder', 'Known services', 'Known about it'], d.wallets.map(w => !w.read ? [who(net, w.address), badge('not read', true), 'unknown', 'unknown', 'unknown', 'unknown', ''] : [who(net, w.address), `${e(w.transfers)} transfers, ${w.whole_history ? 'whole history' : 'newest part only'}`,
         w.first_day ? `${e(w.first_day)} to ${e(w.last_day)}, ${e(w.active_days)} day(s)` : 'no dated transfer', e(w.counterparties), w.first_funder ? `${who(net, w.first_funder.address)}<br><small class="hint">${e(w.first_funder.scope)}</small>` : 'not known',
         w.services.map(s => e(s.labels.map(l => l.label).join(', '))).join('<br>') || 'none', `${e(names(w.labels) || 'no label')}<br><small class="hint">Sanctions list: ${e(d.sanctions_checked ? w.sanctions : 'not checked')}</small>`])) +

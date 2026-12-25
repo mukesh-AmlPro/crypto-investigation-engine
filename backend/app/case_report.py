@@ -28,6 +28,7 @@ from app.roles import SUPER_ADMIN
 from app.intel import sanctions
 from app.intel.labels import labels_for
 from app.intel.reports import canonical_hash
+from app.redaction import black_out, redaction_rows
 from app.case_assistant import report_section as assistant_review_section
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
@@ -533,7 +534,7 @@ def report_pdf(r: dict) -> bytes:
                  ["Signature", (f'Ed25519 key {r["signature"]["key_id"]}, generated {r["signature"]["generated_at"]}: '
                                 f'{r["signature"]["signature"]} (verify at /verify-report)')
                   if (r.get("signature") or {}).get("status") == "signed" else "Not signed; hash-verifiable only"]] +
-                revision_rows(r.get("revision")),
+                redaction_rows(r) + revision_rows(r.get("revision")),
                 [60 * mm, W - 60 * mm], styles), Spacer(1, 6)]
     if c.get("description"):
         s += [_p("Case description", h2), _p(c["description"], body)]
@@ -690,7 +691,7 @@ def str_facts(r: dict, jurisdiction: str = "generic") -> str:
     """Owner decision 2026-12-11 (S8.5): a draft facts sheet from a case, organised the way a suspicious transaction
     report is usually prepared. Only facts already in the case report; nothing is added or inferred."""
     c, d, f = r["case"], r["final_decision"], r["findings"]
-    out = [f"# Suspicious activity facts — case {_md(c['id'])} (DRAFT)", "", f"> {STR_NOTICE}", "",
+    out = [f"# Suspicious activity facts — case {_md(c['id'])} (DRAFT)", "", f"> {STR_NOTICE}", "", *[f"> {_md(a)}: {_md(b)}\n" for a, b in redaction_rows(r)],
            f"Prepared from AMLPro report {r['report_id']} on {r['generated_at']} by {_md(r['generated_by'])}. "
            f"Report content SHA-256: `{r['content_sha256']}`.", "",
            "## 1. Summary", f"- Case title: {_md(c['title'])}", f"- Status / priority: {_md(c['status'])} / {_md(c['priority'])}",
@@ -739,8 +740,19 @@ def str_facts(r: dict, jurisdiction: str = "generic") -> str:
     return "\n".join(out) + "\n"
 
 
-class ReportRelease(BaseModel):
-    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+class BlackOut(BaseModel):
+    """S1.14: findings of the sensitive check, by their id, that are blacked out in the exported copy."""
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")  # of the full report in which they were ticked
+    black_out: list[str] = Field(default_factory=list, max_length=500)
+    black_out_all: bool = False
+
+
+class RedactedCopy(BlackOut):
+    format: str = Field(default="pdf", pattern="^(pdf|json|html|str-facts)$")
+    jurisdiction: str = Field(default="generic", pattern="^(generic|in|us|uk|eu)$")
+
+
+class ReportRelease(BlackOut):
     # S8.19.10: what changed since the previous released revision (required from R2 unless nothing changed).
     change_summary: str | None = Field(default=None, max_length=1000)
 
@@ -749,6 +761,14 @@ class ReportRelease(BaseModel):
 def release_report(case_id: str, payload: ReportRelease, user=Depends(get_current_user)):
     """Authorize an external PDF of the reviewed content. No recipient is contacted."""
     return _export_report(case_id, "pdf", "generic", user, release=payload)
+
+
+@router.post("/{case_id}/report/redacted")
+def redacted_copy(case_id: str, payload: RedactedCopy, user=Depends(get_current_user)):
+    """A copy of the report with the ticked values blacked out. The case and its evidence are not changed."""
+    if not (payload.black_out or payload.black_out_all):
+        raise HTTPException(422, "Tick at least one value to black out")
+    return _export_report(case_id, payload.format, payload.jurisdiction, user, cover=payload)
 
 
 @router.get("/{case_id}/report")
@@ -766,7 +786,8 @@ def preview_report(case_id: str, user=Depends(get_current_user)):
         return {**build_report(db, case_id, user), "audience": "preview, not released"}
 
 
-def _export_report(case_id, format, jurisdiction, user, *, release=None):
+def _export_report(case_id, format, jurisdiction, user, *, release=None, cover=None):
+    cover = cover or release
     from app.entitlements import require_download_plan
     require_download_plan(user)
     from app.report_signing import private_key
@@ -777,9 +798,19 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
             if user["role"] != SUPER_ADMIN and user["id"] != case["owner_user_id"]:
                 raise HTTPException(403, "Only the case owner or a Super Admin can release a report")
         report = build_report(db, case_id, user)
+        full_sha = report["content_sha256"]
+        if cover and cover.content_sha256 != full_sha:
+            raise HTTPException(409, "Case content changed. Review the latest report before release.")
+        if cover and (cover.black_out or cover.black_out_all):
+            from app.report_signing import recompute_content_hash
+            from app.sensitive_scan import scan_report
+            try:
+                black_out(report, cover.black_out, cover.black_out_all)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+            report["content_sha256"], report["sensitive_information_check"] = recompute_content_hash(report), scan_report(report)
+        removed = {"blacked_out": report["redaction"]["removed"], "full_report_sha256": full_sha} if "redaction" in report else {}
         if release:
-            if release.content_sha256 != report["content_sha256"]:
-                raise HTTPException(409, "Case content changed. Review the latest report before release.")
             if report["sensitive_information_check"]["high_severity_count"]:
                 raise HTTPException(409, "Resolve high-severity sensitive findings before release.")
         release_gate.gate(db, user, "case_report", case_id, report, title=report["case"]["title"], case_id=case_id, sha=report["content_sha256"])
@@ -797,12 +828,12 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
                           "revision": rev["label"], "reissue": rev["reissue"]}, user=user)
         record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
                                                                       "content_sha256": report["content_sha256"],
-                                                                      "signed": report["signature"]["status"] == "signed"}, user=user)
+                                                                      "signed": report["signature"]["status"] == "signed", **removed}, user=user)
     check = report["sensitive_information_check"]
     audit.record_standalone("report.generated", actor=user, target_type="case", target_id=case_id,
                             details={"report_id": report["report_id"], "format": format,
                                      "sensitive_findings": check["finding_count"],
-                                     "sensitive_high_severity": check["high_severity_count"]})
+                                     "sensitive_high_severity": check["high_severity_count"], **removed})
     if format == "json":
         body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
     elif format == "html":
@@ -816,7 +847,7 @@ def _export_report(case_id, format, jurisdiction, user, *, release=None):
             body = report_pdf(report)
         media = "application/pdf"
     return Response(body, media_type=media, headers={
-        "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
+        "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}{"-blacked-out" if removed else ""}.{format}"',
         "X-Content-SHA256": report["content_sha256"], "X-Content-Type-Options": "nosniff",
         "X-AMLPro-Report-Audience": "external" if release else "internal",
         **({"X-AMLPro-Report-Revision": report["revision"]["label"]} if release else {}),

@@ -663,10 +663,10 @@ def test_near(mock):
     def rpc(request):
         return {"jsonrpc": "2.0", "id": "amlpro", "result": {"amount": str(5 * 10 ** 24), "locked": "0", "storage_usage": 100}}
     mock([("POST", "fastnear", None, rpc),
-          ("GET", "/v1/account/wrap.near/txns", None, {"txns": [{"transaction_hash": "N1", "block_timestamp": "1700000000000000000",
-                                                                   "predecessor_account_id": "alice.near", "receiver_account_id": "wrap.near",
-                                                                   "actions": [{"action": "TRANSFER", "deposit": 1.5e24}],
-                                                                   "outcomes": {"status": True}, "block": {"block_height": 1}}]})])
+          ("GET", "/v3/accounts/wrap.near/txns", None, {"data": [{"transaction_hash": "N1", "block_timestamp": "1700000000000000000",
+                                                                    "signer_account_id": "alice.near", "receiver_account_id": "wrap.near",
+                                                                    "actions": [{"action": "TRANSFER"}], "actions_agg": {"deposit": "1500000000000000000000000"},
+                                                                    "outcomes": {"status": True}, "block": {"block_height": "1"}}]})])
     near = get_adapter("near")
     assert run(near.balance("wrap.near"))["balance"] == "5"
     item = run(near.history("wrap.near"))["items"][0]

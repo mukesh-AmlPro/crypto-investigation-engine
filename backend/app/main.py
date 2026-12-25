@@ -102,6 +102,8 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.library_advisories import router as library_advisories_router
+from app.page_records import router as page_records_router
 from app.case_custody import router as case_custody_router
 from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
@@ -369,6 +371,8 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(page_records_router)
+app.include_router(library_advisories_router)
 app.include_router(case_custody_router)
 app.include_router(case_summary_router)
 app.include_router(case_client_explanation_router)

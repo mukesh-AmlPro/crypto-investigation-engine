@@ -46,7 +46,8 @@ def _confidence_text(c: dict | None) -> str:
     if not c:
         return "-"
     weakest = [f"Transfer {i}: {' '.join(h['reasons'])}" for i, h in enumerate(c["hops"], 1) if h["level"] == c["level"]]
-    return " ".join([c["level"] + ".", *weakest])
+    whole = (c.get("uncertainty") or {}).get("statement")
+    return " ".join([c["level"] + ".", *weakest, *([whole] if whole else [])])
 
 
 def _format_trace_sample_value(value: dict) -> str:

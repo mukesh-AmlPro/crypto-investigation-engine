@@ -5,8 +5,8 @@ decision rationale, transaction notes, evidence labels and descriptions) is scan
 not travel in a report: wallet secrets (seed phrases, private keys), credentials (API keys, passwords) and
 personal identifiers (Indian PAN and Aadhaar numbers, payment card numbers, phone numbers, e-mail addresses).
 
-This is a warning, not a filter: nothing is removed or blocked, because only the analyst can judge whether an
-identifier belongs in the report. Findings name the field and the kind of data with a masked sample (never the
+This is a warning, not a filter: nothing is removed or blocked by itself, because only the analyst can judge whether an
+identifier belongs in the report. The analyst can tick findings to have them blacked out in an exported copy (app.redaction). Findings name the field and the kind of data with a masked sample (never the
 full value), so the warning itself does not repeat the secret. System fields (actor e-mails, hashes, addresses,
 timestamps) are not scanned. Detection is pattern-based and can miss data or flag harmless text; the report
 says so.
@@ -21,6 +21,7 @@ SEVERITY = {SECRET: "high", CREDENTIAL: "high", PERSONAL: "medium"}
 MAX_FINDINGS = 50
 
 _PEM_KEY = re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
+_PEM_BLOCK = re.compile(_PEM_KEY.pattern + r"(?:.*?-----END (?:[A-Z]+ )?PRIVATE KEY-----|.*)", re.S)  # the key itself stands after the first line
 _WIF = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])(?:5[HJK][1-9A-HJ-NP-Za-km-z]{49}|[KL][1-9A-HJ-NP-Za-km-z]{51})(?![1-9A-HJ-NP-Za-km-z])")
 _XPRV = re.compile(r"\b[xyzt]prv[1-9A-HJ-NP-Za-km-z]{100,112}\b")
 _KEYWORD_HEX = re.compile(r"(?i)\b(?:private[ _-]?key|priv[ _-]?key|secret[ _-]?key)\b[^\n]{0,40}?\b(?:0x)?([0-9a-f]{64})\b")
@@ -74,18 +75,15 @@ def mask(value: str) -> str:
     return f"{v[:2]}{'*' * min(len(v) - 4, 12)}{v[-2:]}"
 
 
-def scan_text(text: str) -> list[dict]:
-    """Return findings for one piece of free text: kind, category, severity and a masked sample."""
-    if not text:
-        return []
-    text = str(text)
-    hits: list[tuple[str, str, str]] = []
+def _hits(text: str) -> list[tuple[str, str, str, str]]:
+    """(category, kind, masked sample, the characters as they stand in the text)"""
+    hits: list[tuple[str, str, str, str]] = []
 
-    def add(category: str, kind: str, value: str):
-        hits.append((category, kind, mask(value)))
+    def add(category: str, kind: str, value: str, raw: str | None = None):
+        hits.append((category, kind, mask(value), value if raw is None else raw))
 
-    for m in _PEM_KEY.finditer(text):
-        add(SECRET, "PEM private key block", m.group(0))
+    for m in _PEM_BLOCK.finditer(text):
+        add(SECRET, "PEM private key block", _PEM_KEY.match(m.group(0)).group(0), m.group(0))
     for m in _WIF.finditer(text):
         add(SECRET, "Bitcoin private key (WIF)", m.group(0))
     for m in _XPRV.finditer(text):
@@ -113,21 +111,25 @@ def scan_text(text: str) -> list[dict]:
     for m in _AADHAAR.finditer(text):
         digits = "".join(m.groups())
         if _verhoeff_ok(digits):
-            add(PERSONAL, "Aadhaar number", digits)
+            add(PERSONAL, "Aadhaar number", digits, m.group(0))
             aadhaar_spans.append(m.span())
     for m in _CARD.finditer(text):
         if any(a <= m.start() < b for a, b in aadhaar_spans):
             continue
         digits = re.sub(r"\D", "", m.group(1))
         if 13 <= len(digits) <= 19 and _luhn_ok(digits) and len(set(digits)) > 1:
-            add(PERSONAL, "payment card number", digits)
+            add(PERSONAL, "payment card number", digits, m.group(1))
     for m in _PHONE_IN.finditer(text):
         add(PERSONAL, "Indian phone number", m.group(0))
     for m in _EMAIL.finditer(text):
         add(PERSONAL, "e-mail address", m.group(0))
+    return hits
 
+
+def scan_text(text: str) -> list[dict]:
+    """Return findings for one piece of free text: kind, category, severity and a masked sample."""
     seen, out = set(), []
-    for category, kind, sample in hits:
+    for category, kind, sample, _ in _hits(str(text)) if text else ():
         if (kind, sample) in seen:
             continue
         seen.add((kind, sample))
@@ -135,36 +137,44 @@ def scan_text(text: str) -> list[dict]:
     return out
 
 
-def report_text_fields(report: dict) -> Iterable[tuple[str, str]]:
-    """Analyst-written free text in a case report, with a readable location for each."""
+def text_slots(report: dict) -> Iterable[tuple[str, dict, tuple[str, ...]]]:
+    """Where analyst-written free text stands in a case report: (readable location, the part that holds it, its keys)."""
     case = report.get("case") or {}
-    yield "Case title", case.get("title") or ""
-    yield "Case description", case.get("description") or ""
-    decision = report.get("final_decision") or {}
-    yield "Decision rationale", decision.get("rationale") or ""
+    yield "Case title", case, ("title",)
+    yield "Case description", case, ("description",)
+    yield "Summary by the investigator", report.get("executive_summary") or {}, ("text",)
+    yield "Decision rationale", report.get("final_decision") or {}, ("rationale",)
     for i, row in enumerate(report.get("decision_history") or [], 1):
         if isinstance(row, dict):
-            yield f"Decision history {i}", row.get("rationale") or ""
+            yield f"Decision history {i}", row, ("rationale",)
     for i, row in enumerate(report.get("transactions") or [], 1):
-        yield f"Transaction note {i}", row.get("note") or ""
+        yield f"Transaction note {i}", row, ("note",)
     for kind, rows in (report.get("findings") or {}).items():
         for i, row in enumerate(rows or [], 1):
-            yield f"{kind} {i}", row.get("text") or ""
+            yield f"{kind} {i}", row, ("text",)
     for i, row in enumerate(report.get("evidence_references") or [], 1):
-        yield f"Evidence reference {i}", " \n".join(str(row.get(k) or "") for k in ("label", "reference", "description"))
+        yield f"Evidence reference {i}", row, ("label", "reference", "description")
+    for i, row in enumerate(report.get("evidence_files") or [], 1):
+        yield f"Evidence file name {i}", row, ("name",)
     for i, row in enumerate(report.get("investigations") or [], 1):
-        yield f"Saved investigation {i} title", row.get("title") or ""
+        yield f"Saved investigation {i} title", row, ("title",)
+
+
+def report_text_fields(report: dict) -> Iterable[tuple[str, str]]:
+    """Analyst-written free text in a case report, with a readable location for each."""
+    for location, part, keys in text_slots(report):
+        yield location, " \n".join(str(part.get(k) or "") for k in keys)
 
 
 def scan_report(report: dict) -> dict:
     findings = []
     for location, text in report_text_fields(report):
-        for hit in scan_text(text):
-            findings.append({"location": location, **hit})
+        for n, hit in enumerate(scan_text(text), 1):
+            findings.append({"id": f"{location}#{n}", "location": location, **hit})
     findings.sort(key=lambda f: (0 if f["severity"] == "high" else 1, f["location"]))
     return {
-        "checked": "analyst-written text: case title and description, findings, decisions, transaction notes, "
-                   "evidence references and investigation titles",
+        "checked": "analyst-written text: case title and description, summary, findings, decisions, transaction notes, "
+                   "evidence references, evidence file names and investigation titles",
         "finding_count": len(findings),
         "high_severity_count": sum(1 for f in findings if f["severity"] == "high"),
         "findings": findings[:MAX_FINDINGS],
