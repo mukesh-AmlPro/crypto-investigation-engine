@@ -11,6 +11,12 @@ from app.chains.base import now_iso
 MAX_INPUTS_PER_TX = 25
 MAX_COUNTERPARTIES = 100
 MAX_EVIDENCE_PER_ADDRESS = 20
+RULES = {
+    "joined": "Two addresses are joined only when a confirmed transaction spends from both (common input).",
+    "change": "Change is marked in a transaction with exactly two outputs of different amounts when one output goes back to an address that also paid. It never adds an address.",
+    "same_form": "A weaker sign, for reading only: of two outputs to new addresses, just one has the same address form as all inputs. It never adds an address.",
+    "coinjoin": "A transaction with several inputs and two or more equal outputs may be a CoinJoin and never joins addresses. Neither does one whose inputs or outputs are not all known. "
+                "A person cannot switch this off."}
 
 
 def bitcoin_exclusions(network, items):
@@ -133,7 +139,15 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
         else:
             rejected.remove(tx)
         revisions.append(dict(version=version, tx_hash=tx, action=action, reason=reason))
-    changes = {}
+    changes, same_form, against = {}, {}, defaultdict(dict)
+    for page in histories.values():
+        for item in page.get("items", []):  # evidence against: a transaction that has both addresses as inputs but does not count
+            tx_hash, inputs = str(item.get("tx_hash") or "").strip(), item.get("input_addresses")
+            reason = excluded.get(tx_hash) or ("excluded_by_a_person" if tx_hash in rejected else None)
+            if reason and item.get("status") == "confirmed" and isinstance(inputs, list) and seed in inputs:
+                for value in inputs:
+                    if isinstance(value, str) and value != seed:
+                        against[value][tx_hash] = {"tx_hash": tx_hash, "reason": reason}
     for expanded_address, page in histories.items():
         seen = set()
         for item in page.get("items", []):
@@ -153,6 +167,8 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
             if network == "bitcoin" and expanded_address == seed and item.get("possible_change") in inputs:
                 changes[tx_hash] = {"address": item["possible_change"], "tx_hash": tx_hash,
                                     "confidence": "low", "source": item.get("source") or page.get("source")}
+            if network == "bitcoin" and expanded_address == seed and item.get("same_form_output"):
+                same_form[tx_hash] = {"address": item["same_form_output"], "tx_hash": tx_hash, "confidence": "very low"}
             peers = [value for value in inputs if value != expanded_address]
             for peer in peers:
                 pair = tuple(sorted((expanded_address, peer)))
@@ -193,6 +209,7 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
             "evidence": rows[:MAX_EVIDENCE_PER_ADDRESS],
             "evidence_truncated": len(rows) > MAX_EVIDENCE_PER_ADDRESS,
             "warning": "Co-spending and paths through co-spend links do not prove common ownership or control.",
+            "evidence_against": list(against.get(peer, {}).values())[:MAX_EVIDENCE_PER_ADDRESS],
         })
     candidates.sort(key=lambda row: (row["hop"], -row["shared_input_transaction_count"], row["address"]))
     profile = {}
@@ -201,7 +218,9 @@ def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict]
             "seed": seed, "classification": "HEURISTIC", "correction_version": len(revisions),
             "corrections": revisions, "negative_evidence": excluded,
             "candidate_addresses": [row["address"] for row in candidates],
-            "possible_change": list(changes.values()),
+            "possible_change": list(changes.values()), "same_form_outputs": list(same_form.values())[:MAX_EVIDENCE_PER_ADDRESS], "rules": RULES,
+            "not_joined": [{"address": a, "evidence": list(txs.values())[:MAX_EVIDENCE_PER_ADDRESS]} for a, txs in sorted(against.items())
+                           if a not in distance][:MAX_COUNTERPARTIES],
             "limitations": "Input reuse may indicate change. Equal outputs can flag ordinary payments and miss unequal CoinJoins.",
         }
     return {
