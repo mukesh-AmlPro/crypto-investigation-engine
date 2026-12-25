@@ -5805,9 +5805,9 @@
             {
               "id": "S7.15.03",
               "title": "Authorised cross-case indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: covered by the connected-cases view of S8.11.01, which reads only cases the person may open.",
+              "next": "Check with several real cases."
             },
             {
               "id": "S7.15.04",
@@ -6365,9 +6365,9 @@
             {
               "id": "S8.11.01",
               "title": "Multi-victim campaign case linking",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Find connected cases\" on a case lists other cases that the person may open and that record the same wallet, transaction or website, directly or through another case, with the losses recorded in them (one transaction counted once). Services and platforms connect nothing, and cases the person cannot open are not mentioned. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs. Test data only.",
+              "next": "Check with several real cases; the same EVM address on two networks is not connected."
             },
             {
               "id": "S8.11.02",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 43.67,
+    "subtask_weighted_completion_pct": 44.02,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 226,
+      "CODE COMPLETE": 228,
       "IN PROGRESS": 39,
-      "NOT STARTED": 73,
+      "NOT STARTED": 71,
       "BLOCKED": 1,
       "TESTING": 2
     }

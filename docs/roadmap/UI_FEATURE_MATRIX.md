@@ -12,8 +12,8 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 18 | 17 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
-| AMLPro Risk | 70 | 56 | 14 | 0.0% | 0 |
-| AMLPro Cases | 63 | 50 | 13 | 0.0% | 0 |
+| AMLPro Risk | 70 | 57 | 13 | 0.0% | 0 |
+| AMLPro Cases | 63 | 51 | 12 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
 
@@ -294,7 +294,7 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.15 | Typologies | Financial Crime DNA behavioural profile | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S7.15.01 | Typologies | Risk factor evidence | CODE COMPLETE | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases | 0% |
 | S7.15.02 | Typologies | First funder risk | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.15.03 | Typologies | Authorised cross-case indicators | NOT STARTED | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
+| S7.15.03 | Typologies | Authorised cross-case indicators | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
 | S7.15.04 | Typologies | Data completeness | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.15.05 | Typologies | Stablecoin-specific risk | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.15.06 | Typologies | P2P behavioural indicators | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
@@ -313,7 +313,7 @@ Design reference: `docs/design/references/08-cases.jpg`
 |---|---|---|---|---|---|---|---|
 | S8.1 | Case board | Cases, findings, encrypted evidence vault, hashed PDF/JSON report | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.11 | Case board | Cross-case intelligence: shared wallets and destinations across cases the user may see | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
-| S8.11.01 | Case board | Multi-victim campaign case linking | NOT STARTED | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases | 0% |
+| S8.11.01 | Case board | Multi-victim campaign case linking | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases | 0% |
 | S8.11.02 | Case board | Alert-to-case automatic grouping | CODE COMPLETE | Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts, /api/v1/cases | 0% |
 | S8.16.01 | Case board | Offline forensic case bundles | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.17 | Case board | Case collaboration and quality gates | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |

@@ -77,6 +77,7 @@ from app.control_centre import router as control_router
 from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
+from app.case_campaign import router as case_campaign_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
@@ -312,6 +313,7 @@ app.include_router(team_workload_router)
 app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
+app.include_router(case_campaign_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)
