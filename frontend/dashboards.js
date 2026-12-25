@@ -183,9 +183,16 @@
     const n = v => num(d ? v : null);
     const tiles = kpi('globe', 'Watched domains', n(w.length), '', {primary: true}) + kpi('clock', `Checked within ${hrs} h`, n(fresh)) +
       kpi('eye', 'Not checked yet', n(w.filter(x => !x.last_checked_at).length)) + kpi('flow', 'Scam network analysis', 'Open', 'Victim wallets to shared counterparties', {href: '#scam'});
-    const tl = !d ? lost('Watched domains could not be loaded', 'changes to them are') : w.length ? `<div class="ds-timeline">${w.slice().sort((a, b) => String(b.last_checked_at || b.created_at).localeCompare(String(a.last_checked_at || a.created_at))).slice(0, 8).map(x =>
-      `<div class="${x.last_checked_at ? '' : 'pending'}"><time>${e(fmtTime(x.last_checked_at || x.created_at))}</time><br><b>${e(x.domain)}</b> <span class="hint">${x.last_checked_at ? 'checked' : 'added, first check pending'}${x.note ? ' · ' + e(x.note) : ''}</span></div>`).join('')}</div>`
-      : '<div class="ds-empty">No watched domains yet. Look up a domain and choose Watch.</div>';
+    // The recorded changes of the domains checked last; a timeline that could not be read is said, because a silent one looks like "no change".
+    const asked = w.filter(x => x.last_checked_at).sort((a, b) => b.last_checked_at.localeCompare(a.last_checked_at)).slice(0, 6);
+    const lines = await Promise.all(asked.map(x => settle(api(`/api/v1/osint/domain-watches/${encodeURIComponent(x.id)}/timeline`)).then(t => t && Array.isArray(t.events) ? t : null))), failed = lines.filter(x => !x).length;
+    const say = v => { const t = v === null || v === undefined ? 'nothing' : typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : Object.entries(v).map(([k, x]) => `${k} ${[x].flat().join(', ') || 'none'}`).join('; '); return t.length > 110 ? t.slice(0, 108) + '…' : t; };
+    const field = f => f === 'dns' ? 'DNS' : f.replace(/_/g, ' ');
+    const events = lines.flatMap(t => t ? t.events.map(ev => ({...ev, domain: t.domain})) : []).concat(w.filter(x => !x.last_checked_at).map(x => ({at: x.created_at, kind: 'waiting', domain: x.domain, changes: []}))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const tl = !d ? lost('Watched domains could not be loaded', 'changes to them are') : !w.length ? '<div class="ds-empty">No watched domains yet. Look up a domain and choose Watch.</div>' :
+      (failed ? `<p class="message error">The changes of ${num(failed)} domain(s) could not be loaded, so nothing is said about them here.</p>` : '') +
+      `<div class="ds-timeline">${events.slice(0, 10).map(x => `<div class="${x.kind === 'waiting' ? 'pending' : ''}"><time>${e(fmtTime(x.at))}</time><br><b>${e(x.domain)}</b> <span class="hint">${x.kind === 'waiting' ? 'added, first check pending' : x.kind === 'baseline' ? `first record: ${e(x.changes.map(c => field(c.field)).join(', '))}` : x.changes.slice(0, 4).map(c => `${e(field(c.field))}: ${e(say(c.before))} → ${e(say(c.after))}`).join('<br>')}</span></div>`).join('')}</div>` +
+      (w.length > asked.length + w.filter(x => !x.last_checked_at).length ? '<p class="hint">Shows the domains checked last; the list below has a timeline for each.</p>' : '');
     return `<div class="ds-kpis">${tiles}</div>${panel('Domain watch activity', tl)}`;
   };
 
@@ -216,7 +223,7 @@
     let box = sec.querySelector(':scope > .dash');
     if (!box) {
       // Where the page starts with a form, the form stays first: people come to check an address, not to read figures.
-      const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > .card') : null;
+      const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > [data-form-result]') || sec.querySelector(':scope > .card') : null;
       (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`);
       box = sec.querySelector(':scope > .dash');
     }

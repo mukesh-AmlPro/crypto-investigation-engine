@@ -44,7 +44,8 @@
       queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']]}},
     osint: {page: 'osint', label: 'Parts of OSINT', top: true, tabs: {
       sites: ['Websites', ['.page > .card:has(#osForm)', '#osResult', '#dash-osint', '.page > .card:has(#dwForm)', '#osRegister']], companies: ['Companies', ['#epCard', '#edCard']],
-      links: ['Links in our records', ['#kgCard']], offers: ['Recovery offers', ['.page > details:has(#osOffer)']]}},
+      links: ['Links in our records', ['#kgCard']], offers: ['Recovery offers', ['.page > details:has(#osOffer)']], evidence: ['Case evidence', ['#osEvidenceCard']], victims: ['Several victims', [], ['scam', 'victims']]}},
+    scam: {page: 'scam', label: 'Parts of OSINT', top: true, tabs: {victims: ['Several victims', ['.page > .card:has(#snForm)']], sites: ['Websites', [], ['osint', 'sites']], companies: ['Companies', [], ['osint', 'companies']], links: ['Links in our records', [], ['osint', 'links']], evidence: ['Case evidence', [], ['osint', 'evidence']]}},
     control: {page: 'control', label: 'Parts of the control centre', before: '#ccmdCard', tabs: {
       overview: ['Overview', ['#ccmdCard', '#ccStats']], usage: ['Usage and security', ['.page > .two:has(#ccUsage)', '.page > .two:has(#ccErrors)']], data: ['Data and backups', ['.page > .two:has(#ccData)', '#erCard', '.page > .card:has(#mbFile)']],
       team: ['Organisation', ['.page > .card:has(#ccWorkload)', '.page > .card:has(#ccThroughput)', '.page > .card:has(#ccStatement)', '.page > .card:has(#ccLead)', '.page > .card:has(#suaList)']],
@@ -93,7 +94,7 @@
     if (GROUPS[g].move) for (const [, wanted] of Object.values(GROUPS[g].tabs)) for (const sel of wanted) for (const el of root.parentElement.querySelectorAll(sel))
       if (root.contains(el) && nav.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) nav.after(el);
     const html = navHtml(g, on, counts[g]);
-    nav.classList.toggle('hidden', (html.match(/<button/g) || []).length < 2);
+    nav.classList.toggle('hidden', (html.match(/<button|<a /g) || []).length < 2);
     if (nav.dataset.state !== html) {
       const focused = nav.contains(document.activeElement) && document.activeElement.dataset.ptTab;
       nav.innerHTML = html; nav.dataset.state = html;

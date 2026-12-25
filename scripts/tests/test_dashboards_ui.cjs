@@ -86,6 +86,13 @@ test('risk, defi, osint and assistant render from their APIs with empty states',
   assert.match(await D.osint(), /No watched domains yet/);
   const a = await D.assistant(); assert.match(a, /href="#wallet"/); assert.match(a, /AI case summaries are off/); assert.match(a, /Human approval/);
 });
+test('changes of watched domains are shown with before and after, and a timeline that failed is said', async () => {
+  const watch = {id: 'w1', domain: 'a.example', created_at: now, last_checked_at: now}, bad = '"><img src=x>';
+  const routes = events => ({'/api/v1/osint/domain-watches/w1/timeline': events && {domain: 'a.example', events}, '/api/v1/osint/domain-watches': {items: [watch, {id: 'w2', domain: bad, created_at: now, last_checked_at: null}], check_hours: 24}});
+  const h = await load(routes([{at: now, kind: 'changed', changes: [{field: 'dns', before: {A: ['192.0.2.1'], MX: []}, after: {A: [bad]}}]}, {at: now, kind: 'baseline', changes: [{field: 'registrar', before: null, after: 'x'}]}])).D.osint();
+  assert.match(h, /DNS: A 192\.0\.2\.1; MX none → A /); assert.match(h, /first record: registrar/); assert.match(h, /added, first check pending/); assert.doesNotMatch(h, /<img|could not be loaded/);
+  assert.match(await load(routes(null)).D.osint(), /changes of 1 domain\(s\) could not be loaded/);
+});
 test('assistant page, nav link and scripts are wired', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /<section class="page" data-page="assistant">/); assert.match(html, /href="#assistant"/);
