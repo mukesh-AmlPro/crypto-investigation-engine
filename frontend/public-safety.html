@@ -18,6 +18,7 @@ main{padding:34px 0 70px}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;le
 ol,ul{padding-left:1.25rem}.card li{margin:.5rem 0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:9px;border:1px solid #866738;background:#2b2112;font-weight:750;text-decoration:none}
 footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--muted);font-size:.9rem}
 @media(max-width:600px){.bar{align-items:flex-start;flex-wrap:wrap}.links{width:100%;margin:0;flex-wrap:wrap}.grid.two{grid-template-columns:1fr}}
+.tag.open{color:#8fe0b4;border-color:#2f6b4c}.card a+a{margin-top:8px}
 .skip{position:absolute;left:1rem;top:1rem;transform:translateY(calc(-100% - 2rem));background:var(--panel);padding:.75rem 1rem;z-index:1}
 .skip:focus{transform:none}
 main:focus-visible{outline:2px solid currentColor;outline-offset:4px}
@@ -36,18 +37,25 @@ main:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
 <section aria-labelledby="quickStart">
 <h2 id="quickStart">Choose an investigation entry point</h2>
-<div class="grid cards">
-<article class="card"><span class="tag">Wallet</span><h3>Check an address</h3><p>Review wallet activity and source coverage in AMLPro Explorer and Risk.</p><a href="/dashboard/#wallet">Open wallet intelligence</a></article>
-<article class="card"><span class="tag">Transaction and token</span><h3>Inspect a transfer</h3><p>Review transaction status, asset movements and available decoded events.</p><a href="/dashboard/#transaction">Open transaction explorer</a></article>
-<article class="card"><span class="tag">Website</span><h3>Review a domain</h3><p>Open public-source domain intelligence. Domain context is not proof of wallet ownership.</p><a href="/dashboard/#osint">Open website intelligence</a></article>
-<article class="card"><span class="tag">Approvals and preview</span><h3>Check a transaction before signing elsewhere</h3><p>Inspect available token approval evidence or use the read-only EVM simulation tools. AMLPro never signs or broadcasts the transaction.</p><a href="/dashboard/#transaction">Open transaction tools</a><a href="/dashboard/#safe">Review Safe multisig</a></article>
-<article class="card"><span class="tag">Fund flow</span><h3>Follow supported transfers</h3><p>Trace observed transaction links and review history coverage gaps.</p><a href="/dashboard/#flow">Open AMLPro Trace</a></article>
-<article class="card"><span class="tag">Sanctions and risk</span><h3>Screen a blockchain address</h3><p>Review source-backed address screening and its freshness limitations.</p><a href="/dashboard/#screen">Open AMLPro Risk</a></article>
-<article class="card"><span class="tag">Monitoring</span><h3>Watch an address</h3><p>Configure address monitoring and review alerts. Checks may be periodic; they are not always real-time.</p><a href="/dashboard/#watchlist">Open AMLPro Monitor</a></article>
-<article class="card"><span class="tag">Case and evidence</span><h3>Preserve investigation context</h3><p>Organize evidence and analyst notes in a case workspace.</p><a href="/dashboard/#cases">Open AMLPro Cases</a></article>
-<article class="card"><span class="tag">Scam report</span><h3>Report a suspicious blockchain address</h3><p>Public reports enter quarantine as unverified. A report is not a confirmed fact and is not automatically used for risk decisions.</p><a href="/report">Open the public scam-report form</a></article>
-<article class="card"><span class="tag">Recovery offers</span><h3>Somebody offers to get your money back?</h3><p>Read the warning signs and check the message before you answer or pay.</p><a href="/recovery-scams">Open the recovery scam page</a></article>
-<article class="card"><span class="tag">Public lists</span><h3>Scam patterns in numbers</h3><p>What public lists hold, with sources, dates, licences and limits.</p><a href="/scam-patterns">Open the scam patterns page</a></article>
+<p class="muted">Each entry says whether you need an account. Without one you can report, learn and check a recovery offer. Looking up live data needs a sign-in; <a href="/dashboard/">sign in or request access</a>.</p>
+<h3 id="withoutAccount">Open to everybody</h3>
+<div class="grid cards" aria-labelledby="withoutAccount" role="group">
+<article class="card"><span class="tag open">No sign-in</span><h3>Report a suspicious blockchain address</h3><p>Public reports enter quarantine as unverified. A report is not a confirmed fact and is not automatically used for risk decisions.</p><a href="/report">Open the public scam-report form</a></article>
+<article class="card"><span class="tag open">No sign-in</span><h3>Somebody offers to get your money back?</h3><p>Read the warning signs and check the message before you answer or pay.</p><a href="/recovery-scams">Open the recovery scam page</a></article>
+<article class="card"><span class="tag open">No sign-in</span><h3>Scam patterns in numbers</h3><p>What public lists hold, with sources, dates, licences and limits.</p><a href="/scam-patterns">Open the scam patterns page</a></article>
+<article class="card"><span class="tag open">No sign-in</span><h3>See how an investigation works</h3><p>A guided demo and sample reports with invented data.</p><a href="/demo">Try the guided demo</a><a href="/sample-reports">Open the sample reports</a></article>
+</div>
+<h3 id="withAccount">With an account</h3>
+<div class="grid cards" aria-labelledby="withAccount" role="group">
+<article class="card"><span class="tag">Sign-in needed</span><h3>Wallet: check an address</h3><p>Review activity, labels and source coverage, or screen the address against official sanctions lists.</p><a href="/dashboard/#wallet">Open wallet intelligence</a><a href="/dashboard/#screen">Open AMLPro Risk</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Transaction: inspect a transfer</h3><p>Review transaction status, asset movements and available decoded events.</p><a href="/dashboard/#transaction">Open transaction explorer</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Token: is it the real one?</h3><p>Open the transaction in which you received or bought the token. AMLPro warns when the token copies the name of a known one. No warning does not mean that the token is genuine.</p><a href="/dashboard/#transaction">Check a token by its transaction</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Website: review a domain</h3><p>Open public-source domain intelligence. Domain context is not proof of wallet ownership.</p><a href="/dashboard/#osint">Open website intelligence</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Approvals: who may move your tokens?</h3><p>Look up the wallet, then choose Check approvals. Available for Ethereum-compatible networks. To remove a permission you use your own wallet; AMLPro cannot do it.</p><a href="/dashboard/#wallet">Check token approvals</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Preview: before you sign</h3><p>Paste the unsigned request and read what it would do. AMLPro never signs or broadcasts the transaction.</p><a href="/dashboard/#safe">Check a request before you sign</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Trace: follow the money</h3><p>Trace observed transaction links and review history coverage gaps.</p><a href="/dashboard/#flow">Open AMLPro Trace</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Watch: get told about new transfers</h3><p>Configure address monitoring and review alerts. Checks may be periodic; they are not always real-time.</p><a href="/dashboard/#watchlist">Open AMLPro Monitor</a></article>
+<article class="card"><span class="tag">Sign-in needed</span><h3>Case: keep the evidence together</h3><p>Organize evidence and analyst notes in a case workspace.</p><a href="/dashboard/#cases">Open AMLPro Cases</a></article>
 </div>
 </section>
 

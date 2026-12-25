@@ -220,7 +220,7 @@ def test_sec_section_uses_the_recorded_number_and_never_shows_a_persons_name():
     assert [f["form"] for f in d["company"]["filings"]] == ["8-K", "10-K"]                       # insider forms left out
     assert d["company"]["filings"][0]["url"].endswith("/1234567/000123456726000001/0001234567-26-000001-index.htm")
     assert d["releases"] == {"checked": 3, "matches": [{"number": "LR-26501", "published": "2026-12-15",
-                             "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26501"}]}
+                             "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26501", "stage": "unclear"}]}
     assert "Jane" not in str(d)
 
 

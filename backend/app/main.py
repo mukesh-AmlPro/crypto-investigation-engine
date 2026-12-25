@@ -95,7 +95,10 @@ from app.case_custody import router as case_custody_router
 from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
 from app.release_gate import router as release_gate_router
+from app.case_company import router as case_company_router
 from app.command_centre import router as command_centre_router
+from app.evidence_retention import router as evidence_retention_router
+from app.intel.directory import router as directory_router
 from app.seats import router as seats_router
 from app.subject_context import router as subject_context_router
 from app.case_quota import router as case_quota_router
@@ -357,7 +360,10 @@ app.include_router(case_summary_router)
 app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
+app.include_router(case_company_router)
 app.include_router(command_centre_router)
+app.include_router(directory_router)
+app.include_router(evidence_retention_router)
 app.include_router(seats_router)
 app.include_router(subject_context_router)
 app.include_router(case_throughput_router)
@@ -581,6 +587,13 @@ def utilities_page():
     """The utilities (decoder, approvals, contract inspection) are part of AMLPro Explorer; old links keep working."""
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/products/explorer", status_code=308)
+
+
+@app.get("/kyt", include_in_schema=False)
+def kyt_page():
+    """KYT is part of AMLPro Risk & KYT; this short address leads there."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/products/risk", status_code=308)
 
 
 @app.get("/products/{name}", include_in_schema=False)

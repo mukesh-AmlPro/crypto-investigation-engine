@@ -272,7 +272,7 @@
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
     if ($('ccMonth')) $('ccMonth').addEventListener('change', loadStatement);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); loadThroughput(); loadStatement(); loadLead(); globalThis.loadCommandCentre?.(); globalThis.loadSeats?.(); } } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); loadWorkload(); loadThroughput(); loadStatement(); loadLead(); globalThis.loadCommandCentre?.(); globalThis.loadSeats?.(); globalThis.loadEvidenceRetention?.(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
