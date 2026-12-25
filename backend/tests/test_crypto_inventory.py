@@ -9,9 +9,10 @@ USES = re.compile(r"cryptography\.(hazmat|fernet)|hashlib\.(sha512|sha3|blake2|s
 
 
 def test_every_use_is_listed():
-    doc = (ROOT / "docs/CRYPTOGRAPHIC_AGILITY.md").read_text()
+    doc = (ROOT / "docs/CRYPTOGRAPHIC_AGILITY.md").read_text(encoding="utf-8")
     listed = tuple(re.findall(r"`(backend/app/[\w/.]*)`", doc))
-    using = [str(p.relative_to(ROOT)) for p in (ROOT / "backend/app").rglob("*.py") if USES.search(p.read_text())]
+    using = [p.relative_to(ROOT).as_posix() for p in (ROOT / "backend/app").rglob("*.py")
+             if USES.search(p.read_text(encoding="utf-8"))]
     assert len(using) > 8
     assert [p for p in using if not p.startswith(listed)] == []
     assert [p for p in listed if not any(u.startswith(p) for u in using)] == []
