@@ -15,13 +15,13 @@ LIMITATION = ("Computed only over the retrieved transaction sample; patterns can
               "(exchange hot wallets, payroll, DeFi). Not evidence of wrongdoing.")
 
 # How many of 100 ordinary active wallets (seen in one block, in hash order) each rule fired on, 2026-12-25. On sanctioned wallets the rules fired about as
-# often, except dormant_activation (27 Bitcoin, 52 TRON) and peel_chain_like (44 Bitcoin). Source: docs/benchmarks/behaviour.json and behaviour_tron.json.
+# often, except dormant_activation (27 Bitcoin, 51 TRON) and peel_chain_like (44 Bitcoin). Source: docs/benchmarks/behaviour.json and behaviour_tron.json.
 ORDINARY = {
     "bitcoin": {"rapid_movement": 56, "splitting": 17, "consolidation": 29, "peel_chain_like": 24, "dormant_activation": 5, "unusual_frequency": 31,
                 "repeated_counterparty": 65, "high_volume": 74, "possible_layering": 11},
-    "tron": {"rapid_movement": 54, "splitting": 12, "consolidation": 43, "peel_chain_like": 0, "dormant_activation": 11, "unusual_frequency": 46,
-             "repeated_counterparty": 74, "high_volume": 60, "possible_layering": 8}}
-SHOWED_ONE = {"bitcoin": 94, "tron": 89}
+    "tron": {"rapid_movement": 55, "splitting": 12, "consolidation": 41, "peel_chain_like": 0, "dormant_activation": 11, "unusual_frequency": 46,
+             "repeated_counterparty": 76, "high_volume": 61, "possible_layering": 9}}
+SHOWED_ONE = {"bitcoin": 94, "tron": 90}
 NETWORK_NAME = {"bitcoin": "Bitcoin", "tron": "TRON"}
 
 
