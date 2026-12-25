@@ -191,17 +191,21 @@
 
   D.assistant = async () => {
     const [home, st] = await Promise.all([settle(api('/api/v1/home')), settle(api('/api/v1/case-ai/status'))]);
-    const tasks = [['shield', 'Summarise a wallet\'s risk', 'Wallet intelligence shows the risk factors, sanctions, exposure and the assistant\'s evidence-based summary.', '#wallet'],
-      ['flow', 'Trace fund flow and key hops', 'Fund flow canvas with Sankey, timeline and evidence views.', '#flow'],
-      ['layers', 'Find related addresses', 'Auto trace and clustering for the wallet you are investigating.', '#graph'],
-      ['alert', 'Assess exposure to high-risk services', 'Screening with direct and indirect exposure.', '#screen'],
-      ['folder', 'Draft a case summary or report', 'Open a case and use Assistant review; a person approves before anything is final.', '#cases']];
+    // The last word is the step of the hand-over (handoff.js) that takes the wallet of the chosen case along.
+    const tasks = [['shield', 'Summarise a wallet\'s risk', 'Risk factors, sanctions, exposure and a summary with its evidence.', '#wallet', 'Explorer'],
+      ['flow', 'Trace fund flow and key hops', 'Fund flow canvas with Sankey, timeline and evidence views.', '#flow', 'flow'],
+      ['layers', 'Find related addresses', 'Auto trace and clustering for the wallet you are investigating.', '#graph', 'Trace'],
+      ['alert', 'Assess exposure to high-risk services', 'Screening with direct and indirect exposure.', '#screen', 'Risk'],
+      ['folder', 'Draft a case summary or report', 'A person approves before anything is final.', '#cases', 'case']];
     const rc = (home && home.recent_cases) || [];
     const ai = st ? (st.enabled ? 'AI case summaries are on: each case can draft a summary from its evidence, with citations.' : 'AI case summaries are off; the assistant gives rule-based, evidence-cited summaries on wallet and case pages.') : 'Assistant status unavailable.';
+    const desk = globalThis.assistantDesk, chosen = desk ? desk.chosen() : '';
     return `<div class="dash-title"><h2>Investigation Assistant</h2><p class="hint">Evidence-grounded help that cites what it used. Every suggestion is a lead for an analyst, not a conclusion.</p></div>
-      <div class="dash-grid3 assistant">${panel('Recent investigations', rc.length ? `<div class="dash-queue">${rc.map(c => `<button type="button" class="dash-card" data-dash-case="${e(c.id)}"><b>${e(c.title)}</b><span class="hint">${e(String(c.status).replace(/_/g, ' '))} · updated ${e(ago(c.updated_at))}</span></button>`).join('')}</div>` : home && Array.isArray(home.recent_cases) ? '<div class="ds-empty">No cases yet.</div>' : lost('Recent investigations unavailable', 'your recent cases are'), '', '<a class="link" href="#cases">View all</a>')}
-      ${panel('Common tasks', `<div class="dash-tasks">${tasks.map(([i, l, d, h]) => `<a class="dash-task" href="${h}">${icon(i)}<span><b>${e(l)}</b><span class="hint">${e(d)}</span></span><span aria-hidden="true">›</span></a>`).join('')}</div>`)}
-      ${panel('Coverage and caveats', `<p>${e(ai)}</p><ul class="hint"><li>Answers rest on retrieved on-chain records and the labels shown with their source and confidence.</li><li>Labels are third-party or research data and can be wrong; ownership and intent are never confirmed by the assistant.</li><li>Human approval is required before a report is finalised or shared.</li></ul>`)}</div>`;
+      <div class="dash-grid3 assistant"><div class="ds-col">${panel('Recent investigations', rc.length ? `<div class="dash-queue">${rc.map(c => `<button type="button" class="dash-card" data-as-case="${e(c.id)}" aria-pressed="${c.id === chosen}"><b>${e(c.title)}</b><span class="hint">${e(String(c.status).replace(/_/g, ' '))} · updated ${e(ago(c.updated_at))}</span></button>`).join('')}</div>` : home && Array.isArray(home.recent_cases) ? '<div class="ds-empty">No cases yet.</div>' : lost('Recent investigations unavailable', 'your recent cases are'), '', '<a class="link" href="#cases">View all</a>')}
+      ${panel('Common tasks', `<div class="dash-tasks">${tasks.map(([i, l, d, h, step]) => `<a class="dash-task" href="${h}" data-as-step="${step}">${icon(i)}<span><b>${e(l)}</b><span class="hint">${e(d)}</span></span><span aria-hidden="true">›</span></a>`).join('')}</div>`)}</div>
+      <section class="card" id="asDesk" aria-live="polite" aria-label="The chosen investigation">${desk ? desk.desk() : ''}</section>
+      <div class="ds-col">${panel('Cited evidence', `<div id="asCited">${desk ? desk.cited() : ''}</div>`)}
+      ${panel('Coverage and caveats', `<div id="asCoverage">${desk ? desk.coverage() : ''}</div><p>${e(ai)}</p><ul class="hint"><li>Answers rest on retrieved on-chain records and the labels shown with their source and confidence.</li><li>Labels are third-party or research data and can be wrong; ownership and intent are never confirmed by the assistant.</li><li>Human approval is required before a report is finalised or shared.</li></ul>`)}</div></div>`;
   };
 
   const last = {}, FORM_FIRST = ['screen', 'safe', 'osint'];

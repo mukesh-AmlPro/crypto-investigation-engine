@@ -84,6 +84,7 @@
       shown = '';
       if (page() === p.page) show(s); else { subject = s; location.hash = '#' + p.page; }
     }
+    globalThis.handoffUi.go = go;
     document.addEventListener('click', ev => {
       const step = ev.target.closest('[data-handoff]'), open = ev.target.closest('[data-handoff-case]'), pick = ev.target.closest('[data-handoff-pick]');
       if (step && subject) go(subject, step.dataset.handoff);
