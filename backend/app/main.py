@@ -138,6 +138,7 @@ from app.policy_templates import router as policy_router
 from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
+from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
 from app.intel.entity_groups import router as entity_groups_router
@@ -385,6 +386,7 @@ app.include_router(policy_router)
 app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
+app.include_router(trace_cost_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
 app.include_router(entity_groups_router)
