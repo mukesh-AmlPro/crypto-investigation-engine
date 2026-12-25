@@ -5,7 +5,7 @@
   globalThis.sourceHistoryHtml = function (d) {
     const early = d.before_records ? `<p class="notice">${d.recorded_since ? 'Versions of the bundled lists are recorded only since ' + when(d.recorded_since) + '.' : 'No version of the bundled lists is recorded yet.'} Which of them was in use on ${e(d.on)} is not known.</p>` : '';
     if (!d.items.length) return early || '<p>No version is recorded.</p>';
-    return early + `<p class="hint">${d.on ? 'In use at the end of ' + e(d.on) + ' (UTC).' : 'Newest change first.'}</p><div class="tablewrap">${table(['List', 'In use since', 'Entries', 'New', 'Gone', 'SHA-256'], d.items.map(r => [
+    return early + `<p class="hint">${d.on ? 'In use at the end of ' + e(d.on) + ' (UTC).' : 'Newest change first.'}</p><div class="tablewrap">${table(['List', 'Recorded since', 'Entries', 'New', 'Gone', 'SHA-256'], d.items.map(r => [
       `${e(r.name)}<br><span class="hint">${r.kind === 'bundled' ? 'comes with AMLPro' : 'downloaded'}${r.published ? ', published ' + e(r.published) : ''}</span>`, when(r.at),
       ...(r.gone ? ['<b>no longer used</b>', '', ''] : [num(r.entries), num(r.added), num(r.removed)]), r.sha256 ? `<span class="mono" title="${e(r.sha256)}">${e(r.sha256.slice(0, 16))}…</span>` : '']))}</div>` +
       (d.more ? `<p class="hint">${e(d.more)} older versions are not shown.</p>` : '') + `<p class="hint">${e(d.note)}</p>`;

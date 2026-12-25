@@ -23,7 +23,7 @@ APP = Path(__file__).resolve().parents[1]
 FOLDERS = ("intel", "intel/label_packs", "intel/open_lists", "knowledge")
 TYPES = {".json", ".gz", ".md"}
 MAX_LISTED = 300
-NOTE = "A changed entry counts as one removed and one added. A version is in use from the first start of the release that brought it, not from the date on which the publisher changed the list."
+NOTE = "A changed entry counts as one removed and one added. A version is in use from the first start of the release that brought it, not from the date on which the publisher changed the list. The first record of a list says only that it was in use by then."
 logger = logging.getLogger("amlpro.sources")
 
 
