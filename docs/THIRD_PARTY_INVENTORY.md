@@ -18,6 +18,25 @@ This is an observation of the CI runner environment, which may include runner to
 
 The snapshot format is based on the stable [pip inspect v1 specification](https://pip.pypa.io/en/stable/reference/inspect-report/).
 
+## Backend runtime SBOM and licence gate
+
+The same security-test job then runs `scripts/runtime_sbom.py` on that pip inspect report. Starting from `backend/requirements.txt`, it follows each installed package's `Requires-Dist`, evaluating environment markers and extras, so runner tooling the backend does not need is left out. It writes a CycloneDX 1.5 JSON file (components with purl, declared licence and dependency graph), keeps it as the `amlpro-backend-sbom` artifact of that run for 30 days, and adds a short summary to the run page.
+
+Licence gate, using each package's own metadata (License-Expression, then a short License field, then Trove classifiers):
+
+- strong copyleft (GPL, AGPL, SSPL) anywhere in the closure, or a declared dependency that is not installed, fails the job;
+- weak copyleft (MPL, LGPL, EPL) is listed and allowed when the package is used unmodified (today: certifi, MPL-2.0);
+- a licence that cannot be read from metadata is listed for review and does not fail the job.
+
+The categories are a screening aid, not legal clearance, and the SBOM describes one environment (the Ubuntu CI runner, Python 3.12). It is not a lockfile: versions can change when unpinned requirements resolve differently. Data-source terms are not covered.
+
+Local run (2026-12-25, Python 3.13, Linux): 44 packages in the closure of 15 declared requirements, gate passed, one weak-copyleft package (certifi), no unknown licences.
+
+```bash
+python -m pip inspect --local > inspect.json
+python scripts/runtime_sbom.py --inspect inspect.json --output sbom.cdx.json
+```
+
 ## Open evidence and blockers
 
 - Direct Python requirements currently lack exact pins and verified license expressions. The audit reports these individually.
@@ -25,7 +44,7 @@ The snapshot format is based on the stable [pip inspect v1 specification](https:
 - The globe coordinates identify Natural Earth and world-atlas in a source comment, but the exact dataset/version and applicable licence evidence are not recorded.
 - External API/provider terms, caching, redistribution, commercial use and data permissions are explicitly outside this inventory and remain unaudited here. Use `docs/DATA_SOURCES.md` as the provider register; each source still needs its own evidence and permission review.
 
-The inventory deliberately preserves unknown fields as unknown. Do not change an item to `REVIEWED` without recording a verified version, license expression and source evidence. Do not mark S1.15 accepted based on this partial gate; exact version pinning, a reproducible transitive dependency SBOM, exact version pinning, license review and data-source permission decisions remain.
+The inventory deliberately preserves unknown fields as unknown. Do not change an item to `REVIEWED` without recording a verified version, license expression and source evidence. Do not mark S1.15 accepted based on this partial gate; exact version pinning, licence review by a person and data-source permission decisions remain. The transitive SBOM is generated per CI run (see above) but is not reproducible across environments without pinned versions.
 
 ## Commands
 

@@ -65,6 +65,22 @@ jobs:
             --inspect "$RUNNER_TEMP/amlpro-pip-inspect.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: Build backend runtime SBOM and licence gate (strong copyleft fails)
+        run: |
+          python scripts/runtime_sbom.py \
+            --inspect "$RUNNER_TEMP/amlpro-pip-inspect.json" \
+            --output "$RUNNER_TEMP/amlpro-backend-sbom.cdx.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the runtime SBOM with this run
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: amlpro-backend-sbom
+          path: ${{ runner.temp }}/amlpro-backend-sbom.cdx.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Scan tracked files for committed secrets
         run: python backend/scripts/secret_scan.py
 
