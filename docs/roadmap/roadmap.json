@@ -2397,9 +2397,9 @@
             {
               "id": "S3.13.01",
               "title": "Alternative fund-flow hypotheses",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown.",
+              "next": "Check an Ethereum trace on production."
             }
           ]
         },
@@ -2505,7 +2505,7 @@
               "id": "S3.18.01",
               "title": "Time-aware wallet relationships",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the wallet page shows when each address was first and last in contact and whether the relationship is new, current or ended, measured from the wallet's newest transfer. Tests: backend/tests/test_wallet_time.py. Read on four real wallets.",
+              "evidence": "2026-12-25: the wallet page shows when each address was first and last in contact and whether the relationship is new, current or ended, measured from the wallet's newest transfer. Tests: backend/tests/test_wallet_time.py. Read on four real wallets. Production 2026-12-25 (#783): shown for a real Bitcoin wallet.",
               "next": "The 30 day limit is a design choice."
             }
           ]
@@ -2550,9 +2550,9 @@
             {
               "id": "S3.19.05",
               "title": "Transaction split-view investigation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the transaction page compares the open transaction with another one side by side: status, time, fee, amounts, and the addresses, assets and time they share, with exact decimal differences. Tests: scripts/tests/test_tx_compare_ui.cjs. Viewed with two real Ethereum transactions at 1280 and 360 px.",
+              "next": "Owner check on production."
             }
           ]
         },
@@ -2581,7 +2581,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Run the received-transfer check on production; most networks have no free node that searches by receiver.",
-          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out. 2026-12-24: the second source now also counts all transactions of each opened Bitcoin and Litecoin wallet, which shows what a trace did not read. Live run over 51 wallets: 23 read in full with identical counts, 28 busy wallets marked partly read, none with an unexplained gap. 2026-12-24: first independent Ethereum run on production (explorer history against a node): 136 of 152 transfers agree; all 16 differences are in one trace and led to a real fault, now fixed: traces followed the zero address, where tokens are minted and burned, into the wallets of strangers. Tests: backend/tests/test_burn_addresses.py. 2026-12-24: repeated on production after #775: 177 of 177 the same, none from the zero address; three of six traces hit the time limit. 2026-12-24: on EVM networks the number of transactions a wallet sent is compared with the node's own count (nonce); wallets and explorer lists of a trace are read together and one slow wallet has its own time limit. Bitcoin, same results: heaviest seed 16.5 s before, 7.9 s after. 2026-12-24: production after #777: 170 of 170 compared Ethereum transfers the same; sent transactions match the node for 10 wallets, 5 busy wallets are marked as partly read, none has an unexplained gap; traces took 12 to 24 s. 2026-12-25: on Ethereum-type networks the tokens a wallet received are compared with a node of another operator (backend/app/intel/received_check.py), and native coin by balance on Ethereum and Avalanche. 16 wallets in hash order, history from Routescan: 715 received token transfers the same, none missing or extra, mostly over part of the block range; the balance check found one internal payment of 0.3521 ETH that Routescan does not list. The path with Blockscout, which production uses, has only been tested with invented data. Production 2026-12-25 (#781): six Ethereum wallets in hash order, history from Blockscout, checked by a node of another operator: 314 received token transfers the same, five reported missing in three wallets. All five were read on the chain: tokens whose names advertise websites and which Blockscout leaves out; no real transfer was missing. Such tokens are now recognised by name and left out of traces and totals (not live yet). Native balance agreed for two wallets and was not checked for four; every wallet was searched over part of its block range only."
+          "evidence": "2026-12-24 (#768, live): backend/app/intel/trace_verification.py reads the transfers of a trace again from a different operator (Bitcoin: mempool.space; Litecoin: BlockCypher; Ethereum-type networks: node receipts or Blockscout) and the Auto trace page shows what agrees. Bitcoin sample, 12 seeds in hash order from official packs: 1,284 of 1,284 compared transfers the same, 0 of 248 seed transactions missing (docs/benchmarks/trace_verification.json). The work also found that failed transactions were counted as money moved and that long Bitcoin payout pages were cut without saying so; both fixed. First production run on Ethereum, six seeds in hash order: 171 of 190 compared transfers the same (90%). The 19 differences came from the check, not the trace: Blockscout puts only ten token transfers in a transaction record. #769 (live) reads all of them, and keeps fake-token and zero-value rows out of traces and totals: in one trace 20 of 26 wallets were there only because of a fake USDT. Repeated on production after #769 with the same seeds: 176 of 176 the same, 6 not checkable or unanswered. (#770, live) TRON: PublicNode as second node, 51 of 51 compared transfers the same for exchange wallets, but it keeps only recent transactions, so old cases cannot be checked. The run also found that a token with a 30-digit amount ended a trace with an error; fixed. (#771, live) With AMLPRO_TRONSCAN_API_KEY set in the Control centre, TRON transfers of any age are checked against Tronscan. The owner set the key on 2026-12-24; on production 150 of 150 compared transfers of six TRON seeds in hash order were the same. CORRECTION 2026-12-24: the two Ethereum figures above are withdrawn. Explorer history was labelled as node data, so that check compared Blockscout with Blockscout. (PR open) names the real source, checks against node receipts, asks further nodes when one has pruned a record, and adds native coin paid out inside contract calls, which the history had left out. 2026-12-24: the second source now also counts all transactions of each opened Bitcoin and Litecoin wallet, which shows what a trace did not read. Live run over 51 wallets: 23 read in full with identical counts, 28 busy wallets marked partly read, none with an unexplained gap. 2026-12-24: first independent Ethereum run on production (explorer history against a node): 136 of 152 transfers agree; all 16 differences are in one trace and led to a real fault, now fixed: traces followed the zero address, where tokens are minted and burned, into the wallets of strangers. Tests: backend/tests/test_burn_addresses.py. 2026-12-24: repeated on production after #775: 177 of 177 the same, none from the zero address; three of six traces hit the time limit. 2026-12-24: on EVM networks the number of transactions a wallet sent is compared with the node's own count (nonce); wallets and explorer lists of a trace are read together and one slow wallet has its own time limit. Bitcoin, same results: heaviest seed 16.5 s before, 7.9 s after. 2026-12-24: production after #777: 170 of 170 compared Ethereum transfers the same; sent transactions match the node for 10 wallets, 5 busy wallets are marked as partly read, none has an unexplained gap; traces took 12 to 24 s. 2026-12-25: on Ethereum-type networks the tokens a wallet received are compared with a node of another operator (backend/app/intel/received_check.py), and native coin by balance on Ethereum and Avalanche. 16 wallets in hash order, history from Routescan: 715 received token transfers the same, none missing or extra, mostly over part of the block range; the balance check found one internal payment of 0.3521 ETH that Routescan does not list. The path with Blockscout, which production uses, has only been tested with invented data. Production 2026-12-25 (#781): six Ethereum wallets in hash order, history from Blockscout, checked by a node of another operator: 314 received token transfers the same, five reported missing in three wallets. All five were read on the chain: tokens whose names advertise websites and which Blockscout leaves out; no real transfer was missing. Such tokens are now recognised by name and left out of traces and totals (not live yet). Native balance agreed for two wallets and was not checked for four; every wallet was searched over part of its block range only. Production 2026-12-25 (#783): three wallets checked again: 229 received transfers the same; the advert tokens in two of them are now left out. One advert token was still called missing, although its name can be read; a token whose name is not read now counts as \"could not be compared\" (not live yet)."
         },
         {
           "id": "S3.22",
@@ -3722,7 +3722,7 @@
               "id": "S4.14.01",
               "title": "Consolidated multi-chain portfolio investigation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the wallet page checks the same address on every EVM network in use (22): own coin, issuer-listed USDC and USDT, transactions sent, wallet or contract, and value; networks that do not answer are unknown, not empty. Tests: backend/tests/test_portfolio.py, scripts/tests/test_portfolio_ui.cjs. Read live for three addresses, about 2 s each with every network answering.",
+              "evidence": "2026-12-25: the wallet page checks the same address on every EVM network in use (22): own coin, issuer-listed USDC and USDT, transactions sent, wallet or contract, and value; networks that do not answer are unknown, not empty. Tests: backend/tests/test_portfolio.py, scripts/tests/test_portfolio_ui.cjs. Read live for three addresses, about 2 s each with every network answering. Production 2026-12-25 (#783): one address on 22 networks in 2 s, every network answered.",
               "next": "Other tokens and non-EVM networks are not included."
             },
             {
@@ -4139,15 +4139,15 @@
               "id": "S5.12.01",
               "title": "DAO proposals",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: lists a Governor contract's proposals with calls, voting window and the state the contract reports, and names the blocks read. 12 Ethereum contracts tried live: 20 proposals read, 2 contracts marked unconfirmed. Tests: backend/tests/test_governance.py.",
+              "evidence": "2026-12-25: lists a Governor contract's proposals with calls, voting window and the state the contract reports, and names the blocks read. 12 Ethereum contracts tried live: 20 proposals read, 2 contracts marked unconfirmed. Tests: backend/tests/test_governance.py. Production 2026-12-25 (#783): a Nouns proposal was read in 11 to 31 s; its state showed as unknown, because the contract uses a state number of its own (10); such a number is now shown (not live yet).",
               "next": "A public node gives about two weeks per read; no Governor outside Ethereum was found to try."
             },
             {
               "id": "S5.12.02",
               "title": "Treasury flows",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages.",
-              "next": "A flow summary for a treasury."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py.",
+              "next": "Safe and Aragon payments are not linked; check on production."
             },
             {
               "id": "S5.12.03",
@@ -4187,9 +4187,9 @@
             {
               "id": "S5.12.08",
               "title": "DAO treasury reconciliation report",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice.",
+              "next": "Only Ethereum was tried; check on production."
             }
           ]
         }
@@ -6339,7 +6339,7 @@
               "id": "S8.9.02",
               "title": "Risk policy breach report",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py.",
+              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open.",
               "next": "Owner decision: should a Super Admin see the screenings of all colleagues in it?"
             }
           ]
@@ -7727,9 +7727,9 @@
             {
               "id": "S9.11.02",
               "title": "Independent hypothesis reviewer",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces.",
+              "next": "Check with a second-source result on production."
             }
           ],
           "evidence": "2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py"
@@ -10223,9 +10223,9 @@
             {
               "id": "S13.8.02",
               "title": "False positive dataset",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json).",
+              "next": "Other networks, and alerts besides the behaviour rules."
             },
             {
               "id": "S13.8.03",
@@ -10244,9 +10244,9 @@
             {
               "id": "S13.8.05",
               "title": "Behavioural detection benchmark",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is.",
+              "next": "Owner decision: behaviour alone sets a Medium minimum on 41 of 100 ordinary wallets; should that rule go?"
             }
           ],
           "evidence": "2026-12-18: backend/app/benchmark.py seeded synthetic benchmark (exact sanctions screening 40 listed/200 unlisted, address poisoning 30/30, pass-through layering 20/20) with precision/recall and a fixture hash; CI test backend/tests/test_benchmark.py fails on any miss or false positive; results docs/benchmarks/latest.json and README (all 1.0 on fixtures, stated as not real-world accuracy)"
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 42.61,
+    "subtask_weighted_completion_pct": 43.67,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 220,
+      "CODE COMPLETE": 226,
       "IN PROGRESS": 39,
-      "NOT STARTED": 79,
+      "NOT STARTED": 73,
       "BLOCKED": 1,
       "TESTING": 2
     }

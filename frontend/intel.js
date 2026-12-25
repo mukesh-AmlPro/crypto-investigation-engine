@@ -465,9 +465,9 @@ function renderWallet(p) {
     finally { btn.disabled = false; }
   };
   // Behaviour
-  const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
-  $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
-    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+  const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} seen`; $('wBehBadge').className = 'badge';
+  $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` + (b.ordinary_note ? `<p class="hint">${esc(b.ordinary_note)}</p>` : '') +
+    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${b.ordinary_percent?.[i.id] != null ? `<p><b>How common:</b> also seen on ${esc(b.ordinary_percent[i.id])} of 100 ordinary active Bitcoin wallets.</p>` : ''}${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
   // S7.15: behavioural profile (context, not a score)
   const dp = p.behaviour_profile;
   if (dp && !dp.status) $('wBehaviour').insertAdjacentHTML('afterbegin', `<p class="hint"><b>Profile:</b> ${esc(dp.counterparties)} counterparties ` +
@@ -1176,7 +1176,7 @@ $('traceForm').addEventListener('submit', async e => {
 function landedHtml(d) {
   if (!d) return '<p class="hint">Run a forward trace to see where funds landed.</p>';
   if (!d.available) return `<p class="hint">${esc(d.reason || 'Not available for this trace.')}</p>`;
-  const amt = r => r.map(x => `${esc(x.amount)} ${esc(x.asset)}${x.share_of_sent != null ? ` <span class="hint">(${esc(x.share_of_sent)}% of sent)</span>` : ''}`).join('<br>');
+  const amt = r => r.map(x => `${esc(x.amount)} ${esc(x.asset)}${x.share_of_sent > 100 ? ' <span class="hint">(more than the start wallet sent, so other money is in it; see the range below)</span>' : x.share_of_sent != null ? ` <span class="hint">(${esc(x.share_of_sent)}% of sent)</span>` : ''}`).join('<br>');
   const sent = (d.seed_sent || []).map(x => `${esc(x.amount)} ${esc(x.asset)}`).join(', ') || '—';
   if (!d.categories.length) return `<p>Seed sent in the first hop: <b>${sent}</b></p><p class="hint">No labelled destination was reached within the traced hops${d.unlabelled_endpoints ? `; ${esc(d.unlabelled_endpoints)} unlabelled end address(es) can be traced further` : ''}.</p><p class="hint">${esc(d.note)}</p>`;
   const rows = [];
@@ -1229,6 +1229,7 @@ function recordReconciliationHtml(r) {
 function renderTraceTables(t) {
   if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation) + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
+  if (globalThis.fundRange) globalThis.fundRange.show(t);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
@@ -1266,6 +1267,7 @@ function renderTraceTables(t) {
   const assets = [...new Set(G.edges.map(e => e.asset))];
   $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   if (globalThis.traceVerify) globalThis.traceVerify.reset(t);
+  if (globalThis.findingReview) globalThis.findingReview.show(t);
   $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
 }
 function layout() {
@@ -1384,7 +1386,7 @@ function shortestPath(from, to) {
 function highlightPath(path) { G.highlight = new Set(path || []); renderGraph(false); if (!path) notify('No path between these nodes in the current graph', 'error'); }
 ['gAsset', 'gMin', 'gHop', 'gSearch'].forEach(id => $(id).addEventListener('input', () => G.seed && renderGraph(false)));
 $('gFit').addEventListener('click', () => G.seed && renderGraph(true));
-$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
+$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, fund_flow: G.trace?.fund_flow, finding_reviews: globalThis.findingReview?.exported(), exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
 $('gPng').addEventListener('click', () => {
   if (!G.seed) return; const svg = $('graphSvg').cloneNode(true); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);

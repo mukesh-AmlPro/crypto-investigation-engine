@@ -57,6 +57,13 @@ def list_line(info: dict | None) -> str:
             + (f", {info['addresses']} blockchain addresses" if info.get("addresses") is not None else "") + ".")
     return line + (f" Warning: {info['warning']}" if info.get("warning") else "")
 
+def _share(percent) -> str:
+    """A wallet can receive far more than the start wallet sent; a percentage above 100 would then mislead."""
+    if not isinstance(percent, (int, float)):
+        return ""
+    return " (more than the start wallet sent, so other money is in it)" if percent > 100 else f" ({percent}%)"
+
+
 def destination_rows(d) -> list[dict]:
     """Flatten a trace's "where the funds went" summary for the report (empty when absent or unavailable)."""
     if not isinstance(d, dict) or not d.get("available"):
@@ -64,7 +71,7 @@ def destination_rows(d) -> list[dict]:
     rows = []
     for c in d.get("categories") or []:
         for e in c.get("entities") or []:
-            received = "; ".join(f"{r.get('amount')} {r.get('asset')}" + (f" ({r.get('share_of_sent')}%)" if r.get("share_of_sent") is not None else "")
+            received = "; ".join(f"{r.get('amount')} {r.get('asset')}" + _share(r.get("share_of_sent"))
                                  for r in e.get("received") or [])
             rows.append({"category": str(c.get("category", ""))[:40], "entity": str(e.get("entity", ""))[:80], "received": received[:200],
                          "addresses": ", ".join(str(a.get("address", ""))[:20] + ("…" if len(str(a.get("address", ""))) > 20 else "")

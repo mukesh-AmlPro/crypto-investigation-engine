@@ -12,6 +12,13 @@ from statistics import median
 LIMITATION = ("Computed only over the retrieved transaction sample; patterns can have legitimate explanations "
               "(exchange hot wallets, payroll, DeFi). Not evidence of wrongdoing.")
 
+# How many of 100 ordinary active Bitcoin wallets (paid in one block, in hash order) each rule fired on, 2026-12-25. The same rules fired on
+# sanctioned wallets about as often, except dormant_activation (27) and peel_chain_like (44). Source: docs/benchmarks/behaviour.json.
+ORDINARY = {"rapid_movement": 56, "splitting": 17, "consolidation": 29, "peel_chain_like": 24, "dormant_activation": 5, "unusual_frequency": 31,
+            "repeated_counterparty": 65, "high_volume": 74, "possible_layering": 11}
+ORDINARY_NOTE = ("Most active wallets show some of these patterns. In a check of 100 ordinary active Bitcoin wallets, 94 showed at least one and the average was "
+                 "three. Other networks were not measured.")
+
 
 def _dt(value):
     try:
@@ -222,4 +229,4 @@ def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
     triggered = [i for i in indicators if i["triggered"]]
     findings = _findings(indicators)
     return {"sample_transfers": len(rows), "period": period, "indicators": indicators, "triggered_count": len(triggered),
-            "triggered": [i["id"] for i in triggered], "findings": findings, "methodology_version": "behaviour-0.2"}
+            "triggered": [i["id"] for i in triggered], "findings": findings, "ordinary_percent": ORDINARY, "ordinary_note": ORDINARY_NOTE, "methodology_version": "behaviour-0.2"}

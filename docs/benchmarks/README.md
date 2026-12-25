@@ -14,6 +14,30 @@ These figures describe the detectors on these synthetic fixtures only. They are 
 which needs labelled real cases. The suite runs only from the command line or
 CI, never from the web application.
 
+# How often behaviour rules fire on ordinary wallets (S13.8.02, S13.8.05)
+
+`cd backend && PYTHONPATH=. python scripts/behaviour_benchmark.py --sdn sdn.xml --wallets 100 --out ../docs/benchmarks/behaviour.json`
+
+Bitcoin, 2026-12-25. 100 addresses from the official OFAC list and 100 addresses paid in one block, each in SHA-256 order and with at least ten
+dated transfers in the first two pages. Nobody checked the ordinary wallets. Wallets with fewer transfers were passed over: 156 and 137.
+
+| Rule | Sanctioned wallets | Ordinary wallets |
+|---|---|---|
+| Dormant wallet re-activated | 27% | 5% |
+| Peel-chain-like spending | 44% | 24% |
+| Splitting into many recipients | 28% | 17% |
+| Possible layering | 13% | 11% |
+| High value against own activity | 77% | 74% |
+| Rapid movement | 55% | 56% |
+| Unusual frequency | 30% | 31% |
+| Repeated counterparty | 59% | 65% |
+| Consolidation | 22% | 29% |
+
+**What it means:** only the first two rules clearly separate the groups. 94 of the 100 ordinary wallets showed at least one pattern, and 41 of them showed
+enough for the risk score's behaviour rule to set a Medium minimum (46 of the sanctioned ones). The patterns describe a wallet; they do not tell a
+criminal wallet from a busy one. The wallet page says so. This is one network, one block and the first two pages of history, and active addresses in a block are often
+services, so the figures are a rough guide.
+
 # Trace check against a second source (S3.21)
 
 `cd backend && PYTHONPATH=. python scripts/trace_benchmark.py --seeds 12 --networks bitcoin --out ../docs/benchmarks/trace_verification.json`

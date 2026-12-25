@@ -227,6 +227,11 @@ def _facts(network: str, addresses, tenant_id: str) -> tuple[dict, bool]:
     return {a: smart_account.delegate_facts(network, a, tenant_id) for a in addresses}, loaded
 
 
+def _state_name(code: int | None) -> str:
+    """Some DAOs add states of their own (Nouns answers 10, seen live); their meaning is not in the contract's answer."""
+    return "unknown" if code is None else STATES[code] if code < len(STATES) else f"the contract's own state {code}" if code < 256 else "unknown"
+
+
 def indicators(proposal: dict, seconds: float | None, warning: list[str]) -> list[dict]:
     """Facts worth a look, each with the numbers of the calls it is about. Not a verdict."""
     calls = list(enumerate(proposal["actions"], 1))
@@ -262,7 +267,7 @@ async def _describe(adapter, network: str, address: str, found: list[dict], late
             (f"calls {MAX_READ_ACTIONS + 1} to {p['actions_total']}", p["actions_total"] > MAX_READ_ACTIONS)) if absent]
         when = lambda value: ts_iso(value) if unit == "time" and value < 1 << 34 else None
         out.append({**p, "start": str(p["start"]), "end": str(p["end"]), "actions": p["actions"][:MAX_ACTIONS],
-                    "state_now": STATES[code] if code is not None and code < len(STATES) else "unknown",
+                    "state_now": _state_name(code),
                     "voting_unit": {"time": "time", "block": "block", "l1": "Ethereum block"}.get(unit),
                     "starts_at": when(p["start"]), "ends_at": when(p["end"]), "voting_seconds": None if seconds is None else round(seconds),
                     "timestamp": ts_iso(header["time"]) if header else None, "proposer_facts": known,
@@ -419,7 +424,7 @@ async def votes(network: str, address: str, proposal_id: str, block: int, tenant
     if not loaded and ranked:
         notes.append("No sanctions list is loaded, so the voters were not checked against one.")
     return {"network": network, "address": address, "proposal_id": proposal["proposal_id"], "status": status, "confirmed": about["confirmed"],
-            "state_now": STATES[state] if state is not None and state < len(STATES) else "unknown",
+            "state_now": _state_name(state),
             "read": {"from_block": since, "to_block": last} if begun else None, "window": {"from_block": first, "to_block": last},
             "unread": [{"from_block": first, "to_block": since - 1, "status": "unknown"}] if since > first else [],
             "voters": len(voters), "votes_read": amount(total), "unreadable": bad,

@@ -8,13 +8,13 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 32 | 15 | 6.4% | 0 |
+| AMLPro Trace | 47 | 34 | 13 | 6.4% | 0 |
 | AMLPro Explorer | 41 | 34 | 7 | 0.0% | 0 |
-| AMLPro DeFi | 35 | 17 | 18 | 0.0% | 0 |
+| AMLPro DeFi | 35 | 18 | 17 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
 | AMLPro Risk | 70 | 56 | 14 | 0.0% | 0 |
 | AMLPro Cases | 63 | 50 | 13 | 0.0% | 0 |
-| AMLPro Assistant | 34 | 23 | 11 | 0.0% | 0 |
+| AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 22 | 15 | 0.0% | 0 |
 
 Shared acceptance criteria:
@@ -30,7 +30,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 |---|---|---|---|---|---|---|---|
 | S3.1 | Auto trace | Multi-hop forward/backward trace with gaps listed | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.13 | Auto trace | Compare several wallets or alternative paths side by side | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
-| S3.13.01 | Auto trace | Alternative fund-flow hypotheses | NOT STARTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S3.13.01 | Auto trace | Alternative fund-flow hypotheses | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.15 | Auto trace | Advanced path filters and fund reconciliation | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/fund-models/{network}/{address} | 0% |
 | S3.15.01 | Auto trace | Alternative fund attribution models | CODE COMPLETE | Relationship map with entity grouping; Score gauge with contribution waterfall | group by entity, expand node, filter by label; factor expand, model version selector | /api/v1/intel/fund-models/{network}/{address} | 0% |
 | S3.15.02 | Auto trace | Investigation dead-end classifier | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
@@ -56,7 +56,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.19.02 | Fund flow canvas | Saved views | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S3.19.03 | Fund flow canvas | Replay and export | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19.04 | Fund flow canvas | Offline graph workspace | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S3.19.05 | Fund flow canvas | Transaction split-view investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S3.19.05 | Fund flow canvas | Transaction split-view investigation | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Asset composition donut and protocol interaction bars | date range brush, granularity switch; asset filter, protocol drill-down | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (defi, balances) | 0% |
 | S3.2 | Fund flow canvas | Fund-flow canvas (addresses tab, memos, redo, tx hashes, watermark export) | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 80% |
 | S3.22.06 | Fund flow canvas | Graph templates | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; direction toggle, asset selector, window selector; group by entity, expand node, filter by label | /api/v1/intel/trace-templates | 0% |
 | S3.3 | Fund flow canvas | 3D canvas | ACCEPTED | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
@@ -132,11 +132,11 @@ Design reference: `docs/design/references/05-defi.jpg`
 |---|---|---|---|---|---|---|---|
 | S5.12 | DeFi workspace | DAO governance and treasury investigation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S5.12.01 | DeFi workspace | DAO proposals | CODE COMPLETE | Case kanban, deadline timeline, evidence graph; Asset composition donut and protocol interaction bars | drag between columns, filter by assignee, drill into evidence; asset filter, protocol drill-down | /api/v1/cases, /api/v1/intel/wallet (defi, balances) | 0% |
-| S5.12.02 | DeFi workspace | Treasury flows | IN PROGRESS | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
+| S5.12.02 | DeFi workspace | Treasury flows | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S5.12.04 | DeFi workspace | Timelock execution | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S5.12.05 | DeFi workspace | Voting concentration | CODE COMPLETE | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.12.06 | DeFi workspace | Control alerts | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/monitoring/alerts | 0% |
-| S5.12.08 | DeFi workspace | DAO treasury reconciliation report | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S5.12.08 | DeFi workspace | DAO treasury reconciliation report | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S5.2 | DeFi workspace | Token approvals and revocation state | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S5.6 | DeFi workspace | Flash-loan and aggregator route explanation | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S5.7 | DeFi workspace | Known exploit indicators (public exploit addresses and patterns) | CODE COMPLETE | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
@@ -407,7 +407,7 @@ Design reference: `docs/design/references/09-assistant.jpg`
 | S9.7.01 | Assistant workspace | Missing path detection | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
 | S9.11 | Quality review | Multi-perspective evidence review | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/multi-review | 0% |
 | S9.11.01 | Quality review | Evidence contradiction checker | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S9.11.02 | Quality review | Independent hypothesis reviewer | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S9.11.02 | Quality review | Independent hypothesis reviewer | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Score gauge with contribution waterfall | hop depth slider, direction toggle, asset filter, node drill-down; factor expand, model version selector | /api/v1/intel/trace, /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S9.14 | Quality review | Guided investigator workflow and report quality review | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/trace, /api/v1/cases | 0% |
 | S9.14.01 | Quality review | Investigation checklist | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S9.14.02 | Quality review | Alternative hypotheses | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
