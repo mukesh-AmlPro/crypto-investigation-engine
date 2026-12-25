@@ -31,6 +31,7 @@ const item = {name: evil, kind_name: evil, wallet_count: 1, networks: [evil], le
 const linked = {...item, legal: {names: [evil], relation: evil}, court_release_count: 0, complaint_count: 2, complaints_url: bad, complaints_updated: 'u'};
 html = safe(ctx.directoryUi.directoryHtml({items: [item, linked], matched: 5, total: 9, note: evil}));
 for (const t of [/not looked up/, /no stored SEC release/, /not known/, /unverified/, /5 of 9/]) assert.match(html, t);
+assert.match(ctx.directoryUi.directoryHtml({items: [{...item, sources: Array(5).fill(item.sources[0])}], matched: 1, total: 9, note: ''}), /3 more sources/);
 assert.match(safe(ctx.directoryUi.directoryHtml({items: [], matched: 0, total: 9, note: ''})), /says nothing about the name/);
 const list = {url: bad, licence: evil, releases: 3, since: '1995', updated: 'u'};
 html = safe(ctx.directoryUi.referencesHtml({items: [{date: null, title: evil, url: bad, authority: evil, stage: evil, wallet_count: 1, networks: [evil], checked: 'c'}], sec: null, sec_list: list, note: evil}));

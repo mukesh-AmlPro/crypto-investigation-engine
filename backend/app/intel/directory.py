@@ -42,13 +42,16 @@ def entries() -> tuple[dict, ...]:
             item["networks"].add(e["network"])
             item["wallets"].add((e["network"], e["address"].lower() if e["address"].startswith("0x") else e["address"]))
             source, url = e.get("source") or pack["source"], e.get("source_url") or pack["source_url"]
-            item["sources"].setdefault(source, {"name": source, "url": url, "date": pack["version"], "date_means": "list version in AMLPro", "licence": pack.get("license")})
+            same = item["sources"].get(url)
+            if same and same["name"] != source:            # one document, quoted once for each group of wallets
+                same["name"] = source.split(" (")[0]
+            item["sources"].setdefault(url, {"name": source, "url": url, "date": pack["version"], "date_means": "list version in AMLPro", "licence": pack.get("license")})
     names = open_lists._company_names()
     for n in names["names"]:
         source = {"name": n["source"], "url": n["url"], "date": names["reviewed"], "date_means": "link checked", "licence": None}
         hits = [i for i in found.values() if i["kind"] == "exchange" and i["name"] in n["brand"]] or [found.setdefault(("company", n["brand"][0]), {"name": n["brand"][0], "kind": "company", "networks": set(), "wallets": set(), "sources": {}})]
         for i in hits:
-            i["sources"][n["source"]] = source
+            i["sources"][n["url"]] = source
             i["legal"] = {"names": n["legal"], "relation": n["relation"], "also": [b for b in n["brand"] if b != i["name"]]}
     out = []
     for i in found.values():

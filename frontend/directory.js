@@ -5,12 +5,14 @@
   const link = (url, text) => /^https:\/\//.test(String(url || '')) ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : e(text);
   const many = (n, one, more) => `${e(Number(n).toLocaleString('en-US'))} ${n === 1 ? one : more}`;
   const net = n => e(typeof netName === 'function' ? netName(n) : n);
+  const sourceLine = s => `${link(s.url, s.name)}<br><span class="hint">${e(s.date_means)} ${e(s.date)}${s.licence ? ', ' + e(s.licence) : ''}</span>`;
+  const sourcesHtml = list => list.slice(0, 2).map(sourceLine).join('<br>') + (list.length > 2 ? `<details><summary>${many(list.length - 2, 'more source', 'more sources')}</summary>${list.slice(2).map(sourceLine).join('<br>')}</details>` : '');
   function directoryHtml(d) {
     if (!d.items.length) return `<p>No name in the bundled lists fits. That says nothing about the name.</p><p class="hint">${e(d.note)}</p>`;
     return `<p>${e(d.matched)} of ${e(d.total)} names${d.matched > d.items.length ? `, the first ${e(d.items.length)} shown` : ''}.</p><div class="tablewrap">${table(['Name', 'Kind', 'In the lists', 'Source and date', 'Official texts', 'Licence'], d.items.map(i => [
       `<b>${e(i.name)}</b>` + (i.legal ? `<br><span class="hint">${e(i.legal.names.join('; '))} (${e(i.legal.relation)})</span>` : '') + `<br><button class="link" type="button" data-directory-profile="${e(i.name)}">Company profile</button>`,
       e(i.kind_name), i.wallet_count ? `${many(i.wallet_count, 'wallet', 'wallets')}<br><span class="hint">${i.networks.map(net).join(', ')}</span>` : '<span class="hint">no wallet</span>',
-      i.sources.map(s => `${link(s.url, s.name)}<br><span class="hint">${e(s.date_means)} ${e(s.date)}${s.licence ? ', ' + e(s.licence) : ''}</span>`).join('<br>'),
+      sourcesHtml(i.sources),
       i.court_release_count === null ? '<span class="hint">not looked up: no source states the legal name</span>' : (i.court_releases.map(c => `${link(c.url, c.number)} ${e(c.date)}<br><span class="hint">${e(c.stage)}</span>`).join('<br>') || '<span class="hint">no stored SEC release</span>') +
         `<br>${many(i.complaint_count, 'US complaint', 'US complaints')} <span class="hint">(unverified, ${link(i.complaints_url, 'CFPB')}, ${e(i.complaints_updated)})</span>`,
       `<span title="${e(i.licence_note)}">${e(i.licence_status)}</span>`]))}</div><p class="hint">${e(d.note)} Licence: ${e(d.items[0].licence_note)}</p>`;

@@ -42,6 +42,7 @@ def test_every_directory_entry_has_source_date_and_no_invented_licence():
     assert {"Binance", "Bitfinex", "Uniswap", "Tornado Cash", "Kraken"} <= {i["name"] for i in items}
     for i in items:
         assert i["licence_status"] == "not known" and i["sources"]
+        assert len({s["url"] for s in i["sources"]}) == len(i["sources"]) <= 40
         for s in i["sources"]:
             assert s["url"].startswith("https://") and re.fullmatch(r"\d{4}-\d\d-\d\d", s["date"]) and s["date_means"] and s["name"]
         assert (i["court_release_count"] is None) == (i["legal"] is None)      # not looked up is not "none"
