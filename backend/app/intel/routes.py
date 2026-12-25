@@ -423,7 +423,7 @@ async def freeze_similarity(address: str = Path(..., min_length=34, max_length=3
 
 @router.get("/issuer-freezes/status")
 def issuer_freeze_status(user=Depends(get_current_user)):
-    """How many wallets Tether froze on TRON, since when, and when the list was last read."""
+    """How many wallets Tether and Circle froze on TRON and Ethereum, since when, and when each list was last read."""
     from app.db import connect
     from app.intel import issuer_freezes
     with connect() as db:

@@ -400,7 +400,7 @@ async def background_loop(first_delay: float = 60, tick_minutes: float = 30) -> 
             raise
         except Exception as exc:
             log.warning("UK sanctions refresh failed: %s", type(exc).__name__)
-        try:  # S7.18.03: wallets that Tether froze, from the contract's own events
+        try:  # S7.18.03: wallets that Tether and Circle froze, from the contracts' own events
             from app.intel import issuer_freezes
             if issuer_freezes.refresh_due():
                 await issuer_freezes.refresh()

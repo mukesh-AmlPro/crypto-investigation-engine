@@ -141,7 +141,7 @@ async def assess(adapter, address: str, now_ms: int | None = None) -> dict:
     m = model()
     base = {"network": NETWORK, "address": address, "measured": m["measured"], "measured_on": m["measured_on"], "note": NOTE, "source": "TronGrid and the events of the USDT contract"}
     with connect() as db:
-        own = lookup(db, NETWORK, [address]).get(address)
+        own = (lookup(db, NETWORK, [address]).get(address) or [None])[0]
     if own:
         base["own_freeze"] = {"frozen": day(own["frozen_at"]), "frozen_tx": own["frozen_tx"], "released": day(own["released_at"]), "destroyed": day(own["destroyed_at"])}
         if not own["released_at"]:
@@ -149,7 +149,7 @@ async def assess(adapter, address: str, now_ms: int | None = None) -> dict:
     w = await read_wallet(ask, address, now_ms)
     others = list({r["other"] for r in w["rows"] if r["usdt"]})
     with connect() as db:
-        known = lookup(db, NETWORK, others)
+        known = {a: rows[0] for a, rows in lookup(db, NETWORK, others).items()}
     dealt = sorted(({"address": a, "frozen": day(r["frozen_at"]), "frozen_tx": r["frozen_tx"], "released": day(r["released_at"]),
                      "received_from": round(sum(x["usdt"] for x in w["rows"] if x["usdt"] and x["in"] and x["other"] == a), 2),
                      "sent_to": round(sum(x["usdt"] for x in w["rows"] if x["usdt"] and not x["in"] and x["other"] == a), 2),

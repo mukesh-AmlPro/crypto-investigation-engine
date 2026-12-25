@@ -166,9 +166,9 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
                           AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
         out.setdefault(keys[r["address"]], []).append(public_row(r))
-    if network == issuer_freezes.NETWORK:  # wallets that Tether froze, from the contract's own events
-        for key, row in issuer_freezes.lookup(db, network, list(keys)).items():
-            out.setdefault(keys[key], []).append(issuer_freezes.as_label(row))
+    if network in issuer_freezes.NETWORKS:  # wallets that Tether or Circle froze, from the contracts' own events
+        for key, rows_ in issuer_freezes.lookup(db, network, list(keys)).items():
+            out.setdefault(keys[key], []).extend(issuer_freezes.as_label(r) for r in rows_)
     for key, a in keys.items():
         if is_burn(network, key):  # nobody's address: a shared dataset's label for it would describe every wallet that ever got new tokens
             out[a] = [built_in_label(network, key), *(r for r in out.get(a, []) if r.get("tenant_id"))]

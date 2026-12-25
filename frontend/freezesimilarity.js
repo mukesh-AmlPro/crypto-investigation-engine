@@ -45,5 +45,18 @@
       finally { button.disabled = false; }
     });
   }
-  globalThis.freezeSimilarity = {html, show};
+  const NETWORK = {tron: 'TRON', ethereum: 'Ethereum'};
+  function statusHtml(d) {
+    return table(['Coin', 'Network', 'Frozen', 'Released again', 'Balance destroyed', 'Since', 'Newest event', 'List last read'], d.sources.map(s => [e(s.token) + ' <small class="hint">' + e(s.issuer) + '</small>', e(NETWORK[s.network] || s.network),
+      s.frozen || s.last_read ? e(num(s.frozen)) : 'not read yet', e(num(s.released)), e(num(s.destroyed)), e(s.since || '—'), e(s.newest_event || '—'),
+      (s.last_read ? e(typeof fmtTime === 'function' ? fmtTime(s.last_read) : s.last_read) : s.frozen ? 'copy that came with the app' : 'never') + (s.last_error ? `<br><small class="hint">Last try failed: ${e(s.last_error)}</small>` : '')])) + `<p class="hint">${e(d.note)}</p>`;
+  }
+  async function status() {
+    const out = document.getElementById('ifOut');
+    if (!out || location.hash !== '#sanctions') return;
+    try { out.innerHTML = statusHtml(await api('/api/v1/intel/issuer-freezes/status')); }
+    catch (err) { out.innerHTML = `<div class="message error">The state of these lists is unknown: ${e(err.message || err)}</div>`; }
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('hashchange', status); window.addEventListener('amlpro:networks-ready', status); }
+  globalThis.freezeSimilarity = {html, show, statusHtml};
 })();
