@@ -109,6 +109,21 @@
   }
 
   const none2 = () => '', hashField = (id, label) => field(id, label, 'Transaction hash (0x…)', true).replace('maxlength="42"', 'maxlength="66"'), badHash = 'Enter a transaction hash: 0x followed by 64 hexadecimal characters.';
+  // ---------------------------------------------------------------- several transactions of one incident
+  function incidentHtml(d) {
+    const net = d.network, sum = xs => xs.map(x => `${e(x.amount)} ${e(x.symbol || x.asset || '')}`).join('<br>');
+    const tag = a => { const l = (d.labels[a] || [])[0]; return who(net, a) + (l ? `<br><small class="hint">${e(l.label)} (${e(l.source)})</small>` : ''); };
+    const shared = xs => xs.length ? table(['Address', 'What it did'], xs.map(s => [tag(s.address) + (s.service ? ' ' + badge('known service') : '') + (s.sanctioned ? ' ' + badge('on the sanctions list', true) : ''), s.in.map(x => `<b>${e(x.number)}</b>: ${e(x.roles.join(', '))}`).join('<br>')])) : none;
+    return (d.not_read.length ? `<div class="notice"><b>Not read, so missing below</b>${plain(d.not_read.map(x => `${tx(net, x.tx_hash)} <code>${e(x.tx_hash)}</code>: ${e(x.reason)}`))}</div>` : '') +
+      `<h3>${e(d.transactions.length)} of ${e(d.asked)} transactions in order</h3>` + table(['No.', 'When', 'Transaction', 'Sender', 'What happened', 'Had more afterwards'], d.transactions.map(t => [e(t.number), `${when(t.time)}<br><small class="hint">block ${e(t.block)}${t.seconds_after_first ? `, ${span(t.seconds_after_first)} after the first` : ''}</small>`,
+        tx(net, t.tx_hash) + (t.documented ? `<br><small class="hint">named in a public analysis: ${e(t.documented.incident)}</small>` : ''), tag(t.sender), `${e(t.status)}; ${e(t.moves)} value move(s), ${e(t.flash_loans)} flash loan(s), ${e(t.contracts_made)} contract(s) made${t.gaps.length ? `<br><small class="hint">Missing: ${e(t.gaps.join(' '))}</small>` : ''}`,
+        t.gained.map(g => `${who(net, g.address)}<br>${sum(g.received)}`).join('<br>') || 'not known'])) +
+      '<h3>Addresses in more than one of them</h3>' + shared(d.shared.filter(s => !s.only_called)) + '<h3>Contracts that several of them called</h3>' + shared(d.shared.filter(s => s.only_called)) +
+      (d.shared_total > d.shared.length ? `<p class="hint">The first ${e(d.shared.length)} of ${e(d.shared_total)}.</p>` : '') +
+      `<h3>Who had more after all of them</h3>${d.sums_complete ? '' : '<p class="hint">Not complete: transactions, moves or amounts are missing, so these sums can be wrong.</p>'}` + (d.gained.length ? table(['Address', 'More of'], d.gained.map(g => [tag(g.address), sum(g.received)])) : none) +
+      (d.gained_total > d.gained.length ? `<p class="hint">The first ${e(d.gained.length)} of ${e(d.gained_total)}.</p>` : '') + row('Sanctions list', d.sanctions_checked ? 'checked; a match is shown beside the address' : 'not checked') + hints(d.notes) + foot(d);
+  }
+
   Object.assign(CARDS, {
     investigate: {page: 'wallet', all: true, title: 'Investigate this wallet in one run', text: 'First funding, sources and uses, main paths, bridge transfers, risk evidence and what is missing. One search, fixed limits', go: 'Start', wait: 'Reading the wallet and the wallets around it. This can take two minutes…', html: investigateHtml, click: saveInvestigation,
       valid: WALLET, invalid: 'Enter a wallet address.', fields: field('investigateAddress', 'Wallet address', 'Wallet address', true).replace('maxlength="42"', 'maxlength="130"'), query: none2, request: (network, address) => post('/api/v1/intel/investigate', {network, address})},
@@ -127,10 +142,14 @@
       }},
     reconstruction: {title: 'One transaction in order', text: 'Value moves step by step, flash loans, new contracts and the sender\'s funding. Facts only, no verdict', go: 'Read transaction', wait: 'Reading the calls, events and past states. This can take a minute…', html: reconstructionHtml, valid: HASH, invalid: badHash,
       fields: hashField('reconstructionAddress', 'Transaction hash'), query: none2, url: (net, h) => `/api/v1/intel/reconstruction/${encodeURIComponent(net)}/${encodeURIComponent(h)}`},
+    incident: {title: 'Several transactions of one incident', text: 'Two to ten transactions that you enter, in order, with the addresses they share and who had more afterwards', go: 'Read them', wait: 'Reading every transaction. This can take two and a half minutes…', html: incidentHtml, query: none2,
+      valid: /^\s*0x[0-9a-fA-F]{64}([\s,;]+0x[0-9a-fA-F]{64}){1,9}[\s,;]*$/, invalid: 'Enter two to ten transaction hashes of one network, one per line.',
+      fields: '<textarea class="field" id="incidentAddress" aria-label="Transaction hashes, two to ten" placeholder="Two to ten transaction hashes (0x…), one per line" rows="4" maxlength="900" required style="flex:1 1 320px;min-width:0"></textarea>',
+      request: (network, text) => post('/api/v1/intel/incident-timeline', {network, tx_hashes: text.split(/[\s,;]+/).filter(Boolean)})},
     'execution-evidence': {title: 'Execution evidence of a transaction', text: 'Receipt, block, balance changes, calls and state changes in one file with a SHA-256', go: 'Check what can be read', wait: 'Reading the transaction…', html: evidenceHtml, click: evidenceFile, valid: HASH, invalid: badHash,
       fields: hashField('execution-evidenceAddress', 'Transaction hash'), query: none2, url: (net, h) => `/api/v1/intel/execution-evidence/${encodeURIComponent(net)}/${encodeURIComponent(h)}`},
     lending: {title: 'Lending positions', text: 'Collateral, debt, health and recent liquidations of a wallet in Aave V3 and Compound V3', go: 'Read positions', wait: 'Reading the markets…', html: lendingHtml, fields: field('lendingAddress', 'Wallet address', 'Wallet address (0x…)', true), query: none2},
     'real-world-assets': {title: 'Tokens of real-world assets', text: 'Known tokens for funds, treasury bills and gold on Ethereum, and what their issuer can do: pause, freeze, approve holders', go: 'Read tokens', wait: 'Reading the contracts…', html: assetsHtml, valid: /^(0x[0-9a-fA-F]{40})?$/, invalid: 'Enter the wallet as 0x followed by 40 hexadecimal characters, or leave it empty.',
       fields: field('real-world-assetsAddress', 'Wallet address, optional', 'Wallet address (optional)'), query: none2, url: (net, a) => `/api/v1/intel/defi/${encodeURIComponent(net)}/real-world-assets${a ? '?wallet=' + encodeURIComponent(a) : ''}`}});
-  globalThis.investigationCardsUi = {investigateHtml, saveInvestigation, compareHtml, historyHtml, evidenceHtml, reconstructionHtml, lendingHtml, assetsHtml};
+  globalThis.investigationCardsUi = {investigateHtml, saveInvestigation, compareHtml, historyHtml, evidenceHtml, reconstructionHtml, incidentHtml, lendingHtml, assetsHtml};
 })();
