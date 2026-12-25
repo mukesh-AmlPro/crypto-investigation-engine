@@ -190,8 +190,8 @@ function incidentTable(network, matches, empty) {
     (x.evidence_urls || []).filter(u => /^https?:\/\//i.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">Source</a>`).join(', ') || 'No source URL supplied'])) +
     '<p class="hint">Community reports reviewed by a Super Admin. Check the linked on-chain evidence and sources; a report does not establish identity or ownership.</p>';
 }
-// Issuer freeze status (Tether / Circle), read from the token contracts. Ethereum and TRON only.
-const FREEZE_NETWORKS = ['ethereum', 'tron'];
+// Issuer freeze status (Tether / Circle), read from the token contracts. The same networks as backend/app/intel/stablecoin_freeze.py (a test compares them).
+const FREEZE_NETWORKS = ['ethereum', 'tron', 'avalanche-c', 'celo', 'arbitrum-one', 'optimism', 'polygon', 'ink', 'sonic', 'unichain', 'worldchain', 'zksync-era'];
 function freezeHtml(d) {
   const rows = (d.checks || []).map(c => {
     const state = c.frozen === true ? '<b class="bad">Frozen</b>' : c.frozen === false ? '<span class="good">Not frozen</span>' : '<span class="hint">Unknown</span>';

@@ -336,6 +336,7 @@ ISSUER_EVENTS = {
              ("MasterMinterChanged(address)", 0, None), ("BlacklisterChanged(address)", 0, None),
              ("PauserChanged(address)", 0, None)),
 }
+ISSUER_EVENTS["EURC"] = ISSUER_EVENTS["USDC"]  # the same Circle contract code
 ISSUER_WINDOWS = 5
 ISSUER_PER_EVENT = 10
 ISSUER_SHOWN = 40

@@ -405,11 +405,11 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
 @router.get("/stablecoin-freeze/{network}/{address}")
 async def stablecoin_freeze(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                             user=Depends(get_current_user)):
-    """Tether / Circle issuer freeze status, read from the token contracts (Ethereum and TRON)."""
-    from app.intel.stablecoin_freeze import freeze_status, supported
+    """Tether / Circle issuer freeze status, read from the token contracts."""
+    from app.intel.stablecoin_freeze import NOT_HERE, freeze_status, supported
     if not supported(network):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
-                            "message": "Stablecoin freeze status is available for Ethereum and TRON addresses."})
+                            "message": NOT_HERE})
     return await _guard(freeze_status(network, address))
 
 

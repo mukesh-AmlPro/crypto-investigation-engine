@@ -2,7 +2,7 @@
 
 A watch follows a wallet's transfers. Investigators can now also opt a watch into extra on-chain targets:
 
-  stablecoin_freeze  (Ethereum, TRON) the issuer's own contract starts blocking the address (USDT/USDC
+  stablecoin_freeze  (networks of stablecoin_freeze.CONTRACTS) the issuer's own contract starts blocking the address (USDT/USDC
                      isBlackListed/isBlacklisted read-only calls) -> critical stablecoin_frozen alert; unblocking
                      is recorded as an informational stablecoin_unfrozen alert. A failed read is unknown, never
                      "not frozen", and raises nothing.

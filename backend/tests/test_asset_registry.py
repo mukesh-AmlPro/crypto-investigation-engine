@@ -19,7 +19,7 @@ def test_asset_identifiers_are_chain_specific_and_source_attributed():
     assert len({(item["network"], item["identifier"].casefold()) for item in records}) == len(records)
     for item in records:
         assert item["source_url"].startswith("https://")
-        assert item["last_reviewed"] == snapshot["registry_version"]
+        assert "2026-12-13" <= item["last_reviewed"] <= snapshot["registry_version"]
         assert item["issuer"] and item["uncertainty"]
         if item["network"] in EVM_CONFIG:
             assert item["chain_identifier"] == f"eip155:{EVM_CONFIG[item['network']][2]}"
@@ -54,6 +54,18 @@ def test_asset_identifiers_are_chain_specific_and_source_attributed():
          "https://tether.to/en/supported-protocols/"),
         ("USDT", "solana", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
          "https://tether.to/en/supported-protocols/"),
+        # Circle's lists of 2026-12-25; name, decimals and supply of each were read on its own network the same day
+        ("USDC", "celo", "0xcebA9300f2b948710d2653dD7B07f33A8B32118C", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "ink", "0x2D270e6886d130D724215A266106e6832161EAEd", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "sonic", "0x29219dd400f2Bf60E5a23d13Be72B486D4038894", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "unichain", "0x078D782b760474a361dDA0AF3839290b0EF57AD6", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "worldchain", "0x79A02482A880bCe3F13E09da970dC34dB4cD24D1", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "zksync-era", "0x1d17CBcF0D6D143135aE902365D2E5e2A16538D4", "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("EURC", "ethereum", "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c", "https://developers.circle.com/stablecoins/eurc-contract-addresses"),
+        ("EURC", "avalanche-c", "0xC891EB4cbdEFf6e073e859e987815Ed1505c2ACD", "https://developers.circle.com/stablecoins/eurc-contract-addresses"),
+        ("EURC", "ink", "0x7956dB5b0e49d12CF9f1216BBb8f60e2D719A63f", "https://developers.circle.com/stablecoins/eurc-contract-addresses"),
+        ("EURC", "worldchain", "0x1C60ba0A0eD1019e8Eb035E6daF4155A5cE2380B", "https://developers.circle.com/stablecoins/eurc-contract-addresses"),
+        ("EURC", "solana", "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr", "https://developers.circle.com/stablecoins/eurc-contract-addresses"),
     }
     assert {
         (item["symbol"], item["network"], item["identifier"], item["source_url"])

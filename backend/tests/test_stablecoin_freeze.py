@@ -71,8 +71,8 @@ def test_parse_bool_only_accepts_zero_or_one():
 
 
 def test_ethereum_reports_frozen_usdt_and_clean_usdc():
-    usdt, usdc = (c["contract"] for c in sf.CONTRACTS["ethereum"])
-    fake = FakeEvm({usdt: TRUE_WORD, usdc: FALSE_WORD})
+    usdt, usdc, eurc = (c["contract"] for c in sf.CONTRACTS["ethereum"])
+    fake = FakeEvm({usdt: TRUE_WORD, usdc: FALSE_WORD, eurc: FALSE_WORD})
     addr = "0x" + "Ab" * 20
     out = run(sf.freeze_status("ethereum", addr, adapter=fake))
     assert out["frozen"] is True and out["frozen_tokens"] == ["USDT"]
@@ -83,8 +83,8 @@ def test_ethereum_reports_frozen_usdt_and_clean_usdc():
 
 
 def test_failed_read_is_unknown_not_clean():
-    usdt, usdc = (c["contract"] for c in sf.CONTRACTS["ethereum"])
-    fake = FakeEvm({usdt: SourceUnavailable("rpc down"), usdc: FALSE_WORD})
+    usdt, usdc, eurc = (c["contract"] for c in sf.CONTRACTS["ethereum"])
+    fake = FakeEvm({usdt: SourceUnavailable("rpc down"), usdc: FALSE_WORD, eurc: FALSE_WORD})
     out = run(sf.freeze_status("ethereum", "0x" + "1" * 40, adapter=fake))
     assert out["frozen"] is False
     assert out["unknown_tokens"] == ["USDT"]
@@ -119,3 +119,19 @@ def test_route_rejects_malformed_address():
     client = _client()
     r = client.get("/api/v1/intel/stablecoin-freeze/ethereum/0x1234")
     assert r.status_code == 422
+
+
+def test_every_listed_contract_of_a_live_evm_network_is_asked_and_the_page_knows_the_networks():
+    """One contract without a method would leave "not frozen" for a token that was never asked."""
+    import re
+    from pathlib import Path
+
+    from app.chains.registry import ORDER
+    from app.intel.asset_registry import issuer_asset_records
+    assert sf.selector("isBlocked(address)") == "fbac3951"
+    asked = {(n, c["token"]) for n, rows in sf.CONTRACTS.items() for c in rows}
+    assert asked == set(sf._FREEZE_METHODS) == {(r["network"], r["symbol"]) for r in issuer_asset_records() if r["network"] in ORDER and r["network"] != "solana"}
+    js = (Path(__file__).resolve().parents[2] / "frontend/intel.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"'([a-z-]+)'", re.search(r"FREEZE_NETWORKS = \[(.*?)\]", js)[1])) == set(sf.CONTRACTS)
+    clean = run(sf.freeze_status("polygon", "0x" + "1" * 40, adapter=FakeEvm({sf.CONTRACTS["polygon"][0]["contract"]: FALSE_WORD})))
+    assert clean["summary"] == "Not frozen by Circle (USDC)" and "celo" in sf.NOT_HERE

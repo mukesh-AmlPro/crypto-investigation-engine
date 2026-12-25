@@ -23,10 +23,12 @@ TRON_ADDR = re.compile(r"^T[1-9A-HJ-NP-Za-km-z]{33}$")
 
 from app.intel.asset_registry import issuer_asset_records
 
+# Each contract was asked on its network on 2026-12-25 and answered this function with a yes or no. Circle's contracts share one function.
 _FREEZE_METHODS = {
-    ("ethereum", "USDT"): "isBlackListed(address)",
-    ("ethereum", "USDC"): "isBlacklisted(address)",
-    ("tron", "USDT"): "isBlackListed(address)",
+    ("ethereum", "USDT"): "isBlackListed(address)", ("tron", "USDT"): "isBlackListed(address)",
+    ("avalanche-c", "USDT"): "isBlocked(address)", ("celo", "USDT"): "isBlocked(address)",
+    **{(network, "USDC"): "isBlacklisted(address)" for network in ("ethereum", "arbitrum-one", "avalanche-c", "optimism", "polygon", "celo", "ink", "sonic", "unichain", "worldchain", "zksync-era")},
+    **{(network, "EURC"): "isBlacklisted(address)" for network in ("ethereum", "avalanche-c", "ink", "worldchain")},
 }
 _ASSETS_BY_NETWORK_AND_SYMBOL = {
     (asset["network"], asset["symbol"]): asset for asset in issuer_asset_records()
@@ -44,6 +46,9 @@ for (_network, _symbol), _method in _FREEZE_METHODS.items():
 
 NOTE = ("Issuer freeze status is read from the token contract. A frozen address cannot send that token; "
         "incoming transfers can still arrive and become stuck. Only the issuer can remove a freeze.")
+
+
+NOT_HERE = "Issuer freeze status can be read on: " + ", ".join(sorted(CONTRACTS)) + "."
 
 
 def supported(network: str) -> bool:
@@ -94,7 +99,7 @@ async def _read_tron(adapter, item: dict, address: str) -> bool | None:
 
 async def freeze_status(network: str, address: str, adapter=None) -> dict:
     if not supported(network):
-        raise ValueError("Stablecoin freeze status is available for Ethereum and TRON addresses")
+        raise ValueError(NOT_HERE)
     address = (address or "").strip()
     if network == "tron":
         if not TRON_ADDR.fullmatch(address):
@@ -124,7 +129,7 @@ async def freeze_status(network: str, address: str, adapter=None) -> dict:
     elif unknown:
         summary = "Could not read: " + ", ".join(unknown)
     else:
-        summary = "Not frozen by " + ", ".join(c["issuer"] for c in checks)
+        summary = "Not frozen by " + ", ".join(f"{c['issuer']} ({c['token']})" for c in checks)
     return {"network": network, "address": address, "frozen": bool(frozen), "frozen_tokens": frozen,
             "unknown_tokens": unknown, "summary": summary, "checks": checks, "note": NOTE,
             "source": adapter.source_name() if hasattr(adapter, "source_name") else network}

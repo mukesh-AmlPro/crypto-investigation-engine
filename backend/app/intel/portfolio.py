@@ -17,7 +17,7 @@ from app.intel.asset_registry import issuer_asset_records
 
 router = APIRouter(prefix="/intel/portfolio", tags=["Wallet intelligence"])
 SECONDS, PARALLEL = 10, 8
-DECIMALS = {"USDC": 6, "USDT": 6}  # as the issuers state for the contracts in the registry
+DECIMALS = {"USDC": 6, "USDT": 6, "EURC": 6}  # as the issuers state for the contracts in the registry
 NOTE = ("A normal wallet has the same key on every EVM network, so activity elsewhere is the same key holder's. That is not true for contracts: "
         "the same contract address can belong to someone else on another network. Only the network's own coin and issuer-listed USDC and USDT are read, "
         "so other tokens are missing from the value. Where the address sent no transaction, coins may have come from strangers.")
