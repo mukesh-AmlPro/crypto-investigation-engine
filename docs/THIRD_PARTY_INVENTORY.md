@@ -41,7 +41,7 @@ python scripts/runtime_sbom.py --inspect inspect.json --output sbom.cdx.json
 
 - Direct Python requirements currently lack exact pins and verified license expressions. The audit reports these individually.
 - Vendored browser libraries and fonts lack recorded upstream revisions. A present license file/header is evidence of the stated license notice, not proof of the complete bundle composition or exact source revision.
-- The text recognition program (`frontend/vendor/tesseract/`) is Tesseract 4.1.1 as published in the npm package tesseract.js-core 2.2.0. It contains five image libraries under their own permissive licences whose notices the package does not include; they still have to be added. The English model is a changed file: `scripts/build_picture_text_data.py` leaves out its word list.
+- The text recognition program (`frontend/vendor/tesseract/`) is Tesseract 4.1.1 as published in the npm package tesseract.js-core 2.2.0. It contains five image libraries under their own permissive licences. The package does not include their notices; `frontend/vendor-licenses/tesseract-image-libraries.txt` holds the texts from Ubuntu's packages, which were not compared with the exact releases. The English model is a changed file: `scripts/build_picture_text_data.py` leaves out its word list.
 - The globe coordinates identify Natural Earth and world-atlas in a source comment, but the exact dataset/version and applicable licence evidence are not recorded.
 - External API/provider terms, caching, redistribution, commercial use and data permissions are explicitly outside this inventory and remain unaudited here. Use `docs/DATA_SOURCES.md` as the provider register; each source still needs its own evidence and permission review.
 

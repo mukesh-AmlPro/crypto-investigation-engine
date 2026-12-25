@@ -105,29 +105,29 @@
   const text = l => l.typed ?? l.words.map(w => w.text).join(' ');
   function linesHtml(d) {
     if (!d.lines.length) return '<p>No text was recognised in this picture. That does not mean that it holds none.</p>';
-    return `<div class="pt-two"><div class="pt-picture" data-pt-picture tabindex="0" role="group" aria-label="The picture"><div data-pt-mark hidden></div></div><div class="pt-lines">` +
-      d.lines.map((l, i) => `<div><label for="pt-${e(d.id)}-${i}">Line ${i + 1} <span class="tag ${sure(l) < 80 ? 'plan' : ''}">${sure(l)}% sure</span></label><input class="field mono" id="pt-${e(d.id)}-${i}" data-pt-line="${i}" value="${e(text(l))}" autocomplete="off" spellcheck="false"></div>`).join('') +
+    return `<div class="pic-two"><div class="pic-picture" data-pic-picture tabindex="0" role="group" aria-label="The picture"><div data-pic-mark hidden></div></div><div class="pic-lines">` +
+      d.lines.map((l, i) => `<div><label for="pic-${e(d.id)}-${i}">Line ${i + 1} <span class="tag ${sure(l) < 80 ? 'plan' : ''}">${sure(l)}% sure</span></label><input class="field mono" id="pic-${e(d.id)}-${i}" data-pic-line="${i}" value="${e(text(l))}" autocomplete="off" spellcheck="false"></div>`).join('') +
       '</div></div><p class="hint">"Sure" is what the program says about itself; it can be sure and wrong. Correct the lines where they differ from the picture. Long codes were read several times, larger and with only the characters that such a code can have.</p>' +
-      `<div class="formrow"><button class="btn" type="button" data-pt-find="${e(d.id)}">Find wallets, transactions and websites</button><span role="status" data-pt-said></span></div><div data-pt-found></div>`;
+      `<div class="formrow"><button class="btn" type="button" data-pic-find="${e(d.id)}">Find wallets, transactions and websites</button><span role="status" data-pic-said></span></div><div data-pic-found></div>`;
   }
   // Groups of four are easier to compare; characters that differ from `other` are marked.
-  const code = (value, others = []) => `<span class="mono pt-code">${(value.match(/.{1,4}/g) || []).map((g, n) => `<span>${[...g].map((c, i) => others.length && others.some(o => (o.length === value.length ? o[n * 4 + i] : c) !== c) ? `<mark>${e(c)}</mark>` : e(c)).join('')}</span>`).join('')}</span>`;
-  const shown = lines => `<div class="hint">Line ${e(lines.map(n => n + 1).join(' and '))} of the picture</div><div class="pt-cuts" tabindex="0" role="group" aria-label="Part of the picture" data-pt-cuts="${e(lines.join(','))}"></div>`;
+  const code = (value, others = []) => `<span class="mono pic-code">${(value.match(/.{1,4}/g) || []).map((g, n) => `<span>${[...g].map((c, i) => others.length && others.some(o => (o.length === value.length ? o[n * 4 + i] : c) !== c) ? `<mark>${e(c)}</mark>` : e(c)).join('')}</span>`).join('')}</span>`;
+  const shown = lines => `<div class="hint">Line${lines.length > 1 ? 's' : ''} ${e(lines.map(n => n + 1).join(' and '))} of the picture</div><div class="pic-cuts" tabindex="0" role="group" aria-label="Part of the picture" data-pic-cuts="${e(lines.join(','))}"></div>`;
   function foundHtml(d) {
     const r = d.result, item = (c, i) => {
       const net = c.kind === 'website' ? '' : c.networks.length === 1 ? `<span>${e(netName(c.networks[0]))}</span>` :
-        `<select class="field" data-pt-net="${i}" aria-label="Network of ${e(c.reference)}"><option value="">Choose network</option>${c.networks.map(n => `<option value="${e(n)}">${e(netName(n))}</option>`).join('')}</select>`;
+        `<select class="field" data-pic-net="${i}" aria-label="Network of ${e(c.reference)}"><option value="">Choose network</option>${c.networks.map(n => `<option value="${e(n)}">${e(netName(n))}</option>`).join('')}</select>`;
       const state = c.read_as ? `<p><span class="tag plan">Suggestion</span> The software read ${code(c.read_as, [c.reference])}, whose checksum is wrong. Of the spellings with look-alike characters only this one has a valid checksum:</p>${code(c.reference, [c.read_as])}` :
-        (c.kind === 'website' ? `<span class="mono pt-code">${e(c.reference)}</span>` : code(c.reference, c.other_readings)) + (c.checksum === 'valid' ? '<p><span class="tag live">Checksum fits</span> The address is spelled as somebody made it.</p>' :
+        (c.kind === 'website' ? `<span class="mono pic-code">${e(c.reference)}</span>` : code(c.reference, c.other_readings)) + (c.checksum === 'valid' ? '<p><span class="tag live">Checksum fits</span> The address is spelled as somebody made it.</p>' :
           `<p><span class="tag plan">No checksum</span> ${c.kind === 'website' ? 'Compare each character with the picture.' : 'A mistake cannot be noticed here: compare each character with the picture.'}</p>` +
           (c.other_readings.length ? `<p class="hint">Read again as ${c.other_readings.map(o => c.kind === 'website' ? e(o) : code(o, [c.reference])).join(' and ')}</p>` : ''));
-      const look = c.checksum === 'valid' && !c.read_as ? '' : `<label><input type="checkbox" data-pt-same="${i}"> I compared every character with the picture</label>`;
-      return `<li><b>${e(c.kind === 'website' ? 'Website' : c.kind === 'wallet' ? 'Wallet' : 'Transaction')}</b>${shown(c.lines)}${state}<div class="formrow">${net}${look}<button class="btn secondary sm" type="button" data-pt-add="${i}">Add to case</button><span role="status" data-pt-added="${i}"></span></div></li>`;
+      const look = c.checksum === 'valid' && !c.read_as ? '' : `<label><input type="checkbox" data-pic-same="${i}"> I compared every character with the picture</label>`;
+      return `<li><b>${e(c.kind === 'website' ? 'Website' : c.kind === 'wallet' ? 'Wallet' : 'Transaction')}</b>${shown(c.lines)}${state}<div class="formrow">${net}${look}<button class="btn secondary sm" type="button" data-pic-add="${i}">Add to case</button><span role="status" data-pic-added="${i}"></span></div></li>`;
     };
-    return `<h4>Found: ${r.candidates.length}</h4>` + (r.candidates.length ? `<ol class="pt-found">${r.candidates.map(item).join('')}</ol>` : '<p>No wallet address, transaction hash or web link fits what was read. A misread one is not found.</p>') +
+    return `<h4>Found: ${r.candidates.length}</h4>` + (r.candidates.length ? `<ol class="pic-found">${r.candidates.map(item).join('')}</ol>` : '<p>No wallet address, transaction hash or web link fits what was read. A misread one is not found.</p>') +
       (r.not_listed ? `<p class="hint">${e(r.not_listed)} more are not listed.</p>` : '') +
-      (r.unclear.length ? `<h4>Not usable as read: ${r.unclear.length}</h4><p>These look like an address or a hash, but fit no format or fail their checksum. Correct the line and search again.</p><ol class="pt-found">` +
-        r.unclear.map(u => `<li>${shown(u.lines)}${code(u.readings[0], u.readings.slice(1))}<div><button class="btn secondary sm" type="button" data-pt-go="${e(u.lines[0])}">Correct line ${e(u.lines[0] + 1)}</button></div></li>`).join('') + '</ol>' : '') + `<p class="hint">${e(r.note)}</p>`;
+      (r.unclear.length ? `<h4>Not usable as read: ${r.unclear.length}</h4><p>These look like an address or a hash, but fit no format or fail their checksum. Correct the line and search again.</p><ol class="pic-found">` +
+        r.unclear.map(u => `<li>${shown(u.lines)}${code(u.readings[0], u.readings.slice(1))}<div><button class="btn secondary sm" type="button" data-pic-go="${e(u.lines[0])}">Correct line ${e(u.lines[0] + 1)}</button></div></li>`).join('') + '</ol>' : '') + `<p class="hint">${e(r.note)}</p>`;
   }
   // Where it goes and what is recorded: the file, its hash, how it was read and who compared it.
   function request(d, c, network, who) {
@@ -142,7 +142,7 @@
   globalThis.pictureText = {read, linesHtml, foundHtml, request, help, TESTED};
 
   function cuts(d, box) { // the part of the picture under each reading
-    box.querySelectorAll('[data-pt-cuts]').forEach(at => at.dataset.ptCuts.split(',').forEach(n => {
+    box.querySelectorAll('[data-pic-cuts]').forEach(at => at.dataset.picCuts.split(',').forEach(n => {
       const l = d.lines[n], [x, y, w, h] = l.box, side = h * .4, c = document.createElement('canvas');
       c.width = Math.round((w + 2 * side) * 2); c.height = Math.round((h + 2 * side) * 2);
       c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Line ${+n + 1} of the picture`); c.style.height = `${Math.max(34, Math.min(56, h + 2 * side))}px`;
@@ -157,11 +157,11 @@
     const failed = (out, err) => { out.innerHTML = `<div class="message ${err.message === 'Stopped.' ? '' : 'error'}">${e(err.message)}</div>`; };
 
     async function start(button) {
-      const id = button.dataset.ptRead, caseId = selectedCaseId, record = globalThis.openCaseRecord?.evidence_files?.find(f => f.id === id), out = button.closest('.formrow').parentElement.querySelector('[data-ev-out]'), job = {stop() { job.stopped = true; }};
+      const id = button.dataset.picRead, caseId = selectedCaseId, record = globalThis.openCaseRecord?.evidence_files?.find(f => f.id === id), out = button.closest('.formrow').parentElement.querySelector('[data-ev-out]'), job = {stop() { job.stopped = true; }};
       if (!record) return;
       button.disabled = true;
-      out.innerHTML = `<section aria-live="off">${help()}<div class="formrow" data-pt-busy><progress max="1" value="0" aria-label="Reading the picture"></progress><span role="status">Opening the file</span><button class="btn secondary sm" type="button">Cancel</button></div><div data-pt-text></div></section>`;
-      const busy = out.querySelector('[data-pt-busy]'), bar = busy.querySelector('progress'), said = busy.querySelector('[role=status]');
+      out.innerHTML = `<section aria-live="off">${help()}<div class="formrow" data-pic-busy><progress max="1" value="0" aria-label="Reading the picture"></progress><span role="status">Opening the file</span><button class="btn secondary sm" type="button">Cancel</button></div><div data-pic-text></div></section>`;
+      const busy = out.querySelector('[data-pic-busy]'), bar = busy.querySelector('progress'), said = busy.querySelector('[role=status]');
       busy.querySelector('button').onclick = () => job.stop();
       try {
         const r = await apiRaw(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence/files/${encodeURIComponent(id)}/download`);
@@ -169,16 +169,16 @@
         const bytes = await r.arrayBuffer();
         if (hex(await crypto.subtle.digest('SHA-256', bytes)) !== record.sha256) throw new Error('The file that arrived does not match its SHA-256 in the evidence record. It was not read.');
         const got = await read(bytes, (step, done) => { bar.value = done; if (said.textContent !== step) said.textContent = step; if (!out.isConnected) job.stop(); }, job);
-        const d = held[id] = {...got, id, caseId, sha256: record.sha256, filename: record.original_filename, program: `Tesseract ${got.version} (tesseract.js-core 2.2.0)`}, box = out.querySelector('[data-pt-text]');
+        const d = held[id] = {...got, id, caseId, sha256: record.sha256, filename: record.original_filename, program: `Tesseract ${got.version} (tesseract.js-core 2.2.0)`}, box = out.querySelector('[data-pic-text]');
         busy.remove();
         box.innerHTML = `<p>${d.lines.length} lines read. SHA-256 checked: <span class="mono" style="word-break:break-all">${e(d.sha256)}</span></p>` + linesHtml(d);
         d.canvas.setAttribute('role', 'img'); d.canvas.setAttribute('aria-label', d.filename);
-        box.querySelector('[data-pt-picture]')?.prepend(d.canvas);
-        box.querySelector('[data-pt-line]')?.focus({preventScroll: true});
+        box.querySelector('[data-pic-picture]')?.prepend(d.canvas);
+        box.querySelector('[data-pic-line]')?.focus({preventScroll: true});
       } catch (err) { failed(out, err); } finally { button.disabled = false; }
     }
     async function find(button) {
-      const d = held[button.dataset.ptFind], out = button.closest('[data-ev-out]'), said = out.querySelector('[data-pt-said]'), box = out.querySelector('[data-pt-found]');
+      const d = held[button.dataset.picFind], out = button.closest('[data-ev-out]'), said = out.querySelector('[data-pic-said]'), box = out.querySelector('[data-pic-found]');
       button.disabled = true; said.textContent = 'Checking…';
       try {
         d.result = await api(`/api/v1/cases/${encodeURIComponent(d.caseId)}/evidence/files/${encodeURIComponent(d.id)}/picture-text`, {method: 'POST', body: JSON.stringify(payload(d))});
@@ -186,8 +186,8 @@
       } catch (err) { box.textContent = ''; said.textContent = err.message; } finally { button.disabled = false; }
     }
     async function add(button) {
-      const out = button.closest('[data-ev-out]'), d = held[out.dataset.evOut], i = button.dataset.ptAdd, c = d.result.candidates[i], said = out.querySelector(`[data-pt-added="${i}"]`), look = out.querySelector(`[data-pt-same="${i}"]`);
-      const network = c.networks.length === 1 ? c.networks[0] : out.querySelector(`[data-pt-net="${i}"]`)?.value;
+      const out = button.closest('[data-ev-out]'), d = held[out.dataset.evOut], i = button.dataset.picAdd, c = d.result.candidates[i], said = out.querySelector(`[data-pic-added="${i}"]`), look = out.querySelector(`[data-pic-same="${i}"]`);
+      const network = c.networks.length === 1 ? c.networks[0] : out.querySelector(`[data-pic-net="${i}"]`)?.value;
       if (c.kind !== 'website' && !network) { said.textContent = 'Choose the network first.'; return; }
       if (look && !look.checked) { said.textContent = 'Compare it with the picture first.'; return; }
       button.disabled = true;
@@ -195,18 +195,18 @@
       catch (err) { button.disabled = false; said.textContent = err.message; }
     }
     list.addEventListener('click', ev => {
-      const on = name => ev.target.closest(`[data-pt-${name}]`), go = on('go');
+      const on = name => ev.target.closest(`[data-pic-${name}]`), go = on('go');
       if (on('read')) start(on('read')); else if (on('find')) find(on('find')); else if (on('add')) add(on('add'));
-      else if (go) go.closest('[data-ev-out]').querySelector(`[data-pt-line="${go.dataset.ptGo}"]`).focus();
+      else if (go) go.closest('[data-ev-out]').querySelector(`[data-pic-line="${go.dataset.picGo}"]`).focus();
     });
     list.addEventListener('input', ev => {
-      const line = ev.target.closest('[data-pt-line]');
-      if (line) held[line.closest('[data-ev-out]').dataset.evOut].lines[line.dataset.ptLine].typed = line.value;
+      const line = ev.target.closest('[data-pic-line]');
+      if (line) held[line.closest('[data-ev-out]').dataset.evOut].lines[line.dataset.picLine].typed = line.value;
     });
     list.addEventListener('focusin', ev => { // show where the line stands in the picture
-      const line = ev.target.closest('[data-pt-line]'), out = line?.closest('[data-ev-out]'), d = out && held[out.dataset.evOut], mark = out?.querySelector('[data-pt-mark]');
+      const line = ev.target.closest('[data-pic-line]'), out = line?.closest('[data-ev-out]'), d = out && held[out.dataset.evOut], mark = out?.querySelector('[data-pic-mark]');
       if (!d || !mark) return;
-      const [x, y, w, h] = d.lines[line.dataset.ptLine].box, {width, height} = d.canvas, frame = mark.parentElement;
+      const [x, y, w, h] = d.lines[line.dataset.picLine].box, {width, height} = d.canvas, frame = mark.parentElement;
       mark.hidden = false;
       mark.style.cssText = `left:${x / width * 100}%;top:${y / width * d.canvas.clientWidth - 3}px;width:${w / width * 100}%;height:${h / height * d.canvas.clientHeight + 6}px`;
       frame.scrollTop = Math.max(0, y / height * d.canvas.clientHeight - frame.clientHeight / 2);

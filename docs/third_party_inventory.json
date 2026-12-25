@@ -170,7 +170,7 @@
       "source_url": "https://github.com/naptha/tesseract.js-core",
       "sha256": "74f5e06a95c3a6611575b180462549998350ace14e95bb98c6d3ea73d8f5faf7",
       "review_status": "PARTIAL",
-      "notes": "Unchanged file from the npm package tesseract.js-core 2.2.0 (tarball SHA-256 38f84aab729f1698a3727b7ce10484c0bea3f8fb05521432c1a474fcd991047c): Tesseract 4.1.1 compiled to plain JavaScript, without WebAssembly. Per its README it also contains Leptonica 1.74.2, zlib 1.2.5, libtiff 3.9.4, libjpeg 8.4.0 and libpng 1.4.22 under their own permissive licences; the package ships only the Apache-2.0 text, so those notices still need a review. These old image libraries are compiled in but never receive a file: the browser decodes the picture and the program gets grey values only."
+      "notes": "Unchanged file from the npm package tesseract.js-core 2.2.0 (tarball SHA-256 38f84aab729f1698a3727b7ce10484c0bea3f8fb05521432c1a474fcd991047c): Tesseract 4.1.1 compiled to plain JavaScript, without WebAssembly. Per its README it also contains Leptonica 1.74.2, zlib 1.2.5, libtiff 3.9.4, libjpeg 8.4.0 and libpng 1.4.22 under their own permissive licences. The package ships only the Apache-2.0 text; their notices are in frontend/vendor-licenses/tesseract-image-libraries.txt, taken from Ubuntu's packages and not compared with the exact releases. These old image libraries are compiled in but never receive a file: the browser decodes the picture and the program gets grey values only."
     },
     {
       "path": "frontend/vendor/tesseract/eng-no-words.traineddata",
