@@ -2398,8 +2398,8 @@
               "id": "S3.13.01",
               "title": "Alternative fund-flow hypotheses",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown.",
-              "next": "Check an Ethereum trace on production."
+              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown. Production 2026-12-25 (#784): the Bitcoin trace gave the same range in 2 s; an Ethereum trace (367 transfers, 21 s) gave ranges, but no accounting rule for the rows looked at, because their history was not read in full.",
+              "next": "Give the rules on Ethereum where more history can be read."
             }
           ]
         },
@@ -4146,7 +4146,7 @@
               "id": "S5.12.02",
               "title": "Treasury flows",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py.",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s.",
               "next": "Safe and Aragon payments are not linked; check on production."
             },
             {
@@ -4188,7 +4188,7 @@
               "id": "S5.12.08",
               "title": "DAO treasury reconciliation report",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice.",
+              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice. Production 2026-12-25 (#784): Uniswap: both paid-out assets agree with the chain, among them UNI (384.3 million opening, 262.3 million closing); 14 tokens that were only received differ; 49 s.",
               "next": "Only Ethereum was tried; check on production."
             }
           ]
@@ -6339,8 +6339,8 @@
               "id": "S8.9.02",
               "title": "Risk policy breach report",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open.",
-              "next": "Owner decision: should a Super Admin see the screenings of all colleagues in it?"
+              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open. Owner decision 2026-12-25: a Super Admin sees the screenings of everyone in the organisation, with who ran each one, and each view is recorded.",
+              "next": "Check on production."
             }
           ]
         },
@@ -10245,8 +10245,8 @@
               "id": "S13.8.05",
               "title": "Behavioural detection benchmark",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is.",
-              "next": "Owner decision: behaviour alone sets a Medium minimum on 41 of 100 ordinary wallets; should that rule go?"
+              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5).",
+              "next": "Check the new score on production."
             }
           ],
           "evidence": "2026-12-18: backend/app/benchmark.py seeded synthetic benchmark (exact sanctions screening 40 listed/200 unlisted, address poisoning 30/30, pass-through layering 20/20) with precision/recall and a fixture hash; CI test backend/tests/test_benchmark.py fails on any miss or false positive; results docs/benchmarks/latest.json and README (all 1.0 on fixtures, stated as not real-world accuracy)"

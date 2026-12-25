@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.4-trace-weighted-exposure)
+# Risk Methodology (risk-0.5-behaviour-sets-no-minimum)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -38,7 +38,7 @@ In risk-0.1, one strong signal was diluted by the weighted average of the other 
 - Own label, category 60–79 (law-enforcement seizure): official → 60; community or heuristic → 25.
 - Possible (unconfirmed) sanctions match → 40 (Medium) until reviewed.
 - Direct transfer with a high-risk-labelled counterparty → 30 (Medium).
-- Behavioural indicators → the behaviour score, capped at 55, only with a possible-layering pattern or four or more indicators (risk-0.3). Patterns alone never reach High.
+- Behavioural indicators: none since risk-0.5. See "Behaviour measured on ordinary wallets" below.
 - High-risk-labelled counterparties (relationship score ≥ 60) → 30 (Medium).
 
 ## Service wallets (risk-0.3)
@@ -80,7 +80,7 @@ Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipient
 | G06 | Address publicly reported as a scam | High | High (60) |
 | G07 | Officially confirmed hacker address | High, Critical | High (75) |
 | G08 | Possible (not confirmed) sanctions match | Medium, High | Medium (40) |
-| G09 | Layering pattern, no labels | Medium | Medium (50) |
+| G09 | Layering pattern, no labels | Medium, since risk-0.5 Low | Medium (50) |
 | G10 | Community-labelled gambling site | Low, Medium | Low (7.2) |
 | G11 | One transfer seen, sanctions data unavailable | Insufficient data | Insufficient data (None) |
 | G12 | A third of counterparties carry high-risk labels | Medium, High | Medium (30) |
@@ -89,6 +89,14 @@ Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipient
 | G15 | Officially confirmed ransomware address, dormant 3 years | High, Critical | High (75) |
 
 These cases test the method's internal consistency. They do not validate it against real outcomes. Real-case review (false positives and negatives) is still needed before a score is used for decisions.
+
+## Behaviour measured on ordinary wallets (2026-12-25, risk-0.4 → risk-0.5)
+The behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (`docs/benchmarks/README.md`). The old minimum would have
+made 46 of the sanctioned and 41 of the ordinary wallets Medium, so it did not tell them apart. By decision of the owner, behaviour no longer sets a minimum score. It
+keeps its weight of 15, and every indicator is still listed with its transactions and with how common it is.
+
+What gets lost: a wallet with a layering pattern and no other finding is now Low instead of Medium (golden cases G09 and G18). The unlabelled Bybit and Euler
+exploiter addresses below were Medium only through this rule; they need a label, an incident record or an exposure to be marked. Low does not mean safe.
 
 ## Real-case review on production (2026-12-12, risk-0.2 → risk-0.3)
 Ten real addresses were scored on production with risk-0.2:

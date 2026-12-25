@@ -36,7 +36,7 @@ from app.intel.screening_queue import PRIORITY
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/breach-report", tags=["Address screening"])
-REPORT_VERSION = "breach-report-1"
+REPORT_VERSION = "breach-report-2"
 TITLE = "AMLPro risk policy breach report"
 MAX_DAYS, MAX_RECORDS, MAX_SHOWN, MAX_PDF = 366, 5000, 200, 500
 KINDS = {"screening_rule": "Screening rule", "blacklist": "Organisation blacklist", "review_policy": "Review policy",
@@ -44,7 +44,7 @@ KINDS = {"screening_rule": "Screening rule", "blacklist": "Organisation blacklis
          "wallet_rule": "Rule written for a wallet"}
 LIMITS = [
     "A breach means a saved record met one of your organisation's own rules. It is a lead to review, not proof of wrongdoing.",
-    "Only the screenings of the person who made this report are included, with the alerts that person can open.",
+    "A Super Admin's report covers the screenings of everyone in the organisation. For others it covers only their own, with the alerts they can open.",
     "Decisions and open items are as recorded when the report was made, not at the end of the period.",
     "Address screenings are tested against the review policy with the address's own labels; counterparty categories are not saved with them.",
     "The date an address joined a customer is not recorded, so a customer policy is applied to all of the period's screenings of its current addresses.",
@@ -65,6 +65,7 @@ class _Records:
     def __init__(self, db, user: dict, start: str, end: str):
         self.db, self.start, self.end, self.missing, self.looked_at = db, start, end, [], []
         self.tenant, self.user_id, self.user = str(user.get("tenant_id") or "default"), str(user["id"]), user
+        self.everyone = int(user["role"] == SUPER_ADMIN)  # owner decision 2026-12-25
 
     def read(self, what: str, sql: str, params: tuple) -> list:
         rows = self.db.execute(sql + " ORDER BY created_at DESC LIMIT ?", (*params, MAX_RECORDS + 1)).fetchall()
@@ -87,7 +88,8 @@ class _Decisions:
         kyt_decisions.ensure_schema(db)
         screening._ensure_disposition_schema(db)
         alert_outcomes.ensure_schema(db)
-        rows = db.execute("SELECT * FROM kyt_decisions WHERE tenant_id=? AND user_id=? ORDER BY created_at, rowid", (self.tenant, str(user["id"]))).fetchall()
+        rows = db.execute("SELECT * FROM kyt_decisions WHERE tenant_id=? AND (? OR user_id=?) ORDER BY created_at, rowid",
+                          (self.tenant, int(user["role"] == SUPER_ADMIN), str(user["id"]))).fetchall()
         approvals = {r["decision_id"]: r for r in db.execute("SELECT * FROM kyt_decision_approvals WHERE tenant_id=?", (self.tenant,))}
         self.kyt = {(r["kind"], r["screening_id"]): self._kyt(r, kyt_decisions.state(r, approvals.get(r["id"])), approvals.get(r["id"])) for r in rows}
         access: dict[str, bool] = {}
@@ -218,7 +220,7 @@ def _review_policy(rec: _Records, screenings: list, transfers: list, decide: _De
     known = {(r[0], r[1]) for r in db.execute("SELECT network, address_key FROM screening_results WHERE tenant_id=? AND user_id=?", (rec.tenant, rec.user_id))}
     known |= {(r[0], norm(r[0], r[1])) for r in db.execute("SELECT network, address FROM watchlist WHERE tenant_id=? AND owner_user_id=?", (rec.tenant, rec.user_id))}
     known |= {(r[0], r[1]) for r in db.execute("SELECT a.network, a.address_key FROM customer_addresses a JOIN customers c ON c.id=a.customer_id WHERE c.tenant_id=?", (rec.tenant,))}
-    everyone = rec.user["role"] == SUPER_ADMIN
+    everyone = rec.everyone
     rows = db.execute("""SELECT id, network, address, address_key, score, band, methodology_version, created_at FROM wallet_risk_assessments
                          WHERE tenant_id=? AND assessment_scope='wallet' AND created_at>=? AND created_at<? ORDER BY created_at DESC LIMIT ?""",
                       (rec.tenant, rec.start, rec.end, MAX_RECORDS + 1)).fetchall()
@@ -278,8 +280,8 @@ def _customer_policies(rec: _Records, screenings: list, decide: _Decisions, now:
                                        *json.loads(s["reasons_json"])], decide.on_screening("address", s), record=f"address screening {s['id']}", **where))
             if standing is None:
                 continue
-            times = [r[0] for r in db.execute("SELECT created_at FROM screening_results WHERE tenant_id=? AND user_id=? AND network=? AND address_key=? ORDER BY created_at",
-                                              (rec.tenant, rec.user_id, a["network"], a["address_key"]))] + ([a["last_screened_at"]] if a["last_screened_at"] else [])
+            times = [r[0] for r in db.execute("SELECT created_at FROM screening_results WHERE tenant_id=? AND (? OR user_id=?) AND network=? AND address_key=? ORDER BY created_at",
+                                              (rec.tenant, rec.everyone, rec.user_id, a["network"], a["address_key"]))] + ([a["last_screened_at"]] if a["last_screened_at"] else [])
             earlier = [t for t in times if t < end]
             if not earlier:
                 never += 1
@@ -334,12 +336,18 @@ def build(db, user: dict, first: date, last: date, now: datetime | None = None) 
         module.ensure_schema(db)
     rec = _Records(db, user, first.isoformat(), (last + timedelta(days=1)).isoformat())
     decide = _Decisions(db, user)
-    own = (rec.tenant, rec.user_id, rec.start, rec.end)
-    screenings = rec.read("address screenings you ran", "SELECT * FROM screening_results WHERE tenant_id=? AND user_id=? AND created_at>=? AND created_at<?", own)
-    transfers = rec.read("deposit and withdrawal screenings you ran", "SELECT * FROM transfer_screenings WHERE tenant_id=? AND user_id=? AND created_at>=? AND created_at<?", own)
+    own, ran = (rec.tenant, rec.everyone, rec.user_id, rec.start, rec.end), "by everyone in the organisation" if rec.everyone else "you ran"
+    screenings = rec.read(f"address screenings {ran}", "SELECT * FROM screening_results WHERE tenant_id=? AND (? OR user_id=?) AND created_at>=? AND created_at<?", own)
+    transfers = rec.read(f"deposit and withdrawal screenings {ran}", "SELECT * FROM transfer_screenings WHERE tenant_id=? AND (? OR user_id=?) AND created_at>=? AND created_at<?", own)
     if partial := sum(not s["complete"] for s in screenings):
         rec.missing.append(f"{partial} address screening(s) did not read the address's transactions, so rules about counterparties could not be tested on them.")
     items = [*_screening_rules(rec, screenings, decide), *_review_policy(rec, screenings, transfers, decide), *_customer_policies(rec, screenings, decide, now), *_wallet_rules(rec, decide)]
+    if rec.everyone:  # say whose screening each one is
+        email = {r[0]: r[1] for r in db.execute("SELECT id, email FROM users WHERE tenant_id=?", (rec.tenant,))}
+        ran_by = {s["id"]: s["user_id"] for s in (*screenings, *transfers)}
+        for b in items:
+            if (who := ran_by.get(b["record"].rsplit(" ", 1)[-1])) is not None:
+                b["evidence"] = [f"Screened by {email.get(who, 'a person whose account is gone')}", *b["evidence"]]
     items.sort(key=lambda b: b["happened_at"], reverse=True)
     items.sort(key=lambda b: not b["open"])
     looked = "; ".join(f"{x['count']} {x['what']}" for x in rec.looked_at)
@@ -353,7 +361,7 @@ def build(db, user: dict, first: date, last: date, now: datetime | None = None) 
     if rec.missing:
         statement += f" {len(rec.missing)} gap(s) are listed below."
     report = {"title": TITLE, "report_version": REPORT_VERSION, "generated_at": now.isoformat(timespec="seconds"), "generated_by": str(user.get("email") or ""),
-              "period": {"from": first.isoformat(), "to": last.isoformat(), "timezone": "UTC"}, "statement": statement, "total": len(items), "open": open_,
+              "scope": "organisation" if rec.everyone else "own", "period": {"from": first.isoformat(), "to": last.isoformat(), "timezone": "UTC"}, "statement": statement, "total": len(items), "open": open_,
               "by_kind": dict(Counter(b["kind_label"] for b in items)), "looked_at": rec.looked_at, "missing": rec.missing, "breaches": items, "limitations": LIMITS,
               "verification": "content_sha256 is the SHA-256 of this report as canonical JSON (keys sorted, no spaces) with content_sha256 set to an empty string.", "content_sha256": ""}
     report["content_sha256"] = kyt_report.digest(report)
@@ -434,6 +442,9 @@ def breach_report(period=Depends(_period), user=Depends(get_current_user)):
     """The report for the screen: every number, and the first breaches (open ones first)."""
     with connect() as db:
         report = build(db, user, *period)
+        if report["scope"] == "organisation":  # this shows colleagues' screenings, so looking is recorded too
+            audit.record(db, "screening.breach_report_viewed", actor=user, target_type="breach_report", target_id=report["content_sha256"][:16],
+                         details={**report["period"], "total": report["total"]})
     return {**report, "breaches": report["breaches"][:MAX_SHOWN], "shown": min(MAX_SHOWN, report["total"])}
 
 
