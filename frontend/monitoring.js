@@ -163,10 +163,21 @@
       (x.escalated_at ? `<br><span class="badge b-warn" title="${e(x.reason)}">Escalated${x.kind === 'manual' ? ' by ' + e(x.by) : ''}</span>` : '');
   }
 
+  // What has happened to one alert, in time order, and what is still open.
+  function lifecycle(a) {
+    const x = a.escalation || {}, done = a.status === 'resolved';
+    const at = [[a.created_at, 'Raised', '']];
+    if (x.escalated_at) at.push([x.escalated_at, 'Escalated', x.kind === 'manual' ? 'by ' + (x.by || 'a colleague') : 'the deadline had passed']);
+    if (a.status !== 'open' && a.updated_at) at.push([done && a.resolved_at ? a.resolved_at : a.updated_at, done ? 'Resolved' : 'Acknowledged, in review', '']);
+    at.sort((p, q) => String(p[0]).localeCompare(String(q[0])));
+    const open = done ? '' : `<div class="pending"><b>${a.status === 'open' ? 'Waiting for somebody to acknowledge it' : 'Waiting for a result'}</b>${x.due_at ? `<br><span class="hint">due ${e(fmtTime(x.due_at))}${x.overdue ? ', overdue' : ''}</span>` : ''}</div>`;
+    return `<div class="ds-timeline mt">${at.map(([t, what, more]) => `<div><time>${e(fmtTime(t))}</time><br><b>${e(what)}</b>${more ? ` <span class="hint">${e(more)}</span>` : ''}</div>`).join('')}${open}</div>`;
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),

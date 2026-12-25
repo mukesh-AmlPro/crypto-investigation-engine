@@ -43,6 +43,13 @@
   const bars = rows => rows.length ? `<div class="ds-bars">${rows.map(([l, v, max, c]) => `<div class="ds-bar"><span>${e(l)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${max ? v / max * 100 : 0}%${c ? ';background:' + c : ''}"></div></div><span class="ds-bar-value">${num(v)}</span></div>`).join('')}</div>` : '<div class="ds-empty">Nothing to chart yet.</div>';
   const panel = (title, body, cls = '', head = '') => `<div class="card ${cls}"><div class="ds-panel-head"><h3>${title}</h3>${head}</div>${body}</div>`;
   const ago = iso => { if (!iso) return 'never'; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return isNaN(m) ? '—' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  // New alerts of the last 7 days against the 7 days before, from the same list. Nothing is said when the list does not reach back that far.
+  function weekChange(items, more) {
+    const age = a => (Date.now() - Date.parse(a.created_at)) / 864e5, oldest = Math.max(0, ...items.map(age).filter(Number.isFinite));
+    if (more && oldest < 14) return '';
+    const now = items.filter(a => age(a) < 7).length, before = items.filter(a => age(a) >= 7 && age(a) < 14).length;
+    return `${num(now)} new in 7 days, ${now === before ? 'as many as' : `<span class="${now > before ? 'ds-delta-down' : 'ds-delta-up'}">${now > before ? '▲' : '▼'} ${num(Math.abs(now - before))}</span> ${now > before ? 'more' : 'fewer'} than`} in the 7 before`;
+  }
   const isAdmin = () => typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
   const settle = p => p.then(v => v, () => null);
   // A failed request is unknown, never zero or "none yet". data-retry makes the next visit ask again.
@@ -101,10 +108,10 @@
     const items = (al && al.items) || [], counts = (al && al.counts) || {};
     const live = items.filter(a => a.status !== 'resolved');
     const tiles = kpi('eye', 'Monitored wallets', num(wl ? (wl.items || []).length : null), '', {primary: true}) +
-      kpi('bell', 'Open alerts', num(al ? counts.open || 0 : null)) + kpi('check', 'Acknowledged (in review)', num(al ? counts.acknowledged || 0 : null)) +
+      kpi('bell', 'Open alerts', num(al ? counts.open || 0 : null), al ? weekChange(items, al.has_more) : '') + kpi('check', 'Acknowledged (in review)', num(al ? counts.acknowledged || 0 : null)) +
       kpi('clock', 'Last monitoring run', st ? ago(st.last_run_at) : '—', st ? `${st.background_job ? `every ${num(st.interval_minutes)} min` : 'background job off'} · ${e(st.real_time ? 'real time' : 'polling')}` : '');
     const urgent = live.filter(a => a.severity === 'critical' || a.severity === 'high').slice(0, 5);
-    const queue = urgent.length ? `<div class="dash-queue">${urgent.map(a => `<div class="dash-q"><span class="${badgeClass(cap(a.severity))}">${e(cap(a.severity))}</span><span><b>${e(a.title || 'Alert')}</b><br><span class="hint mono">${e(a.network)} · ${e(short(a.address))}</span></span><span class="hint">${e(ago(a.created_at))}</span></div>`).join('')}</div>`
+    const queue = urgent.length ? `<div class="dash-queue">${urgent.map(a => `<button type="button" class="dash-q" data-dash-alert="${e(a.id)}"><span class="${badgeClass(cap(a.severity))}">${e(cap(a.severity))}</span><span><b>${e(a.title || 'Alert')}</b><br><span class="hint mono">${e(a.network)} · ${e(short(a.address))}</span></span><span class="hint">${e(ago(a.created_at))}</span></button>`).join('')}</div>`
       : '<div class="ds-empty">No open critical or high alerts.</div>';
     const gone = al ? '' : lost('Alerts could not be loaded', 'alert activity is');
     return `<div class="ds-kpis">${tiles}</div><div class="dash-grid3">${panel('Alert activity (last 14 days)', gone || stackedDays(items, 14))}` +
@@ -193,6 +200,8 @@
   document.addEventListener('click', ev => {
     const sc = ev.target.closest('[data-dash-scroll]');
     if (sc) { const t = document.getElementById(sc.dataset.dashScroll); if (t) t.closest('.card, section').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto', block: 'start'}); return; }
+    const alert = ev.target.closest('[data-dash-alert]');
+    if (alert) { globalThis.openAlert?.(alert.dataset.dashAlert); return; }
     const c = ev.target.closest('[data-dash-case]');
     if (c && typeof openCase === 'function') { ev.preventDefault(); location.hash = '#cases'; setTimeout(() => openCase(c.dataset.dashCase), 50); }
   });

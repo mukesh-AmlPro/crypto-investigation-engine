@@ -59,6 +59,13 @@ test('monitor: severity mix, urgent queue and freshness from alerts and status',
   assert.match(h, /Monitored wallets.*?>2</s); assert.match(h, /Mixer/); assert.match(h, /every 5 min/); assert.match(h, /1 open \+ in review|open \+ in review/);
   assert.doesNotMatch(h, /href="#alertsCard"/);
 });
+test('the change against the week before is said only when the list reaches back far enough', async () => {
+  const at = d => new Date(Date.now() - d * 864e5).toISOString(), a = (d, id = '"><img src=x>') => ({id, severity: 'high', status: 'open', title: 'x', created_at: at(d)});
+  const run = async (items, has_more) => (await load({'/api/v1/monitoring/alerts': {items, has_more, counts: {open: items.length}}, '/api/v1/monitoring/status': {}, '/api/v1/workspace/watchlist': {items: []}}).D.watchlist());
+  let h = await run([a(1), a(2), a(3), a(9)], false);
+  assert.match(h, /3 new in 7 days, <span class="ds-delta-down">▲ 2<\/span> more than in the 7 before/); assert.match(h, /<button type="button" class="dash-q" data-dash-alert="&quot;/); assert.doesNotMatch(h, /<img/);
+  assert.match(await run([a(1), a(9)], true), /as many as|^(?!.*new in 7 days)/s); assert.doesNotMatch(await run([a(1)], true), /new in 7 days/);
+});
 test('cases board groups by status and opens real cases', async () => {
   const {D} = load({'/api/v1/cases': {items: [{id: 'a1', title: 'T', status: 'open', priority: 'medium', updated_at: now}, {id: 'b2', title: 'U', status: 'closed', priority: 'low', updated_at: now}]}});
   const h = await D.cases();
