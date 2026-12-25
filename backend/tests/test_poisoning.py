@@ -21,7 +21,7 @@ def test_lookalike_and_zero_value_rows_are_flagged_not_removed():
 
 
 def test_tie_flags_nobody_and_short_or_case_variants_are_safe():
-    items = [row("out", REAL, "1", "0x1"), row("in", FAKE, "1", "0x2")]
+    items = [row("in", REAL, "1", "0x1"), row("in", FAKE, "1", "0x2")]  # nothing tells the two apart
     assert poisoning.annotate(ME, items) == 0
     same = [row("out", REAL, "1", "0x1"), row("out", REAL.upper().replace("0X", "0x"), "1", "0x2")]
     assert poisoning.annotate(ME, same) == 0  # one address in two letter cases is not a look-alike
@@ -78,3 +78,18 @@ def test_incoming_token_dust_is_flagged_but_real_small_amounts_are_not():
     poisoning.annotate(ME, items)
     assert items[0]["flags"] == ["dust_token"]
     assert all("flags" not in t for t in items[1:])
+
+
+def test_the_address_that_was_paid_is_not_the_imitation():
+    """S13.8.03: counting rows alone flagged the real address when the imitator wrote more of them."""
+    for bait in ("0", "0.01"):
+        items = [row("out", REAL, "900", "0x1"), *[row("in", FAKE, bait, f"0x{i}") for i in range(2, 7)]]
+        poisoning.annotate(ME, items)
+        assert "flags" not in items[0] and all("lookalike_address" in t["flags"] for t in items[1:])
+    stolen = [row("out", REAL, "10", "0x1"), row("in", FAKE, "0", "0x2"), row("out", FAKE, "9000", "0x3")]
+    poisoning.annotate(ME, stolen)
+    assert "flags" not in stolen[0] and stolen[2]["flags"] == ["lookalike_address"] and not poisoning.is_noise(stolen[2])
+
+
+def test_full_width_letters_are_a_fake_symbol_and_the_dong_sign_is_not():
+    assert poisoning._fake_symbol("\uff35\uff33\uff24\uff34") and not poisoning._fake_symbol("USD\u20ae0") and not poisoning._fake_symbol("\u6cf0\u8fbe\u5e01")

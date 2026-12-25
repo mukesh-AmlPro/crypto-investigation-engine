@@ -10,6 +10,24 @@ fails if any detector misses a positive or raises a false positive on these fixt
 | Address poisoning | 30 poisoned and 30 clean wallets | precision 1.0, recall 1.0 |
 | Pass-through (layering) | 20 mule-like and 20 ordinary wallets | precision 1.0, recall 1.0 |
 
+**Tricks meant to deceive them (S13.8.03, 2026-12-25).** "Caught" counts tries in which the trick was flagged and the real address was not.
+
+| Trick | Caught |
+|---|---|
+| Imitated address writes more rows than the one real payment | 20 of 20 |
+| Imitated address sends small real amounts | 20 of 20 |
+| The victim has already paid the imitated address | 20 of 20 |
+| Imitated address appears before the only visible real payment | 20 of 20 |
+| Only the first 3 and last 3 characters copied | 0 of 20 |
+| Token name with a Cyrillic, an invisible or full-width letters | 3 of 3 |
+| Token name in plain letters that adds a dot ("USDT.") | 0 of 1 |
+| Layering within minutes, one payment split five ways | 1 of 1 |
+| Layering that waits 61 minutes, splits every payment, or keeps 15 percent | 0 of 3 |
+
+The first run found a fault: looking only at the number of rows, the old rule flagged the *real* address in the first three tricks, 20 of 20 each time. The rule now
+starts from the address that the wallet paid. The misses in the table are known limits of fixed rules and stay listed. `test_benchmark.py` fails when a figure
+gets worse or when this file is not brought up to date (S13.8.04).
+
 These figures describe the detectors on these synthetic fixtures only. They are not a measure of real-world accuracy,
 which needs labelled real cases. The suite runs only from the command line or
 CI, never from the web application.
@@ -37,6 +55,33 @@ dated transfers in the first two pages. Nobody checked the ordinary wallets. Wal
 enough for the risk score's behaviour rule to set a Medium minimum (46 of the sanctioned ones). The patterns describe a wallet; they do not tell a
 criminal wallet from a busy one. The wallet page says so. This is one network, one block and the first two pages of history, and active addresses in a block are often
 services, so the figures are a rough guide.
+
+# Can signals tell theft wallets from ordinary ones? (S7.18.03, S13.8.05, S13.8.02)
+
+**Not measured yet.** On 2026-12-25 the only history source that is open to the measuring machine without a key (Routescan) answered every history
+request with "too many requests" for half an hour; Blockscout refuses the machine. No wallet history was read, so nothing is known about any signal,
+good or bad, and the wallet page shows none. What is ready: the wallets are chosen and written down, and the signals are written and tested on made-up histories.
+
+`backend/scripts/theft_signals.py` (the commands are at its top) · result: `theft_signals.json`
+
+| Group | Available | Design half | Final half | Read, design | Read, final |
+|---|---|---|---|---|---|
+| Theft and scam wallets | 85 | 43 | 42 | 0 | 0 |
+| Ordinary wallets | 271 | 50 | 50 | 0 | 0 |
+| Busy ordinary wallets | 195 | 50 | 50 | 0 | 0 |
+
+**How they were chosen:** theft and scam wallets are the Ethereum addresses of the two FBI packs and the US forfeiture complaints. The other two groups
+are senders and receivers of Ethereum block 26,703,488, without contracts: under 50 sent transactions, and 50 or more. The block had the most
+transactions of 20 blocks. Every list is in SHA-256 order and wallets go to the two halves in turn.
+
+**Signals to be measured:** one large source that is never seen again; near-equal parts to three or more addresses; many tokens from one address that leave
+within a day; a large amount in a new wallet; a small first coin and then a large amount; quick exit of a large amount; single-use wallet; and every
+combination of two or three. The exact rules are in the result file. A signal may be shown to users only if, in the final half and with at least 20 wallets
+read in each group, it fires on at most 5% of both ordinary groups and at least 30% of the theft and scam wallets.
+
+**Limits known before the measurement:** 51 of the 86 listed theft and scam addresses belong to one actor in one event (Bybit, February 2025), so a signal that fits them may only
+describe that event. Forfeiture wallets are allegations about investment fraud, not theft. Nobody checked the ordinary wallets. With 50 wallets a true rate of 5% can
+show as 0% or 12%. "Fresh" receivers and a gas sender that funded many such wallets need the history of other wallets and are not tested.
 
 # Trace check against a second source (S3.21)
 

@@ -13,8 +13,10 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import release_gate
 from app.auth import get_current_user
 from app.db import connect
+from app.intel.reports import canonical_hash
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
@@ -109,7 +111,8 @@ def post_update(case_id: str, payload: UpdateIn, user=Depends(get_current_user))
     from app.case_management import ensure_case, record_event
     with connect() as db:
         ensure_schema(db)
-        ensure_case(db, case_id, user)              # owner, assignee, editor or Super Admin
+        case = ensure_case(db, case_id, user)       # owner, assignee, editor or Super Admin
+        release_gate.gate(db, user, "client_update", case_id, payload.body.strip(), title=case["title"], case_id=case_id)
         uid = str(uuid.uuid4())
         db.execute("INSERT INTO case_client_updates VALUES (?,?,?,?,?)", (uid, case_id, payload.body.strip(), user["email"], _now()))
         record_event(db, case_id, "client_update_posted", user["email"], {"update_id": uid, "characters": len(payload.body)}, user)
@@ -140,5 +143,6 @@ def my_client_case(case_id: str, user=Depends(get_current_user)):
         counts = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM case_tasks WHERE case_id=? GROUP BY status", (case_id,))}
         progress = {"tasks_done": counts.get("done", 0), "tasks_open": counts.get("open", 0),
                     "note": "Counts only; task details stay internal to the investigation team."}
-        return {**{k: row[k] for k in CLIENT_FIELDS}, "updates": _updates(db, case_id), "progress": progress,
+        updates = [u for u in _updates(db, case_id) if release_gate.may_leave(db, row["tenant_id"], "client_update", case_id, canonical_hash(u["body"]))]
+        return {**{k: row[k] for k in CLIENT_FIELDS}, "updates": updates, "progress": progress,
                 "note": "This is the client view. It shows only updates your investigator wrote for you."}

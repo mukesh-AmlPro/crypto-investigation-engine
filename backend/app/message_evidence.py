@@ -3,9 +3,13 @@
 Only a file that an investigator uploaded to the case is read, after its SHA-256 is checked. Nothing is fetched from a messenger, nothing is added
 to the case, and the people in the chat are not listed or profiled: the sender is shown only beside a message that names a candidate. A candidate
 is recognised by its format alone. Times are shown as the file writes them, because exports do not say their time zone or day and month order.
+
+Each message has a fingerprint (SHA-256 of its time, sender and text as written), so one message can be cited and two exports of a chat compared.
 """
+import hashlib
 import json
 import re
+from collections import Counter
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -21,13 +25,25 @@ from app.db import connect
 from app.evidence_vault import _file_row, _read_and_verify, _record_verification
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Evidence"])
-MAX_BYTES, MAX_MESSAGES, MAX_CANDIDATES, MAX_PLACES, MAX_EXCERPT = 10_000_000, 200_000, 200, 5, 240
+MAX_BYTES, MAX_MESSAGES, MAX_CANDIDATES, MAX_PLACES, MAX_EXCERPT, MAX_DIFFERENCES = 10_000_000, 200_000, 200, 5, 240, 100
 # "12/05/2025, 14:03 - Name: text" (Android) and "[12/05/2025, 14:03:22] Name: text" (iPhone)
 _DATE = r"\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s?[AaPp]\.?\s?[Mm]\.?)?"
 WHATSAPP = re.compile(rf"^[\u200e\u200f\ufeff]*(?:\[({_DATE})\]\s?|({_DATE})\s[-\u2013]\s)(?:([^:]{{1,80}}):\s)?(.*)$")
 SITE = re.compile(r"(?i)\b(?:https?|hxxps?)://[^\s<>\"']{3,500}|\bwww\.[^\s<>\"']{3,300}")
 NOTE = ("Recognised by format only: a name in a message does not show who controls a wallet or that a payment took place. Open each one on its network and "
         "read the message before you add it. Times are as written in the file; the export does not state its time zone.")
+COMPARE_NOTE = ("A message counts as the same when its time, sender and text are written in the same way in both files. Phones and languages write times and "
+                "names differently, so compare exports made on one phone. A message that is in one export only can have been deleted, or was never on "
+                "that phone; the files do not say which.")
+
+
+def _clean(value) -> str | None:
+    """Text that can be stored and sent: a broken character in a JSON export becomes "?"."""
+    return str(value).encode("utf-8", "replace").decode() if value else None
+
+
+def fingerprint(message: tuple) -> str:
+    return hashlib.sha256(json.dumps(list(message), ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
 def _telegram_text(value) -> str:
@@ -46,7 +62,7 @@ def messages(text: str) -> tuple[str, list[tuple]]:
         except (ValueError, RecursionError):
             data = None
         if isinstance(data, dict) and isinstance(data.get("messages"), list):
-            return "telegram", [(str(m.get("date") or "") or None, str(m.get("from") or m.get("actor") or "") or None, _telegram_text(m.get("text")))
+            return "telegram", [(_clean(m.get("date")), _clean(m.get("from") or m.get("actor")), _clean(_telegram_text(m.get("text"))) or "")
                                 for m in data["messages"] if isinstance(m, dict)]
     found, chat = [], 0
     lines = text.splitlines()
@@ -105,30 +121,87 @@ def read(text: str) -> dict:
             entry = seen[key]
             entry["messages"] += 1
             if len(entry["places"]) < MAX_PLACES:
-                entry["places"].append({"number": number, "time_as_written": when, "sender_as_written": sender, "excerpt": _excerpt(body, at)})
+                entry["places"].append({"number": number, "time_as_written": when, "sender_as_written": sender, "excerpt": _excerpt(body, at),
+                                        "fingerprint": fingerprint((when, sender, body))})
     return {"format": kind, "message_count": len(items), "messages_read": min(len(items), MAX_MESSAGES), "candidates": list(seen.values()),
             "mentions_not_listed": left_out, "note": NOTE}
 
 
-@router.get("/{case_id}/evidence/files/{file_id}/mentions")
-def evidence_mentions(case_id: str, file_id: str, user=Depends(get_current_user)):
-    with connect() as db:
-        ensure_case(db, case_id, user, allow_reviewer=True)
-        row = _file_row(db, case_id, file_id)
-        if row["deleted_at"]:
-            raise HTTPException(410, "Evidence file was deleted after its retention period")
-        if row["size_bytes"] > MAX_BYTES:
-            raise HTTPException(413, "Text files up to 10 MB can be read. Split the export into smaller files.")
-        data, result = _read_and_verify(row)
-        _record_verification(db, row, result, user, "evidence.text_read" if result["intact"] else "evidence.integrity_failure")
-        db.commit()
+def compare(first: str, second: str) -> dict:
+    """Messages that two exports of one chat do not share, and messages whose text differs at one time and sender."""
+    (kind_a, a), (kind_b, b) = messages(first), messages(second)
+    if "text" in (kind_a, kind_b) or kind_a != kind_b:
+        raise HTTPException(422, "Both files must be exports of the same messenger (WhatsApp .txt or Telegram .json).")
+    if max(len(a), len(b)) > MAX_MESSAGES:
+        raise HTTPException(413, f"Exports of up to {MAX_MESSAGES} messages can be compared.")
+
+    def alone(mine, others):
+        left, out, shared = Counter(others), [], []
+        for number, m in enumerate(mine, 1):
+            if left[m]:
+                left[m] -= 1
+                shared.append(number)
+            else:
+                out.append((number, m))
+        return out, shared
+    (only_a, shared), (only_b, shared_b) = alone(a, b), alone(b, a)
+    later, changed, taken = {}, [], set()
+    for number, m in only_b:
+        later.setdefault(m[:2], []).append((number, m))
+    for number, m in only_a:
+        if m[0] and later.get(m[:2]):
+            other, theirs = later[m[:2]].pop(0)
+            taken |= {("a", number), ("b", other)}
+            changed.append({"time_as_written": m[0], "sender_as_written": m[1], "first": {"number": number, "excerpt": _excerpt(m[2], 0), "fingerprint": fingerprint(m)},
+                            "second": {"number": other, "excerpt": _excerpt(theirs[2], 0), "fingerprint": fingerprint(theirs)}})
+
+    def rows(side, items, common):
+        got = [{"number": n, "time_as_written": m[0], "sender_as_written": m[1], "excerpt": _excerpt(m[2], 0), "fingerprint": fingerprint(m),
+                "inside_shared_part": bool(common) and common[0] < n < common[-1]} for n, m in items if (side, n) not in taken]
+        got.sort(key=lambda r: not r["inside_shared_part"])
+        return {"count": len(got), "inside_shared_part": sum(r["inside_shared_part"] for r in got), "messages": got[:MAX_DIFFERENCES]}
+    return {"format": kind_a, "first_count": len(a), "second_count": len(b), "same": len(shared), "changed_count": len(changed), "changed": changed[:MAX_DIFFERENCES],
+            "only_first": rows("a", only_a, shared), "only_second": rows("b", only_b, shared_b), "note": COMPARE_NOTE}
+
+
+def open_file(db, case_id: str, file_id: str, user: dict, action: str, limit: int) -> tuple[bytes, dict]:
+    """The bytes of an evidence file of this case after its hash is checked and the reading is audited."""
+    ensure_case(db, case_id, user, allow_reviewer=True)
+    row = _file_row(db, case_id, file_id)
+    if row["deleted_at"]:
+        raise HTTPException(410, "Evidence file was deleted after its retention period")
+    if row["size_bytes"] > limit:
+        raise HTTPException(413, f"Files up to {limit // 1_000_000} MB can be read here.")
+    data, result = _read_and_verify(row)
+    _record_verification(db, row, result, user, action if result["intact"] else "evidence.integrity_failure")
+    db.commit()
     if not result["intact"]:
         raise HTTPException(409, "Evidence integrity check failed. The file was not read.")
+    return data, {"case_id": case_id, "file_id": file_id, "filename": row["original_filename"], "sha256": row["sha256"], "uploaded_by": row["uploaded_by"],
+                  "uploaded_at": row["uploaded_at"]}
+
+
+def _text(data: bytes) -> str:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         text = "\x00"
     if "\x00" in text or data.startswith((b"%PDF-", b"PK\x03\x04")):
         raise HTTPException(415, "Only text can be read: a WhatsApp .txt export, a Telegram .json export, or another text file. Pictures and PDF files are not read.")
-    return {"case_id": case_id, "file_id": file_id, "filename": row["original_filename"], "sha256": row["sha256"], "uploaded_by": row["uploaded_by"],
-            "uploaded_at": row["uploaded_at"], **read(text)}
+    return text
+
+
+@router.get("/{case_id}/evidence/files/{file_id}/mentions")
+def evidence_mentions(case_id: str, file_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        data, about = open_file(db, case_id, file_id, user, "evidence.text_read", MAX_BYTES)
+    return {**about, **read(_text(data))}
+
+
+@router.get("/{case_id}/evidence/files/{file_id}/compare/{other_id}")
+def evidence_compare(case_id: str, file_id: str, other_id: str, user=Depends(get_current_user)):
+    if file_id == other_id:
+        raise HTTPException(422, "Choose two different files.")
+    with connect() as db:
+        (first, a), (second, b) = (open_file(db, case_id, f, user, "evidence.text_read", MAX_BYTES) for f in (file_id, other_id))
+    return {"first": a, "second": b, **compare(_text(first), _text(second))}

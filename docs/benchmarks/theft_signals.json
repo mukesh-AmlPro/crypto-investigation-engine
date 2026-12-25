@@ -1,0 +1,1501 @@
+{
+ "network": "ethereum",
+ "picked_at": "2026-12-25T02:47:34.011887+00:00",
+ "block_height": 26703488,
+ "block_time": "2026-12-24T23:23:23+00:00",
+ "block_addresses": 553,
+ "contracts_left_out": {
+  "block": 87,
+  "positives": [
+   "0xb17e2194cc78e86020ddded44f4c68a3b531c791"
+  ]
+ },
+ "available": {
+  "positives": 85,
+  "ordinary": 271,
+  "busy": 195
+ },
+ "wallets": {
+  "positives": {
+   "design": [
+    {
+     "address": "0xbc3e5e8c10897a81b63933348f53f2e052f89a7e",
+     "sent": 91,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x0b5453635e5325f5385ca1643c9e9eb173f9d5a8",
+     "sent": 11,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x83c7678492d623fb98834f0fbcb2e7b7f5af8950",
+     "sent": 110,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x0e8c1e2881f35ef20343264862a242fb749d6b35",
+     "sent": 93,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x140c9ab92347734641b1a7c124ffdee58c20c3e3",
+     "sent": 87,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x82e1d4ddd636857ebcf6a0e74b9b0929c158d7fb",
+     "sent": 11,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x1512fcb09463a61862b73ec09b9b354af1790268",
+     "sent": 76,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x51e9d833ecae4e8d9d8be17300aee6d3398c135d",
+     "sent": 130,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xf0a16603289eaf35f64077ba3681af41194a1c09",
+     "sent": 93,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x564e11ace70bfe6c943a973f1289faa6e8a0fe16",
+     "sent": 8,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x30a822cdd2782d2b2a12a08526452e885978fa1d",
+     "sent": 106,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x96244d83dc15d36847c35209bbdc5bdde9bec3d8",
+     "sent": 124,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x9271eddda0f0f2bb7b1a0c712bdf8dbd0a38d1ab",
+     "sent": 66,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x713246b11b61d14fb5dfad984f7a7c1383d57d73",
+     "sent": 100,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e",
+     "sent": 20,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xcab9a8391f765f6beda0b5bad434b10985bdaad0",
+     "sent": 370,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x2290937a4498c96effb87b8371a33d108f8d433f",
+     "sent": 118,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xfa0a50dc366e2f0a5381e4d4b5fede589ab633a9",
+     "sent": 9,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x1f86f1d03fa55ba95ed66a5fd511d8e9532763d9",
+     "sent": 67,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x8c7235e1a6eef91b980d0fca083347fbb7ee1806",
+     "sent": 93,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x8a7de615cc8902fa965465b7761305284bc3a80f",
+     "sent": 1017,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x52207ec7b1b43aa5db116931a904371ae2c1619e",
+     "sent": 111,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xb72334cb9d0b614d30c4c60e2bd12ff5ed03c305",
+     "sent": 141,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x09278b36863be4ccd3d0c22d643e8062d7a11377",
+     "sent": 96,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xb172f7e99452446f18ff49a71bfeecf0873003b4",
+     "sent": 109,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xde56f743eb574c697f4064693c4ad66ab05e2301",
+     "sent": 12,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xaf620e6d32b1c67f3396ef5d2f7d7642dc2e6ce9",
+     "sent": 77,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xd3c611aed139107dec2294032da3913bc26507fb",
+     "sent": 77,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x99ebaf3661065dc1e44feff4b80365678bdff6ce",
+     "sent": 4,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xe9bc552fdfa54b30296d95f147e3e0280ff7f7e6",
+     "sent": 73,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xe69753ddfbedbd249e703eb374452e78dae1ae49",
+     "sent": 70,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92",
+     "sent": 54,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x6d46bd3aff100f23c194e5312f93507978a6dc91",
+     "sent": 101,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xbca02b395747d62626a65016f2e64a20bd254a39",
+     "sent": 75,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xfc926659dd8808f6e3e0a8d61b20b871f3fa6465",
+     "sent": 128,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x1bb0970508316dc735329752a4581e0a4babc6b4",
+     "sent": 71,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x1b7451dda804beb6a206145f77892f1c47667b78",
+     "sent": 100,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xc1b68434d0ef9a78e7f62e3b9850b70b3d0174bf",
+     "sent": 2,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xd5b58cf7813c1edc412367b97876bd400ea5c489",
+     "sent": 65,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x414f61e4057ea79279e4970cfdad198ebe70092b",
+     "sent": 96,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x4c198b3b5f3a4b1aa706dac73d826c2b795ccd67",
+     "sent": 83,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xf17e04068dd253c172e3ada593db379d1bc36947",
+     "sent": 3951,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x660bfcea3a5faf823e8f8bf57dd558db034dea1d",
+     "sent": 84,
+     "pack": "official_fbi_bybit_2025"
+    }
+   ],
+   "final": [
+    {
+     "address": "0x1542368a03ad1f03d96d51b414f4738961cf4443",
+     "sent": 10,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xeb0baa3a556586192590cad296b1e48df62a8549",
+     "sent": 64,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xf302572594a68aa8f951fae64ed3ae7da41c72be",
+     "sent": 74,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xc887af690e0301cd4edbbce8f8d31b4ec65b286a",
+     "sent": 12,
+     "pack": "official_fbi_binance_2026"
+    },
+    {
+     "address": "0xf03afb1c6a11a7e370920ad42e6ee735dbedf0b1",
+     "sent": 63,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x1eb27f136bfe7947f80d6cee3cf0bfdf92b45e57",
+     "sent": 119,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x55cca2f5eb07907696afe4b9db5102bce5feb734",
+     "sent": 62,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x5842b2e75d3566bd0d3f9f520e71c1f3b30b99a1",
+     "sent": 471,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xffc99c05f09aaf22f380d6d531ebec0489751d70",
+     "sent": 6,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xbb12810ced7b0f4a42d65280248e0cfde63baa78",
+     "sent": 110,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xe8ea3204c3a17ee8963f74a598e9a5e538712fc7",
+     "sent": 98,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x696158c731ea6627064bbb1f8622707c73b3e4d3",
+     "sent": 93,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xe48b7069c06cd32ad023f874e3089b757a7a7027",
+     "sent": 63,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x684d4b58dc32af786bf6d572a792ff7a883428b9",
+     "sent": 67,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xfec5abfc22042dde20c7b48f56a2a212db70afde",
+     "sent": 4,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x83ef5e80fad88288f770152875ab0bb16641a09e",
+     "sent": 127,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x21032176b43d9f7e9410fb37290a78f4fed6044c",
+     "sent": 65,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x959c4ca19c4532c97a657d82d97accbab70e6fb4",
+     "sent": 104,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x3a21f4e6bbe527d347ca7c157f4233c935779847",
+     "sent": 107,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x8532fa14acaf483729c449b8458aeddb900543d4",
+     "sent": 17,
+     "pack": "official_fbi_binance_2026"
+    },
+    {
+     "address": "0x897c80d1a9729e94460e2bd93178bd5215158df3",
+     "sent": 7,
+     "pack": "official_fbi_binance_2026"
+    },
+    {
+     "address": "0x1cbad99c64adbd3706741b33a9a49e38898cf3e0",
+     "sent": 14,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x67d34102e9dcce008e121f34fd7d48d22349915d",
+     "sent": 17,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x5af75eab6bec227657fa3e749a8bfd55f02e4b1d",
+     "sent": 81,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xa6bd877115cb261d355a6d26007606f496dd416a",
+     "sent": 246,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xc76afbf0f69ae9be5d855239c50673252cf3f26b",
+     "sent": 13,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xd29ca88b5dc0127be9890374a4e6ca09ef1d707b",
+     "sent": 101,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xa5a023e052243b7cce34cbd4ba20180e8dea6ad6",
+     "sent": 65,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x84bf0c2b81538a81bf74c7312a0d9c8ba7de9ea6",
+     "sent": 81,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xfa3fcccb897079fd83bfba690e7d47eb402d6c49",
+     "sent": 137,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xcd7ec020121ead6f99855cbb972df502db5bc63a",
+     "sent": 104,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x23db729908137cb60852f2936d2b5c6de0e1c887",
+     "sent": 76,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xcd1a4a457ca8b0931c3bf81df3cfa227adbdb6e9",
+     "sent": 96,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x7cd5d7783ab66fa7538ac6a6992cbd85d6ad2ad3",
+     "sent": 104,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x9ef42873ae015aa3da0c4354aef94a18d2b3407b",
+     "sent": 76,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x34721eb6a2e117a14c4624510bb5d42a8f360325",
+     "sent": 100,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0x40e98feeebad7ddb0f0534ccaa617427ea10187e",
+     "sent": 92,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x928b8864151ee6c1e057964460bf5c7addbca97f",
+     "sent": 2743,
+     "pack": "official_us_forfeiture"
+    },
+    {
+     "address": "0xb4a862a81abb2f952fca4c6f5510962e18c7f1a2",
+     "sent": 83,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xbde2cc5375fa9e0383309a2ca31213f2d6cabcbd",
+     "sent": 69,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0x723a7084028421994d4a7829108d63ab44658315",
+     "sent": 62,
+     "pack": "official_fbi_bybit_2025"
+    },
+    {
+     "address": "0xc7c8f8284c5360d0086a2f0a05bdd07afde23246",
+     "sent": 3,
+     "pack": "official_us_forfeiture"
+    }
+   ]
+  },
+  "ordinary": {
+   "design": [
+    {
+     "address": "0x20ddc32fa688613d599cf15d15dae9166d3b4992",
+     "sent": 3
+    },
+    {
+     "address": "0x0aa2e6bbef86861c8536d201b25fa8f1d036fb43",
+     "sent": 2
+    },
+    {
+     "address": "0xb4612671b8cc9b8619e073e62c08b6e775dfb610",
+     "sent": 8
+    },
+    {
+     "address": "0x56c72ea9956969af2b09435ff6f94cab0f78dcfe",
+     "sent": 2
+    },
+    {
+     "address": "0x07318f6b6d4848cc498c35fb43f62d4bf0c9c578",
+     "sent": 14
+    },
+    {
+     "address": "0xc5ab26aab93d0ebf7f5e435beb74e66468981e12",
+     "sent": 1
+    },
+    {
+     "address": "0x95cbeec1fdc4e2a3880cac0a4fd7daefaf69485d",
+     "sent": 3
+    },
+    {
+     "address": "0xbf8579d711d6a1e9285db041e93de18bc98168ef",
+     "sent": 9
+    },
+    {
+     "address": "0xd2751779a98c633cd59f1e1753e2da7b82a762da",
+     "sent": 0
+    },
+    {
+     "address": "0xc3e5028b048f26024908ac976bf9122a0a7726db",
+     "sent": 3
+    },
+    {
+     "address": "0x69d1f0dcffcff5a56f95462a19f4760dd1da7bb0",
+     "sent": 1
+    },
+    {
+     "address": "0xe97e8d30dd187db06ebc4afad4397cc433e2d1d8",
+     "sent": 8
+    },
+    {
+     "address": "0xff87a28e84ba6e2c1f7b65cdd45346e32653c633",
+     "sent": 5
+    },
+    {
+     "address": "0x1eedd468a7a565c9ab57a01ad336ffa404cd7a69",
+     "sent": 2
+    },
+    {
+     "address": "0x9d69fbfc78fa4c549ca3c04302d317b14933b52e",
+     "sent": 3
+    },
+    {
+     "address": "0xef22237dd657f4a50903de8962b93dcf9a438b7b",
+     "sent": 5
+    },
+    {
+     "address": "0xdcb203fade0a635fdaa6a4973093d5eb9523673c",
+     "sent": 4
+    },
+    {
+     "address": "0xa9ac6059c701af1f1cc4f6e941fdc7ebe2dd3737",
+     "sent": 3
+    },
+    {
+     "address": "0xb68bbecffd359a547915994d47469c48aa198eb0",
+     "sent": 42
+    },
+    {
+     "address": "0x7d46c9bc4fafe7fc5ec3efb33451f41b03d9c531",
+     "sent": 6
+    },
+    {
+     "address": "0xe45e89fba33f5a6c2a7dbd82135b75729f342120",
+     "sent": 1
+    },
+    {
+     "address": "0xf8d08c9913b11f269cfc94abd05eec4fb179d487",
+     "sent": 3
+    },
+    {
+     "address": "0x705dd8d0ea8e49cfac004f02a293eb2386b87452",
+     "sent": 6
+    },
+    {
+     "address": "0x5e5fe955dd7329c4c9530ac5fecd56abd1e26640",
+     "sent": 6
+    },
+    {
+     "address": "0x207c238ee027dd54dc55f7214d7980859c865f73",
+     "sent": 3
+    },
+    {
+     "address": "0xf2e24d0c2f643721437f5a4b4c4f1a8f6178e466",
+     "sent": 1
+    },
+    {
+     "address": "0xe2e545f01bc4e11cf11b345e186ab572428bd8f2",
+     "sent": 3
+    },
+    {
+     "address": "0x2a1e2e2830288a1ef6b042083a4aabb8a1aad979",
+     "sent": 3
+    },
+    {
+     "address": "0x862b120f390a2b9687c4350ff6c3b195ea89ebdc",
+     "sent": 6
+    },
+    {
+     "address": "0xd4fe56cbdcf3e05ca0f93dcc05395acb9acb1869",
+     "sent": 6
+    },
+    {
+     "address": "0xff000000000000000000000000000000000420fc",
+     "sent": 0
+    },
+    {
+     "address": "0xa73c643e9a13163f3d7b4eef9d517392fb12e502",
+     "sent": 26
+    },
+    {
+     "address": "0x88630ca830e12a95ac96d16ec76ff72dfb310320",
+     "sent": 1
+    },
+    {
+     "address": "0xf82ed1aa5a36cdbe5996edd1de840ad01e20bdbf",
+     "sent": 1
+    },
+    {
+     "address": "0x004793cde50c3cff1f4bbe5c6ec2821ae9121df8",
+     "sent": 0
+    },
+    {
+     "address": "0xdec061ff62c235e2a74b8b2cd3629bc6ede11a51",
+     "sent": 4
+    },
+    {
+     "address": "0x2c8fddc2b294c5e8d7bb0d94aad7729d97e74a06",
+     "sent": 6
+    },
+    {
+     "address": "0xe76ce6307e6ca2743edfaf7100988dbf94e832d1",
+     "sent": 1
+    },
+    {
+     "address": "0x264a7f0e5f1cddc94954b6e4327f6ee2c6106128",
+     "sent": 6
+    },
+    {
+     "address": "0x417c9763bf79bea4da3854168ddcdf69efc45c64",
+     "sent": 6
+    },
+    {
+     "address": "0xe30e594bbf7105a3feebe9e070d97f18a617dc49",
+     "sent": 47
+    },
+    {
+     "address": "0x20eef4cf183aaeb3f0bae6ded7bbc3cd5f99e8a8",
+     "sent": 6
+    },
+    {
+     "address": "0x10ec61e1c6de93e3720bab4612bc26292e1ec0fc",
+     "sent": 3
+    },
+    {
+     "address": "0x88b40c1cae44696ef3e5193259172a94b91277aa",
+     "sent": 1
+    },
+    {
+     "address": "0x3222a173229d922183ff073edb0679e06a8aa075",
+     "sent": 1
+    },
+    {
+     "address": "0xbca2e948d412e1fc38119505329fcb8566c09f90",
+     "sent": 7
+    },
+    {
+     "address": "0x05d7ac262bd0de10d403db823cbbcf0b055eb4c0",
+     "sent": 6
+    },
+    {
+     "address": "0xd808db601765ac4e0515166ca50d3f4df9d5bff8",
+     "sent": 4
+    },
+    {
+     "address": "0x883e56dc7365934bf6761c2439d0d754b427f2aa",
+     "sent": 3
+    },
+    {
+     "address": "0x51b25796d25c9297d660d645d421ba2466fbf449",
+     "sent": 6
+    }
+   ],
+   "final": [
+    {
+     "address": "0xa7d3c68bb499c457dcedafb6fbc0569799b541d0",
+     "sent": 2
+    },
+    {
+     "address": "0x9264d948971d560e704ac35047ad16f0cbef07f1",
+     "sent": 3
+    },
+    {
+     "address": "0x9a76d49be8a92adb7b71f1a7291c1742c4e63583",
+     "sent": 6
+    },
+    {
+     "address": "0xe73a8d97e42b2197fc406465c4056316512def4c",
+     "sent": 4
+    },
+    {
+     "address": "0xfe8ab0707600e040a3c2a67743e4fbe37455a02a",
+     "sent": 3
+    },
+    {
+     "address": "0x61fbdeb0a07fcc22309dd823fe8c371115357605",
+     "sent": 3
+    },
+    {
+     "address": "0x71ff389c07d018f0f7dca7ec425ac57e7014a504",
+     "sent": 2
+    },
+    {
+     "address": "0x5a32fdd83411e653ec9c9a786d9dccd8803edebe",
+     "sent": 3
+    },
+    {
+     "address": "0x322014ef93fe3fcc76c5c14458bafabc8590a075",
+     "sent": 1
+    },
+    {
+     "address": "0xb0a1643e4159b92c93a380dc4a9f1fef666a9904",
+     "sent": 7
+    },
+    {
+     "address": "0x622f43ccb139d4913738b64130dcdff57dde24bf",
+     "sent": 3
+    },
+    {
+     "address": "0x06c282b84d044f6e566ad359842871c2ea4cb549",
+     "sent": 6
+    },
+    {
+     "address": "0x2f8cec6fbd7b307a5986c29dd40e73ac7b0c6def",
+     "sent": 6
+    },
+    {
+     "address": "0x878a3e6bcefd90b56e37c4518cc8215f2051a01f",
+     "sent": 8
+    },
+    {
+     "address": "0xf29e74aaa6443a50822852ed4fb5fd70b76a2e8c",
+     "sent": 6
+    },
+    {
+     "address": "0xcbbc45103c67c7ea5a4c8b4793e825cfac2c65ca",
+     "sent": 1
+    },
+    {
+     "address": "0xf48c620474cfc02f37ef216ec1c57038a92906ff",
+     "sent": 3
+    },
+    {
+     "address": "0xed2abe059848893af31c4f974d0972958a40dc4e",
+     "sent": 6
+    },
+    {
+     "address": "0xde5ef3fb7f69fce5c20bd531ab669ef78c5ae59a",
+     "sent": 4
+    },
+    {
+     "address": "0x0220fed3335347ad885b42b359eaa68bf941a022",
+     "sent": 6
+    },
+    {
+     "address": "0x2ccc7b01f85dd0ab883bf7ba17f1acc0a3e03430",
+     "sent": 18
+    },
+    {
+     "address": "0x582e786e9bc68a452ce361ed943e1dcbdfaf5456",
+     "sent": 6
+    },
+    {
+     "address": "0x0472c4a9f4616e45b79dc60855e35cad495f940f",
+     "sent": 5
+    },
+    {
+     "address": "0x56c0d643be1079ced8c95468fd65f94575d07d3f",
+     "sent": 1
+    },
+    {
+     "address": "0x51d6b99093ffb25d34684726ba10fb0c74484b78",
+     "sent": 16
+    },
+    {
+     "address": "0xfaf2af1c801104074c8bb4f91a9e7d1a0d9f6781",
+     "sent": 3
+    },
+    {
+     "address": "0xd7d1c9bb8b7a6804271ea026492d9f0c003a7f13",
+     "sent": 18
+    },
+    {
+     "address": "0xe79171c701cb98a02d64e914d33622d62963a434",
+     "sent": 46
+    },
+    {
+     "address": "0xd91d1198786be99ebc360ca39001d46a86e59582",
+     "sent": 4
+    },
+    {
+     "address": "0x6bca0ea8e2f2f0a418cc973437c56d14f3d90eb6",
+     "sent": 16
+    },
+    {
+     "address": "0xb304c16099c55fa0b26243df69b395b72733c439",
+     "sent": 5
+    },
+    {
+     "address": "0xabcd71e5d773e9060952fbea4a3fffa0dc917c51",
+     "sent": 1
+    },
+    {
+     "address": "0xd088311d4004f302470274c7a793c715a65ef0ac",
+     "sent": 3
+    },
+    {
+     "address": "0xce4bf7e92674b326e37542aabd9a6d2c0ee29c33",
+     "sent": 2
+    },
+    {
+     "address": "0xb2f1cd31d085bb45ebeab1a0f542cbd57ba4d1a8",
+     "sent": 14
+    },
+    {
+     "address": "0xead302342abeecd883d3ae623cc209f75fb8b3ab",
+     "sent": 7
+    },
+    {
+     "address": "0xe7f55b2f6231c3091e16c7e8b5fce027afe88e08",
+     "sent": 3
+    },
+    {
+     "address": "0x2f09d0a758747dc21ec739594d5dc0c043612972",
+     "sent": 10
+    },
+    {
+     "address": "0xe47b85965aa8d6aaafa6a963cc23fbda04564163",
+     "sent": 8
+    },
+    {
+     "address": "0xb197a9ec3571e61585c00f7ba8b44a79dc4d3413",
+     "sent": 14
+    },
+    {
+     "address": "0x4d0266057dac3511b04d8da92cf24c3f3ddd6af5",
+     "sent": 3
+    },
+    {
+     "address": "0xf0a5a5a662ff3deaff3f1e5cbae43d7e34824157",
+     "sent": 29
+    },
+    {
+     "address": "0x8a7e22ef64db6d53f52a3029ec60bc97838fa3dc",
+     "sent": 1
+    },
+    {
+     "address": "0x1cdd8f9166f223c81fae6e61107a608d740d72de",
+     "sent": 6
+    },
+    {
+     "address": "0x4782e122a173148d391bc8cbace607cab14cbf24",
+     "sent": 4
+    },
+    {
+     "address": "0x8a0a99d2f4a6b8f81ba429a01c651857e8120316",
+     "sent": 3
+    },
+    {
+     "address": "0xf20a92dc6ab9d442352f3698b6ec66c038da747e",
+     "sent": 6
+    },
+    {
+     "address": "0x39358118cca42f2fd8b233b196aa49fb971d57e7",
+     "sent": 1
+    },
+    {
+     "address": "0x4669a78a31304f3c89ddcaefd0f1299da0f00fa9",
+     "sent": 4
+    },
+    {
+     "address": "0xd8420bd71fc93928edb0c876dd1830553546ddd3",
+     "sent": 6
+    }
+   ]
+  },
+  "busy": {
+   "design": [
+    {
+     "address": "0x61fb78b60935cf39e150e185c9502160a409354b",
+     "sent": 138
+    },
+    {
+     "address": "0x407c05fa442d8058b5d841059acad2bed82c4545",
+     "sent": 7367
+    },
+    {
+     "address": "0x1a1c87d9a6f55d3bbb064bff1059ad37b6bdc097",
+     "sent": 1808553
+    },
+    {
+     "address": "0x1ead17f5ba46b44e7f9d201269a84066078b373f",
+     "sent": 184
+    },
+    {
+     "address": "0x3181ff980894049f7f982601c027528abdc41c00",
+     "sent": 109
+    },
+    {
+     "address": "0xb115b435f5942673210d5f331aaf2fc616f7d1d1",
+     "sent": 136
+    },
+    {
+     "address": "0xb23360ccdd9ed1b15d45e5d3824bb409c8d7c460",
+     "sent": 4457594
+    },
+    {
+     "address": "0xc1da33e8d60daf4f93a52357a57a076f44c45759",
+     "sent": 441779
+    },
+    {
+     "address": "0x6f23328a31d7fd6cf87713f357b9571e551f5e67",
+     "sent": 1158
+    },
+    {
+     "address": "0xe50c47f61944050e1d713859d5ff292c2fbd58a8",
+     "sent": 7694
+    },
+    {
+     "address": "0x690c3eebf6ee237f00fc96f9766282f096c191cc",
+     "sent": 718690
+    },
+    {
+     "address": "0x43373bef27aba4f8279372c715fa409397865d4b",
+     "sent": 4931
+    },
+    {
+     "address": "0x81d4a51bc34643dc7adb6382c3a0f9eac13b9226",
+     "sent": 6087
+    },
+    {
+     "address": "0x12b90949d31d405d660570c8dd978a0bc2f93271",
+     "sent": 283
+    },
+    {
+     "address": "0x1a9d699aee3a56ca49d0cc3b542ae3a37885a3e1",
+     "sent": 42510
+    },
+    {
+     "address": "0x0cd7e522a19ed0a4e4f9c4e9ecc9e8e80c7871a3",
+     "sent": 6300
+    },
+    {
+     "address": "0x2b59c704d28b12a3c1959c395ff4c2b2f5f73ae2",
+     "sent": 105
+    },
+    {
+     "address": "0x34d6bb3280d2f4ef25ff14801e0838dba76ae664",
+     "sent": 94234
+    },
+    {
+     "address": "0xe6f79f8b46b30f293cfbde50ef787d2fe0610782",
+     "sent": 236605
+    },
+    {
+     "address": "0x3c862a88e17d2e53ba2535708c49a5d33ad350e3",
+     "sent": 202
+    },
+    {
+     "address": "0x4588dd854bd3669eec1433f9a36f19a4f68b1548",
+     "sent": 41495
+    },
+    {
+     "address": "0xf04d6103de7d41967353de10b9861ae5e100ec5b",
+     "sent": 74
+    },
+    {
+     "address": "0x4b9fcc416bf5d9d15e8b0eb7ee15b93e8752d4da",
+     "sent": 31044
+    },
+    {
+     "address": "0xc4a7e8b2c856bfc6678552006266e2090a9f09fa",
+     "sent": 635
+    },
+    {
+     "address": "0x66c92dff51ec35b14fd4f202ce690785513e1f97",
+     "sent": 2573
+    },
+    {
+     "address": "0xa81828bf59f9faa034274ff5040afaf4214ef0f0",
+     "sent": 1424
+    },
+    {
+     "address": "0x75adbaf7e89b465e2ad8c1c6869ce8b2d8c033ef",
+     "sent": 1282
+    },
+    {
+     "address": "0x7b09fc3bdd9a1eb0059f0c9d391f5d684e0f9918",
+     "sent": 490722
+    },
+    {
+     "address": "0x54ee2e50ed066e18698b43b8edb8c53fae9034de",
+     "sent": 52
+    },
+    {
+     "address": "0x9019992aaa00add253b0216842eaa9c1b5fb8057",
+     "sent": 1157
+    },
+    {
+     "address": "0x77021d475e36b3ab1921a0e3a8380f069d3263de",
+     "sent": 436727
+    },
+    {
+     "address": "0x718a58a55f54529e194e6410445dafa59b338237",
+     "sent": 107
+    },
+    {
+     "address": "0x44f6a90acdf865b1281f258599580e5fd78ffae9",
+     "sent": 2894
+    },
+    {
+     "address": "0x1335d062d12e2b90450474de7c992df73a3f4846",
+     "sent": 4238
+    },
+    {
+     "address": "0x10dd431b083d500f9a7df60e1ea5840bfe77d2e0",
+     "sent": 367
+    },
+    {
+     "address": "0xc488e4afec0414511d1518d8d6b8dc5f820fb92a",
+     "sent": 127034
+    },
+    {
+     "address": "0xb928443631b74ef5de178a0034ecde65af61b609",
+     "sent": 434
+    },
+    {
+     "address": "0x1b130d9a40ff89207d615d3db69b3604fe323904",
+     "sent": 23448
+    },
+    {
+     "address": "0x8672a3a1c258d3a6601be83d9505365ef715afd6",
+     "sent": 98005
+    },
+    {
+     "address": "0x142f7433c769d031e892d9a884a81a6cd5d9fc25",
+     "sent": 1242
+    },
+    {
+     "address": "0x03589916c7e14cf9dac30588f61963c5f2570aef",
+     "sent": 1016
+    },
+    {
+     "address": "0x2f0b360921ee77228f8785308729c05bc952ca69",
+     "sent": 2528
+    },
+    {
+     "address": "0x86a20dce8f884cd9ded86ec5f5b3e0d98906e5ce",
+     "sent": 2878
+    },
+    {
+     "address": "0xbd8d61bd0aead23d994aa24ed890a028d0624e85",
+     "sent": 97
+    },
+    {
+     "address": "0xe72d3663d4b3da146f6a80d4e2b1b547f7aefe15",
+     "sent": 182
+    },
+    {
+     "address": "0x275065450ecb7f1b5f6919c4508029fb3acd6af4",
+     "sent": 12954
+    },
+    {
+     "address": "0xc6dd9976066f3364b4d6a72cd4f1fa0468327aa7",
+     "sent": 12835
+    },
+    {
+     "address": "0x9527a2ce0b9d08d13aa866b67f5384861c48e48b",
+     "sent": 1542
+    },
+    {
+     "address": "0x9a8bd5e5c3e56d7dec77c249a7e3831949218218",
+     "sent": 609
+    },
+    {
+     "address": "0x4a22e33993d3727141bca6e1ea3f2d6b49ec8e03",
+     "sent": 460
+    }
+   ],
+   "final": [
+    {
+     "address": "0x536c4921d1aafde6a5cda882fb5ca046f3601c65",
+     "sent": 123491
+    },
+    {
+     "address": "0x0107460f99b05b70c6d425498ce2deb3cf9650c9",
+     "sent": 198
+    },
+    {
+     "address": "0x264bd8291fae1d75db2c5f573b07faa6715997b5",
+     "sent": 6682874
+    },
+    {
+     "address": "0x6610879bd99ec1b6d44276642dc1bd07d69593e7",
+     "sent": 76
+    },
+    {
+     "address": "0x9a62c1af2dff7f6b1731d9eb36b1622c17eae7be",
+     "sent": 183
+    },
+    {
+     "address": "0xd231f09f898b89a5ba27d49c932d935421c0858c",
+     "sent": 1637
+    },
+    {
+     "address": "0xadb87c9d609dac220de3e8e8827244086b7dabe2",
+     "sent": 4401
+    },
+    {
+     "address": "0x6003678e3b0832cf9e3ceabfcab4185b58a471d9",
+     "sent": 60
+    },
+    {
+     "address": "0x1769774a9a0537353220aaf646b6da643f5b3c9d",
+     "sent": 525
+    },
+    {
+     "address": "0x012437b23bb065a70655bd1d4012a1e1a3cf6641",
+     "sent": 42404
+    },
+    {
+     "address": "0xec96b358fa97a09d4bb3a32d76e4c9aeb77c4008",
+     "sent": 196
+    },
+    {
+     "address": "0x0b7403c8430807433af5463978ab92029298fa14",
+     "sent": 98
+    },
+    {
+     "address": "0xcdd477cf5245040ff5c9dd33d5139108587624a1",
+     "sent": 14760
+    },
+    {
+     "address": "0x4c5213672f972ae8e3d39d7e3e83d47d39e2f739",
+     "sent": 33187
+    },
+    {
+     "address": "0x8eb1b805e1769670a066e6d69d20c24070e90c7a",
+     "sent": 17213
+    },
+    {
+     "address": "0x218c79cf883e89a395c26cb4862653d861d04ac8",
+     "sent": 65
+    },
+    {
+     "address": "0xde3474ce9d48a5a7a233f92e7fd8aa11462cb289",
+     "sent": 267
+    },
+    {
+     "address": "0x7f8f1810ef2d1965d7cf96a1c1199e0637727cc9",
+     "sent": 58209
+    },
+    {
+     "address": "0x359588ab50e439b4dd0e265e924c31eaf9596ef7",
+     "sent": 54
+    },
+    {
+     "address": "0xdda3b51e29f9d6fad865c5dd7070d5f7eb57663e",
+     "sent": 714497
+    },
+    {
+     "address": "0x8d18d00074dd99de3e3f22210b705b9b0a19835a",
+     "sent": 1428277
+    },
+    {
+     "address": "0x88888819b41f6d1c6026a181fb69aa50ac088888",
+     "sent": 38558
+    },
+    {
+     "address": "0x471b6674352eed0db368f3620515c957237f0b2b",
+     "sent": 141
+    },
+    {
+     "address": "0xd91a24011246a580a0e1c3ffc88851bb432a85d7",
+     "sent": 130
+    },
+    {
+     "address": "0xa8df7cfc1fa79979f0e84dc7d4679b277ba84127",
+     "sent": 3856
+    },
+    {
+     "address": "0x5b43453fce04b92e190f391a83136bfbecedefd1",
+     "sent": 1320555
+    },
+    {
+     "address": "0xe472a00c5464bc4c18630de85615f214ec097363",
+     "sent": 3555
+    },
+    {
+     "address": "0xf64b5654208f8e0fc532efb6b276b6bf4490c3f7",
+     "sent": 57535
+    },
+    {
+     "address": "0x9bd1805fb4e14c34d942298185ac89307b4f82fe",
+     "sent": 112519
+    },
+    {
+     "address": "0x1b2e668df159c7e06fec46bfc5949d0f7029ec04",
+     "sent": 26349
+    },
+    {
+     "address": "0x8e466cdd9508103c12731e9243e2926a829033c9",
+     "sent": 32231
+    },
+    {
+     "address": "0xaa8ba7d4611437141192e7ceced531bc0a133efb",
+     "sent": 1662831
+    },
+    {
+     "address": "0x664bc6c9a17e9fa0636c68899deec7217cd6ce1d",
+     "sent": 129
+    },
+    {
+     "address": "0xa67d7eb4dc68fa6ce8e34ef8cadaf075b9893fbb",
+     "sent": 638178
+    },
+    {
+     "address": "0x46340b20830761efd32832a74d7169b29feb9758",
+     "sent": 18120857
+    },
+    {
+     "address": "0x2252f216f4a494a87025123425181ca1bb754fb8",
+     "sent": 257077
+    },
+    {
+     "address": "0x8a513315772f00251e8acb586fda2cccd2c2244c",
+     "sent": 88
+    },
+    {
+     "address": "0x50dcb3f5766527319ca2f3be8dae5fd24b72c807",
+     "sent": 85758
+    },
+    {
+     "address": "0xb772fd70ea293335e5095597083e7da79e22ada7",
+     "sent": 270670
+    },
+    {
+     "address": "0x155f16487000c813e72c90a3b62c0dc418106570",
+     "sent": 65516
+    },
+    {
+     "address": "0xa26148ae51fa8e787df319c04137602cc018b521",
+     "sent": 1978467
+    },
+    {
+     "address": "0xb500c39ceedd505b4176927d09cdce053a1584f3",
+     "sent": 8322
+    },
+    {
+     "address": "0x307576dd4f73f91bb8c4a2edb762938e8e067d31",
+     "sent": 907589
+    },
+    {
+     "address": "0xce54f65abb8b61b83c14cbe97de97fce75bbf556",
+     "sent": 79620
+    },
+    {
+     "address": "0x4ce0918164918f452f625cefc2eec2d20d3298be",
+     "sent": 38417
+    },
+    {
+     "address": "0x03914c39af2188d7dbca7cd488ee946c8071ed71",
+     "sent": 618
+    },
+    {
+     "address": "0x91355870a334ffc33e84503327773259e3030366",
+     "sent": 53591
+    },
+    {
+     "address": "0xb6e4ca35da54df600749fe8c1c6c4ea664756596",
+     "sent": 189
+    },
+    {
+     "address": "0xafb985a7956520623c096c79191b436b999d5100",
+     "sent": 32890
+    },
+    {
+     "address": "0xce53a891d2ca8f9a9bc7868fd738a79dc4edde67",
+     "sent": 1274
+    }
+   ]
+  }
+ },
+ "halves": {
+  "design": {
+   "rules_sha256": "aa106baa2a668df29875401f0342b48c5c27f048b5b9beaedf94ea3866888551",
+   "measured_at": "2026-12-25T03:17:08.808084+00:00",
+   "groups": {
+    "positives": {
+     "wallets": 0,
+     "no_answer": 43,
+     "nothing_counted": 0,
+     "complete_history": 0,
+     "with_large_amount": 0,
+     "details": []
+    },
+    "ordinary": {
+     "wallets": 0,
+     "no_answer": 50,
+     "nothing_counted": 0,
+     "complete_history": 0,
+     "with_large_amount": 0,
+     "details": []
+    },
+    "busy": {
+     "wallets": 0,
+     "no_answer": 50,
+     "nothing_counted": 0,
+     "complete_history": 0,
+     "with_large_amount": 0,
+     "details": []
+    }
+   },
+   "signals": {
+    "one_large_source": {
+     "rule": "The first large amount came from one address that sent at least 90% of that asset and has no contact after one day.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "near_equal_parts": {
+     "rule": "Within 48 hours at least three addresses got near-equal parts (within 25% of the middle one) of at least 80% of what came in, a large amount.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "many_tokens_swapped": {
+     "rule": "At least three different tokens came from one address within an hour, and at least two of them left within a day.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "young_and_large": {
+     "rule": "A large amount arrived within a day of the wallet's first transfer.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "small_then_large": {
+     "rule": "The first coin was a small amount (under 1) from one address; a large amount from another address followed within seven days.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "quick_exit": {
+     "rule": "At least 90% of a large amount left in the same asset within a day.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    },
+    "single_use": {
+     "rule": "Whole life within seven days and 15 transfers; a large amount came in and at least 90% of that asset left again.",
+     "positives": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "ordinary": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "busy": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "theft": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "scam": {
+      "fired": 0,
+      "of": 0,
+      "percent": null
+     },
+     "holds": false
+    }
+   },
+   "combinations": {}
+  }
+ }
+}

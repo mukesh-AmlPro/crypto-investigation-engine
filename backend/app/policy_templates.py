@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app import audit
+from app import audit, release_gate
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.case_report import JURISDICTIONS
@@ -22,6 +22,7 @@ from app.intel.risk import HIGH_RISK_CATEGORIES
 TEMPLATES = {
     code: {"jurisdiction": code, "review_score": 60, "always_review": ["sanctioned", "ransomware", "darknet", "hack"],
            "retention_years": None, "authority": (JURISDICTIONS.get(code) or {}).get("authority", "Your national FIU"),
+           "external_release": False,
            "notes": "Starting values only. Your compliance officer sets the thresholds and record-keeping period."}
     for code in JURISDICTIONS
 }
@@ -65,6 +66,7 @@ class PolicyIn(BaseModel):
     retention_years: int | None = Field(default=None, ge=1, le=50)
     authority: str = Field(default="", max_length=200)
     notes: str = Field(default="", max_length=1000)
+    external_release: bool | None = None  # None keeps the present value, so an older page cannot switch it off by leaving it out
 
 
 @router.get("")
@@ -86,10 +88,14 @@ def save_policy(payload: PolicyIn, user=Depends(require_roles(SUPER_ADMIN))):
     tenant = user.get("tenant_id", "default")
     with connect() as db:
         ensure_schema(db)
+        db.commit()
+        db.execute("BEGIN IMMEDIATE")
+        before = release_gate.required(db, tenant)
+        pol["external_release"] = before if payload.external_release is None else payload.external_release
         db.execute("INSERT INTO workspace_policies (tenant_id, policy, saved_by, saved_at) VALUES (?,?,?,?)",
                    (tenant, json.dumps(pol), user["email"], datetime.now(timezone.utc).isoformat()))
         audit.record(db, "workspace_policy.saved", actor=user, target_type="workspace", target_id=tenant,
-                     details={"jurisdiction": pol["jurisdiction"], "review_score": pol["review_score"]})
+                     details={"jurisdiction": pol["jurisdiction"], "review_score": pol["review_score"], "external_release": {"from": before, "to": pol["external_release"]}})
         return {"policy": current(db, tenant)}
 
 

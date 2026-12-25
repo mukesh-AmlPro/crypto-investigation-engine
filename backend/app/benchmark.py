@@ -8,6 +8,7 @@ a seed so every run is reproducible, and kept separate from the code under test.
                     exact screening must confirm every listed address and none of the others.
   poisoning         wallets with and without a look-alike counterparty: the poisoning flag must hit only the former.
   pass_through      mule-like and ordinary wallets: the layering indicator must hit only the former.
+  adversarial       tricks meant to deceive the detectors; what is missed is listed too.
 
 python -m app.benchmark writes the JSON result. A benchmark measures these detectors on these fixtures only; it is
 not a claim about real-world accuracy.
@@ -99,10 +100,68 @@ def pass_through(rng, cases=40) -> dict:
     return _score(tp, fp, fn, tn)
 
 
+# ---------------------------------------------------------------- attempts to deceive the detectors (S13.8.03)
+def _rows(me, *rows) -> list[dict]:
+    """(direction, counterparty, amount, asset[, minutes]) as history rows, one hour apart unless minutes are given."""
+    out, base = [], datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for i, (way, other, amount, asset, *at) in enumerate(rows):
+        out.append({"tx_hash": f"t{i}", "direction": way, "amount": amount, "asset": asset, "kind": "token", "network": "ethereum",
+                    "timestamp": (base + timedelta(minutes=at[0] if at else 60 * i)).isoformat(),
+                    "from_address": other if way == "in" else me, "to_address": me if way == "in" else other})
+    return out
+
+
+def adversarial(rng, times=20) -> dict:
+    """How many of ``times`` tries of each trick are caught. Some rules have fixed limits, so a trick just outside one is missed: that is shown, not hidden."""
+    from app.intel import poisoning as p
+    from app.intel.behaviour import analyse
+    hexes = "0123456789abcdef"
+
+    def like(real, head=4, tail=4):
+        return real[:2 + head] + "".join(rng.choice(hexes) for _ in range(40 - head - tail)) + real[-tail:]
+
+    def poisoned(make):
+        """(only the imitation is flagged, the real address is flagged)"""
+        caught = wrong = 0
+        for _ in range(times):
+            me, real = _evm(rng), _evm(rng)
+            fake = like(real)
+            items = _rows(me, *make(real, fake, real[:5] + _evm(rng)[5:-3] + real[-3:]))
+            p.annotate(me, items)
+            flagged = {t["from_address"] if t["direction"] == "in" else t["to_address"] for t in items if "lookalike_address" in (t.get("flags") or [])}
+            wrong += real in flagged
+            caught += bool(flagged - {real}) and real not in flagged
+        return {"tries": times, "caught": caught, "real_address_accused": wrong}
+
+    def token(symbol):
+        items = _rows("0x" + "1" * 40, ("in", "0x" + "2" * 40, "500", symbol))
+        p.annotate("0x" + "1" * 40, items)
+        return {"tries": 1, "caught": int("lookalike_token" in (items[0].get("flags") or []))}
+
+    def layered(rows):
+        return {"tries": 1, "caught": int("possible_layering" in analyse(_rows("me", *rows), "me")["triggered"])}
+
+    def relay(minutes, share, parts):
+        return [r for k in range(3) for r in [("in", f"s{k}", "10", "USDT", k * 9000), *[("out", f"d{k}{j}", str(10 * share / parts), "USDT", k * 9000 + minutes) for j in range(parts)]]]
+    return {
+        "poisoning: imitator writes more rows than the one real payment": poisoned(lambda r, f, n: [("out", r, "900", "USDT"), *[("in", f, "0", "USDT")] * 5]),
+        "poisoning: imitator sends small real amounts": poisoned(lambda r, f, n: [("out", r, "900", "USDT"), *[("in", f, "0.01", "USDT")] * 5]),
+        "poisoning: the victim has already paid the imitator": poisoned(lambda r, f, n: [("out", r, "10", "USDT"), ("in", f, "0", "USDT"), ("out", f, "9000", "USDT")]),
+        "poisoning: imitator appears before the only visible real payment": poisoned(lambda r, f, n: [("in", f, "0", "USDT"), ("out", r, "900", "USDT")]),
+        "poisoning: only 3 first and 3 last characters copied": poisoned(lambda r, f, n: [("out", r, "900", "USDT"), ("in", n, "0", "USDT")]),
+        "token: Cyrillic letter": token("USD\u0422"), "token: invisible character": token("USD\u200bT"), "token: full-width letters": token("\uff35\uff33\uff24\uff34"),
+        "token: plain letters, other name": token("USDT."),
+        "layering: sent on in 5 minutes to five wallets, one of them nearly all": layered([("in", "s", "10", "USDT", 0), ("out", "d0", "9.5", "USDT", 5), ("in", "s2", "10", "USDT", 9000), ("out", "d1", "9.5", "USDT", 9005),
+                                                                                        *[("out", f"e{j}", "0.1", "USDT", 9010) for j in range(5)]]),
+        "layering: waits 61 minutes": layered(relay(61, 0.95, 5)), "layering: splits every payment five ways": layered(relay(5, 0.95, 5)),
+        "layering: keeps 15 percent": layered(relay(5, 0.85, 1)),
+    }
+
+
 def run() -> dict:
     rng = random.Random(SEED)
     results = {"sanctions_exact": sanctions_exact(rng), "poisoning": poisoning(rng), "pass_through": pass_through(rng)}
-    body = {"seed": SEED, "results": results}
+    body = {"seed": SEED, "results": results, "adversarial": adversarial(random.Random(SEED + 1))}
     return body | {"fixture_sha256": hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest(),
                    "run_at": datetime.now(timezone.utc).isoformat(),
                    "note": "Synthetic, reproducible fixtures. Measures these detectors on these fixtures only, not real-world accuracy."}

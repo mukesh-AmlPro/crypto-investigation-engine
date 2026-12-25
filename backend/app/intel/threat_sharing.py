@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from app import audit
+from app import audit, release_gate
 from app.auth import get_current_user, require_roles
 from app.entitlements import download_user
 from app.chains.registry import ORDER
@@ -126,6 +126,8 @@ def export_bundle(payload: ExportIn, user=Depends(download_user)):
         if TLP_ORDER.index(payload.tlp) < TLP_ORDER.index(g["max_tlp"]):
             raise HTTPException(status_code=400, detail=f"This group accepts TLP:{g['max_tlp'].upper()} or stricter only")
         bundle = build_bundle(db, tenant, f"AMLPro workspace {tenant}", payload.tlp, dict(g))
+        stable = [{k: v for k, v in o.items() if k not in ("created", "modified", "valid_from")} for o in bundle["objects"]]
+        release_gate.gate(db, user, "sharing_bundle", g["id"], {"group": g["name"], "tlp": payload.tlp, "objects": stable}, title=f"{g['name']}, TLP:{payload.tlp.upper()}")
         audit.record(db, "sharing.exported", actor=user, target_type="sharing_group", target_id=g["id"],
                      details={"tlp": payload.tlp, "indicators": len(bundle["objects"]) - 1})
     return bundle

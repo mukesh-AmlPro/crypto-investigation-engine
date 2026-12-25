@@ -5,7 +5,7 @@ import pytest
 
 from app import message_evidence
 from app.db import connect
-from app.message_evidence import messages, read
+from app.message_evidence import compare, fingerprint, messages, read
 from test_case_bundle import ADDR, MATE, TX, _as, client  # noqa: F401
 
 EVM = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
@@ -62,9 +62,34 @@ def test_only_the_case_team_reads_an_intact_text_file(client, monkeypatch, tmp_p
         assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='evidence.text_read'").fetchone()[0] == 1
         assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='case_links'").fetchone() or not db.execute("SELECT 1 FROM case_links WHERE case_id=?", (cid,)).fetchone()
     assert client.get(url + picture + "/mentions").status_code == 415
+    later = add("later.txt", CHAT.replace("again", "changed").encode())
+    both = client.get(f"{url}{chat}/compare/{later}").json()
+    assert both["changed_count"] == 1 and both["first"]["filename"] == "chat.txt" and both["same"] == 3
+    assert client.get(f"{url}{chat}/compare/{chat}").status_code == 422 and client.get(f"{url}{chat}/compare/none").status_code == 404
     with connect() as db:
         db.execute("UPDATE evidence_files SET sha256=? WHERE id=?", ("0" * 64, chat))
         db.commit()
     assert client.get(url + chat + "/mentions").status_code == 409
     _as(monkeypatch, MATE)
     assert client.get(url + chat + "/mentions").status_code in (403, 404)
+
+
+def test_two_exports_show_what_was_deleted_edited_and_added():
+    line = "12/05/2025, 14:0{} - A: {}\n".format
+    first = "".join(line(i, t) for i, t in enumerate(["hello", "pay 5", "pay here", "ok", "bye"]))
+    second = "".join(line(i, t) for i, t in ((0, "hello"), (1, "pay 6"), (3, "ok"), (4, "bye"), (5, "new"), (5, "new")))
+    d = compare(first, second)
+    assert (d["same"], d["changed_count"]) == (3, 1) and [d["changed"][0][x]["excerpt"] for x in ("first", "second")] == ["pay 5", "pay 6"]
+    gone, added = d["only_first"], d["only_second"]
+    assert (gone["count"], gone["inside_shared_part"], gone["messages"][0]["excerpt"], gone["messages"][0]["number"]) == (1, 1, "pay here", 3)
+    assert (added["count"], added["inside_shared_part"]) == (2, 0)
+    assert gone["messages"][0]["fingerprint"] == fingerprint(("12/05/2025, 14:02", "A", "pay here"))
+    with pytest.raises(message_evidence.HTTPException):
+        compare(first, "just text")
+
+
+def test_a_place_carries_the_fingerprint_of_its_message():
+    place = read(CHAT)["candidates"][0]["places"][0]
+    assert place["fingerprint"] == fingerprint(messages(CHAT)[1][0])
+    broken = json.dumps({"messages": [{"from": "\ud800", "text": "\ud800 " + ADDR}]})
+    json.dumps(read(broken), ensure_ascii=False).encode()

@@ -149,7 +149,10 @@ def decode_vote(log, address: str, start: int, end: int) -> dict:
 # ---------------------------------------------------------------- asking the contract
 async def _ask(adapter, contract: str, signature: str, argument: int | None = None, block: str = "latest") -> str | None:
     """The answer, or None when the contract has none. ChainError when the node could not be asked."""
-    data = function_selector(signature) + ("" if argument is None else format(argument, "064x"))
+    return await _answer(adapter, contract, function_selector(signature) + ("" if argument is None else format(argument, "064x")), block)
+
+
+async def _answer(adapter, contract: str, data: str, block: str = "latest") -> str | None:
     try:
         value = await adapter.rpc("eth_call", [{"to": contract, "data": data}, block], cache=False)
     except ChainError as exc:

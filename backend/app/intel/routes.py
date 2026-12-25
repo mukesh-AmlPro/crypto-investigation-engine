@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from app import audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, current_provider_call_budget, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
@@ -20,7 +20,7 @@ from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
 from app.intel import tx_replacement
-from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, wallet_snapshot, workspace
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, trace_cost, wallet_snapshot, workspace
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -585,6 +585,8 @@ class TraceIn(BaseModel):
 
 @router.post("/trace")
 async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
+    calls = current_provider_call_budget()
+    calls_before = calls.used if calls else None
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
@@ -596,6 +598,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
         raise
     with connect() as db:
         record_label_usage(db, label_ids_from_nodes(result.get("nodes")), user=user, surface="trace")
+        trace_cost.record(db, user, payload, result, calls.used - calls_before if calls else None)
     finish_search(reservation, True)
     result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
     return result

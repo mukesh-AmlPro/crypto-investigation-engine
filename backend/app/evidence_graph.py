@@ -93,6 +93,9 @@ def evidence_graph(case_id: str, format: str = Query(default="json", pattern="^(
     with connect() as db:
         case = ensure_case(db, case_id, user, allow_reviewer=True)
         g = build(db, case)
+        if format == "graphml":
+            from app import release_gate
+            release_gate.gate(db, user, "evidence_graph", case_id, g, title=case["title"], case_id=case_id, sha=g["content_sha256"])
         if format == "graphml":  # S1.11: a file download is an export; the JSON view for the screen is not
             record_event(db, case_id, "export_generated", user["email"],
                          {"export": "evidence_graph", "format": "graphml", "content_sha256": g["content_sha256"]}, user)

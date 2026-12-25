@@ -57,15 +57,19 @@ def db_connect():
     return _shared_connect()
 
 
-def hash_password(password: str, salt: bytes | None = None) -> tuple[str, str]:
+def hash_password(password: str, salt: bytes | None = None, iterations: int = PBKDF2_ITERATIONS) -> tuple[str, str]:
     salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PBKDF2_ITERATIONS)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
     return salt.hex(), digest.hex()
 
 
 def verify_password(password: str, salt_hex: str, digest_hex: str) -> bool:
-    _, candidate = hash_password(password, bytes.fromhex(salt_hex))
-    return hmac.compare_digest(candidate, digest_hex)
+    """Also accepts a digest written as "iterations$hex", so that the count can be raised later without locking anyone out (S1.17.01)."""
+    count, _, digest = digest_hex.rpartition("$")
+    if count and not (count.isascii() and count.isdigit() and PBKDF2_ITERATIONS <= int(count) <= 5_000_000):
+        return False
+    _, candidate = hash_password(password, bytes.fromhex(salt_hex), int(count or PBKDF2_ITERATIONS))
+    return hmac.compare_digest(candidate, digest)
 
 
 def validate_new_password(password: str):

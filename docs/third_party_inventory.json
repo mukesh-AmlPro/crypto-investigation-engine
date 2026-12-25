@@ -137,6 +137,15 @@
       "review_status": "PARTIAL",
       "evidence_url": "https://github.com/yaml/pyyaml/blob/main/LICENSE",
       "notes": "MIT per upstream LICENSE; used only with SafeLoader/CSafeLoader to read GraphSense TagPacks. Exact resolved version not recorded."
+    },
+    {
+      "name": "pillow",
+      "requirement": "pillow>=12",
+      "version_status": "NOT_PINNED",
+      "license_expression": "MIT-CMU",
+      "review_status": "PARTIAL",
+      "evidence_url": "https://github.com/python-pillow/Pillow/blob/main/LICENSE",
+      "notes": "Licence expression as stated in the installed package (13.0.0, 2026-12-25). Already installed before as a requirement of reportlab."
     }
   ],
   "vendored_assets": [
