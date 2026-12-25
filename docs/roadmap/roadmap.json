@@ -2390,9 +2390,9 @@
             {
               "id": "S3.13.01",
               "title": "Alternative fund-flow hypotheses",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown.",
+              "next": "Check an Ethereum trace on production."
             }
           ]
         },
@@ -4138,9 +4138,9 @@
             {
               "id": "S5.12.02",
               "title": "Treasury flows",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages.",
-              "next": "A flow summary for a treasury."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py.",
+              "next": "Safe and Aragon payments are not linked; check on production."
             },
             {
               "id": "S5.12.03",
@@ -4180,9 +4180,9 @@
             {
               "id": "S5.12.08",
               "title": "DAO treasury reconciliation report",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice.",
+              "next": "Only Ethereum was tried; check on production."
             }
           ]
         }
@@ -7720,9 +7720,9 @@
             {
               "id": "S9.11.02",
               "title": "Independent hypothesis reviewer",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces.",
+              "next": "Check with a second-source result on production."
             }
           ],
           "evidence": "2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py"
@@ -10420,7 +10420,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.65,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 43.0,
+    "subtask_weighted_completion_pct": 43.62,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10429,9 +10429,9 @@
       "NOT STARTED": 16
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 221,
-      "IN PROGRESS": 40,
-      "NOT STARTED": 76,
+      "CODE COMPLETE": 225,
+      "IN PROGRESS": 39,
+      "NOT STARTED": 73,
       "BLOCKED": 1,
       "TESTING": 2
     }

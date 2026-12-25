@@ -534,3 +534,9 @@ def test_closure_requires_current_independent_approval():
     assert client.patch(route, json={**close, "reviewer_email": ""}).status_code == 409
     as_user(INV)
     assert client.patch(route, json=close).json()["status"] == "closed"
+
+
+def test_a_share_above_all_that_was_sent_is_not_given_as_a_percentage():
+    from app.case_report import _share
+    assert [_share(p) for p in (None, 62.5, 100)] == ["", " (62.5%)", " (100%)"]
+    assert "other money" in _share(60320.7) and "%" not in _share(60320.7)

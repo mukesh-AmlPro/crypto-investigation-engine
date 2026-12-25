@@ -59,6 +59,10 @@ test('destinations table shows entity, share and deposit addresses', () => {
   assert.match(html, /Seed sent in the first hop: <b>12 ETH/);
   assert.match(html, /&lt;Binance>/);
   assert.match(html, /62.5% of sent/);
+  const mixed = ctx.landedHtml({available: true, seed_sent: [{asset: 'BTC', amount: '0.07'}], unlabelled_endpoints: 0, note: '', categories: [{category: 'exchange', received: [],
+    entities: [{entity: 'x', source: 'y', addresses: [], received: [{asset: 'BTC', amount: '44', share_of_sent: 60320.7}]}]}]});
+  assert.match(mixed, /more than the start wallet sent, so other money is in it/);
+  assert.doesNotMatch(mixed, /60320/);
   assert.match(html, /\[0xdep\]/);
   assert.match(html, /2 unlabelled end address/);
   assert.match(html, /Not taint-adjusted/);

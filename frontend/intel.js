@@ -1176,7 +1176,7 @@ $('traceForm').addEventListener('submit', async e => {
 function landedHtml(d) {
   if (!d) return '<p class="hint">Run a forward trace to see where funds landed.</p>';
   if (!d.available) return `<p class="hint">${esc(d.reason || 'Not available for this trace.')}</p>`;
-  const amt = r => r.map(x => `${esc(x.amount)} ${esc(x.asset)}${x.share_of_sent != null ? ` <span class="hint">(${esc(x.share_of_sent)}% of sent)</span>` : ''}`).join('<br>');
+  const amt = r => r.map(x => `${esc(x.amount)} ${esc(x.asset)}${x.share_of_sent > 100 ? ' <span class="hint">(more than the start wallet sent, so other money is in it; see the range below)</span>' : x.share_of_sent != null ? ` <span class="hint">(${esc(x.share_of_sent)}% of sent)</span>` : ''}`).join('<br>');
   const sent = (d.seed_sent || []).map(x => `${esc(x.amount)} ${esc(x.asset)}`).join(', ') || '—';
   if (!d.categories.length) return `<p>Seed sent in the first hop: <b>${sent}</b></p><p class="hint">No labelled destination was reached within the traced hops${d.unlabelled_endpoints ? `; ${esc(d.unlabelled_endpoints)} unlabelled end address(es) can be traced further` : ''}.</p><p class="hint">${esc(d.note)}</p>`;
   const rows = [];
