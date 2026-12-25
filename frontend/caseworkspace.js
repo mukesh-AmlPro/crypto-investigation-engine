@@ -38,6 +38,9 @@
       const fresh = shown !== id;
       shown = id;
       if (fresh) { tabs.show('case', 'notes'); if ((location.hash || '').slice(1) === 'cases') window.scrollTo({top: 0}); }
+      // The button that opened the case went away with the list; without this the next Tab starts at the top of the page.
+      const at = document.activeElement;
+      if (fresh && detail.closest('.page.active') && (!at || at === document.body || at.closest('.pt-off'))) { const h = $('selectedCaseTitle'); h.tabIndex = -1; h.focus({preventScroll: true}); }
       $('caseStrip').innerHTML = stripHtml(c, [], networkOf); $('caseActions').innerHTML = actionsHtml(c);
       document.dispatchEvent(new CustomEvent('amlpro:case-open'));
       tabs.count('case', 'notes', (c.evidence_files || []).filter(f => !f.deleted_at).length + (c.notes || []).length);
