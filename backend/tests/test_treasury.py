@@ -140,6 +140,75 @@ def test_a_governor_that_names_another_timelock_is_not_said_to_be_of_this_treasu
     assert link["status"] == "same_transaction" and link["steps"][0]["confirmed"] and not link["steps"][0]["of_this_treasury"]
 
 
+class Service:
+    """TEST FIXTURE Safe Transaction Service: executed transactions, newest first, in the real form."""
+    def __init__(self, rows=(), error=None):
+        self.rows, self.error, self.pages = list(rows), error, 0
+
+    async def transactions(self, safe, limit, offset=0):
+        self.pages += 1
+        if self.error:
+            raise self.error
+        return {"results": self.rows[offset:offset + limit], "next": "more" if len(self.rows) > offset + limit else None}
+
+
+def signed(n, payment, nonce=4, **extra):
+    return {"safe": T, "safeTxHash": tx(n), "transactionHash": tx(payment), "nonce": nonce, "confirmationsRequired": 2, "isExecuted": True,
+            "confirmations": [{"owner": A, "submissionDate": at(1)}, {"owner": B, "submissionDate": at(2)}], **extra}
+
+
+OK, MODULE = (next(k for k, v in t.SAFE_EVENTS.items() if v == kind) for kind in ("safe", "safe_module"))
+old_safe = lambda n, by=T: {"address": by, "topics": [OK], "data": "0x" + w(n) + w(0)}
+
+
+@pytest.fixture
+def safe(monkeypatch):
+    """The treasury is a Safe: it answers getThreshold() and nonce()."""
+    def make(rows=(), error=None, answers=True):
+        service, plain = Service(rows, error), Chain.rpc
+
+        async def rpc(self, method, params, cache=True):
+            if answers and method == "eth_call" and params[0]["to"] == T and params[0]["data"][:10] in map(function_selector, ("getThreshold()", "nonce()")):
+                return "0x" + w(2)
+            return await plain(self, method, params, cache)
+        monkeypatch.setattr(Chain, "rpc", rpc)
+        monkeypatch.setattr(t.safe_monitor, "_service", lambda network: service)
+        return service
+    return make
+
+
+def test_a_payment_of_a_safe_shows_the_safe_transaction_and_its_signers(safe):
+    service = safe([signed(50, 9), signed(51, 1), signed(52, 2, nonce=None)])
+    new = {"address": T, "topics": [OK, tx(52)], "data": "0x" + w(0)}  # Safe 1.4 has the hash as a topic
+    module = {"address": T, "topics": [MODULE, "0x" + adr(OLD)], "data": "0x"}
+    d = flows(Chain([move(n, 9000 + n, "1") for n in range(1, 6)], receipts={tx(1): [old_safe(51)], tx(2): [new], tx(3): [module], tx(4): [old_safe(53, by=OLD)], tx(5): [old_safe(50)]}))
+    got = {p["tx_hash"]: p["link"] for p in d["payments"]}
+    one = got[tx(1)]["steps"][0]
+    assert (one["kind"], one["id"], one["nonce"], one["required"], [c["owner"] for c in one["confirmations"]]) == ("safe", tx(51), 4, 2, [A, B])
+    assert got[tx(2)]["steps"][0]["id"] == tx(52) and got[tx(2)]["steps"][0]["nonce"] is None
+    assert (got[tx(3)]["steps"][0]["kind"], got[tx(3)]["steps"][0]["id"]) == ("safe_module", OLD)
+    assert got[tx(4)]["status"] == "none"  # another Safe's event says nothing about this treasury
+    assert "confirmations" not in got[tx(5)]["steps"][0]  # the service names another transaction for this hash
+    assert d["links"] == {"linked": 4, "none": 1} and d["carried_by"] == {"safe": 3, "safe_module": 1} and service.pages == 1
+    assert any("1 of 3 Safe transaction(s) are not known" in n for n in d["notes"]) and t.SAFE_NOTE in d["notes"] and "nauthori" not in json.dumps(d)
+
+
+@pytest.mark.parametrize("rows, error, text", [((), SourceUnavailable("TEST FIXTURE down"), "TEST FIXTURE down"), ([None], None, "unexpected answer"), ((), None, "not among the newest")])
+def test_without_the_service_the_safe_transaction_is_still_shown(safe, rows, error, text):
+    safe(rows, error)
+    d = flows(Chain([move(1, 9000, "1")], receipts={tx(1): [old_safe(51)]}))
+    assert d["payments"][0]["link"]["status"] == "linked" and any(text in n for n in d["notes"])
+
+
+def test_an_event_in_the_form_of_a_safe_is_not_enough_and_the_service_is_asked_only_for_safes(safe):
+    service = safe(answers=False)
+    d = flows(Chain([move(1, 9000, "1")], receipts={tx(1): [old_safe(51)]}))
+    assert d["payments"][0]["link"]["status"] == "same_transaction" and d["payments"][0]["link"]["steps"][0]["confirmed"] is not True
+    service.pages = 0
+    flows(Chain([move(1, 9000, "1")], receipts={tx(1): []}))
+    assert service.pages == 0
+
+
 def test_a_recipient_with_a_warning_is_always_listed_and_the_callers_labels_are_used(monkeypatch):
     seen, bad = [], "0x" + w(1)[-40:]
     monkeypatch.setattr(t, "MAX_RECIPIENTS", 1)

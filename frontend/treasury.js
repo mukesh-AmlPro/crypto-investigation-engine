@@ -33,11 +33,19 @@
   }
   const assetsHtml = (d, xs) => `<ul style="list-style:none;margin:0;padding:0">${xs.map(a => assetHtml(d, a)).join('')}</ul>`;
 
+  const KINDS = {proposal: 'proposal', operation: 'timelock operation', safe: 'Safe transaction', safe_module: 'Safe module (no owner signatures needed)'};
+  function signersHtml(d, s) {
+    if (s.kind !== 'safe') return '';
+    if (!s.confirmations) return ' (nonce and signers not known)';
+    return `, nonce ${s.nonce == null ? 'not known' : e(s.nonce)}` + fold(`${plural(s.confirmations.length, 'confirmation')}${s.required == null ? '' : ', ' + s.required + ' needed'}`,
+      list(s.confirmations.map(c => `${who(d.network, c.owner)}${c.at ? ' ' + e(fmtTime(c.at)) : ''}`)));
+  }
+
   function linkHtml(d, link) {
-    if (link.status === 'none') return 'no proposal found in what was read';
+    if (link.status === 'none') return 'no proposal found in what was read, and no timelock operation or Safe transaction';
     if (link.status === 'not_checked') return 'not checked: ' + e(link.reason);
     return (link.status === 'linked' ? '' : 'another contract in the same transaction; AMLPro could not confirm that it belongs to this treasury. ') + link.steps.map(s =>
-      `${s.kind === 'proposal' ? 'proposal' : 'timelock operation'} <span class="mono">${e(s.id)}</span> of ${s.contract === d.address ? 'this treasury' : who(d.network, s.contract)}${s.confirmed ? '' : ' (unconfirmed contract)'}`).join('; ');
+      `${KINDS[s.kind] || 'step'} ${s.kind === 'safe_module' ? who(d.network, s.id) : `<span class="mono">${e(s.id)}</span>`} of ${s.contract === d.address ? 'this treasury' : who(d.network, s.contract)}${s.confirmed ? '' : ' (unconfirmed contract)'}${signersHtml(d, s)}`).join('; ');
   }
 
   function recipientHtml(d, r) {
@@ -51,15 +59,16 @@
   function flowsHtml(d) {
     const main = d.assets.filter(a => !a.received_only), quiet = d.assets.filter(a => a.received_only), n = d.links;
     const count = (key, text) => n[key] ? [`${e(n[key])} ${text}`] : [];
+    const by = Object.entries(d.carried_by || {}).map(([k, x]) => `${e(KINDS[k] || k)}: ${e(x)}`).join(', ').replace(/^(.+)$/, ' ($1)');
     return periodHtml(d) + `<h3>In and out per asset</h3>` + (main.length ? assetsHtml(d, main) : '<p class="hint">No transfers in what was read.</p>') +
       (quiet.length ? fold(`${plural(quiet.length, 'token')} only received, without a market price (often unwanted airdrops)`, assetsHtml(d, quiet)) : '') +
       (d.assets_omitted ? `<p class="hint">${e(d.assets_omitted)} more assets are not shown.</p>` : '') +
       (d.spam_total ? fold(`${plural(d.spam_total, 'token')} left out as possible spam or fake`, list(d.spam.map(s => `${e(s.asset)}: in ${e(s.incoming)}, out ${e(s.outgoing)}. ${e(s.reason)}${contract(d.network, s.contract)}`))) : '') + leftHtml(d.left_out) +
       `<h3>Largest recipients</h3>` + (d.recipients.length ? `<p class="hint">${e(d.recipients.length)} of ${e(d.recipients_total)}, by today's value.</p><ul style="padding-left:18px">${d.recipients.map(r => `<li style="padding:6px 0">${recipientHtml(d, r)}</li>`).join('')}</ul>` : '<p class="hint">No payments out in what was read.</p>') +
-      `<h3>Payments out and their proposals</h3>` + list([...count('linked', 'carried by a proposal or timelock operation of this treasury'), ...count('same_transaction', 'with an event of another or unconfirmed contract'),
+      `<h3>Payments out and what carried them</h3>` + list([...count('linked', 'carried by a proposal, timelock operation or Safe transaction of this treasury' + by), ...count('same_transaction', 'with an event of another or unconfirmed contract'),
         ...count('none', 'with no proposal found in what was read'), ...count('not_checked', 'not checked')]) +
       (d.payments.length ? fold(`Show ${d.payments.length === d.payments_total ? 'all' : 'the newest ' + d.payments.length + ' of ' + d.payments_total} payments`, '<ul style="padding-left:18px">' + d.payments.map(p =>
-        `<li style="padding:6px 0;overflow-wrap:anywhere"><b>${p.amount == null ? 'Unknown amount' : e(p.amount)} ${e(p.asset)}</b> to ${who(d.network, p.to_address)}${row('When', p.timestamp ? e(fmtTime(p.timestamp)) : 'unknown')}${row('Proposal', linkHtml(d, p.link))}` +
+        `<li style="padding:6px 0;overflow-wrap:anywhere"><b>${p.amount == null ? 'Unknown amount' : e(p.amount)} ${e(p.asset)}</b> to ${who(d.network, p.to_address)}${row('When', p.timestamp ? e(fmtTime(p.timestamp)) : 'unknown')}${row('Carried by', linkHtml(d, p.link))}` +
         `<button type="button" class="link mono" style="min-height:24px" data-tx="${e(p.tx_hash)}" data-net="${e(d.network)}">${e(p.tx_hash)}</button></li>`).join('') + '</ul>') : '') +
       `<h3>Held now</h3>` + (d.holdings.error ? `<p class="hint">Not read: ${e(d.holdings.error)}</p>` : list(d.holdings.assets.filter(a => a.usd_value != null).map(a => `${e(a.amount)} ${e(a.asset)}, ${e(usd(a.usd_value))}`)) +
         row('Total of the assets with a price', e(usd(d.holdings.total_usd))) + (d.holdings.note ? `<p class="hint">${e(d.holdings.note)}</p>` : '')) +
@@ -112,8 +121,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     const page = document.querySelector('.page[data-page="utilities"]');
     if (!page || document.getElementById('treasuryCard')) return;
-    page.insertAdjacentHTML('beforeend', '<div class="card mt" id="treasuryCard"><div class="sectionhead"><div><h2>DAO treasury</h2><small>What came in and went out, who was paid, which proposal carried it, and whether it adds up to the balance</small></div><span class="badge">READ ONLY</span></div>' +
-      '<form id="treasuryForm" class="formrow"><select class="field" id="treasuryNet" aria-label="Network"></select><input class="field" id="treasuryAddress" aria-label="Treasury address" placeholder="Timelock or treasury address (0x…)" style="flex:1 1 300px;min-width:0" maxlength="42" required>' +
+    page.insertAdjacentHTML('beforeend', '<div class="card mt" id="treasuryCard"><div class="sectionhead"><div><h2>DAO treasury</h2><small>What came in and went out, who was paid, which proposal or Safe transaction carried it, and whether it adds up to the balance</small></div><span class="badge">READ ONLY</span></div>' +
+      '<form id="treasuryForm" class="formrow"><select class="field" id="treasuryNet" aria-label="Network"></select><input class="field" id="treasuryAddress" aria-label="Treasury address" placeholder="Timelock, Safe or treasury address (0x…)" style="flex:1 1 300px;min-width:0" maxlength="42" required>' +
       '<button class="btn" type="submit">Read flows</button><button class="btn secondary" type="button" id="treasuryCheck">Check against balances</button></form><div id="treasuryOut" class="mt" role="status" aria-live="polite"></div></div>');
     fillNetworks();
     window.addEventListener('amlpro:networks-ready', fillNetworks);

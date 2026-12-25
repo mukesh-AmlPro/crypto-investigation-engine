@@ -3,8 +3,8 @@
 The treasury is a Governor's timelock or any EVM address that the person enters. The history is read by the trace's own bounded reader, which
 says how far back each of its three lists (coin, coin inside contract calls, tokens) reached. Blocks that were not read are named.
 
-A payment is tied to a proposal or timelock operation only by the events of its own transaction, and the contract that wrote the event is
-asked who it is. No such event means "no proposal found in what was read". It never means that a payment was not allowed.
+A payment is tied to a proposal, timelock operation or Safe transaction only by the events of its own transaction, and the contract that wrote
+the event is asked who it is. No such event means "no proposal found in what was read". It never means that a payment was not allowed.
 
 The reconciliation compares opening balance + in - out - fees with the balance that a node gives for the last block. A difference is shown
 with its size. Its cause is not known from these numbers, so it is not given.
@@ -28,7 +28,7 @@ from app.chains import replaced
 from app.chains.base import ChainError, SourceUnavailable, now_iso, scaled, ts_iso
 from app.db import connect
 from app.entitlements import download_user
-from app.intel import governance, sanctions, smart_account, timelock
+from app.intel import governance, safe_monitor, sanctions, smart_account, timelock
 from app.intel.burn_addresses import is_burn
 from app.intel.contract_control import topic
 from app.intel.contract_forensics import _word_address
@@ -40,14 +40,18 @@ from app.intel.wallet_snapshot import BALANCE_SECONDS, PRECISION, _amount, _plai
 
 router = APIRouter(prefix="/intel/defi", tags=["DeFi intelligence"])
 EXECUTED = topic("ProposalExecuted(uint256)")
+SAFE_EVENTS = {topic("ExecutionSuccess(bytes32,uint256)"): "safe", topic("ExecutionFromModuleSuccess(address)"): "safe_module"}
+SAFE_PAGES, SAFE_PAGE, SAFE_SECONDS = 4, 100, 15  # what the Safe Transaction Service is asked for one treasury
 HISTORY_SECONDS, LINK_SECONDS, CHECK_SECONDS = 45, 30, 45
 ANSWER_SECONDS = 10  # a public node answers soon or, now and then, not at all; then it is asked once more
 MAX_LINKED_TX, MAX_CONTRACTS, MAX_STEPS, PARALLEL = 100, 20, 10, 6
 MAX_PAYMENTS, MAX_RECIPIENTS, MAX_SCREENED, MAX_ASSETS, MAX_CHECKED = 100, 20, 300, 50, 20
 TITLE, REPORT_VERSION = "DAO treasury reconciliation", "treasury-reconciliation-1"
-LINK_NOTE = ("A payment is tied to a proposal or a timelock operation only when an event in the same transaction shows it (OpenZeppelin and Compound "
-             "forms). \"No proposal found in what was read\" says nothing about whether a payment was allowed: a Safe, a role or another "
-             "voting system can also pay out.")
+LINK_NOTE = ("A payment is tied to a proposal, a timelock operation or a Safe transaction only when an event in the same transaction shows it (OpenZeppelin, "
+             "Compound and Safe forms). \"No proposal found in what was read\" says nothing about whether a payment was allowed: a contract "
+             "that got a token approval earlier (a swap, for example), a role, an old Safe version or another voting system can also pay out.")
+SAFE_NOTE = ("A Safe transaction is known from the Safe's own event. Its nonce and the signers' confirmations come from the Safe Transaction Service and "
+             "are not checked against the chain. A Safe transaction shows who signed, not whether a vote was held.")
 PRICE_NOTE = "USD values use today's market prices, also for old payments. They put the recipients in order; they are not what was paid at the time."
 CHECK_NOTES = (
     "Opening balance + in - out - fees is compared with the balance that a node gives for the last block. Only blocks that were read completely are used.",
@@ -116,8 +120,8 @@ async def _read(network: str, address: str, adapter=None) -> dict:
 
 
 # ---------------------------------------------------------------- which proposal or operation
-def _carried(receipt: dict) -> list[dict]:
-    """Proposals and timelock operations that the events of one transaction say were carried out."""
+def _carried(receipt: dict, treasury: str) -> list[dict]:
+    """Proposals, timelock operations and Safe transactions of this treasury that the events of one transaction say were carried out."""
     out = {}
     for log in receipt["logs"]:
         topics = [str(t).lower() for t in log.get("topics") or [] if t]
@@ -125,6 +129,12 @@ def _carried(receipt: dict) -> list[dict]:
             word = topics[1] if len(topics) == 2 else str(log.get("data") or "")
             if len(word) == 66:
                 step = {"kind": "proposal", "contract": str(log.get("address") or "").lower(), "id": str(int(word, 16))}
+                out[tuple(step.values())] = step
+            continue
+        if topics[:1] and topics[0] in SAFE_EVENTS:  # the hash or module is a topic since Safe 1.4 (hash) and 1.3 (module), and data before
+            by, word = str(log.get("address") or "").lower(), (topics[1:] or [str(log.get("data") or "")[:66].lower()])[0]
+            if by == treasury and len(word) == 66:
+                step = {"kind": SAFE_EVENTS[topics[0]], "contract": by, "id": word if SAFE_EVENTS[topics[0]] == "safe" else _word_address(word)}
                 out[tuple(step.values())] = step
             continue
         step = timelock.decode(log)
@@ -155,16 +165,17 @@ async def _links(adapter, treasury: str, hashes: list[str]) -> dict[str, dict]:
         if not isinstance(receipt, dict) or str(receipt.get("transactionHash")).lower() != tx.lower() or not isinstance(receipt.get("logs"), list):
             return "no node gave the receipt"
         try:
-            return _carried(receipt)
+            return _carried(receipt, treasury)
         except (ValueError, TypeError, AttributeError, IndexError, OverflowError):
-            return "a timelock or proposal event could not be decoded"
+            return "a timelock, Safe or proposal event could not be decoded"
 
     async def ask(kind, contract):
-        names = (("votingPeriod()",), ("votingDelay()",), ("timelock()",)) if kind == "proposal" else (("getMinDelay()",), ("delay()",))
+        names = (("votingPeriod()",), ("votingDelay()",), ("timelock()",)) if kind == "proposal" else \
+            (("getThreshold()",), ("nonce()",)) if kind.startswith("safe") else (("getMinDelay()",), ("delay()",))
         async with gate:
             got, failed = await governance._ask_all(adapter, contract, names)
         words = [g for g in got if g and len(g) == 66]
-        confirmed = (bool(got[0] and got[1]) if kind == "proposal" else bool(words)) or (None if failed else False)
+        confirmed = (bool(got[0] and got[1]) if kind == "proposal" else len(words) == 2 if kind.startswith("safe") else bool(words)) or (None if failed else False)
         return {"confirmed": confirmed, "of_this_treasury": contract == treasury or (kind == "proposal" and _word_address(got[2]) == treasury)}
     asked = hashes[:MAX_LINKED_TX]
     found = dict(zip(asked, await asyncio.gather(*(one(tx) for tx in asked))))
@@ -180,6 +191,36 @@ async def _links(adapter, treasury: str, hashes: list[str]) -> dict[str, dict]:
         out[tx] = {"status": "none" if not steps else "linked" if steps[0]["confirmed"] and steps[0]["of_this_treasury"] else "same_transaction",
                    "reason": None, "steps": steps[:MAX_STEPS]}
     return out
+
+
+async def _signed(network: str, treasury: str, links: dict[str, dict]) -> str | None:
+    """Add nonce and confirmations to the Safe steps, from the Safe Transaction Service. Returns why some are missing."""
+    wanted = {(s["id"], tx.lower()): s for tx, link in links.items() for s in link["steps"] if s["kind"] == "safe"}
+    if not wanted:
+        return None
+    if network not in safe_monitor.SAFE_NETWORKS:
+        return "The Safe Transaction Service is not read for this network, so nonces and signers are not shown."
+    missing, why = set(wanted), f"not among the newest {SAFE_PAGES * SAFE_PAGE} transactions that the service lists"
+
+    async def read():
+        service, safe = safe_monitor._service(network), safe_monitor.to_checksum(treasury)
+        for page in range(SAFE_PAGES):
+            got = await service.transactions(safe, SAFE_PAGE, page * SAFE_PAGE)
+            for row in got["results"]:
+                key = (str(row.get("safeTxHash")).lower(), str(row.get("transactionHash")).lower())
+                if key in missing and str(row.get("safe")).lower() == treasury:
+                    signers = [{"owner": str(c["owner"]).lower(), "at": c.get("submissionDate")} for c in row.get("confirmations") or []]
+                    wanted[key].update(nonce=safe_monitor._int(row.get("nonce")), required=safe_monitor._int(row.get("confirmationsRequired")), confirmations=signers)
+                    missing.discard(key)
+            if not missing or not got.get("next"):
+                return
+    try:
+        await asyncio.wait_for(read(), SAFE_SECONDS)
+    except (ChainError, asyncio.TimeoutError) as exc:
+        why = str(exc)[:200] or "the service took too long"
+    except (AttributeError, KeyError, TypeError):
+        why = "the service gave an unexpected answer"
+    return f"Nonce and signers of {len(missing)} of {len(wanted)} Safe transaction(s) are not known: {why}." if missing else None
 
 
 # ---------------------------------------------------------------- flows
@@ -211,6 +252,7 @@ async def flows(network: str, address: str, tenant_id: str = "default", adapter=
     real = [t for t in items if not is_noise(t) and not spam_reason(adapter.id, str(t["asset"]), t.get("contract"), adapter.symbol)]
     paid = sorted((t for t in real if t["direction"] == "out"), key=lambda t: t.get("timestamp") or "", reverse=True)
     links, (balance, held) = await asyncio.gather(_links(adapter, address, list(dict.fromkeys(t["tx_hash"] for t in paid))), _held(adapter, address, items))
+    unsigned = await _signed(network, address, links)
     with localcontext() as ctx:
         ctx.prec = PRECISION
         moved, months = volume(adapter, items, read["coverage"], address), _months(real)
@@ -253,6 +295,8 @@ async def flows(network: str, address: str, tenant_id: str = "default", adapter=
     notes = ([] if loaded else ["No sanctions list is loaded, so the recipients were not checked against one."]) + ([listed["warning"]] if loaded and listed["warning"] else [])
     if len(ranked) > MAX_SCREENED:
         notes.append(f"{len(ranked) - MAX_SCREENED} smaller recipients were not checked for labels or sanctions.")
+    if unsigned:
+        notes.append(unsigned)
     if value["prices"]["error"]:
         notes.append("Prices could not be read, so the recipients are in order of the number of payments.")
     return {"network": network, "address": address, "symbol": adapter.symbol, "period": read["period"], "complete": read["complete"], "not_read": read["missing"],
@@ -260,9 +304,10 @@ async def flows(network: str, address: str, tenant_id: str = "default", adapter=
             "spam_total": len(moved["spam_rows"]), "left_out": left, "transfers": len(items),
             "recipients": shown, "recipients_total": len(ranked), "sanctions_checked": loaded,
             "payments": payments[:MAX_PAYMENTS], "payments_total": len(payments), "links": dict(Counter(p["link"]["status"] for p in payments)),
+            "carried_by": dict(Counter(p["link"]["steps"][0]["kind"] for p in payments if p["link"]["status"] == "linked")),
             "holdings": {"error": balance.get("error"), "assets": held[:MAX_ASSETS], "omitted": max(0, len(held) - MAX_ASSETS), "total_usd": value["total_usd"],
                          "note": balance.get("token_balances_note")},
-            "prices": value["prices"], "notes": notes + [PRICE_NOTE, LINK_NOTE], "source": read["source"], "retrieved_at": now_iso()}
+            "prices": value["prices"], "notes": notes + [PRICE_NOTE, LINK_NOTE] + [SAFE_NOTE] * any(s["kind"] == "safe" for link in links.values() for s in link["steps"]), "source": read["source"], "retrieved_at": now_iso()}
 
 
 # ---------------------------------------------------------------- reconciliation
