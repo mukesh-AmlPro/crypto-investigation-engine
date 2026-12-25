@@ -79,6 +79,7 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.case_client_explanation import router as case_client_explanation_router
 from app.case_quota import router as case_quota_router
 from app.team_playbooks import router as team_playbooks_router, case_router as case_playbooks_router
 from app.message_evidence import router as message_evidence_router
@@ -320,6 +321,7 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(team_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(case_playbooks_router, dependencies=[module_guard("playbooks")])
