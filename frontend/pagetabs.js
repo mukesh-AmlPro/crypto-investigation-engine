@@ -5,7 +5,7 @@
 (function () {
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const card = id => `.card:has(#${id})`, role = r => `#caseMembersPanel > [data-role="${r}"]`;
-  // group: page, what it is, where the tabs stand (top of the page, or after or before an element; move: the parts are put below the tabs), and for each part its name and its elements
+  // group: page (a part can also be a link to a part of another page), what it is, where the tabs stand (top of the page, or after or before an element; move: the parts are put below the tabs), and for each part its name and its elements
   const GROUPS = {
     wallet: {page: 'wallet', label: 'Parts of the wallet result', after: '#walletResult > .card:has(#wTitle)', tabs: {
       overview: ['Overview', ['#xvDash', '#walletResult > .card:has(#wAssistant)', '#activity']],
@@ -27,7 +27,15 @@
       transfers: ['Transfers', ['.page > .card:has(#gEdges)']], review: ['Gaps and review', ['.page > .card:has(#gGaps)', '#gReviewCard']]}},
     safe: {page: 'safe', label: 'Parts of the DeFi page', top: true, tabs: {
       multisig: ['Multisig wallets', ['.page > .card:has(#sfForm)', '#dash-safe', '.page > .card:has(#sfWatches)']],
-      sign: ['Before you sign', ['#spCard', '.page > .card:has(#sfDecodeForm)']], coins: ['Stablecoins', ['#scCard']]}},
+      sign: ['Before you sign', ['#spCard', '.page > .card:has(#sfDecodeForm)']], coins: ['Stablecoins', ['#scCard']],
+      protocols: ['Protocols', [], ['utilities', 'protocols']], tokens: ['Tokens', [], ['utilities', 'tokens']], contracts: ['Contracts', [], ['utilities', 'contracts']]}},
+    utilities: {page: 'utilities', label: 'Parts of the utilities', top: true, tabs: {
+      basics: ['Blocks, calls and links', ['.page > .card:has(#utBlockForm)', '.page > .card:has(#utDecodeForm)', '.page > .card:has(#utLinkForm)', '#historical-balanceCard']],
+      protocols: ['Protocols', ['#protocolCard', '#dependenciesCard', '#invariantsCard', '#oracleCard', '#liquidityCard', '#phCard', '#lendingCard', '#stakingCard', '#bridge-reservesCard']],
+      tokens: ['Tokens', ['#token-identityCard', '#vestingCard', '#real-world-assetsCard', '#roundCard']],
+      contracts: ['Contracts', ['.page > .card:has(#utProxyForm)', '#contract-compareCard', '#simCard']],
+      transactions: ['Transactions and incidents', ['#reconstructionCard', '#incidentCard', '#execution-evidenceCard']],
+      dao: ['Governance', ['#govCard', '#treasuryCard']]}},
     watchlist: {page: 'watchlist', label: 'Parts of Monitor', top: true, tabs: {
       alerts: ['Alerts', ['#dash-watchlist', '.page > .card:has(#alTable)']], wallets: ['Watched wallets and rules', ['.page > .card:has(#wlForm)', '#monRulesCard', '.page > .card:has(#swBody)']],
       delivery: ['Delivery', ['.page > .card:has(#npForm)', '#acCard']]}},
@@ -55,7 +63,7 @@
   };
   const active = {}, counts = {}, labels = {};
   const first = g => Object.keys(GROUPS[g].tabs)[0], current = g => active[g] || first(g);
-  const navHtml = (g, on, n = {}) => Object.entries(GROUPS[g].tabs).filter(([k]) => labels[g]?.[k] !== '').map(([k, [name]]) => `<button type="button" data-pt-tab="${k}"${k === on ? ' class="active" aria-current="true"' : ''}>${e(labels[g]?.[k] || name)}${n[k] ? ` <span class="ds-count">${e(n[k])}</span>` : ''}</button>`).join('');
+  const navHtml = (g, on, n = {}) => Object.entries(GROUPS[g].tabs).filter(([k]) => labels[g]?.[k] !== '').map(([k, [name, , go]]) => go ? `<a href="#${go[0]}" data-pt-go="${go.join(':')}">${e(name)} <span aria-hidden="true">→</span></a>` : `<button type="button" data-pt-tab="${k}"${k === on ? ' class="active" aria-current="true"' : ''}>${e(labels[g]?.[k] || name)}${n[k] ? ` <span class="ds-count">${e(n[k])}</span>` : ''}</button>`).join('');
   globalThis.pageTabs = {GROUPS, navHtml, show, reveal, count, label, current};
   if (typeof Element === 'undefined') return;
   function page(g) { return typeof Element === 'undefined' ? null : document.querySelector(`.page[data-page="${GROUPS[g].page}"]`); }
@@ -116,7 +124,8 @@
       apply(g);
     }
     document.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-pt-tab]');
+      const b = ev.target.closest('[data-pt-tab]'), go = ev.target.closest('[data-pt-go]');
+      if (go) show(...go.dataset.ptGo.split(':'));   // the link itself opens the other page
       if (b) show(b.closest('[data-pt-nav]').dataset.ptNav, b.dataset.ptTab);
     });
   });

@@ -11,10 +11,10 @@ const {GROUPS, navHtml} = ctx.pageTabs;
 test('every part of a tab group exists, stands on its page and is in one part only', () => {
   const seen = new Map();
   for (const [group, g] of Object.entries(GROUPS)) {
-    assert.ok(index.includes(`data-page="${g.page}"`), group);
+    assert.ok(index.includes(`data-page="${g.page}"`) || scripts.includes(`data-page="${g.page}"`) || scripts.includes(`dataset.page = '${g.page}'`), group);
     assert.ok(g.label && Object.keys(g.tabs).length >= 2, group);
-    for (const [key, [name, wanted]] of Object.entries(g.tabs)) {
-      assert.match(name, /^[A-Z]/); assert.ok(wanted.length, `${group}:${key}`);
+    for (const [key, [name, wanted, go]] of Object.entries(g.tabs)) {
+      assert.match(name, /^[A-Z]/); assert.ok(go ? GROUPS[go[0]].tabs[go[1]] && !wanted.length : wanted.length, `${group}:${key}`);
       for (const sel of wanted) {
         assert.ok(!seen.has(sel), `${sel} is in ${seen.get(sel)} and ${group}:${key}`); seen.set(sel, `${group}:${key}`);
         for (const [, id] of sel.matchAll(/#([\w-]+)/g)) assert.ok(id.startsWith('dash-') || index.includes(`id="${id}"`) || scripts.includes(id) || scripts.includes(id.replace(/Card$/, "")), id);
@@ -50,6 +50,16 @@ test('the strip of a case says what is not known', () => {
   assert.match(ctx.caseWorkspaceUi.stripHtml({}, null, net), /not loaded/); assert.match(safe(ctx.caseWorkspaceUi.stripHtml({updated_at: "u"}, [], net)), /nobody.*not set.*none set/s);
   assert.match(ctx.caseWorkspaceUi.actionsHtml({can_edit: true, subject_address: 'a'}), /caseNote[\s\S]*evidenceFile[\s\S]*data-case-canvas[\s\S]*Create report/);
   assert.doesNotMatch(ctx.caseWorkspaceUi.actionsHtml({can_edit: false}), /caseNote|evidenceFile|data-case-canvas/);
+});
+
+test('signatures: only current owners count, and what is missing is named', () => {
+  vm.runInContext(read('safe.js'), ctx);
+  const f = ctx.safeApprovalsHtml, c = {threshold: 3, owners: ['0xAA', '0xBB', '0xCC', '0xDD']}, sig = (owner, at) => ({owner, submitted_at: at});
+  let html = safe(f({state: 'proposed', confirmations: [sig('0xbb', '2'), sig('0xaa', '1'), sig('0xee', '0'), sig('0xaa', '3')], confirmations_required: 2}, c));
+  assert.match(html, /<b>2 of 3<\/b>/); assert.equal((html.match(/class="on"/g) || []).length, 2); assert.equal((html.match(/does not count/g) || []).length, 2); assert.match(html, /1 more needed/); assert.match(html, /not signed yet: 0xcc, 0xdd/);
+  html = safe(f({state: 'executed_success', confirmations: [sig(evil, null)], confirmations_required: null}, c));
+  assert.match(html, /1 of unknown/); assert.match(html, /time not given/); assert.doesNotMatch(html, /more needed/);
+  assert.match(f({state: 'proposed', confirmations: [], confirmations_required: 1}, {threshold: 1, owners: []}), /<b>0 of 1<\/b>[\s\S]*1 more needed/);
 });
 
 test('the scripts are loaded once and in the order that they need', () => {

@@ -438,7 +438,9 @@ function renderWallet(p) {
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
-  $('wDefi').innerHTML = (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
+  const most = Math.max(0, ...dx.protocols.map(x => x.interactions));
+  $('wDefi').innerHTML = (dx.protocols.length > 1 ? `<div class="ds-bars" style="margin-bottom:14px" role="img" aria-label="Transfers by protocol; the table lists the same">${dx.protocols.slice(0, 8).map(x =>
+    `<div class="ds-bar"><span>${esc(x.protocol)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${x.interactions / most * 100}%"></div></div><span class="ds-bar-value">${esc(x.interactions)}</span></div>`).join('')}</div>` : '') + (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
     dx.protocols.map(x => [esc(x.protocol), x.interactions, `${x.in_count} / ${x.out_count}`, esc(x.assets.join(', ')),
       x.contracts.map(k => `${addrLink(p.network, k.address)} ${esc(k.label || '')}` +
         (k.source_url ? ` <a class="link" href="${esc(k.source_url)}" target="_blank" rel="noopener">source</a>` : '')).join('<br>')]))
