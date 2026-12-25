@@ -11,6 +11,9 @@
     const lines = [t(d.summary), ...(d.same_contract ? [t(d.same_contract)] : []), '', ...side('First', d.first), ...side('Second', d.second)];
     if (d.result !== 'unknown') {
       lines.push('', share('Function identifiers', d.functions), share('Code sequences of 8 operations', d.code_sequences),
+        ...(d.shared_code ? ['Same code, byte for byte, in pieces of 32 bytes or more: ' + d.shared_code.bytes + ' bytes in ' + d.shared_code.total + ' pieces' + (d.shared_code.percent_of_first == null ? '' : ', ' + d.shared_code.percent_of_first + '% of the first'),
+          ...d.shared_code.longest.slice(0, 5).map(s => '  ' + s.bytes + ' bytes at ' + s.first_at + ' and ' + s.second_at)] : []),
+        ...((d.shared_functions || []).length ? ['Functions in both: ' + d.shared_functions.map(f => t(f.function || f.selector)).join(', ')] : []),
         'Solidity version: ' + (d.compilers.first || 'not stated') + ' and ' + (d.compilers.second || 'not stated'));
       if (d.changed_constants_total) {
         lines.push('', 'Fixed values that differ: ' + d.changed_constants_total);

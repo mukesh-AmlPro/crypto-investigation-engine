@@ -136,6 +136,7 @@ from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
 from app.evidence_manifest import router as evidence_manifest_router
 from app.interop_export import router as interop_export_router
+from app.intel.graph_analytics import router as graph_analytics_router
 from app.evidence_graph import router as evidence_graph_router
 from app.case_exports import router as case_exports_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
@@ -399,6 +400,7 @@ app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
 app.include_router(evidence_manifest_router)
 app.include_router(interop_export_router)
+app.include_router(graph_analytics_router)
 app.include_router(evidence_graph_router)
 app.include_router(case_exports_router)
 app.include_router(sanctions_asof_router)

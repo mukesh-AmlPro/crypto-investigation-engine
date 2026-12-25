@@ -94,5 +94,9 @@
         const q = [t && 'token=' + encodeURIComponent(t), n && 'stream=' + encodeURIComponent(n)].filter(Boolean);
         return q.length ? '?' + q.join('&') : '';
       }}});
+  if (globalThis.contractCompareText) CARDS['contract-compare'] = {title: 'Compare two contracts', text: 'How far the deployed code of two contracts is the same. The same code does not mean the same owner', go: 'Compare code', wait: 'Reading both contracts…',
+    url: (net, address) => `/api/v1/intel/contract/${encodeURIComponent(net)}/${encodeURIComponent(address)}`, html: d => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">${e(contractCompareText(d))}</pre>`,
+    fields: field('contract-compareAddress', 'First contract address', 'First contract (0x…)', true) + field('contract-compareOther', 'Second contract address', 'Second contract on the same network (0x…)', true),
+    query() { const o = optional('contract-compareOther', 'the second contract'); if (!o) throw Error('Enter a second contract address.'); return '?section=compare&other=' + encodeURIComponent(o); }};
   globalThis.protocolFactsUi = {bridgeHtml, invariantsHtml, protocolHtml, stakingHtml, vestingHtml};
 })();
