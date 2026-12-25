@@ -22,6 +22,7 @@ from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
 from app.intel.burn_addresses import built_in_label, is_burn
+from app.intel import issuer_freezes
 from app.intel.label_usage import (ensure_correction_notice_schema,
                                    list_label_correction_notices,
                                    mark_label_correction_notice_read,
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/labels", tags=["Address intelligence"])
 CLASSIFICATIONS = ["OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED", "COMMUNITY LABEL",
                    "HEURISTIC", "UNVERIFIED", "USER-ADDED NOTE"]
 CATEGORIES = ["sanctioned", "exchange", "bridge", "mixer", "scam", "ransomware", "darknet", "hack", "gambling",
-              "defi", "custodian", "merchant", "law-enforcement-seizure", "other"]
+              "defi", "custodian", "merchant", "law-enforcement-seizure", "issuer-freeze", "other"]
 CASE_INSENSITIVE = {"ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base",
                     "sonic", "near", "cosmos", "cardano", "bitcoin-cash", "sui", "aptos"} | set(EVM_CONFIG)
 
@@ -165,6 +166,9 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
                           AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
         out.setdefault(keys[r["address"]], []).append(public_row(r))
+    if network in issuer_freezes.NETWORKS:  # wallets that Tether or Circle froze, from the contracts' own events
+        for key, rows_ in issuer_freezes.lookup(db, network, list(keys)).items():
+            out.setdefault(keys[key], []).extend(issuer_freezes.as_label(r) for r in rows_)
     for key, a in keys.items():
         if is_burn(network, key):  # nobody's address: a shared dataset's label for it would describe every wallet that ever got new tokens
             out[a] = [built_in_label(network, key), *(r for r in out.get(a, []) if r.get("tenant_id"))]

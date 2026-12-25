@@ -1037,8 +1037,8 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Production check. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.",
-          "evidence": "Draft [PR #446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446), exact head ee5cb26b8248809fad8bea289df3266100fb5a5e, validates curated bridge metadata and preserves 12 issuer-listed USDC/USDT identifiers. Linux and Windows each passed 1,140 tests/1 warning (runs https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011); frontend, security, browser, commercial, configured-source, Tier-1 and all-registered network workflows all passed on this head. Circle and Tether source references are in the PR. This verifies the curated registry and smoke checks, not current on-chain state or comprehensive asset coverage. PR remains open/unmerged; S2.13 remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #446 (ee5cb26b8248809fad8bea289df3266100fb5a5e): frontend success (run 49083173996), commercial success (run 49083174016), security success (run 49083174020), browser success (run 49083174035), live network success (run 49083174015).; Merged to main 2026-12-17 via integration #492/#493: #446; CI and full backend/UI suites green 2026-12-25: the issuer list holds 23 contracts (USDC, EURC, USDT; the eleven new ones from Circle's own page, each read on its network); the issuer's freeze question is asked on 12 networks instead of 2; bridges and messages keep their own review date. Tests: test_asset_registry.py, test_stablecoin_freeze.py.",
+          "next": "Production check of the first full reading on Ethereum. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.",
+          "evidence": "Draft [PR #446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446), exact head ee5cb26b8248809fad8bea289df3266100fb5a5e, validates curated bridge metadata and preserves 12 issuer-listed USDC/USDT identifiers. Linux and Windows each passed 1,140 tests/1 warning (runs https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011); frontend, security, browser, commercial, configured-source, Tier-1 and all-registered network workflows all passed on this head. Circle and Tether source references are in the PR. This verifies the curated registry and smoke checks, not current on-chain state or comprehensive asset coverage. PR remains open/unmerged; S2.13 remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #446 (ee5cb26b8248809fad8bea289df3266100fb5a5e): frontend success (run 49083173996), commercial success (run 49083174016), security success (run 49083174020), browser success (run 49083174035), live network success (run 49083174015).; Merged to main 2026-12-17 via integration #492/#493: #446; CI and full backend/UI suites green 2026-12-25: the issuer list holds 23 contracts (USDC, EURC, USDT; the eleven new ones from Circle's own page, each read on its network); the issuer's freeze question is asked on 12 networks instead of 2; bridges and messages keep their own review date. Tests: test_asset_registry.py, test_stablecoin_freeze.py. 2026-12-25, production after #794: the freeze question answers on Arbitrum. 2026-12-25: wallets frozen by Tether (USDT) and Circle (USDC, EURC) on Ethereum are read from the contracts' own events through the explorer that is already in use; ten of ten sampled rows agreed with what the contract answers now. The Sanctions data page shows how many, since when and when each list was last read.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -2048,8 +2048,8 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING. PR #489 exact head 65c406eb59781e5f16827146ceab56cf9d0f987a adds synthetic unreachable-target and hop-budget boundary regressions. Exact-head local focused test passed 1/1 (31 deselected) and full tests/test_intel.py passed 32/32, each with one existing Starlette/httpx deprecation warning; diff check passed. All six exact-head workflows passed. PR remains open/unmerged. Production validation with an independently documented public case remains outstanding; S3.7 stays TESTING.",
-          "next": "Perform authorized production verification with a source-documented public case; preserve the synthetic path fixtures as regression evidence only.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING. PR #489 exact head 65c406eb59781e5f16827146ceab56cf9d0f987a adds synthetic unreachable-target and hop-budget boundary regressions. Exact-head local focused test passed 1/1 (31 deselected) and full tests/test_intel.py passed 32/32, each with one existing Starlette/httpx deprecation warning; diff check passed. All six exact-head workflows passed. PR remains open/unmerged. Production validation with an independently documented public case remains outstanding; S3.7 stays TESTING. 2026-12-25, production after #794: with the public Bybit theft the search from 0x1Db9…FCF4 to 0xBCA0…4A39 (an address the FBI published) found the path in 27 s: 401,346.768858404671846374 ETH at 14:16 UTC on 21 February 2025 to 0x4766…86E2, then 10,000 ETH at 15:54; six receivers of 10,000 ETH were found and all six carry the FBI label.",
+          "next": "Review by a person outside the project. The history of the wallets was read in part, as the page says.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S3.7-65c406e-local",
@@ -3654,7 +3654,7 @@
               "id": "S4.12.02",
               "title": "Expected versus simulated balance changes",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated. 2026-12-25: \"Explain and simulate\": the free node of the network tries the unsigned transaction (eth_simulateV1) on a copy of the current state; the sender's balances are read before and after in the same run, receivers and new permissions are listed and compared with the request and with what the person expects. Checked with real nodes: 14 of 22 EVM networks answer; on the others the page says that nothing was simulated. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chrome at 360 and 1280 px.",
+              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated. 2026-12-25: \"Explain and simulate\": the free node of the network tries the unsigned transaction (eth_simulateV1) on a copy of the current state; the sender's balances are read before and after in the same run, receivers and new permissions are listed and compared with the request and with what the person expects. Checked with real nodes: 14 of 22 EVM networks answer; on the others the page says that nothing was simulated. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chrome at 360 and 1280 px. 2026-12-25, production after #794: a swap whose output goes to a stranger is answered in 0.8 s with \"nothing comes back\"; Scroll says that nothing was simulated.",
               "next": "Production check. A signature request (EIP-712) cannot be simulated."
             },
             {
@@ -4092,7 +4092,7 @@
               "next": "None beyond S4.11."
             }
           ],
-          "evidence": "2026-12-25: Aave V3 and Compound V3 positions of a wallet with collateral, debt, health and recent liquidations. Read live from this machine on three wallets. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-25: lending market: rate with its block, use, largest suppliers and borrowers (Aave V3, Compound V3); order fills of UniswapX, CoW and Across proven by the order's own hash or event."
+          "evidence": "2026-12-25: Aave V3 and Compound V3 positions of a wallet with collateral, debt, health and recent liquidations. Read live from this machine on three wallets. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-25: lending market: rate with its block, use, largest suppliers and borrowers (Aave V3, Compound V3); order fills of UniswapX, CoW and Across proven by the order's own hash or event. 2026-12-25, production after #794: exact shares of the lenders were read from the explorer's holder list."
         },
         {
           "id": "S5.11",
@@ -5254,8 +5254,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check after the merge (59 active UK addresses). The EU file needs an EU Login token of the owner.",
-          "evidence": "2026-12-18: research: the OFSI Consolidated List closed on 28 Jan 2026 and the FCDO UK Sanctions List is the single UK source; it has no wallet field but some designations list crypto wallet addresses in free text (e.g. the 26 May 2026 Russia notice). The EU FSF XML download needs a registered account token (owner action; no access controls bypassed). Built app/intel/uk_sanctions.py: parses the public UK list file, takes an address only from 'Other Information'/'UK Statement of Reasons' text that mentions a wallet/crypto address and only if AMLPro's validator accepts it; stores entity, Unique ID, regime and the source excerpt; OFFICIALLY CONFIRMED labels; all-or-nothing versions with add/remove history; screening and KYT rescreening pick it up; daily refresh with OFAC; Super Admin GET /api/v1/admin/sanctions/uk and POST /update; host added to the zero-spend register. Tests: backend/tests/test_uk_sanctions.py (synthetic fixture file); 2026-12-18 production run (owner session): 6,479 UK designations parsed, 7 wallet addresses extracted (Byex Exchange, EXMO.ME, Garantex Europe, Xinbi); follow-up limits each address to one network family (EVM hex to EVM chains only) and lists entries whose wallet wording yielded no address for manual review 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. 13de3a22 retains the source version on address matches and scopes missing or stale OFAC notices to OFAC. S7.8.01 regression verifies a UK-only confirmed match with no OFAC sync. From backend, python -m pytest -q tests/test_uk_sanctions.py tests/test_screening.py tests/test_intel.py tests/test_case_report.py tests/test_sanctions_refresh.py tests/test_screening_case_evidence.py passed 91 with one Starlette deprecation warning. node --check passed for frontend/intel.js and frontend/screening.js. node --test scripts/tests/test_screening*.cjs scripts/tests/test_wallet_risk_notice_ui.cjs passed 62. Local fixtures only. No live list or production verification. 2026-12-25: serious gap found and closed: the first reader took 7 of the 59 wallet addresses that the UK list of 23 December names (missed: 39 of Xinbi, 8 of Mustafa Ayash, 2 of Byex, 2 of EXMO, 1 of Rapira). The whole text is searched now and the checksum of an address decides; 59 of 59 are read, nothing is left for review. After the next deployment the list is read again at once and known wallets are screened again. The US list was checked the same way: every address in the file is read. Tests: backend/tests/test_uk_sanctions.py. The UN list of the same day names no wallet address."
+          "next": "The EU file needs an EU Login token of the owner.",
+          "evidence": "2026-12-18: research: the OFSI Consolidated List closed on 28 Jan 2026 and the FCDO UK Sanctions List is the single UK source; it has no wallet field but some designations list crypto wallet addresses in free text (e.g. the 26 May 2026 Russia notice). The EU FSF XML download needs a registered account token (owner action; no access controls bypassed). Built app/intel/uk_sanctions.py: parses the public UK list file, takes an address only from 'Other Information'/'UK Statement of Reasons' text that mentions a wallet/crypto address and only if AMLPro's validator accepts it; stores entity, Unique ID, regime and the source excerpt; OFFICIALLY CONFIRMED labels; all-or-nothing versions with add/remove history; screening and KYT rescreening pick it up; daily refresh with OFAC; Super Admin GET /api/v1/admin/sanctions/uk and POST /update; host added to the zero-spend register. Tests: backend/tests/test_uk_sanctions.py (synthetic fixture file); 2026-12-18 production run (owner session): 6,479 UK designations parsed, 7 wallet addresses extracted (Byex Exchange, EXMO.ME, Garantex Europe, Xinbi); follow-up limits each address to one network family (EVM hex to EVM chains only) and lists entries whose wallet wording yielded no address for manual review 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de. 13de3a22 retains the source version on address matches and scopes missing or stale OFAC notices to OFAC. S7.8.01 regression verifies a UK-only confirmed match with no OFAC sync. From backend, python -m pytest -q tests/test_uk_sanctions.py tests/test_screening.py tests/test_intel.py tests/test_case_report.py tests/test_sanctions_refresh.py tests/test_screening_case_evidence.py passed 91 with one Starlette deprecation warning. node --check passed for frontend/intel.js and frontend/screening.js. node --test scripts/tests/test_screening*.cjs scripts/tests/test_wallet_risk_notice_ui.cjs passed 62. Local fixtures only. No live list or production verification. 2026-12-25: serious gap found and closed: the first reader took 7 of the 59 wallet addresses that the UK list of 23 December names (missed: 39 of Xinbi, 8 of Mustafa Ayash, 2 of Byex, 2 of EXMO, 1 of Rapira). The whole text is searched now and the checksum of an address decides; 59 of 59 are read, nothing is left for review. After the next deployment the list is read again at once and known wallets are screened again. The US list was checked the same way: every address in the file is read. Tests: backend/tests/test_uk_sanctions.py. The UN list of the same day names no wallet address. 2026-12-25, production after #794: the list was read again by the app itself at 17:14 UTC: 59 active UK addresses instead of 7. In fairness: 51 of the 59 are on the US list as well and were found through it; 5 addresses were on no list that AMLPro read (2 of Byex, 2 of EXMO, 1 of Rapira)."
         },
         {
           "id": "S7.10",
@@ -5936,10 +5936,10 @@
         {
           "id": "S7.18",
           "title": "Explainable anomaly models and calibration",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning",
+          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.",
           "subtasks": [
             {
               "id": "S7.18.01",
@@ -5958,9 +5958,9 @@
             {
               "id": "S7.18.03",
               "title": "Behaviour deviation score",
-              "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py. 2026-12-25: seven explainable theft signals and a held-out test are written (`backend/scripts/theft_signals.py`, `docs/benchmarks/theft_signals.json`); no wallet history could be read (Routescan HTTP 429), so no signal is proven or shown to users.",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py. 2026-12-25: seven explainable theft signals and a held-out test are written (`backend/scripts/theft_signals.py`, `docs/benchmarks/theft_signals.json`); no wallet history could be read (Routescan HTTP 429), so no signal is proven or shown to users. 2026-12-25: \"Beside wallets that Tether froze\" on the wallet page (TRON): payments with frozen wallets, reasons for and against, and the measured error rates. The list of 9,753 wallets that Tether froze since 2020 comes from the contract's own events, is part of the app, is read again once a day, and shows as a label on every page and in traces. It is a lead outside the risk score; wallets unlike the measured ones get no answer. Tests: backend/tests/test_issuer_freezes.py, scripts/tests/test_freeze_similarity_ui.cjs; checked in Chrome at 360 and 1280 px with real wallets.",
+              "next": "Production check. The owner decides whether a freeze by the issuer should count in the risk score."
             },
             {
               "id": "S7.18.04",
@@ -5969,7 +5969,8 @@
               "evidence": "2026-12-24: already built: a draft risk rule is run against a stored sample of categorised transfers next to the active rules, only for the Super Admin, and audited. backend/tests/test_rule_versions_backtest.py passed.",
               "next": "The sample is bounded; it is not a full history."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: two models (points and logistic regression) and the present rule count were compared on 160 TRON wallets that Tether froze later and 160 ordinary ones; the choice was made on one half and measured once on the other half and on 160 wallets of the year before: 27 of 80 and 40 of 80 marked, 2 of 80 and 4 of 80 ordinary ones marked by mistake (docs/benchmarks/frozen_wallets.json, backend/scripts/frozen_wallets.py). Signals speak for and against; the older year is the drift check. The present behaviour rules pointed the wrong way, which supports that they set no level."
         },
         {
           "id": "S7.19",
@@ -6684,11 +6685,11 @@
         {
           "id": "S8.20",
           "title": "Authorised message and screenshot evidence extraction",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Text in screenshots (S8.20.02).",
-          "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`.",
+          "next": "Production check.",
+          "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`. 2026-12-25: text in pictures added (.02).",
           "subtasks": [
             {
               "id": "S8.20.01",
@@ -6700,9 +6701,9 @@
             {
               "id": "S8.20.02",
               "title": "Screenshot extraction",
-              "status": "NOT STARTED",
-              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read.",
-              "next": "Free text recognition that keeps the picture inside the platform and needs no weaker security policy."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read. 2026-12-25: text in evidence pictures is read inside the investigator's browser under the unchanged security policy; the picture is not sent anywhere. On 48 made-up chat pictures not used for tuning, 54% of the addresses with a checksum were read exactly, 32% got the right spelling suggested, the rest was refused, and none came out wrong; 12 of 96 codes without a checksum were read wrongly, with the differing readings shown. Nothing is added without a click per entry. Tests: backend/tests/test_picture_text.py, scripts/tests/test_picture_text_ui.cjs, backend/scripts/browser_picture_text_check.cjs.",
+              "next": "Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked."
             },
             {
               "id": "S8.20.03",
@@ -10233,7 +10234,7 @@
               "id": "S13.8.02",
               "title": "False positive dataset",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests. 2026-12-25: 100 sanctioned and 100 ordinary active TRON wallets (docs/benchmarks/behaviour_tron.json). A wallet page now shows the shares of its own network and says when a network was not measured.",
+              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests. 2026-12-25: 100 sanctioned and 100 ordinary active TRON wallets (docs/benchmarks/behaviour_tron.json). A wallet page now shows the shares of its own network and says when a network was not measured. 2026-12-25: 160 ordinary TRON wallets were read for the comparison with frozen wallets; 6 of 160 were marked by mistake, and none of them had dealt with an already frozen wallet in the two groups measured last.",
               "next": "EVM networks (the source limits requests) and alerts besides the behaviour rules."
             },
             {
@@ -10433,23 +10434,22 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 68.59,
+    "parent_weighted_completion_pct": 69.01,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 56.56,
+    "v2_parent_weighted_completion_pct": 57.14,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 58.77,
+    "subtask_weighted_completion_pct": 59.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 132,
-      "IN PROGRESS": 17,
+      "CODE COMPLETE": 134,
+      "IN PROGRESS": 16,
       "TESTING": 1,
-      "NOT STARTED": 2
+      "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 332,
+      "CODE COMPLETE": 334,
       "BLOCKED": 4,
-      "IN PROGRESS": 4,
-      "NOT STARTED": 1
+      "IN PROGRESS": 3
     }
   }
 }

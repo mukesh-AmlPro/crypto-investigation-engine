@@ -12,8 +12,8 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 36 | 5 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 32 | 3 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 48 | 7 | 0.0% | 0 |
-| AMLPro Risk | 70 | 62 | 8 | 0.0% | 0 |
-| AMLPro Cases | 63 | 57 | 6 | 0.0% | 0 |
+| AMLPro Risk | 70 | 63 | 7 | 0.0% | 0 |
+| AMLPro Cases | 63 | 58 | 5 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 30 | 4 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 31 | 6 | 0.0% | 0 |
 
@@ -255,10 +255,10 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.22.06 | Labels and entities | Counterparty investigation dossier | CODE COMPLETE | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/dossier/{network}/{address} | 0% |
 | S7.17.01 | Policies | Configurable jurisdiction policy templates | CODE COMPLETE | Stacked bar by category with denominators; 30/90/365-day trend; Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | direction toggle, asset selector, window selector; date range brush, granularity switch; factor expand, model version selector | /api/v1/workspace/policy | 0% |
 | S7.11 | Risk models | Risk-change history: why and when a score changed | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Score gauge with contribution waterfall | date range brush, granularity switch; factor expand, model version selector | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.18 | Risk models | Explainable anomaly models and calibration | NOT STARTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.18 | Risk models | Explainable anomaly models and calibration | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.01 | Risk models | Concept drift monitoring | CODE COMPLETE | Alert funnel and severity heatmap; per-wallet activity sparkline | severity filter, status tabs, bulk actions | /api/v1/risk-models/drift | 0% |
 | S7.18.02 | Risk models | Risk-score sensitivity analysis | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
-| S7.18.03 | Risk models | Behaviour deviation score | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
+| S7.18.03 | Risk models | Behaviour deviation score | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.18.04 | Risk models | Risk policy impact simulator | CODE COMPLETE | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.23 | Risk models | AWRM and ATRM: versioned wallet and transaction risk models | IN PROGRESS | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/risk-models, /api/v1/risk-models/awrm/replay, /api/v1/risk-models/decisions | 0% |
 | S7.3 | Risk models | Explainable risk score | ACCEPTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
@@ -361,9 +361,9 @@ Design reference: `docs/design/references/08-cases.jpg`
 | S8.13.01 | Evidence | Independent report reproduction package | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14 | Evidence | Evidence manifest and selective disclosure | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S8.14.01 | Evidence | Evidence tampering and manifest verification | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.20 | Evidence | Authorised message and screenshot evidence extraction | IN PROGRESS | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence/files/{file}/mentions | 0% |
+| S8.20 | Evidence | Authorised message and screenshot evidence extraction | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph | list filter, match type filter; drag between columns, filter by assignee, drill into evidence | /api/v1/cases/{id}/evidence/files/{file}/mentions | 0% |
 | S8.20.01 | Evidence | Authorised message importer | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S8.20.02 | Evidence | Screenshot extraction | NOT STARTED | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
+| S8.20.02 | Evidence | Screenshot extraction | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge | list filter, match type filter | /api/v1/screening, /api/v1/admin/central-intel/sanctions | 0% |
 | S8.20.03 | Evidence | Media provenance metadata | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S8.20.04 | Evidence | Deepfake uncertainty assessment | CODE COMPLETE | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/cases, /api/v1/intel/central | 0% |
 | S8.20.05 | Evidence | Message evidence revision history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |

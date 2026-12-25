@@ -125,6 +125,7 @@ from app.case_throughput import router as case_throughput_router
 from app.team_playbooks import router as team_playbooks_router, case_router as case_playbooks_router
 from app.message_evidence import router as message_evidence_router
 from app.media_evidence import router as media_evidence_router
+from app.picture_text import router as picture_text_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
@@ -401,6 +402,7 @@ app.include_router(team_playbooks_router, dependencies=[module_guard("playbooks"
 app.include_router(case_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(message_evidence_router)
 app.include_router(media_evidence_router)
+app.include_router(picture_text_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)

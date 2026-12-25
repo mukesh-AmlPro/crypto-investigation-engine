@@ -286,6 +286,10 @@ def add_link(case_id: str, payload: LinkIn, user=Depends(get_current_user)):
                     ref = validate(payload.network, ref)
                 except InvalidAddress as exc:
                     raise HTTPException(status_code=422, detail=str(exc))
+            else:
+                from app.case_intake import tx_format_error
+                if problem := tx_format_error(payload.network, ref):
+                    raise HTTPException(status_code=422, detail=problem)
         else:
             from app.intel.workspace import ensure_schema as ws_schema
             ws_schema(db)

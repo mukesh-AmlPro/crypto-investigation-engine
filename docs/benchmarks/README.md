@@ -171,3 +171,56 @@ the case took that back. The other tasks need the same work as before.
 
 **Limits:** the waiting times are not a comparison. Both versions were timed on a computer on which other jobs ran (load average 8.9 and 9.2 on two processors), and the
 differences are smaller than the spread. Real chain sources take seconds; here they answer at once. Only one way through each task is counted, and one width.
+
+# Wallets that Tether froze later, beside ordinary ones (S7.18, S7.18.03, S13.8.02)
+
+`cd backend && PYTHONPATH=. python scripts/frozen_wallets.py pick|freezes|read|design|final --work DIR` (figures: `frozen_wallets.json`)
+
+TRON, 2026-12-25, public data of TronGrid without a key. Frozen: addresses of the USDT contract's own events of the last 120 days, read only up to the moment before the freeze.
+Ordinary: addresses of 24 blocks of the same days that were never frozen. Both kept only wallets with three or more USDT payments that received 1,000 USDT or more; nobody checked
+the ordinary ones. Order: SHA-256 of the address. One half (80 + 80) was used to choose the signals, the points and the limit. The other half and a group from one year earlier
+were measured once, after that.
+
+| | Frozen later and marked | Ordinary, marked by mistake |
+|---|---|---|
+| Half that was not used | 27 of 80 (34%, range 24 to 45%) | 2 of 80 (2.5%, range 1 to 9%) |
+| One year older | 40 of 80 (50%, range 39 to 61%) | 4 of 80 (5%, range 2 to 12%) |
+
+**What carries it:** a payment from or to a wallet that was *already* frozen at that time. Alone it was seen at 14 of 80 and 33 of 80 of the later frozen wallets and at none of the
+160 ordinary ones of these two groups. Signals that speak against: passing money on within a day, bursts of payments, uses of other contracts.
+
+**Two other models were compared inside the first half:** a logistic regression gave almost the same order (0.74 against 0.73, where 0.5 is guessing) and marked fewer at the same
+error, so the simpler points were kept. The nine present behaviour rules, counted, pointed the wrong way (0.33; later 0.40 and 0.42): busy ordinary wallets fire more of them. That is why
+they set no level of their own.
+
+**Drift:** the points of 2026 worked on the wallets of 2025 as well. They have to be measured again when Tether's practice changes.
+
+**What it does not say:** a freeze is a decision of the issuer, no court finding. In real use frozen wallets are far rarer than half, so most marked wallets are ordinary. The mark is a
+lead on the wallet page, outside the risk score. A wallet unlike the measured ones gets no answer.
+
+# Text read in chat pictures (S8.20.02)
+
+`cd backend && NODE_PATH=<folder with playwright> PYTHONPATH=. python scripts/picture_text_benchmark.py --out ../docs/benchmarks/picture_text.json`
+
+2026-12-25. 48 made-up chats with 240 made-up addresses, hashes and websites (valid checksums), drawn by Chrome: eight fonts, light and dark, phone and desktop
+sizes, PNG and JPEG, one quarter also scaled to 80 percent. They were read by the shipped files under the shipped security policy, which refused nothing.
+
+| | Read exactly | Right spelling suggested | Refused or missed | Wrong, readings differ and are shown | Wrong and not marked |
+|---|---|---|---|---|---|
+| 144 addresses with a checksum (Bitcoin, TRON, Ethereum in capital and small letters) | 78 (54%) | 46 (32%) | 20 (14%) | 0 | 0 |
+| 96 without a checksum (hashes, Ethereum in small letters, Solana, websites) | 77 (80%) | not possible | 7 (7%) | 12 (13%) | 0 |
+
+"Suggested" means that what was read fails its checksum and exactly one spelling with look-alike characters passes; the investigator sees both and decides.
+Most addresses and hashes in the phone pictures run over two or three lines. Nine of the twelve wrong ones are Solana keys, whose capital and small letters look alike.
+
+**How it was tuned:** the settings and look-alike lists were made with 48 other pictures (`--seed 20261225`: 81 exact, 48 suggested, 15 refused or missed, 0 wrong). The table
+comes from a set that was not looked at before. On the first set an address did pass wrongly: a damaged bc1 address had the length of a Solana key. Such
+a key must now mix capital and small letters.
+
+**Limits:** made-up pictures only. No photos of screens, no handwriting, no real messenger screenshots, English letters only (no Hindi or other scripts), one
+browser. No mark on a reading does not mean that it is right: two readings can make the same mistake. The checksum of an Ethereum address is weak (about one
+wrong spelling in 4,000 passes), so there no character is guessed; only characters that one of the readings has are put together.
+
+**Cost:** half of the pictures took up to 14 seconds and the slowest 19, on a shared two-core machine with two pictures at a time; a 1080 x 2400 chat alone took 8 seconds
+and a 1080 x 12000 one 22. The browser needs about 256 MB for it. About 2 MB are loaded (compressed), and only after the button is pressed.
+The server does no recognition; checking the text took it 12 ms for half of the pictures and at most about half a second.

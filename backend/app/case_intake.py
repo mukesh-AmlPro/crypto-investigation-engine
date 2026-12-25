@@ -37,6 +37,15 @@ def _tx_networks(token: str) -> list[str]:
     return []
 
 
+def tx_format_error(network: str, reference: str) -> str | None:
+    """What is wrong with a transaction hash, for the networks whose hashes have one fixed form; other networks are not judged."""
+    if network in _tx_networks("0x" + "0" * 64) and not EVM_TX_RE.fullmatch(reference):
+        return "A transaction hash on this network is 0x followed by 64 characters from 0-9 and a-f"
+    if network in _tx_networks("0" * 64) and not PLAIN_TX_RE.fullmatch(reference):
+        return "A transaction hash on this network has 64 characters from 0-9 and a-f"
+    return None
+
+
 def extract_candidates(text: str) -> dict:
     """Address and transaction candidates in ``text``, in order of first appearance, bounded."""
     if not isinstance(text, str) or not text.strip():

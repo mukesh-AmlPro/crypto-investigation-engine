@@ -48,7 +48,10 @@ async function run(browser) {
   });
   await task('trace its funds', async h => {
     const carry = '#handoffBar:not(.hidden) [data-handoff="Trace"]';   // the bar takes the wallet along, where the version has it
+    // The bar and the filled form arrive a moment after the result; a fast machine looked too early. A person would see them, so wait before typing.
+    await page.locator(carry).first().waitFor({timeout: 5000}).catch(() => {});
     if (await page.locator(carry).count()) await h.click(carry, shown, 'graph'); else await h.click(nav('graph'), shown, 'graph');
+    await page.waitForFunction(w => document.getElementById('trSeed').value === w, WALLET, {timeout: 5000}).catch(() => {});
     if (await page.locator('#trSeed').inputValue() !== WALLET) { await h.type('#trSeed', WALLET); await h.choose('#trNetwork', 'bitcoin'); }
     await h.click('#traceForm button[type="submit"]', () => document.querySelectorAll('#graphWrap .gnode').length > 1);
   });
