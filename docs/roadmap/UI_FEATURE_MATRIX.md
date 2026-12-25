@@ -14,7 +14,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Monitor | 55 | 46 | 9 | 0.0% | 0 |
 | AMLPro Risk | 70 | 58 | 12 | 0.0% | 0 |
 | AMLPro Cases | 63 | 56 | 7 | 0.0% | 0 |
-| AMLPro Assistant | 34 | 24 | 10 | 0.0% | 0 |
+| AMLPro Assistant | 34 | 27 | 7 | 0.0% | 0 |
 | AMLPro OSINT | 37 | 23 | 14 | 0.0% | 0 |
 
 Shared acceptance criteria:
@@ -401,7 +401,7 @@ Design reference: `docs/design/references/09-assistant.jpg`
 | S9.13.04 | Assistant workspace | Analyst feedback rule improvement | CODE COMPLETE | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence | /api/v1/admin/ai-feedback, /api/v1/case-ai/{case}/feedback | 0% |
 | S9.4 | Assistant workspace | AI evaluation tests (unsupported claims, prompt injection, missing evidence) | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S9.5 | Assistant workspace | Natural-language query to structured investigation ("transfers over 10 ETH to exchanges after 1 March") | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/search/ask | 0% |
-| S9.5.01 | Assistant workspace | Investigation query cost estimator | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S9.5.01 | Assistant workspace | Investigation query cost estimator | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Case kanban, deadline timeline, evidence graph; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; drag between columns, filter by assignee, drill into evidence; source filter, confidence filter | /api/v1/intel/trace, /api/v1/cases, /api/v1/intel/central | 0% |
 | S9.5.02 | Assistant workspace | Natural-language rule drafting | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S9.7 | Assistant workspace | Next-step suggestions from evidence gaps | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S9.7.01 | Assistant workspace | Missing path detection | CODE COMPLETE | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
@@ -412,8 +412,8 @@ Design reference: `docs/design/references/09-assistant.jpg`
 | S9.14.01 | Quality review | Investigation checklist | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S9.14.02 | Quality review | Alternative hypotheses | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S9.14.03 | Quality review | Report quality review | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S9.14.04 | Quality review | Client-friendly explanation | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
-| S9.14.05 | Quality review | Analyst-approved reusable playbooks | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S9.14.04 | Quality review | Client-friendly explanation | CODE COMPLETE | Screening result cards with match-type badges; list freshness gauge; Case kanban, deadline timeline, evidence graph; Structured findings panel with evidence links | list filter, match type filter; drag between columns, filter by assignee, drill into evidence; regenerate, accept/reject finding | /api/v1/screening, /api/v1/admin/central-intel/sanctions, /api/v1/cases, /api/v1/cases/{id}/copilot-plan | 0% |
+| S9.14.05 | Quality review | Analyst-approved reusable playbooks | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S9.14.06 | Quality review | AI abstention on insufficient evidence | CODE COMPLETE | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 
 ## AMLPro OSINT

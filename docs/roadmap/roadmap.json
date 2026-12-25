@@ -414,9 +414,9 @@
             {
               "id": "S1.18.06",
               "title": "Per-case investigation quotas",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The case owner or the Super Admin can set a limit of searches for a case; it is off by default. The server checks it together with the monthly reservation, before any provider is asked; failed searches are given back; changes are on the case timeline. Tests: backend/tests/test_case_quota.py, test_entitlements.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required."
             }
           ]
         }
@@ -6771,9 +6771,9 @@
             {
               "id": "S9.5.01",
               "title": "Investigation query cost estimator",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The Auto trace form shows, before the start, the most a trace can use from the limits in the code and the lowest, middle and highest use of completed traces with the same settings, or says that none is recorded. No forecast. Tests: backend/tests/test_trace_cost.py, scripts/tests/test_case_work_ui.cjs. Fixture source only.",
+              "next": "Check after live traces; earlier use is recorded only from deployment on."
             },
             {
               "id": "S9.5.02",
@@ -7815,16 +7815,16 @@
             {
               "id": "S9.14.04",
               "title": "Client-friendly explanation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 'Summary for the client' on a case writes a plain draft by fixed rules from recorded findings, without AI, in three lists: confirmed, estimated or reported, unknown. A loss that the blockchain check contradicts is not called confirmed, and no sanctions match is never called safe. The server refuses to save the draft until its first line is removed; saved texts are append-only versions. Tests: backend/tests/test_case_client_explanation.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Read by an investigator and a client on a real case. English only."
             },
             {
               "id": "S9.14.05",
               "title": "Analyst-approved reusable playbooks",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: On the Playbooks page an investigator writes a checklist; a named reviewer other than the author, or the Super Admin, approves or returns a version. Versions, reviews and ticks are append-only. An approved version can be used on a case, where each step keeps who marked it and when. Drafts are hidden from everyone else. Tests: backend/tests/test_team_playbooks.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Use one checklist on a real case."
             },
             {
               "id": "S9.14.06",
@@ -8363,9 +8363,9 @@
             {
               "id": "S11.9.05",
               "title": "Agency productivity analytics",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The control centre shows the Super Admin the organisation's cases opened and closed per month, the time to close (only from 5 closed cases) and open work by age. No names, no ranking. Tests: backend/tests/test_case_throughput.py, test_rbac_matrix.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Check the figures against production cases."
             }
           ]
         }
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 46.04,
+    "subtask_weighted_completion_pct": 46.92,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 240,
+      "CODE COMPLETE": 245,
       "IN PROGRESS": 38,
-      "NOT STARTED": 60,
+      "NOT STARTED": 55,
       "BLOCKED": 1,
       "TESTING": 2
     }
