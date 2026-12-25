@@ -12,7 +12,7 @@ import time
 import httpx
 
 from app.chains import chaingate, replaced
-from app.chains.base import (ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
+from app.chains.base import (in_time, ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, now_iso, scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 from app.intel.evm_bridge import decode_hyperlane_message_logs
@@ -755,21 +755,17 @@ class EVMChain(ChainAdapter):
             try:
                 fetch = self._blockscout_history if kind == "blockscout" else self._etherscan_history
                 request = fetch(a, limit, state.get("c"), url)
-                if self.id == "ethereum" and not continuing:
-                    # Keep time for RPC fallback inside the 60s live check, even after retries.
-                    try:
-                        result = await asyncio.wait_for(request, timeout=18)
-                    except asyncio.TimeoutError as exc:
-                        raise SourceUnavailable("Ethereum explorer history deadline exceeded") from exc
-                else:
-                    result = await request
+                # Keep time for the next source and the nodes inside the 60s live check, even after retries.
+                result = await (request if continuing else in_time(request, f"{self.name} explorer history"))
                 if result.get("next_cursor"):
                     result["next_cursor"] = _cursor_encode({
                         "provider": _history_provider_id(self.chain_id, kind, url),
                         "c": result["next_cursor"],
                     })
                 return result
-            except (NotConfigured, SourceUnavailable) as exc:
+            except (NotConfigured, SourceUnavailable, RateLimited) as exc:
+                if continuing and isinstance(exc, RateLimited):
+                    raise  # the same source later; the cursor is still valid
                 if continuing:
                     # A continuation page must come from the same provider; falling back to a fresh RPC scan here
                     # would silently restart the history from the newest block.

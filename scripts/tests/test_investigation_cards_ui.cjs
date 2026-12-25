@@ -55,6 +55,16 @@ assert.match(html, /Not complete: some moves/);
 assert.match(html, /the age of 1 is unknown/);
 assert.doesNotMatch(html, /attacker|stolen|exploit/i);
 
+// ---- several transactions
+const step = {number: 1, tx_hash: evil, block: 5, index: 1, time: null, seconds_after_first: null, status: evil, sender: A, documented: {incident: evil}, flash_loans: 0, contracts_made: 1, moves: 2, gained: [{address: A, received: [{amount: '1', symbol: evil}]}], gaps: [evil]};
+const joined = {...end, asked: 3, transactions: [step, {...step, number: 2, documented: null, gained: [], gaps: [], seconds_after_first: 90}], not_read: [{tx_hash: evil, reason: evil}], labels: {[A]: label}, sanctions_checked: false, sums_complete: false, gained: [{address: A, received: [{amount: '2', symbol: null, asset: null}]}], gained_total: 5, shared_total: 9,
+  shared: [{address: A, in: [{number: 1, roles: [evil]}, {number: 2, roles: ['sent it']}], service: true, sanctioned: true, only_called: false}, {address: A, in: [{number: 1, roles: ['was called in it']}, {number: 2, roles: ['was called in it']}], service: false, sanctioned: false, only_called: true}]};
+html = safe(ui.incidentHtml(joined));
+for (const word of [/2 of 3 transactions in order/, /Not read, so missing/, /these sums can be wrong/, /The first 2 of 9/, /on the sanctions list/, /not checked/]) assert.match(html, word);
+assert.doesNotMatch(html, /attacker|stolen|exploit|same person/i);
+html = safe(ui.incidentHtml({...joined, shared: [], shared_total: 0, gained: [], gained_total: 0, not_read: [], sums_complete: true}));
+assert.doesNotMatch(html, /can be wrong|Not read, so missing/);
+
 // ---- lending, real-world assets
 const position = {market: evil, collateral_usd: '2', debt_usd: null, health: '0.9', state: 'can be liquidated', liquidation_threshold_percent: '80', assets: [{address: A, symbol: evil, supplied: null, borrowed: null, is_borrowed: true, used_as_collateral: false}], assets_omitted: 1};
 html = safe(ui.lendingHtml({...end, positions: [position, {...position, collateral_usd: null, state: 'covered'}], not_read: [{market: evil, reason: evil}], markets_read: 1, markets: [evil], liquidations: {events: [{market: evil, block: 1, tx_hash: evil, debt_repaid: null, collateral_taken: '1', collateral_asset: evil, by: A}], from_block: 1, to_block: 2, problem: evil}}));
@@ -82,6 +92,10 @@ assert.match(html, /paused now/);
   assert.match($('reconstructionOut').innerHTML, /64 hexadecimal/);
   $('reconstructionAddress').value = H; await run('reconstruction');
   $('real-world-assetsAddress').value = ''; await run('real-world-assets');
+  $('incidentAddress').value = H; await run('incident');
+  assert.match($('incidentOut').innerHTML, /two to ten/);
+  $('incidentAddress').value = `${H}\n ${H},${H}\n`; await run('incident');
+  assert.equal(asked.pop()[1].tx_hashes.length, 3);
   assert.deepEqual(asked.map(a => a[0]), ['/api/v1/intel/wallet-compare', '/api/v1/intel/investigate', `/api/v1/intel/historical-balance/ethereum/${A}?day=2024-01-01`, `/api/v1/intel/reconstruction/ethereum/${H}`, '/api/v1/intel/defi/ethereum/real-world-assets']);
   assert.equal(asked[0][1].addresses.join(), 'one,two,three');
   safe($('compareOut').innerHTML);

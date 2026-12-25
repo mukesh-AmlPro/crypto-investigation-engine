@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import httpx
 
-from app.chains.base import (_TTLCache, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
+from app.chains.base import (_TTLCache, in_time, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -110,7 +110,7 @@ class Tron(ChainAdapter):
         if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
             raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
-        items, nxt = [], {}
+        items, nxt, approvals = [], {}, 0
         src = self.source_name()
         url = f"{self.base_url}/v1/accounts/{a}/transactions"
         if state.get("n") is not False:
@@ -137,6 +137,9 @@ class Tron(ChainAdapter):
                 params["fingerprint"] = state["t"]
             d = await self.request("GET", f"{url}/trc20", params=params)
             for t in d.get("data", []):
+                if t.get("type") not in (None, "Transfer"):  # TronGrid lists spending permissions (Approval) here too; no token moved
+                    approvals += 1
+                    continue
                 info = t.get("token_info") or {}
                 dec = token_decimals(info.get("decimals"))
                 items.append(token_transfer_quality(transfer(
@@ -148,6 +151,7 @@ class Tron(ChainAdapter):
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
         result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result["approvals_left_out"] = approvals
         result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
         result["provider_endpoints"] = [
             endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
@@ -403,8 +407,9 @@ class XRPLedger(ChainAdapter):
         last = None
         for url in self._urls():
             try:
-                d = await self.request("POST", url, json={"method": method, "params": [params]}, cache=cache,
-                                       source=f"XRPL ({httpx.URL(url).host})")
+                name = f"XRPL ({httpx.URL(url).host})"
+                call = self.request("POST", url, json={"method": method, "params": [params]}, cache=cache, source=name)
+                d = await (call if url == self._urls()[-1] else in_time(call, name))
             except (SourceUnavailable, RateLimited, NotConfigured) as exc:
                 last = exc
                 continue

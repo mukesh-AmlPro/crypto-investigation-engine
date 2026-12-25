@@ -434,6 +434,17 @@ def test_tron(mock):
     assert trx_in["direction"] == "in" and trx_in["amount"] == "1.5" and trx_in["to_address"] == addr
 
 
+def test_tron_spending_permission_is_not_a_transfer(mock):
+    """TronGrid lists Approval events between the TRC-20 transfers. An unlimited permission once read as a payment of 1.15e71 USDT."""
+    addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    row = {"from": addr, "to": "TXYZ", "block_timestamp": 1700000001000, "token_info": {"symbol": "USDT", "decimals": 6, "address": addr}}
+    mock([("GET", f"/v1/accounts/{addr}/transactions/trc20", None, {"data": [{**row, "transaction_id": "a1", "type": "Approval", "value": str(2 ** 256 - 1)},
+                                                                              {**row, "transaction_id": "t1", "type": "Transfer", "value": "5000000"}], "meta": {}}),
+          ("GET", f"/v1/accounts/{addr}/transactions", None, {"data": [], "meta": {}})])
+    page = run(get_adapter("tron").history(addr))
+    assert [(i["tx_hash"], i["amount"]) for i in page["items"]] == [("t1", "5")] and page["approvals_left_out"] == 1
+
+
 def test_history_cursor_decoders_reject_malformed_or_wrong_shape():
     from app.chains.base import InvalidCursor
     from app.chains.evm import _cursor_decode

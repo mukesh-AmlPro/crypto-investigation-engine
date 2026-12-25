@@ -182,7 +182,7 @@ class TronHistoryClient:
             if isinstance(item, dict):
                 activities.extend(self._native(address, item))
         for item in token_page["data"]:
-            if isinstance(item, dict):
+            if isinstance(item, dict) and item.get("type") in (None, "Transfer"):  # an Approval is a permission, not a payment
                 activities.append(self._trc20(address, item))
         activities.sort(
             key=lambda item: (

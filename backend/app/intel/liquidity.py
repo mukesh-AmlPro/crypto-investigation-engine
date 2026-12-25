@@ -89,27 +89,37 @@ async def _describe(adapter, network: str, address: str) -> dict:
                        for t, (s, d), h in zip(tokens, meta, held)]}
 
 
-async def _birth(adapter, pool: dict, latest: int) -> dict:
-    """The block in which the code appeared, and who sent that transaction. ``block`` is None when no node gave old states."""
-    out, address, deadline = {"block": None, "time": None, "tx_hash": None, "by": None, "reason": None}, pool["address"], time.monotonic() + BIRTH_SECONDS
+async def first_block(node, address: str, latest: int, seconds: float) -> int:
+    """The block in which the contract's code appeared. ChainError when no public node gives the old states, or not in time."""
+    deadline = time.monotonic() + seconds
 
     async def there(block):
         left = deadline - time.monotonic()
-        if left <= 0:
-            raise SourceUnavailable("the time limit was reached")
-        state = smart_account.parse_code(await asyncio.wait_for(adapter.rpc("eth_getCode", [address, hex(block)]), left))[0]
-        if state == "unknown":
-            raise SourceUnavailable("a node gave an unreadable answer")
-        return state == "contract"
+        try:
+            if left > 0:
+                state = smart_account.parse_code(await asyncio.wait_for(node.rpc("eth_getCode", [address, hex(block)]), left))[0]
+                if state != "unknown":
+                    return state == "contract"
+                raise SourceUnavailable("a node gave an unreadable answer")
+        except asyncio.TimeoutError:
+            pass
+        raise SourceUnavailable("the time limit was reached")
     low, high, step = 0, latest, 10_000  # no code at low, code at high
+    while high - step > 0 and await there(high - step):  # most contracts that are asked about are young
+        high, step = high - step, step * 8
+    low = max(0, high - step)
+    while high - low > 1:
+        middle = (low + high) // 2
+        low, high = (low, middle) if await there(middle) else (middle, high)
+    return high
+
+
+async def _birth(adapter, pool: dict, latest: int) -> dict:
+    """The block in which the code appeared, and who sent that transaction. ``block`` is None when no node gave old states."""
+    out, address = {"block": None, "time": None, "tx_hash": None, "by": None, "reason": None}, pool["address"]
     try:
-        while high - step > 0 and await there(high - step):  # most pools that are asked about are young
-            high, step = high - step, step * 8
-        low = max(0, high - step)
-        while high - low > 1:
-            middle = (low + high) // 2
-            low, high = (low, middle) if await there(middle) else (middle, high)
-    except (ChainError, asyncio.TimeoutError):
+        high = await first_block(adapter, address, latest, BIRTH_SECONDS)
+    except ChainError:
         return {**out, "reason": "no public node gave old states of this network, or not in time"}
     header = await governance._header(adapter, high)
     out.update(block=high, time=header and header["time"])

@@ -10,7 +10,7 @@ import os
 import re
 from decimal import Decimal
 
-from app.chains.base import ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import in_time, ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 
 def _cursor_encode(state: dict | None) -> str | None:
@@ -246,7 +246,8 @@ class Aptos(ChainAdapter):
 
     async def history(self, address, limit=50, cursor=None):
         try:
-            return await self._indexer_history(address, limit, cursor)
+            work = self._indexer_history(address, limit, cursor)
+            return await (work if cursor else in_time(work, "Aptos indexer"))
         except ChainError as exc:
             if cursor and not cursor.startswith("node:") and not cursor.isdigit():
                 raise

@@ -100,7 +100,11 @@
         basis = `Received ${d.first_amount || 'unknown'} ${d.asset || ''} and sent ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) within ${n(d.minutes)} minutes. The rule looks for 90% to 110% in the same asset within ${n(d.window_minutes)} minutes. Payment processors and shared services can look the same.`;
         break;
       case 'circular_flow':
-        basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and loops through other addresses need a trace.`;
+        if (Array.isArray(d.through) && d.through.length === 2) {
+          basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.through[0]}, which sent ${d.middle_amount || 'unknown'} to ${d.through[1]} (${d.middle_tx || 'transaction unknown'}). That address sent ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule compares amounts, asset and times within 24 hours; it does not show that the same money came back. A service without a label can look the same, and longer loops need a trace.`;
+          break;
+        }
+        basis = `Sent ${d.first_amount || 'unknown'} ${d.asset || ''} to ${d.counterparty || 'unknown'} and received ${d.matched_amount || 'unknown'} (${n(d.share_pct)}%) back after ${n(d.minutes)} minutes. The rule covers direct returns within 24 hours. Refunds and loans can look the same, and longer loops need a trace.`;
         break;
       case 'custom_rule':
         basis = (Array.isArray(d.rules) ? d.rules.map(r => `${r.name}: ${(r.matched || []).join(' and ')}`).join('. ') : 'Rule details were not recorded') + '. You wrote this rule for the wallet; it is not an AMLPro finding.';

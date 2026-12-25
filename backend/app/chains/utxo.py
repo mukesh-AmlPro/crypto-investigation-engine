@@ -364,9 +364,9 @@ class BitcoinCash(ChainAdapter):
         return x if x is None or ":" in x or x[:1] in "13" else "bitcoincash:" + x
 
     async def _try(self, primary, fallback):
-        from app.chains.base import RateLimited, SourceUnavailable, NotConfigured
+        from app.chains.base import RateLimited, SourceUnavailable, NotConfigured, in_time
         try:
-            return await primary()
+            return await (in_time(primary(), "Blockchair") if self.blockbook else primary())
         except (RateLimited, SourceUnavailable, NotConfigured):
             if not self.blockbook:
                 raise

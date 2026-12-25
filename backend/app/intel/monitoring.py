@@ -567,7 +567,7 @@ async def check_watch(watch_id: str) -> dict:
         own_rules = custom_rules.load(db, watch_id)
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], [cp for cp in cps if cp], watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
-        hop_candidates = []
+        hop_candidates, loop_pairs = [], []
         behaviour_events = []
         from app.intel import monitor_behaviour as behaviour
         previous_activity = behaviour.note_activity(db, watch_id, items)
@@ -690,6 +690,7 @@ async def check_watch(watch_id: str) -> dict:
         if not baseline and behaviour_events:
             raised += behaviour.analyse(db, watch, behaviour_events, previous_activity,
                                         lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")))
+            loop_pairs = behaviour.loops_to_check(db, watch, behaviour_events)
         checked_at = now_iso()
         if page.get("gap") and not baseline:
             # Always raised (not a rule toggle): the investigator must know this window is incomplete.
@@ -702,6 +703,7 @@ async def check_watch(watch_id: str) -> dict:
         if not page["gap"]:
             rules["last_success_at"] = checked_at
         _save_rules(db, rules)
+    histories, loops = {}, None
     if hop_candidates:
         histories = await flagged_inflow.sender_histories(get_adapter(watch["network"]), [cp for _, cp, _ in hop_candidates])
         with connect() as db:
@@ -711,13 +713,19 @@ async def check_watch(watch_id: str) -> dict:
                     raised += _raise_alert(db, watch, "flagged_inflow_indirect",
                                            "Incoming funds from a sender that recently received from a flagged address",
                                            {**info, "exposure": exposed[cp], "hops": 2}, t["tx_hash"])
+    if loop_pairs:  # S6.14.12: only now, with no database connection open, and only for pairs that already fit
+        senders = [s for s in dict.fromkeys(back["counterparty"] for _, back in loop_pairs) if s not in histories][:behaviour.MAX_LOOP_SENDERS]
+        histories = {**histories, **await flagged_inflow.sender_histories(get_adapter(watch["network"]), senders)}
+        with connect() as db:
+            loops = behaviour.loop_alerts(db, watch, loop_pairs, histories)
+        raised += loops["raised"]
     pending = await _pending_alerts(watch, rules) if rules.get("alert_pending") and not baseline else None
     if pending:
         raised += pending["alerts"]
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
             "suppressed_noise_alerts": suppressed_noise_alerts,
             "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap")),
-            **({"pending": pending} if pending else {})}
+            **({"pending": pending} if pending else {}), **({"loops": loops} if loops else {})}
 
 
 async def _pending_alerts(watch, rules: dict) -> dict:
