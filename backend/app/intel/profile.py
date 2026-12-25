@@ -5,6 +5,7 @@ import time
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
+from app.chains import replaced
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
@@ -31,7 +32,7 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
     sources = set()
     source_retrievals = []
     seen_cursors = set()
-    partial_note = None
+    partial_note, read = None, []
     for _ in range(pages):
         try:
             page = await asyncio.wait_for(adapter.history(address, 50, cursor), timeout=max(0.001, deadline - time.monotonic()))
@@ -45,6 +46,7 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
             error = str(exc)
             break
         fetched += 1
+        read.append(page)
         items.extend(page["items"])
         sources.add(page.get("source"))
         retrieval = {key: page.get(key) for key in ("source", "source_url", "retrieved_at")}
@@ -68,11 +70,12 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         seen_cursors.add(cursor)
     if partial_note:
         note = partial_note
+    items, moved, note = await replaced.settle_pages(adapter, items, read, note, min(replaced.SECONDS, deadline - time.monotonic()))
     if fetched and (partial_note or error or cursor):
         complete = False
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
                    "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
-                   "source_retrievals": source_retrievals}
+                   "source_retrievals": source_retrievals, "replaced_blocks": moved}
 
 
 def summarise(items: list, address: str) -> dict:

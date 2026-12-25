@@ -7,10 +7,11 @@ import hashlib
 import json
 import os
 import re
+import time
 
 import httpx
 
-from app.chains import chaingate
+from app.chains import chaingate, replaced
 from app.chains.base import (ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, now_iso, scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
@@ -201,6 +202,7 @@ TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
 MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide", "reward"}
 INTERNAL_MISSING = "The source did not return transfers made inside contract calls, so some native coin movements may be missing."
+HISTORY_SECONDS = 16  # all of one explorer page; Ethereum's reader stops at 18 and would lose the page
 INTERNAL_SECONDS = 8  # most answers take one or two seconds
 RECORD_LOOKUPS = {"eth_getTransactionReceipt", "eth_getTransactionByHash"}  # nodes prune these; another node may still have them
 
@@ -986,9 +988,9 @@ class EVMChain(ChainAdapter):
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
         src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
-        items, full_pages, sent = [], False, 0
+        items, full_pages, sent, started = [], False, 0, time.monotonic()
         internal_error, fees, read_from = None, [], {"native": 0, "token": 0, "internal": 0}
-        actions = ("txlist", "tokentx", "txlistinternal")
+        actions, listed = {"txlist": "native", "tokentx": "token", "txlistinternal": "internal"}, []
 
         async def read(action):
             call = self.request("GET", api_url, params={**base, "action": action}, source=src)
@@ -1011,7 +1013,12 @@ class EVMChain(ChainAdapter):
                 raise SourceUnavailable(f"Explorer API error: {result}")
             rows = result or []
             full_pages = full_pages or len(rows) >= offset
-            read_from[{"txlist": "native", "tokentx": "token"}.get(action, "internal")] = _read_from(rows, len(rows) >= offset, "blockNumber")
+            read_from[actions[action]] = _read_from(rows, len(rows) >= offset, "blockNumber")
+            listed += [(action, t) for t in rows]
+        listed, moved = await replaced.settle(self, listed, lambda r: (r[0], r[1].get("hash") or r[1].get("transactionHash"), r[1].get("blockNumber"), r[1].get("timeStamp")),
+                                              min(replaced.SECONDS, HISTORY_SECONDS - (time.monotonic() - started)))
+        for action in actions:
+            rows = [t for a_, t in listed if a_ == action]
             if action == "txlist":
                 sent = len({t.get("hash") for t in rows if str(t.get("from") or "").lower() == a.lower()})
                 fees = [[t.get("blockNumber"), int(t.get("gasUsed") or 0) * int(t.get("gasPrice") or 0)] for t in rows
@@ -1039,6 +1046,7 @@ class EVMChain(ChainAdapter):
                         asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
                         kind="token", status="success", timestamp=ts_iso(t.get("timeStamp")),
                         block=int(t.get("blockNumber") or 0), source=src, address=a), t.get("value"), dec))
+        replaced.mark(items, moved)
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
         # is bounded, not complete: say so instead of requesting a page the API would refuse.
@@ -1049,7 +1057,8 @@ class EVMChain(ChainAdapter):
                                            "is not listed here.") if bounded else INTERNAL_MISSING if internal_error else None)
         if bounded or internal_error:
             result["history_coverage"] = "bounded"
-        result["transactions_in_page"] = sent
+        result["coverage_note"] = " ".join(x for x in (result["coverage_note"], replaced.text(moved)) if x)
+        result["replaced_blocks"], result["transactions_in_page"] = moved, sent
         result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
         result["source"] = src
         return result
