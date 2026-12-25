@@ -130,3 +130,12 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 @media(prefers-reduced-motion:reduce){.ld-bar{animation:none}}@media(forced-colors:active){.ld-bar{border:1px solid GrayText}}
 /* 200 labels on one page were 14,000 pixels: the list scrolls in its own box, with its headings in view. */
 @media(min-width:821px){#lbTable{max-height:75vh;overflow:auto}}
+/* Text read in a picture (S8.20.02) */
+.pt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:10px 0}
+.pt-picture{position:relative;max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.pt-picture canvas{display:block;width:100%;height:auto}
+.pt-picture [data-pt-mark]{position:absolute;border:2px solid var(--gold,var(--accent));border-radius:4px;pointer-events:none}
+.pt-lines{max-height:70vh;overflow:auto;display:grid;gap:8px;align-content:start;padding:2px}.pt-lines label{display:block;font-size:12px}.pt-lines .field{width:100%}
+.pt-found{padding-left:22px}.pt-found>li{padding:10px 0;border-bottom:1px solid var(--line)}.pt-found p{margin:6px 0}.pt-found .formrow{align-items:center}
+.pt-cuts{overflow-x:auto;margin:6px 0}.pt-cuts canvas{display:block;margin-bottom:4px;border-radius:4px}
+.pt-code{font-size:15px;overflow-wrap:anywhere}.pt-code span{display:inline;margin-right:.5em}.pt-code mark{background:var(--tone-gold-75);color:var(--tone-gold-6);font-weight:700;text-decoration:underline}
+@media(max-width:760px){.pt-two{grid-template-columns:minmax(0,1fr)}.pt-picture,.pt-lines{max-height:45vh}}
