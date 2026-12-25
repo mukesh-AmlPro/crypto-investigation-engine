@@ -278,9 +278,9 @@ def status() -> dict:
     with connect() as db:
         current = list_info(db)
     return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions, "list": current,
-            "other_lists": "The UK Sanctions List is ingested separately (app.intel.uk_sanctions): it has no wallet field, so only "
-                           "addresses written next to 'wallet address' wording in an entry's text are taken. UN and EU lists are not "
-                           "ingested yet. Names are never converted to addresses."}
+            "other_lists": "The UK Sanctions List is read separately. It has no field for wallets, so the whole text of each entry is searched and "
+                           "an address is taken when its own checksum proves it. The UN list named no wallet address when it was checked on "
+                           "25 December 2026. The EU list is not read yet. Names are never converted to addresses."}
 
 
 def screen_address(db, network: str, address: str, *, snapshot: dict | None = None) -> dict:
