@@ -3998,9 +3998,9 @@
             {
               "id": "S5.8.02",
               "title": "Protocol contagion indicators",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the same card compares two protocols and lists shared contracts, admins, feeds and tokens with the role on each side; a shared dependency is a possible path, not a sign of a problem. Read live from this machine: Compound V3 and Aave V3 share 11 addresses. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check. Dependencies beyond the limits can be missed; amounts at risk are not measured."
             },
             {
               "id": "S5.8.03",
@@ -4012,9 +4012,9 @@
             {
               "id": "S5.8.04",
               "title": "Protocol counterparty risk dashboard",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check with a sanctions list. At most 40 addresses and 6 feeds; control events of about 50,000 blocks."
             }
           ]
         },
@@ -4053,16 +4053,16 @@
             {
               "id": "S5.10.02",
               "title": "Restaking and liquid-staking exposure",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 12 liquid-staking and restaking tokens on Ethereum for one address, what each stands for according to its own contract, rate and block, plus EigenLayer deposits and operator. Read live on one wallet; unread tokens and rates stay unknown. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols."
             },
             {
               "id": "S5.10.03",
               "title": "Token vesting and unlock analysis",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: schedule, vested, released and still locked for OpenZeppelin VestingWallet and Sablier Lockup, with future dates asked from the VestingWallet itself. Read live from this machine: two VestingWallets and two Sablier streams. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts."
             },
             {
               "id": "S5.10.04",
@@ -4112,16 +4112,16 @@
             {
               "id": "S5.11.03",
               "title": "Bridge reserve reconciliation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: for a bridged token on OP Mainnet, Arbitrum One or Polygon, the amount locked on Ethereum against the amount minted, with both blocks and times; the pair is confirmed from the operator's own contracts, otherwise no difference is given. Read live from this machine: OP USDT +16.754%, OP WBTC +1.057%, Arbitrum WBTC +0.169%, Polygon USDC +0.010%; four other tokens were not compared, with the reason. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown."
             },
             {
               "id": "S5.11.04",
               "title": "Protocol invariant testing",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: stated rules for ERC-4626 vaults, V2 pairs, wrapped coins, Compound V3 markets and wstETH, each with text, values, block and holds / does not hold / could not be read. Read live from this machine on 7 contracts, all held; USDT fits no rule and is not called in order. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs.",
+              "next": "Production check. Five forms only; a broken rule was only tested with fixtures."
             }
           ],
           "evidence": "2026-12-24: stablecoin price and supply checks exist (S5.11.02)."
@@ -6778,9 +6778,9 @@
             {
               "id": "S9.5.02",
               "title": "Natural-language rule drafting",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: One English sentence becomes a draft of a wallet rule or an organisation risk rule by fixed patterns, without AI. The page shows each field with the words it came from, names every part that was not understood or that a rule cannot do, and saves nothing; the person saves through the existing form. An unclear sentence gives no draft. Tests: backend/tests/test_rule_draft.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only.",
+              "next": "English only. Time windows, counts, money values and named addresses cannot be drafted, because the rules do not support them. Try with sentences from real investigators."
             }
           ],
           "evidence": "2026-12-18: rule-based (no AI) plain-language reading into search filters: case status, network, ISO dates (after/since/from/before/until), result types and remaining search text; unknown words stay as text and unsupported dates are not guessed; POST /api/v1/search/ask returns the filters used ('understood') with the results; 'Read as sentence' button in the search panel. Scope: the user's own cases/notes/investigations/labels, not live chain transfers. Tests: backend/tests/test_nl_query.py"
@@ -8109,9 +8109,9 @@
             {
               "id": "S10.15.03",
               "title": "Recovery scam intelligence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: Public page /recovery-scams with eight warning signs, what to do, and a check of a message or website against fixed signs, the bundled phishing list and wallet lists. The text is not stored. 'Not listed' is never shown as safe. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only.",
+              "next": "English only. No bundled list is specific to recovery scams, so most offers are on no list."
             },
             {
               "id": "S10.15.04",
@@ -8342,9 +8342,9 @@
             {
               "id": "S11.9.02",
               "title": "Support tracking",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: A signed-in person sends a question or problem and sees its status and answers; the Super Admin of the same organisation answers and closes. Text that looks like a secret is refused and not stored, messages are append-only, rate limits apply, and no e-mail is sent. Tests: backend/tests/test_support_desk.py, test_rbac_matrix.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only.",
+              "next": "No attachments and no notice of a new answer. Secret detection is pattern-based and can miss one."
             },
             {
               "id": "S11.9.03",
@@ -9464,9 +9464,9 @@
             {
               "id": "S12.15.01",
               "title": "Loading skeleton states",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: One placeholder (loading.js) fills parts of 14 workspace pages that were empty while loading. It keeps space, has text for screen readers and stands still when less motion is requested. After about two minutes without an answer it says that the part has not loaded and must not be read as empty. Tests: scripts/tests/test_support_public_loading_ui.cjs.",
+              "next": "Check with a screen reader and on a slow connection."
             }
           ],
           "evidence_history": [
@@ -10129,9 +10129,9 @@
             {
               "id": "S13.2.01",
               "title": "Public scam pattern reports",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs.",
+              "next": "Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment."
             }
           ]
         },
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 48.68,
+    "subtask_weighted_completion_pct": 50.62,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 255,
+      "CODE COMPLETE": 266,
       "IN PROGRESS": 38,
-      "NOT STARTED": 45,
+      "NOT STARTED": 34,
       "BLOCKED": 1,
       "TESTING": 2
     }
