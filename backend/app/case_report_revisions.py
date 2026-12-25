@@ -27,7 +27,7 @@ SECTIONS = {
     "decision_history": "Decision history", "wallets": "Wallets and screening", "sanctions_list": "Sanctions list version",
     "transactions": "Transactions", "investigations": "Fund-flow findings and graph snapshots", "findings": "Findings",
     "evidence_references": "Evidence references", "evidence_files": "Evidence files", "assistant_reviews": "Assistant reviews",
-    "timeline": "Case timeline", "sanctions_dataset": "Sanctions dataset date", "limitations": "Limitations",
+    "timeline": "Case timeline", "sanctions_dataset": "Sanctions dataset date", "redaction": "Values blacked out in the copy", "limitations": "Limitations",
 }
 # Timeline events that record the report itself rather than the investigation.
 REPORT_EVENTS = ("report_generated", "report_release_authorized")

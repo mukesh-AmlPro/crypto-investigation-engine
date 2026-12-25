@@ -51,6 +51,6 @@ test('release form names the next revision and the previewed hash, and promises 
 });
 
 test('release posts the previewed content hash with the optional summary', () => {
-  assert.match(src, /\/report\/release',\s*\n?\s*\{content_sha256: report\.content_sha256, \.\.\.\(summary \? \{change_summary: summary\} : \{\}\)\}/);
+  assert.match(src, /\/report\/release',\s*\n?\s*\{content_sha256: report\.content_sha256, \.\.\.ticked\(body\), \.\.\.\(summary \? \{change_summary: summary\} : \{\}\)\}/);
   assert.match(src, /\/report\/revisions'/);
 });

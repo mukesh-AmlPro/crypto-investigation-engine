@@ -57,7 +57,7 @@
     catch (err) { notify(err.message, 'error'); }
   }
 
-  globalThis.caseReportUi = {renderRiskHistory, renderReportPreview: r => renderReportPreview(r)};
+  globalThis.caseReportUi = {ticked: b => ticked(b), renderRiskHistory, renderReportPreview: r => renderReportPreview(r)};
 
   function renderReportPreview(report) {
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -77,7 +77,7 @@
       list(rows).map(row => ({kind, ...row})));
     return '<div class="formrow"><div><h4>' + esc(c.title || 'Untitled case') + '</h4><p class="hint">Report ' + esc(report.report_id || 'ID unavailable') +
       ' · generated ' + esc(report.generated_at || 'time unavailable') + ' by ' + esc(report.generated_by || 'actor unavailable') +
-      ' · case ' + esc(c.id || 'ID unavailable') + '</p></div><div class="hint">Content SHA-256: <code>' + esc(report.content_sha256 || 'unavailable') + '</code></div></div>' +
+      ' · case ' + esc(c.id || 'ID unavailable') + '</p></div><div class="hint" style="overflow-wrap:anywhere;min-width:0">Content SHA-256: <code>' + esc(report.content_sha256 || 'unavailable') + '</code></div></div>' +
       sensitiveCheck(report && report.sensitive_information_check, esc, list) +
       '<p class="message">The report API currently has no editable executive-summary field. No summary is inferred or added by this preview.</p>' +
       '<h4>Transactions (' + tx.length + ')</h4>' + itemList(tx, row => '<li>' + esc(row.network || 'Network unavailable') + ' · <code>' + esc(row.tx_hash || 'Transaction hash unavailable') + '</code>' + (row.note ? ' · ' + esc(row.note) : '') + '</li>', 'No transactions linked to the case.') +
@@ -121,7 +121,7 @@
       '<h4>Released revisions</h4><div id="crRevisions" aria-live="polite"></div>';
   }
 
-  // S1.14.01: warning before export. Samples arrive masked from the server; nothing is removed from the report.
+  // S1.14.01: warning before export. Samples arrive masked from the server; nothing is removed unless the investigator ticks it (S1.14).
   function sensitiveCheck(check, esc, list) {
     if (!check || typeof check !== 'object') return '<p class="hint">Sensitive information check unavailable for this report.</p>';
     const rows = list(check.findings);
@@ -129,8 +129,20 @@
     const high = Number(check.high_severity_count) || 0;
     return '<div class="' + (high ? 'message error' : 'notice') + '" role="alert"><b>Check before sharing: ' + esc(check.finding_count) +
       ' possible sensitive item' + (Number(check.finding_count) === 1 ? '' : 's') + (high ? ' (' + high + ' wallet secret or credential)' : '') + '.</b>' +
-      '<ul>' + rows.map(f => '<li>' + esc(f.location) + ': ' + esc(f.kind) + ' <code>' + esc(f.sample) + '</code></li>').join('') + '</ul>' +
+      '<ul style="list-style:none;padding-left:0">' + rows.map(f => '<li><label style="display:flex;gap:8px;align-items:flex-start;min-height:24px;overflow-wrap:anywhere">' + (f.id ? '<input type="checkbox" data-black-out="' + esc(f.id) + '">' : '') +
+        '<span>' + esc(f.location) + ': ' + esc(f.kind) + ' <code>' + esc(f.sample) + '</code></span></label></li>').join('') + '</ul>' +
+      (Number(check.finding_count) > rows.length ? '<p>' + esc(Number(check.finding_count) - rows.length) + ' more are not listed; "Black out all" covers them too.</p>' : '') +
+      (rows.some(f => f.id) ? '<div class="formrow"><button type="button" class="btn secondary" data-black-out-copy="pdf">Copy with ticked values blacked out (PDF)</button><button type="button" class="btn secondary" data-black-out-copy="html">HTML</button>' +
+        '<button type="button" class="btn secondary" data-black-out-copy="json">JSON</button><label><input type="checkbox" id="crBlackOutAll"> Black out all</label></div>' +
+        '<p>Only the copy changes. The case, its evidence files and their SHA-256 stay as they are, and the copy says what kind of value was removed and how often. A release below uses the same ticks.</p>' : '') +
       '<small>' + esc(check.note || '') + '</small></div>';
+  }
+
+  // S1.14: which findings are ticked in the preview.
+  function ticked(body) {
+    if (body.querySelector('#crBlackOutAll')?.checked) return {black_out_all: true};
+    const ids = [...body.querySelectorAll('[data-black-out]')].filter(x => x.checked).map(x => x.dataset.blackOut);
+    return ids.length ? {black_out: ids} : {};
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -171,12 +183,20 @@
         if (selectedCaseId !== caseId) return;
         body.innerHTML = renderReportPreview(report) + renderReleaseForm(report, (revisions.revisions || []).length);
         $('crRevisions').innerHTML = renderRevisions(revisions);
+        body.querySelectorAll('[data-black-out-copy]').forEach(b => b.addEventListener('click', async () => {
+          const ticks = ticked(body), format = b.dataset.blackOutCopy;
+          if (!Object.keys(ticks).length) { notify('Tick at least one value to black out', 'error'); return; }
+          b.disabled = true;
+          try { await downloadPost('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/redacted', {content_sha256: report.content_sha256, format, ...ticks}, 'case-report-' + caseId + '-blacked-out.' + format); notify('Copy made. Read it before you share it.', 'success'); }
+          catch (err) { notify(err.message, 'error'); }
+          finally { b.disabled = false; }
+        }));
         $('crReleaseBtn').addEventListener('click', async () => {
           const btn = $('crReleaseBtn'); btn.disabled = true;
           try {
             const summary = $('crReleaseSummary').value.trim();
             const headers = await downloadPost('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/release',
-              {content_sha256: report.content_sha256, ...(summary ? {change_summary: summary} : {})}, 'case-report-' + caseId + '-released.pdf');
+              {content_sha256: report.content_sha256, ...ticked(body), ...(summary ? {change_summary: summary} : {})}, 'case-report-' + caseId + '-released.pdf');
             notify('Released ' + (headers.get('X-AMLPro-Report-Revision') || 'revision') + '. Preview again before the next release.', 'success');
             $('crRevisions').innerHTML = renderRevisions(await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report/revisions'));
           } catch (err) { notify(err.message, 'error'); btn.disabled = false; }
