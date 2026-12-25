@@ -14,7 +14,7 @@ runInContext(read('protocolfacts.js'), context);
 const {bridgeHtml, invariantsHtml, protocolHtml, stakingHtml, vestingHtml} = context.protocolFactsUi, {run, CARDS} = context.protocolChecksUi;
 const A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), evil = '<img src=x onerror=alert(1)>', end = {notes: [evil], source: evil, retrieved_at: 'now'};
 const safe = html => { assert.doesNotMatch(html, /<img/); assert.doesNotMatch(html, /undefined|NaN|\[object/); return html; };
-assert.equal(Object.keys(CARDS).length, 8);
+assert.equal(Object.keys(CARDS).length, 8, "the contract card needs contractcompare.js");
 
 const bridge = {network: 'optimism', token: {address: A, symbol: evil}, ethereum_token: {address: B, symbol: 'USDT'}, lock: B, lock_read_from: evil, confirmed: [evil], minted: '10', locked: '9', state: 'MORE_MINTED', reason: null, difference: '-1',
   difference_percent: '-10.000', minted_at: {network: 'optimism', block: 1, time: 't'}, locked_at: {network: 'ethereum', block: 2, time: 't'}, seconds_apart: 24, ...end};

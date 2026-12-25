@@ -49,6 +49,7 @@ def paths(ids):
         "graph": ("evidence_graph", "GET", c + "/evidence-graph?format=graphml", None), "manifest": ("evidence_manifest", "POST", c + "/evidence/manifest", {"file_ids": [ids["fid"]]}),
         "file": ("evidence_file", "GET", f"{c}/evidence/files/{ids['fid']}/download", None), "investigation": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export", None),
         "investigation-json": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export?format=json", None),
+        "investigation-html": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export?format=html", None),
         "share": ("share", "POST", "/api/v1/shares", {"investigation_id": ids["iid"]}), "client": ("client_update", "POST", c + "/client-updates", {"body": "News for you"}),
         "stix": ("sharing_bundle", "POST", "/api/v1/intel/sharing/export", {"group_id": ids["group"], "tlp": "clear"})}
 

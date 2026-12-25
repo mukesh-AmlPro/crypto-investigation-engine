@@ -1462,7 +1462,9 @@ function savedInvestigationDetailHtml(i) {
     '<div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="' + esc(i.id) + '">Save notes</button>' +
     (i.address ? '<button class="btn secondary" type="button" data-investigate="' + esc(i.address) + '" data-net="' + esc(i.network) + '">Re-run investigation</button>' : '') +
     ((i.graph || {}).nodes?.length ? '<button class="btn secondary" type="button" data-invact="graph" data-id="' + esc(i.id) + '">Open graph</button>' : '') +
-    ((i.graph || {}).nodes?.length ? '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=graphml" download>Download GraphML</a>' : '') +
+    ((i.graph || {}).nodes?.length ? '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=graphml" download>Download GraphML</a>' +
+      '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=html" download>Download offline graph</a>' +
+      '<button class="btn secondary" type="button" data-inv-analytics="' + esc(i.id) + '">Connections over time</button>' : '') +
     '<button class="btn secondary" type="button" data-invshare="' + esc(i.id) + '" data-title="' + esc(i.title) + '">Share…</button>' +
     '<button class="btn secondary" type="button" data-invact="json" data-id="' + esc(i.id) + '">Download JSON</button>' +
     investigationDeletionButton(i) + '</div>';

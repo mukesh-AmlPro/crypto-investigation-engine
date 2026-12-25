@@ -86,3 +86,13 @@ def test_route_needs_a_second_evm_contract():
     assert client.get(base).status_code == 422
     assert client.get(base + "&other=0x12").status_code == 422
     assert client.get(base + "&other=0x" + "b" * 40 + "&other_network=bitcoin").status_code == 422
+
+
+def test_shared_code_and_function_names():
+    body = bytes(range(1, 90))
+    s = cc.shared_segments(b"\x01\x02" + body + b"\x00" * 60, b"\xff" * 5 + body)
+    assert (s["total"], s["bytes"], s["longest"][0]["first_at"], s["longest"][0]["second_at"]) == (1, 89, 2, 5) and s["percent_of_first"] == round(100 * 89 / 151, 1)
+    assert cc.shared_segments(b"\x00" * 100, b"\x00" * 100)["total"] == 0 and cc.shared_segments(b"", b"\x01")["percent_of_first"] is None
+    r = cc.compare_code(A, A.replace(bytes.fromhex("610020"), bytes.fromhex("610021")))
+    assert {f["function"] for f in r["shared_functions"]} == {"transfer(address,uint256)", "balanceOf(address)"}
+    assert cc._names({"0x12345678"}) == [{"selector": "0x12345678", "function": None}]
