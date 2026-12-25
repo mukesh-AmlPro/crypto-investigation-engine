@@ -152,7 +152,7 @@ def test_a_recipient_with_a_warning_is_always_listed_and_the_callers_labels_are_
 def test_what_was_not_read_is_named():
     d = flows(Chain([move(1, 9000, "1"), {**move(1, 9000, "2"), "timestamp": at(9001)}], reach=(0, None, 500)))
     text = " ".join(d["not_read"])
-    assert "Token transfers in blocks 0 to 500" in text and "inside contract calls were not read" in text and "two different times" in text and not d["complete"]
+    assert "Token transfers in blocks 0 to 500" in text and "inside contract calls were not read" in text and "two different blocks or times" in text and "sums can be too high" in text and not d["complete"]
     chain = Chain()
     chain.down = True
     with pytest.raises(SourceUnavailable, match="payments are unknown"):

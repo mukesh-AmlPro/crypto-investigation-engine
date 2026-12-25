@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app import audit
 from app.auth import get_current_user
+from app.chains import replaced
 from app.chains.base import ChainError, SourceUnavailable, now_iso, scaled, ts_iso
 from app.db import connect
 from app.entitlements import download_user
@@ -107,13 +108,8 @@ async def _read(network: str, address: str, adapter=None) -> dict:
     missing += [f"The history source stopped early: {e['error'][:200]}" for e in got["errors"]]
     if got["duplicates_removed"]:
         missing.append(f"{got['duplicates_removed']} row(s) came twice from the source and are counted once.")
-    times = defaultdict(set)  # seen live (Routescan): rows of a replaced block stay in the list, also with another amount
-    for t in items:
-        times[t["tx_hash"]].add(t.get("timestamp"))
-    twice = [tx for tx, seen in times.items() if len(seen) > 1]
-    if twice:
-        missing.append(f"The source gives two different times for {len(twice)} transaction(s), so it may list a transfer there twice and the sums can be "
-                       f"too high: {', '.join(twice[:5])}{' and more' if len(twice) > 5 else ''}.")
+    if moved := replaced.text(got["replaced_blocks"]):
+        missing.append(moved)
     return {"adapter": adapter, "address": address, "items": items, "left": left, "reach": reach, "period": period, "missing": missing,
             "fees": got["fees_paid"], "source": got["source"], "complete": bool(period["coin"] and period["coin"]["whole"] and reach["tokens"] == 0),
             "coverage": {"pages_fetched": len(got["pages"]), "complete_history": got["complete_history"], "sources": [got["source"]]}}

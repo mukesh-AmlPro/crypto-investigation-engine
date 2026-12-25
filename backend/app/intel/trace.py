@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 import time
 
+from app.chains import replaced
 from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
@@ -134,6 +135,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
             "provider_cap": page.get("provider_cap"),
             "provider_requests": page.get("provider_requests"),
             "provider_endpoints": page.get("provider_endpoints"),
+            "replaced_blocks": page.get("replaced_blocks"),
         })
         reads.append(page.get("read_from"))
         fees += page.get("fees_paid") or []
@@ -145,7 +147,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
             # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
             # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
             # and count them so the overlap is visible.
-            key = _movement_identity(item)
+            key = (*_movement_identity(item), item.get("block"))  # the same transfer in another block is not a repeat: see replaced.py
             if key in seen_items:
                 duplicates_removed += 1
                 continue
@@ -177,8 +179,11 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
         }
     )
     last = pages[-1] if pages else {}
+    items, moved, note = await replaced.settle_pages(adapter, items, pages, last.get("coverage_note") or adapter.history_note or None,
+                                                     min(replaced.SECONDS, deadline - time.monotonic()))
     return {
         "items": items,
+        "replaced_blocks": moved,
         "pages": pages,
         "requests": requests,
         "errors": errors,
@@ -193,7 +198,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
         "source": last.get("source") or adapter.source_name(),
         "source_url": last.get("source_url"),
         "retrieved_at": last.get("retrieved_at"),
-        "coverage_note": (pages[-1].get("coverage_note") if pages else None) or adapter.history_note or None,
+        "coverage_note": note,
     }
 
 
@@ -219,6 +224,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "provider_records_returned": 0,
         "non_object_records_skipped": 0,
         "overlapping_page_duplicates_removed": 0,
+        "replaced_block_records": 0,
         "failed_transaction_records": 0,
         "suspected_spam_records": 0,
         "malformed_direction_records": 0,
@@ -281,12 +287,14 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "requests": collected["requests"],
             "truncation_reasons": collected["truncation_reasons"],
             "duplicates_removed": collected["duplicates_removed"],
+            "replaced_blocks": collected["replaced_blocks"],
             "pages": collected["pages"],
         }
         history_pages.append(page_meta)
         reconciliation["provider_records_returned"] += collected["raw_records_returned"]
         reconciliation["non_object_records_skipped"] += collected["non_object_records"]
         reconciliation["overlapping_page_duplicates_removed"] += collected["duplicates_removed"]
+        reconciliation["replaced_block_records"] += collected["replaced_blocks"]["across_pages"]
         for error in collected["errors"]:
             errors.append({"address": address, **error})
         if collected["errors"]:
@@ -364,7 +372,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
-                          **({"flags": t["flags"]} if t.get("flags") else {}),
+                          **{k: t[k] for k in ("flags", replaced.FIELD) if t.get(k)},
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
                           "retrieved_at": page_meta["retrieved_at"]})
             if other not in nodes:
