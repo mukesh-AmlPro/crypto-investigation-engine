@@ -117,6 +117,7 @@ jobs:
       # Reports without blocking until the budgets have been seen on hosted machines for some days (docs/PERFORMANCE_BUDGETS.md).
       - name: Speed budgets on a processor slowed down four times (S12.20)
         continue-on-error: true
+        timeout-minutes: 5
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_vitals.cjs
 
       - name: Server log on failure
