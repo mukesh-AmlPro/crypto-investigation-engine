@@ -82,11 +82,12 @@
     const about = n => `<b>${e(n.type === 'unknown' ? 'unknown' + (n.not_read ? `: ${n.not_read}` : '') : n.type)}</b>${n.detail ? ', ' + e(n.detail) : ''}${n.proxy ? `<br><small class="hint">${e(n.proxy)}</small>` : ''}` +
       `${labels(n.facts) ? `<br>Labels: ${e(labels(n.facts))}` : ''}${warning(n.facts)}${(n.notes || []).map(x => `<br><small class="hint">${e(x)}</small>`).join('')}` +
       `${n.type === 'price feed' ? '<br>' + button('Check this price', {feed: n.address}) : ''}`;
-    const names = {code: 'its code', control: 'who controls it', 'price source': 'a price source', token: 'a token', contract: 'another contract'};
+    const later = d.edges.filter(l => l.from !== d.address), names = {code: 'its code', control: 'who controls it', 'price source': 'a price source', token: 'a token', contract: 'another contract'};
+    const links = xs => table(['Address', 'names', 'as', 'What that is', 'Read from'], xs.map(l => [who(d.network, l.from) + `<br><small class="hint">${e(name(at[l.from]))}</small>`, who(d.network, l.to), e(names[l.relation] || l.relation), about(at[l.to]), e(l.how.join(', '))]));
     return `<p><b>${e(d.nodes.length - 1)} addresses found within ${e(d.depth)} step(s).</b> ${e(Object.entries(d.types).map(([k, v]) => `${k}: ${v}`).join('; '))}.</p>` +
       `<div class="notice">This list is not complete. ${d.unknown_total ? `What ${e(d.unknown_total)} of these addresses are is unknown.` : ''}</div>` + row('Start', `${who(d.network, d.address)} ${about(root)}`) +
       row('Read at', `blocks ${e(d.read.from_block)} to ${e(d.read.to_block ?? 'unknown')}`) + picture(d) + '<p class="hint">Dashed boxes are unknown. Dark lines are control.</p>' +
-      table(['Address', 'names', 'as', 'What that is', 'Read from'], d.edges.map(l => [who(d.network, l.from) + `<br><small class="hint">${e(name(at[l.from]))}</small>`, who(d.network, l.to), e(names[l.relation] || l.relation), about(at[l.to]), e(l.how.join(', '))])) +
+      links(d.edges.filter(l => l.from === d.address)) + (later.length ? `<details><summary style="min-height:24px">${e(later.length)} links of the addresses above</summary>${links(later)}</details>` : '') +
       row('Sanctions list', d.sanctions_checked ? 'checked for every address here; a match is shown beside it' : 'not checked') + hints(d.notes) + foot(d);
   }
 

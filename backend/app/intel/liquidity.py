@@ -113,14 +113,18 @@ async def _birth(adapter, pool: dict, latest: int) -> dict:
         return {**out, "reason": "no public node gave old states of this network, or not in time"}
     header = await governance._header(adapter, high)
     out.update(block=high, time=header and header["time"])
-    try:
-        logs = await _logs(adapter, pool["factory"], [CREATED[pool["kind"]]], high, high)
-        base = next((b for b in (_log_base(log, {pool["factory"]}, high, high) for log in logs) if b and address[2:] in b["data"].lower()), None)
-        receipt = await adapter.rpc("eth_getTransactionReceipt", [base["tx_hash"]]) if base else None
-        out.update(tx_hash=base and base["tx_hash"], by=str(receipt["from"]).lower() if receipt else None)
-    except (ChainError, ValueError, KeyError, TypeError):
-        pass
-    return out if out["by"] else {**out, "reason": "the factory's event for this pool was not found, so who made it is unknown"}
+    for _ in range(2):  # a public node now and then does not answer once
+        try:
+            logs = await _logs(adapter, pool["factory"], [CREATED[pool["kind"]]], high, high)
+            base = next((b for b in (_log_base(log, {pool["factory"]}, high, high) for log in logs) if b and address[2:] in b["data"].lower()), None)
+            if base is None:
+                return {**out, "reason": "the factory's event for this pool was not found, so who made it is unknown"}
+            out["tx_hash"] = base["tx_hash"]
+            out["by"] = _word_address(str((await adapter.rpc("eth_getTransactionReceipt", [base["tx_hash"]]))["from"]).lower()[2:].rjust(64, "0"))
+            return out
+        except (ChainError, ValueError, KeyError, TypeError):
+            pass
+    return {**out, "reason": "the transaction that made the pool could not be read, so who made it is unknown"}
 
 
 # ---------------------------------------------------------------- events

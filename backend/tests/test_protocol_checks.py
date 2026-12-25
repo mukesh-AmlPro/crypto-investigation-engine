@@ -233,6 +233,13 @@ def test_an_unknown_creation_and_a_missing_receipt_stay_unknown():
     assert any(n.startswith("Creation:") for n in d["notes"])
 
 
+def test_a_pool_that_no_factory_event_confirms_is_read_down_to_the_first_block():
+    chain = pool_chain(born=95_000)
+    chain.logs = []  # without the event the block of creation could be a node's mistake, so older blocks are read as well
+    d = removals(chain)
+    assert d["created"]["block"] == 95_000 and d["created"]["by"] is None and "was not found" in d["created"]["reason"] and d["read"]["from_block"] == 0
+
+
 def test_unreadable_events_and_other_contracts():
     broken = {**event("v2", "remove", 70_000, 2, 1, 5, 5), "data": "0x12"}
     assert any("could not be read and are not counted" in n for n in removals(pool_chain(logs=[broken]))["notes"])
