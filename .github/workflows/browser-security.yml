@@ -99,6 +99,11 @@ jobs:
       - name: Verify Explorer block-to-transaction navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs
 
+      - name: Verify that text in an evidence picture is read inside the browser
+        env:
+          AMLPRO_LOOKUP_URL: http://localhost:8765
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_picture_text_check.cjs
+
       - name: Verify wallet and transaction lookups into a case (invented chain data)
         working-directory: backend
         env:

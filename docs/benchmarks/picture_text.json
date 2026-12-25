@@ -1,0 +1,210 @@
+{
+ "pictures": 48,
+ "seed": 424242,
+ "browser": "Chrome 159.0.8154.112",
+ "program": "4.1.1-56-gbe45",
+ "files": {
+  "tesseract-core.asm.js": "74f5e06a95c3a6611575b180462549998350ace14e95bb98c6d3ea73d8f5faf7",
+  "eng-no-words.traineddata": "59e8362f8d83592cbebb4cf3dedb17e291af753767527bd32985791650818dbb"
+ },
+ "refused_by_security_policy": 0,
+ "with_checksum": {
+  "addresses": 144,
+  "exact": 78,
+  "right spelling suggested": 46,
+  "refused": 15,
+  "not found": 5
+ },
+ "without_checksum": {
+  "codes": 96,
+  "exact": 77,
+  "wrong, two readings shown": 12,
+  "refused": 6,
+  "not found": 1
+ },
+ "offered_but_not_in_the_picture": 0,
+ "by_kind": {
+  "Bitcoin 3": {
+   "exact": 12,
+   "right spelling suggested": 7,
+   "refused": 3,
+   "not found": 2
+  },
+  "Bitcoin bc1q": {
+   "right spelling suggested": 13,
+   "exact": 7,
+   "refused": 2,
+   "not found": 2
+  },
+  "Solana": {
+   "wrong, two readings shown": 9,
+   "exact": 8,
+   "refused": 2
+  },
+  "Bitcoin 1": {
+   "exact": 14,
+   "right spelling suggested": 5,
+   "refused": 4,
+   "not found": 1
+  },
+  "Ethereum lower case": {
+   "exact": 19,
+   "refused": 1
+  },
+  "transaction hash with 0x": {
+   "exact": 15,
+   "refused": 2,
+   "wrong, two readings shown": 2
+  },
+  "transaction hash": {
+   "exact": 17,
+   "refused": 1,
+   "wrong, two readings shown": 1
+  },
+  "Ethereum mixed case": {
+   "exact": 22,
+   "refused": 2
+  },
+  "Bitcoin bc1p": {
+   "right spelling suggested": 14,
+   "exact": 7,
+   "refused": 3
+  },
+  "TRON": {
+   "exact": 16,
+   "right spelling suggested": 7,
+   "refused": 1
+  },
+  "website": {
+   "exact": 18,
+   "not found": 1
+  }
+ },
+ "with_checksum_by_group": {
+  "phone 1080 x 2400": {
+   "right spelling suggested": 12,
+   "exact": 9,
+   "refused": 3
+  },
+  "PNG": {
+   "exact": 22,
+   "right spelling suggested": 12,
+   "refused": 2
+  },
+  "green": {
+   "exact": 21,
+   "right spelling suggested": 13,
+   "refused": 2
+  },
+  "Roboto": {
+   "exact": 9,
+   "right spelling suggested": 6,
+   "not found": 2,
+   "refused": 1
+  },
+  "phone 780 x 1688": {
+   "exact": 16,
+   "right spelling suggested": 7,
+   "refused": 1
+  },
+  "JPEG 80": {
+   "exact": 20,
+   "right spelling suggested": 13,
+   "not found": 3
+  },
+  "Source Sans 3": {
+   "exact": 11,
+   "right spelling suggested": 5,
+   "refused": 2
+  },
+  "phone 1170 x 2532": {
+   "exact": 13,
+   "right spelling suggested": 9,
+   "refused": 2
+  },
+  "JPEG 60": {
+   "exact": 16,
+   "right spelling suggested": 16,
+   "refused": 4
+  },
+  "blue": {
+   "exact": 18,
+   "right spelling suggested": 9,
+   "refused": 7,
+   "not found": 2
+  },
+  "Open Sans": {
+   "exact": 11,
+   "right spelling suggested": 5,
+   "refused": 2
+  },
+  "desktop 1280 x 800": {
+   "exact": 12,
+   "right spelling suggested": 7,
+   "refused": 5
+  },
+  "JPEG 75, scaled to 80%": {
+   "exact": 20,
+   "refused": 9,
+   "right spelling suggested": 5,
+   "not found": 2
+  },
+  "Liberation Mono": {
+   "exact": 10,
+   "right spelling suggested": 6,
+   "refused": 2
+  },
+  "desktop 2880 x 1800": {
+   "exact": 11,
+   "not found": 5,
+   "refused": 4,
+   "right spelling suggested": 4
+  },
+  "green dark": {
+   "exact": 21,
+   "right spelling suggested": 12,
+   "refused": 3
+  },
+  "DejaVu Sans": {
+   "exact": 11,
+   "right spelling suggested": 6,
+   "refused": 1
+  },
+  "phone 720 x 1600": {
+   "exact": 17,
+   "right spelling suggested": 7
+  },
+  "Inter": {
+   "exact": 10,
+   "right spelling suggested": 7,
+   "refused": 1
+  },
+  "blue dark": {
+   "exact": 18,
+   "right spelling suggested": 12,
+   "refused": 3,
+   "not found": 3
+  },
+  "Fira Sans": {
+   "exact": 7,
+   "refused": 5,
+   "right spelling suggested": 5,
+   "not found": 1
+  },
+  "Liberation Sans": {
+   "exact": 9,
+   "right spelling suggested": 6,
+   "not found": 2,
+   "refused": 1
+  }
+ },
+ "seconds_per_picture": {
+  "half": 14.4,
+  "slowest": 19.1
+ },
+ "memory_mb": 256,
+ "server_ms": {
+  "half": 12,
+  "slowest": 441
+ }
+}
