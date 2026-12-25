@@ -53,7 +53,7 @@
       delivery: ['Delivery', ['.page > .card:has(#npForm)', '#acCard']]}},
     screen: {page: 'screen', label: 'Parts of Risk', top: true, tabs: {
       address: ['Addresses', ['.page > .card:has(#scForm)', '#dash-screen', '#sdCard']], transfers: ['Transfers (KYT)', ['.page > .card:has(#scTxForm)', '#stCard']],
-      queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']]}},
+      queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']], models: ['Risk models', ['#rmCard']]}},
     osint: {page: 'osint', label: 'Parts of OSINT', top: true, tabs: {
       sites: ['Websites', ['.page > .card:has(#osForm)', '#osResult', '#dash-osint', '.page > .card:has(#dwForm)', '#osRegister']], companies: ['Companies', ['#epCard', '#edCard']],
       links: ['Links in our records', ['#kgCard']], offers: ['Recovery offers', ['.page > details:has(#osOffer)']], evidence: ['Case evidence', ['#osEvidenceCard']], victims: ['Several victims', [], ['scam', 'victims']]}},
