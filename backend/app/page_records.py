@@ -34,7 +34,7 @@ MIN_SCRIPT, MIN_TAGS, MAX_TAGS = 200, 40, 5000  # tiny scripts and nearly empty 
 CHECKED = {"bitcoin", "litecoin", "dogecoin", "bitcoin-cash", "tron", "xrp-ledger"}  # formats with a checksum: random text in a script does not pass
 COMMON_HOSTS = ("cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "code.jquery.com", "googleapis.com", "gstatic.com", "google.com", "googletagmanager.com", "google-analytics.com", "doubleclick.net",
                 "googlesyndication.com", "facebook.net", "cloudflareinsights.com", "challenges.cloudflare.com", "hcaptcha.com", "bootstrapcdn.com", "fontawesome.com", "jsdelivr.net", "esm.sh", "skypack.dev",
-                "yandex.ru", "hotjar.com", "clarity.ms", "tawk.to", "crisp.chat", "livechatinc.com", "intercom.io", "intercomcdn.com", "zdassets.com", "stripe.com", "paypal.com", "shopify.com", "wp.com", "tradingview.com",
+                "yandex.ru", "hotjar.com", "clarity.ms", "tawk.to", "crisp.chat", "livechatinc.com", "intercom.io", "intercomcdn.com", "zdassets.com", "shopify.com", "wp.com", "tradingview.com",
                 "tiktok.com", "twitter.com", "twimg.com", "polyfill.io", "sentry-cdn.com", "walletconnect.com", "walletconnect.org", "coinbase.com")
 COMMON_PATHS = ("/wp-includes/", "/wp-content/plugins/", "/cdn-cgi/", "/_next/static/chunks/framework", "/_next/static/chunks/polyfills", "/_next/static/chunks/webpack")
 # file name -> package name at npm; the names that a version check may use
