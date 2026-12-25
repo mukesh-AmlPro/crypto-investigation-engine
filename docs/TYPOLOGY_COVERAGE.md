@@ -6,6 +6,9 @@ Tests: `backend/tests/test_typology_matrix.py` (synthetic fixtures) plus the det
 | Typology | How AMLPro indicates it | Tests |
 |---|---|---|
 | Money mule / pass-through | Rapid movement, splitting, layering-like patterns in wallet behaviour; velocity and possible-structuring monitoring alerts | test_typology_matrix, test_behaviour_findings, test_monitor_behaviour |
+| Circular flow | Monitoring alert when 90% to 110% of an amount comes back from the same address, or through up to two other addresses, within 24 hours in the same asset. Loops through others are looked for in at most three histories per check | test_monitor_behaviour |
+| Copy of a known token | Same or look-alike name or symbol as a recognised asset at another address, hidden characters, contract age and maker; signs only | test_token_identity |
+| Person-to-person trading (facts, not named so) | Many counterparties met once or twice, round similar USDT or USDC amounts, both directions, short stay; not calibrated | test_token_identity |
 | Address poisoning | Look-alike counterparty, zero-value and dust/look-alike token flags | test_typology_matrix, test_poisoning |
 | Wallet drainer / malicious approval | New unlimited or high-risk token approval alerts on watched EVM wallets | test_watch_targets |
 | Scam, ransomware, darknet, hack | Only from sourced labels (official lists, BitcoinHeist, GraphSense, analyst labels) and ThreatFox exact-address indicators | test_typology_matrix, test_bitcoinheist, test_graphsense, test_wallet_ioc |
@@ -21,6 +24,10 @@ Tests: `backend/tests/test_typology_matrix.py` (synthetic fixtures) plus the det
 - **Wash trading** by one person through many wallets that each trade one way is not found. Prices are not read. Arbitrage programs look the same.
 - **Rug pull**: locked or burned pool shares, Uniswap V4, Balancer and Curve are not read, and moving liquidity looks the same as taking it.
 - **CoinJoin**: unequal CoinJoins are missed, and ordinary payments with equal amounts can be caught.
+
+- **Circular flow**: loops through more than two addresses, in another asset, or outside the read part of a history are not found.
+- **Copied tokens**: copies of projects that are not on AMLPro's short lists, and copies of NFT collections, are not recognised.
+- **Person-to-person trading**: exchanges, payment services and shops leave the same picture, and the limits were not tested against known traders.
 
 ## Typology library (S7.12)
 

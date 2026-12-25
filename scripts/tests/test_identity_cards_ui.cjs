@@ -19,6 +19,7 @@ const maker = {address: A, how: evil, transactions_before: 0, facts: {labels: [{
 const token = {...end, name: evil, symbol: evil, standard: 'ERC-20 token', created: {block: 5, time: 'then', days: 2.5}, maker, recognised: null, similar: [], signs: [{sign: evil, ordinary: evil}], not_read: [evil], sanctions_checked: true};
 let html = safe(tokenHtml(token));
 assert.match(html, /2\.5 days ago/);
+assert.match(html, /Ordinary explanation: &lt;img/, 'a sign never stands without its explanation');
 assert.match(html, /had sent 0 transaction/);
 assert.match(html, /Not read, so unknown/);
 html = safe(tokenHtml({...token, name: null, symbol: null, signs: [], not_read: [], maker: null, created: {block: null, time: null, days: null}}));

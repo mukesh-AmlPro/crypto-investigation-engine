@@ -10,7 +10,7 @@
       row('Known by its address', k ? `${badge('yes')} ${e(k.symbol)}, ${e(k.by)} (${e(k.list)})` : `${badge('no', true)} This address is not on AMLPro's short lists. Most genuine tokens are not on them either.`) +
       row('Contract made', c.block ? `block ${e(c.block)}, ${when(c.time)}${c.days == null ? '' : ` (${e(c.days)} days ago)`}` : 'unknown') +
       row('Made by', m ? `${who(d.network, m.address)} ${e(m.how)}${m.transactions_before == null ? '' : `; it had sent ${e(m.transactions_before)} transaction(s) before`}. ${e(labels(m.facts) || 'No label in AMLPro')}. Sanctions list: ${e(d.sanctions_checked && m.facts ? m.facts.sanctions || 'not listed' : 'not checked')}` : 'unknown') +
-      '<h3>Signs of a copy</h3>' + (k ? '<p>Not looked for: the address itself is recognised.</p>' : d.signs.length ? table(['Sign', 'Ordinary explanation'], d.signs.map(s => [e(s.sign), e(s.ordinary)])) : '<p>None of the signs that were looked for. That does not show that the token is genuine.</p>') +
+      '<h3>Signs of a copy</h3>' + (k ? '<p>Not looked for: the address itself is recognised.</p>' : d.signs.length ? list(d.signs.map(s => `${e(s.sign)}<br><small class="hint">Ordinary explanation: ${e(s.ordinary)}</small>`)) : '<p>None of the signs that were looked for. That does not show that the token is genuine.</p>') +
       (d.not_read.length ? `<div class="notice"><b>Not read, so unknown:</b> ${e(d.not_read.join('; '))}</div>` : '') + hints(d.notes) + foot(d);
   }
 
