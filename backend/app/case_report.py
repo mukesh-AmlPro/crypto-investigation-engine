@@ -630,7 +630,18 @@ def report_pdf(r: dict) -> bytes:
     s.append(_p("9. Confidence and limitations", h2))
     for l in r["limitations"]:
         s.append(_p("• " + l, body))
-    doc.build(s)
+    if not r.get("sample"):
+        doc.build(s)
+        return buf.getvalue()
+
+    def mark(canvas, _doc):  # S12.17.06: every page of a sample says that it is one
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor("#b00020"))
+        canvas.setFont("Helvetica-Bold", 11)
+        for y in (A4[1] - 9 * mm, 6 * mm):
+            canvas.drawCentredString(A4[0] / 2, y, r["sample"])
+        canvas.restoreState()
+    doc.build(s, onFirstPage=mark, onLaterPages=mark)
     return buf.getvalue()
 
 

@@ -1,0 +1,283 @@
+{
+  "report_id": "SAMPLE-REPORT-1",
+  "generated_at": "2026-12-25T05:32:55.955343+00:00",
+  "generated_by": "investigator@sample.invalid",
+  "case": {
+    "id": "SAMPLE-CASE-1",
+    "title": "Approval phishing (invented sample)",
+    "description": "Invented sample. A victim signed an approval on a false website and lost 2.50 ETH. The money was followed to a deposit address of an invented exchange. One branch could not be followed.",
+    "status": "open",
+    "priority": "high",
+    "network": "ethereum",
+    "subject_address": "0x53414d504c452d57414c4c45542d303030320000",
+    "assigned_to": "",
+    "created_at": "2026-12-25T05:32:55.899888+00:00",
+    "updated_at": "2026-12-25T05:32:55.932748+00:00",
+    "closed_at": null
+  },
+  "investigator": "investigator@sample.invalid",
+  "final_decision": {
+    "decision": "Refer to law enforcement / authority",
+    "rationale": "The exchange deposit can lead to an account. The branch that was not followed is named in the report.",
+    "by": "investigator@sample.invalid",
+    "at": "2026-12-25T05:32:55.932748+00:00"
+  },
+  "decision_history": [
+    {
+      "id": "22338458-de23-4cf6-9afb-3ba4a2128331",
+      "case_id": "SAMPLE-CASE-1",
+      "decision": "Refer to law enforcement / authority",
+      "rationale": "The exchange deposit can lead to an account. The branch that was not followed is named in the report.",
+      "actor_user_id": "sample-investigator",
+      "actor_email": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.932748+00:00",
+      "origin": "analyst",
+      "review_status": "pending",
+      "review": null
+    }
+  ],
+  "wallets": [
+    {
+      "network": "ethereum",
+      "address": "0x53414d504c452d57414c4c45542d303030320000",
+      "sanctions": "Insufficient data (no sanctions dataset)",
+      "sanctions_matches": [],
+      "labels": []
+    }
+  ],
+  "sanctions_list": {
+    "source": "OFAC SDN List",
+    "source_url": "https://sanctionslist.ofac.treas.gov/Home/SdnList",
+    "version_id": null,
+    "last_successful_sync": null,
+    "publication_date": null,
+    "addresses": null,
+    "age_hours": null,
+    "last_failed_sync": null,
+    "warning": "No OFAC SDN snapshot is available. OFAC screening could not run."
+  },
+  "transactions": [
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303031",
+      "note": "2.50 ETH (invented)"
+    },
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303032",
+      "note": "2.38 ETH (invented)"
+    },
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303033",
+      "note": "1.80 ETH (invented)"
+    },
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303034",
+      "note": "0.56 ETH (invented)"
+    }
+  ],
+  "investigations": [
+    {
+      "id": "SAMPLE-INVESTIGATION-1",
+      "title": "Trace of the money (invented)",
+      "network": "ethereum",
+      "address": "0x53414d504c452d57414c4c45542d303030320000",
+      "saved_at": "2026-12-25T05:32:55.927569+00:00",
+      "snapshot_sha256": "b24dac41e21765e461bb98eab33f311d3e9211337e69b6279134c6783fa2f252",
+      "trace_summary": {
+        "addresses": 5,
+        "transfers": 4,
+        "truncated": true,
+        "coverage_status": "PARTIAL"
+      },
+      "exposures": [],
+      "destinations": [
+        {
+          "category": "exchange",
+          "entity": "Sample Exchange (invented)",
+          "received": "1.80 ETH (72%)",
+          "addresses": "0x53414d504c452d5741\u2026"
+        }
+      ],
+      "graph": {
+        "nodes": [
+          "0x53414d504c452d57414c4c45542d303030310000",
+          "0x53414d504c452d57414c4c45542d303030320000",
+          "0x53414d504c452d57414c4c45542d303030330000",
+          "0x53414d504c452d57414c4c45542d303030340000",
+          "0x53414d504c452d57414c4c45542d303030350000"
+        ],
+        "edges": [
+          {
+            "from": "0x53414d504c452d57414c4c45542d303030310000",
+            "to": "0x53414d504c452d57414c4c45542d303030320000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303031",
+            "asset": "ETH",
+            "amount": "2.50"
+          },
+          {
+            "from": "0x53414d504c452d57414c4c45542d303030320000",
+            "to": "0x53414d504c452d57414c4c45542d303030330000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303032",
+            "asset": "ETH",
+            "amount": "2.38"
+          },
+          {
+            "from": "0x53414d504c452d57414c4c45542d303030330000",
+            "to": "0x53414d504c452d57414c4c45542d303030340000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303033",
+            "asset": "ETH",
+            "amount": "1.80"
+          },
+          {
+            "from": "0x53414d504c452d57414c4c45542d303030330000",
+            "to": "0x53414d504c452d57414c4c45542d303030350000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303034",
+            "asset": "ETH",
+            "amount": "0.56"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": {
+    "Analyst note": [],
+    "Verified fact": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.906495+00:00",
+        "text": "The client sent no payment. 2.50 ETH left the wallet four minutes after a token approval was signed."
+      },
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.908727+00:00",
+        "text": "1.80 ETH arrived at a deposit address that the invented exchange labels as its own."
+      }
+    ],
+    "Automated finding": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.910350+00:00",
+        "text": "Money left the second wallet within minutes of arriving."
+      }
+    ],
+    "Source-backed but unverified": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.912119+00:00",
+        "text": "The false website used the name of a known wallet program, says the client."
+      }
+    ],
+    "Hypothesis": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.914104+00:00",
+        "text": "The same group may have made other false websites."
+      }
+    ],
+    "Investigator conclusion": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:55.916106+00:00",
+        "text": "The pattern fits approval phishing. Who controls the wallets is not known."
+      }
+    ]
+  },
+  "evidence_references": [],
+  "evidence_files": [],
+  "assistant_reviews": [],
+  "timeline": [
+    {
+      "event_type": "case_created",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.900249+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.906577+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.908785+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.910401+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.912170+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.914156+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.916157+00:00"
+    },
+    {
+      "event_type": "loss_entry_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.918555+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.920003+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.921891+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.924015+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.926307+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.930785+00:00"
+    },
+    {
+      "event_type": "decision_recorded",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:55.932813+00:00"
+    }
+  ],
+  "sanctions_dataset": null,
+  "limitations": [
+    "Built only from records stored in this case; no live blockchain lookups were made when the report was generated.",
+    "Fund movement between addresses does not establish ownership or control.",
+    "Absence of a sanctions or label match does not mean an address is safe.",
+    "Automated findings and indicators are triage aids, not proof of wrongdoing."
+  ],
+  "content_sha256": "b0ab16c855986317a599d37a0d59da35861742bdc5f1bfae7ae1b1433ccb2a74",
+  "sensitive_information_check": {
+    "checked": "analyst-written text: case title and description, findings, decisions, transaction notes, evidence references and investigation titles",
+    "finding_count": 0,
+    "high_severity_count": 0,
+    "findings": [],
+    "note": "Warning only: nothing was removed. Pattern-based detection can miss data or flag harmless text. Remove wallet secrets and credentials before sharing; keep personal identifiers only where the recipient is entitled to them."
+  },
+  "sample": "SAMPLE, NOT A REAL CASE",
+  "signature": {
+    "status": "unsigned",
+    "note": "Samples are not signed."
+  }
+}

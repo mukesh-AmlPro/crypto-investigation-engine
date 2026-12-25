@@ -386,9 +386,9 @@
             {
               "id": "S1.18.02",
               "title": "Organisation seats",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: an optional number of seats for an organisation, off by default; held when an investigator is created, approved or switched on again, also under simultaneous requests; a lower number switches nobody off (`backend/app/seats.py`). Tests: backend/tests/test_seats_and_plan_change.py.",
+              "next": "Owner decides whether to set a number; seat billing is not built."
             },
             {
               "id": "S1.18.03",
@@ -400,9 +400,9 @@
             {
               "id": "S1.18.04",
               "title": "Upgrade downgrade lifecycle",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: preview before a plan change, dated history for the Super Admin and the user, and a tested lifecycle: new limits from the next search, a running search finishes and counts, downloads follow the new plan at once, nothing is deleted. Tests: backend/tests/test_seats_and_plan_change.py.",
+              "next": "Payment-driven changes only after an owner decision."
             },
             {
               "id": "S1.18.05",
@@ -2456,10 +2456,11 @@
         {
           "id": "S3.16",
           "title": "Bitcoin clustering and dynamic entity profiles",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Common-input/change, CoinJoin safeguards, negative evidence and versioned corrections"
+          "next": "Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.",
+          "evidence": "2026-12-25: Bitcoin address groups by common input with the rules shown, a stated change rule that never adds an address, CoinJoin-like and incomplete transactions always left out, evidence against joining, and corrections by a person kept as append-only versions that can be undone and viewed. Read live for five addresses: one group of 9, four without a group. A group is an inference, never an owner. Tests: backend/tests/test_cluster_corrections.py, scripts/tests/test_cluster_profile_ui.cjs."
         },
         {
           "id": "S3.17",
@@ -2496,10 +2497,10 @@
         {
           "id": "S3.18",
           "title": "Temporal graph and similarity analytics",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Centrality, communities, historical reconstruction, sequence similarity and uncertainty propagation",
+          "next": "Historical reconstruction, sequence similarity and uncertainty propagation are not built.",
           "subtasks": [
             {
               "id": "S3.18.01",
@@ -2508,15 +2509,16 @@
               "evidence": "2026-12-25: the wallet page shows when each address was first and last in contact and whether the relationship is new, current or ended, measured from the wallet's newest transfer. Tests: backend/tests/test_wallet_time.py. Read on four real wallets. Production 2026-12-25 (#783): shown for a real Bitcoin wallet.",
               "next": "The 30 day limit is a design choice."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs."
         },
         {
           "id": "S3.19",
           "title": "Graph studio scalability and replay",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Compression, layouts, annotations, filters, GraphML and reproducible replay; extend existing canvas",
+          "next": "Several named views per canvas and large-graph performance are open.",
           "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports.",
           "subtasks": [
             {
@@ -2543,9 +2545,9 @@
             {
               "id": "S3.19.04",
               "title": "Offline graph workspace",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a saved graph downloads as one HTML file that works without AMLPro or the internet: search, filters by asset, amount and date, notes, replay by time and the SHA-256 of its data; it passes the release gate and the export audit. Opened offline in Chrome with a real wallet's graph: no request, and a changed copy was detected. Tests: backend/tests/test_graph_html.py, scripts/tests/test_graph_html.cjs.",
+              "next": "Production check, and open it in Firefox and Safari. Draws at most 300 addresses."
             },
             {
               "id": "S3.19.05",
@@ -2554,7 +2556,8 @@
               "evidence": "2026-12-25: the transaction page compares the open transaction with another one side by side: status, time, fee, amounts, and the addresses, assets and time they share, with exact decimal differences. Tests: scripts/tests/test_tx_compare_ui.cjs. Viewed with two real Ethereum transactions at 1280 and 360 px.",
               "next": "Owner check on production."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: the offline workspace (S3.19.04) is code complete."
         },
         {
           "id": "S3.20",
@@ -3713,10 +3716,10 @@
         {
           "id": "S4.14",
           "title": "Historical portfolio and contract similarity",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Supported historical balances, valuation, bytecode similarity and execution evidence export",
+          "next": "Historical balances and the execution evidence export.",
           "subtasks": [
             {
               "id": "S4.14.01",
@@ -3729,10 +3732,11 @@
               "id": "S4.14.02",
               "title": "Contract bytecode fingerprint comparison",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the contract card compares the deployed code of two contracts, also across networks and behind standard proxies: identical, same program, same apart from built-in values, or different with shared functions and code sequences. Tests: backend/tests/test_contract_compare.py, scripts/tests/test_contract_compare_ui.cjs. Read live on six pairs, for example two Uniswap v2 pairs identical and SushiSwap different. Production 2026-12-25 (#781): Uniswap and SushiSwap pairs compared in 1 s with the same result as before.",
+              "evidence": "2026-12-25: the contract card compares the deployed code of two contracts, also across networks and behind standard proxies: identical, same program, same apart from built-in values, or different with shared functions and code sequences. Tests: backend/tests/test_contract_compare.py, scripts/tests/test_contract_compare_ui.cjs. Read live on six pairs, for example two Uniswap v2 pairs identical and SushiSwap different. Production 2026-12-25 (#781): Uniswap and SushiSwap pairs compared in 1 s with the same result as before. 2026-12-25: also names the shared functions, lists the longest identical pieces of code with their positions, and has its own card on the DeFi page. Read live from this machine on three pairs.",
               "next": "Finding copies of a contract without a second address needs an index of all contracts, which has no free source."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: portfolio (S4.14.01) and contract comparison (S4.14.02) are code complete."
         },
         {
           "id": "S4.15",
@@ -9099,9 +9103,9 @@
             {
               "id": "S12.10.01",
               "title": "Interactive synthetic investigation demo",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: public page /demo with six guided steps on invented data; it makes no request and stores nothing. Tests: scripts/tests/test_handoff_command_demo.cjs.",
+              "next": "Feedback from first-time users."
             }
           ],
           "verified_checkpoints": [
@@ -9233,16 +9237,16 @@
             {
               "id": "S12.13.01",
               "title": "Explorer Trace Risk Cases handoff",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a bar on Explorer, Trace, Risk, Monitor and Cases gives one step to each of the others and keeps network and address; a step fills the next form and starts no search (`frontend/handoff.js`). Tests: scripts/tests/test_handoff_command_demo.cjs.",
+              "next": "Owner check on live data. A transaction cannot be watched."
             },
             {
               "id": "S12.13.02",
               "title": "Unified screening, monitoring and case workspace",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the same bar shows the person's own open alerts, last screening, watch, visible cases and saved investigations for the wallet (`backend/app/subject_context.py`); other users and organisations see none of it. Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_subject_context.py.",
+              "next": "Owner check on live data."
             }
           ],
           "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): Verified the three public links to wallet, screening and cases. They stack at 360 px and form one row at 768/1440 px.",
@@ -9799,9 +9803,9 @@
             {
               "id": "S12.17.06",
               "title": "Sample report library",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: public page /sample-reports with two invented cases as PDF, HTML, JSON and text, built by the real report code (`scripts/build_sample_reports.py`); \"SAMPLE, NOT A REAL CASE\" on every PDF page and in every file. Tests: backend/tests/test_sample_reports.py.",
+              "next": "Owner reads both samples; rebuild when the report layout changes."
             },
             {
               "id": "S12.17.07",
@@ -10039,9 +10043,9 @@
             {
               "id": "S12.21.10",
               "title": "Unified Super Admin command centre (one entry point to central intelligence, users, plans, backups, datasets and platform health)",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Live production figures only; Super Admin role enforced on every panel. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: one summary at the top of the control page with eight live areas (central intelligence, users and seats, plans, backups, datasets, health, audit, waiting requests); a part that fails is shown as unknown; 403 for investigators (`backend/app/command_centre.py`). Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_seats_and_plan_change.py.",
+              "next": "Owner check with production backups and network checks; compare with docs/design/references/02-command-centre.jpg."
             }
           ]
         }
@@ -10423,24 +10427,24 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 61.13,
+    "parent_weighted_completion_pct": 61.83,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 46.23,
+    "v2_parent_weighted_completion_pct": 47.21,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 50.62,
+    "subtask_weighted_completion_pct": 52.02,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 87,
-      "IN PROGRESS": 46,
+      "CODE COMPLETE": 88,
+      "IN PROGRESS": 49,
       "TESTING": 4,
-      "NOT STARTED": 15
+      "NOT STARTED": 11
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 266,
+      "CODE COMPLETE": 274,
       "IN PROGRESS": 38,
-      "NOT STARTED": 34,
       "BLOCKED": 1,
-      "TESTING": 2
+      "TESTING": 2,
+      "NOT STARTED": 26
     }
   }
 }
