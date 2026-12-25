@@ -400,4 +400,12 @@ async def background_loop(first_delay: float = 60, tick_minutes: float = 30) -> 
             raise
         except Exception as exc:
             log.warning("UK sanctions refresh failed: %s", type(exc).__name__)
+        try:  # S7.18.03: wallets that Tether froze, from the contract's own events
+            from app.intel import issuer_freezes
+            if issuer_freezes.refresh_due():
+                await issuer_freezes.refresh()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.warning("Freeze list refresh failed: %s", type(exc).__name__)
         await asyncio.sleep(tick_minutes * 60)

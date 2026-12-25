@@ -426,6 +426,7 @@ function renderWallet(p) {
     finally { b.disabled = false; }
   });
   stablecoinFreezeFor(p.network, p.address);
+  globalThis.freezeSimilarity?.show(p.network, p.address);
   if (typeof delegationFor === 'function') delegationFor(p.network, p.address);
   if (typeof portfolioFor === 'function') portfolioFor(p.network, p.address);
   // Balances & volumes

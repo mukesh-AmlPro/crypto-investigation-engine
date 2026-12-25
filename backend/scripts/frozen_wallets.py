@@ -9,11 +9,13 @@ shown to be clean. Both groups keep only wallets with 3 or more USDT payments th
 simply tell large from small. Every list is in SHA-256 order of the address. Wallets 1, 3, 5 ... are the design half, 2, 4, 6 ... the final
 half. The signals, the weights and the limit come from the design half only; the final half and the older year are measured once.
 Run: PYTHONPATH=. python scripts/frozen_wallets.py pick --work DIR
+     PYTHONPATH=. python scripts/frozen_wallets.py freezes --work DIR    (the whole list since 2020)
      PYTHONPATH=. python scripts/frozen_wallets.py read --work DIR       (again: only what is missing)
      PYTHONPATH=. python scripts/frozen_wallets.py design --work DIR     (cross-check inside the design half)
      PYTHONPATH=. python scripts/frozen_wallets.py final --work DIR --out ../docs/benchmarks/frozen_wallets.json
 """
 import argparse
+import asyncio
 import hashlib
 import json
 import math
@@ -24,13 +26,14 @@ from pathlib import Path
 
 import httpx
 
-from app.chains.vectors import b58encode
+from app.intel import freeze_similarity as fs
+from app.intel.issuer_freezes import _address as text
 
 API, USDT = "https://api.trongrid.io", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 DAY = 86_400_000
 RECENT, OLDER = (0, 120), (365, 485)  # days before the newest event, for the two periods
 PER_GROUP = {"recent": 160, "older": 80}
-TRIED, MIN_ROWS, MIN_RECEIVED, ROWS = 5, 3, 1000, 100
+TRIED = 5
 _last = [0.0]
 
 
@@ -49,11 +52,6 @@ def get(client, path, body=None, **params):
     raise RuntimeError(f"no answer for {path}")
 
 
-def text(hex20: str) -> str:
-    raw = bytes.fromhex("41" + hex20[-40:])
-    return b58encode(raw + hashlib.sha256(hashlib.sha256(raw).digest()).digest()[:4])
-
-
 def order(rows):
     return sorted(rows, key=lambda r: hashlib.sha256(r[0].encode()).hexdigest())
 
@@ -64,10 +62,15 @@ def events(client, first: int, last: int) -> list[tuple[str, int]]:
         params = {"event_name": "AddedBlackList", "limit": 200, "order_by": "block_timestamp,desc", "min_block_timestamp": first, "max_block_timestamp": last}
         page = get(client, f"/v1/contracts/{USDT}/events", **params, **({"fingerprint": mark} if mark else {}))
         for e in page["data"]:
-            found[text(e["result"]["_user"])] = e["block_timestamp"]
+            found[text(e["result"]["_user"])] = e["block_timestamp"]  # newest first: the oldest freeze of an address stays
         mark = (page.get("meta") or {}).get("fingerprint")
         if not mark or not page["data"]:
             return sorted(found.items())
+
+
+def all_freezes(client, work: Path):
+    """Every freeze of the contract since 2020. A wallet is compared only with freezes that were older than its own cut."""
+    (work / "all_freezes.json").write_text(json.dumps(events(client, 0, 9_999_999_999_999)))
 
 
 def block_people(client, height: int) -> tuple[int, list[str]]:
@@ -108,36 +111,9 @@ def is_frozen(client, address: str) -> bool:
 
 
 def history(client, address: str, until: int) -> dict:
-    """The newest payments before the cut. The two further questions are asked only for wallets that stay in the measurement."""
-    tokens = get(client, f"/v1/accounts/{address}/transactions/trc20", limit=ROWS, only_confirmed="true", max_timestamp=until - 1)
-    rows = [{"at": t["block_timestamp"], "in": t["to"] == address, "other": t["from"] if t["to"] == address else t["to"],
-             "usdt": int(t["value"]) / 1e6 if (t.get("token_info") or {}).get("address") == USDT else None}
-            for t in tokens["data"] if t.get("type") == "Transfer" and t["from"] != t["to"] and str(t.get("value") or "").isdigit()]
-    w = {"address": address, "until": until, "created": None, "is_contract": False, "rows": rows, "calls": [], "all_rows": len(tokens["data"]) < ROWS}
-    if usable(w):
-        return w
-    account = (get(client, f"/v1/accounts/{address}").get("data") or [{}])[0]
-    w |= {"created": account.get("create_time"), "is_contract": account.get("type") == "Contract"}
-    coin = get(client, f"/v1/accounts/{address}/transactions", limit=ROWS, only_confirmed="true", max_timestamp=until - 1)
-    w["all_calls"] = len(coin["data"]) < ROWS
-    for t in coin["data"]:
-        contract = ((t.get("raw_data") or {}).get("contract") or [{}])[0]
-        value = (contract.get("parameter") or {}).get("value") or {}
-        if not value.get("owner_address"):
-            continue
-        mine = text(value["owner_address"]) == address
-        w["calls"].append({"at": t["block_timestamp"], "type": contract.get("type"), "mine": mine, "amount": value.get("amount"),
-                           "other": text(value["owner_address"]) if not mine else None, "contract": text(value["contract_address"]) if value.get("contract_address") else None})
-    return w
-
-
-def usable(w: dict) -> str | None:
-    paid = [r for r in w["rows"] if r["usdt"]]
-    if w["is_contract"]:
-        return "contract"
-    if len(paid) < MIN_ROWS:
-        return "few payments"
-    return "received less" if sum(r["usdt"] for r in paid if r["in"]) < MIN_RECEIVED else None
+    async def ask(path, **params):
+        return get(client, path, **params)
+    return asyncio.run(fs.read_wallet(ask, address, until))
 
 
 def read(client, work: Path):
@@ -154,7 +130,7 @@ def read(client, work: Path):
                     if address in seen:
                         continue
                     w = history(client, address, until)
-                    w["left_out"] = usable(w)
+                    w["left_out"] = fs.left_out(w)
                     if w["left_out"] is None and name == "ordinary" and is_frozen(client, address):
                         w["left_out"] = "frozen as well"
                     if w["left_out"]:
@@ -164,47 +140,7 @@ def read(client, work: Path):
                     print(period, name, used, w["left_out"] or "", flush=True)
 
 
-# ------------------------------------------------------------------ signals: yes or no, from what happened before the cut
-
-def signals(w: dict) -> dict[str, bool]:
-    paid = sorted((r for r in w["rows"] if r["usdt"]), key=lambda r: r["at"])
-    got, sent = [r for r in paid if r["in"]], [r for r in paid if not r["in"]]
-    total, out = sum(r["usdt"] for r in got), sum(r["usdt"] for r in sent)
-    by = Counter()
-    for r in got:
-        by[r["other"]] += r["usdt"]
-    quick, queue = 0.0, [[r["at"], r["usdt"]] for r in got]
-    for s in sent:                                       # oldest money leaves first
-        need = s["usdt"]
-        for q in queue:
-            if need <= 0 or q[0] > s["at"]:
-                break
-            take = min(q[1], need)
-            quick += take if s["at"] - q[0] <= DAY else 0
-            q[1] -= take; need -= take
-    mine = [c for c in w["calls"] if c["mine"]]
-    other_tokens = {c["contract"] for c in mine if c["type"] == "TriggerSmartContract" and c["contract"] != USDT}
-    fee_givers = {c["other"] for c in w["calls"] if not c["mine"] and c["type"] in ("TransferContract", "DelegateResourceContract")}
-    age = (w["until"] - w["created"]) / DAY if w["created"] else None
-    gaps = [b["at"] - a["at"] for a, b in zip(paid, paid[1:])]
-    return {
-        "younger_than_30_days": age is not None and age < 30,
-        "older_than_a_year": age is not None and age > 365,
-        "passes_on_within_a_day": total > 0 and quick / total >= 0.8,
-        "keeps_half_of_what_came": out < total / 2,
-        "one_payer_gave_80_percent": bool(by) and max(by.values()) >= 0.8 * total,
-        "twenty_payers_or_more": len(by) >= 20,
-        "twenty_receivers_or_more": len({r["other"] for r in sent}) >= 20,
-        "round_amounts": len(got) >= 3 and sum(r["usdt"] % 100 == 0 for r in got) >= len(got) / 2,
-        "ten_payments_or_fewer": len(paid) <= 10,
-        "never_sent_usdt": not sent,
-        "uses_other_contracts": bool(other_tokens),
-        "stakes_or_votes": any(c["type"] in ("VoteWitnessContract", "FreezeBalanceV2Contract", "FreezeBalanceContract") for c in mine),
-        "fees_from_somebody_who_paid_no_usdt": bool(fee_givers - set(by)),
-        "silent_for_30_days_before": bool(paid) and w["until"] - paid[-1]["at"] > 30 * DAY,
-        "burst_of_five_in_an_hour": any(paid[i + 4]["at"] - paid[i]["at"] <= DAY / 24 for i in range(len(paid) - 4)),
-        "paid_every_few_days": len(gaps) >= 10 and sorted(gaps)[len(gaps) // 2] > DAY,
-    }
+FREEZES: dict[str, int] = {}
 
 
 # ------------------------------------------------------------------ models (plain Python: few wallets, few signals)
@@ -267,12 +203,14 @@ def rules_count(w):
 
 
 def load(work, period, half):
+    if not FREEZES:
+        FREEZES.update(json.loads((work / "all_freezes.json").read_text()))
     x, y, count = [], [], []
     for t, name in ((1, "frozen"), (0, "ordinary")):
         rows = [w for w in (json.loads(line) for line in (work / f"{period}_{name}.jsonl").read_text().splitlines()) if w["left_out"] is None]
         for i, w in enumerate(rows):
             if half is None or i % 2 == half:
-                x.append(signals(w)); y.append(t); count.append(rules_count(w))
+                x.append(fs.signals(w, FREEZES)); y.append(t); count.append(rules_count(w))
     return x, y, count
 
 
@@ -299,7 +237,7 @@ def final(work, name):
     x, y, count = load(work, "recent", 0)
     f, weights = MODELS[name](x, y)
     limit = limit_for([f(r) for r in x], y)
-    out = {"model": name, "weights": {k: [round(a, 2) for a in v] if isinstance(v, tuple) else round(v, 2) for k, v in weights.items()}, "limit": round(limit, 3),
+    out = {"model": name, "weights": {k: [round(a, 6) for a in v] if isinstance(v, tuple) else round(v, 6) for k, v in weights.items()}, "limit": round(limit - 1e-6, 6),
            "design_signals": design(work)["signals"], "results": {}}
     for label, period, half in (("final_half", "recent", 1), ("one_year_older", "older", None)):
         x2, y2, c2 = load(work, period, half)
@@ -318,12 +256,12 @@ def final(work, name):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("step", choices=("pick", "read", "design", "final")); p.add_argument("--work", type=Path, required=True)
+    p.add_argument("step", choices=("pick", "freezes", "read", "design", "final")); p.add_argument("--work", type=Path, required=True)
     p.add_argument("--model", choices=tuple(MODELS), default="points"); p.add_argument("--out", type=Path)
     a = p.parse_args()
-    if a.step in ("pick", "read"):
+    if a.step in ("pick", "freezes", "read"):
         with httpx.Client(timeout=40) as c:
-            {"pick": pick, "read": read}[a.step](c, a.work)
+            {"pick": pick, "freezes": all_freezes, "read": read}[a.step](c, a.work)
     else:
         result = design(a.work) if a.step == "design" else final(a.work, a.model)
         if a.out:

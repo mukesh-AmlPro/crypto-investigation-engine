@@ -4,7 +4,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const NAME = {sanctions: 'Sanctions', exposure: 'Exposure', behaviour: 'Behaviour', attribution: 'Attribution', source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
   const RED = '#f06a6a', ORANGE = '#f6a36a', GOLD = '#e3b25b', BLUE = '#7aa7ff', GREY = '#6b6f78';
-  const COLOUR = {sanctioned: RED, ransomware: RED, darknet: RED, hack: RED, scam: ORANGE, mixer: ORANGE, gambling: ORANGE, 'law-enforcement-seizure': ORANGE, exchange: GOLD, custodian: GOLD, defi: BLUE, bridge: BLUE};
+  const COLOUR = {sanctioned: RED, ransomware: RED, darknet: RED, hack: RED, scam: ORANGE, mixer: ORANGE, gambling: ORANGE, 'law-enforcement-seizure': ORANGE, 'issuer-freeze': ORANGE, exchange: GOLD, custodian: GOLD, defi: BLUE, bridge: BLUE};
   const one = v => String(Math.round(v * 10) / 10);
   const row = (label, from, size, value, colour, cls = '') => `<div class="ds-bar${cls}"><span>${label}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="margin-left:${from}%;width:${size}%;background:${colour}"></div></div><span class="ds-bar-value">${value}</span></div>`;
 

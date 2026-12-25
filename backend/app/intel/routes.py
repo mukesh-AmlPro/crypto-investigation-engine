@@ -413,6 +413,23 @@ async def stablecoin_freeze(network: str = NET, address: str = Path(..., min_len
     return await _guard(freeze_status(network, address))
 
 
+@router.get("/freeze-similarity/tron/{address}")
+async def freeze_similarity(address: str = Path(..., min_length=34, max_length=34), user=Depends(get_current_user)):
+    """Does a TRON wallet look like wallets that Tether froze later? A lead with its measured error rates, outside the risk score."""
+    from app.chains.registry import get_adapter
+    from app.intel.freeze_similarity import assess
+    return await _guard(assess(get_adapter("tron"), address))
+
+
+@router.get("/issuer-freezes/status")
+def issuer_freeze_status(user=Depends(get_current_user)):
+    """How many wallets Tether froze on TRON, since when, and when the list was last read."""
+    from app.db import connect
+    from app.intel import issuer_freezes
+    with connect() as db:
+        return issuer_freezes.status(db)
+
+
 def tx_hash_format_ok(network: str, tx_hash: str) -> bool:
     """Shape check before any provider call (a malformed hash used to reach the RPC and come back as a 502)."""
     from app.chains.registry import describe
