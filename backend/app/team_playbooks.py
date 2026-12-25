@@ -78,6 +78,9 @@ class VersionIn(BaseModel):
             raise ValueError("Each step needs 3 to 500 characters")
         if len({s.casefold() for s in steps}) != len(steps):
             raise ValueError("The same step is listed twice")
+        from app.playbook_runner import CHECKS, bad_mark
+        if any(bad_mark(s) for s in steps):
+            raise ValueError("An automatic step ends with one of: " + ", ".join(f"[auto:{name}]" for name in CHECKS))
         return steps
 
 
