@@ -42,18 +42,26 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 <h1>Report a scam or share an attribution reference</h1>
 <p>For an attribution reference, explain who controls the address and include one HTTPS source. <a href="/correction">Correct an existing attribution</a>.</p>
 <p class="muted" id="communityStats" hidden></p>
+<p class="muted" id="reportTotals" hidden></p>
 <p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro team before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
 <div class="card"><form id="reportForm" class="grid" style="gap:10px"><div class="grid g2"><select class="field" id="rNet" required aria-label="Network"><option value="">Network…</option></select><select class="field" id="rType" required aria-label="Contribution type"><option value="">Contribution type…</option></select></div>
 <input class="field" id="rAddr" required placeholder="Wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
 <textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (required for attribution references)" maxlength="2000">
 <div class="grid g2"><input class="field" id="rAmount" placeholder="Amount lost (optional)" maxlength="100"><input class="field" id="rContact" placeholder="Your email or phone (optional, only for follow-up)" maxlength="254"></div>
 <label class="muted" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="rConsent" required style="margin-top:4px"> <span>I agree that AMLPro may store and review this report, and use my contact details only to follow up on it, as described in the <a href="/legal#privacy" target="_blank" rel="noopener">Privacy Policy</a>. I can ask for it to be deleted at any time.</span></label>
+<div class="grid g2"><input class="field" id="rCredit" placeholder="Name for a thank-you (optional)" aria-label="Name for a thank-you (optional)" maxlength="80"><label class="muted" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="rCreditOk" style="margin-top:4px"> <span>Keep this name with my report. Only the AMLPro administrator sees it; it is not published.</span></label></div>
 <input id="rWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
 <div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div>
+<details class="card" style="margin-top:18px"><summary><b>Change or withdraw an earlier report</b></summary><p class="muted">Use the reference that you received, for example RPT-20260131-AB12CD. A person reads your message together with the report. Nothing changes automatically, and this page does not say whether a reference exists.</p>
+<form id="fixForm" class="grid" style="gap:10px"><div class="grid g2"><input class="field" id="fixRef" required minlength="8" maxlength="40" placeholder="Reference of the report" aria-label="Reference of the report"><select class="field" id="fixWish" required aria-label="What should happen"><option value="">What should happen?</option><option value="mistake">Something in my report is wrong</option><option value="withdraw">Please withdraw my report</option><option value="more">I have more information</option></select></div>
+<textarea class="field" id="fixText" required minlength="10" maxlength="5000" rows="3" placeholder="What is wrong or new?" aria-label="What is wrong or new"></textarea><input class="field" id="fixContact" maxlength="254" placeholder="Your email (optional, only for a question)" aria-label="Your email (optional)">
+<label class="muted" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="fixConsent" required style="margin-top:4px"> <span>I agree that AMLPro may store and review this message, as described in the <a href="/legal#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+<input id="fixWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true"><div><button class="btn" type="submit">Send message</button></div></form><div id="fixMsg" class="msg" role="status" hidden></div></details>
 <div class="card" id="victimGuidance" style="margin-top:18px" hidden></div>
 </main>
 <!--site:footer-->
 <script src="/dashboard/report.js" defer></script>
+<script src="/dashboard/report-correction.js" defer></script>
 <script src="/dashboard/sitefooter.js" defer></script>
 </body>
 </html>
