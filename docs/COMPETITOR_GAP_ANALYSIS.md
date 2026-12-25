@@ -1,6 +1,6 @@
 # Competitor capability benchmark
 
-Reviewed 2026-12-09 against public product documentation. The AMLPro column records implementation and review evidence. An open pull request indicates a proposed change. Integration and owner acceptance require separate evidence.
+Reviewed 2026-12-09 against public product documentation. The wider list with prices and licences is in [COMPETITOR_REGISTER.md](COMPETITOR_REGISTER.md). The AMLPro column records implementation and review evidence. An open pull request indicates a proposed change. Integration and owner acceptance require separate evidence.
 
 | Offering and documented capability | AMLPro evidence and remaining acceptance criteria |
 |---|---|
