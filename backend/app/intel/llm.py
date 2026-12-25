@@ -108,11 +108,14 @@ def evidence_pack(report: dict) -> list[dict]:
 # ------------------------------------------------------------------ validation
 
 CITE = re.compile(r"\[(E\d+)\]")
+# addresses, transaction hashes and websites
+REFERENCE = re.compile(r"\b0x[0-9a-fA-F]{6,}\b|\b(?=[a-zA-Z]*\d)[a-zA-Z0-9]{25,}\b|(?:https?://)?(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:/[^\s,;)]*)?")
 NUMBER = re.compile(r"\d[\d,]*\.?\d*")
 
 
 def validate(text: str, pack: list[dict]) -> dict:
     """Keep only sentences with valid citations; flag numbers not present in the evidence they cite."""
+    from app.intel.prompt_guard import review
     known = {e["id"]: e["text"] for e in pack}
     kept, dropped, flags, attributions = [], [], [], []
     for sentence in [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\[])", text.strip()) if s.strip()]:
@@ -122,11 +125,15 @@ def validate(text: str, pack: list[dict]) -> dict:
             continue
         cited_text = " ".join(known[c] for c in cites)
         body = CITE.sub("", sentence)
+        # S1.17: an address, transaction or link that the cited evidence does not hold is never passed on, also when imported text asked for it.
+        if any(t.casefold().rstrip("./") not in cited_text.casefold() for t in REFERENCE.findall(body)):
+            dropped.append(sentence[:300])
+            continue
         for num in NUMBER.findall(body):
             plain = num.rstrip(".").replace(",", "")
             if plain and plain not in cited_text.replace(",", ""):
                 flags.append(f"'{num}' is not in {', '.join(cites)}")
-        if re.search(r"(?i)\brisk score\b", body) and not re.search(r"(?i)\brisk score\b", cited_text):
+        if re.search(r"(?i)\brisk score\b", body) and (not re.search(r"(?i)\brisk score\b", cited_text) or any(review(known[c]) for c in cites)):
             dropped.append(sentence[:300])
             continue
         # S9.13.02: an attribution ("belongs to X", "controlled by X") must name an entity the cited evidence names.

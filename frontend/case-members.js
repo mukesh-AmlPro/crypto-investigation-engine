@@ -151,7 +151,7 @@
   }
   // Cases shared with the signed-in user as a client: limited view at the top of the Cases page.
   async function loadMyClientCases() {
-    const host = document.getElementById('cases');
+    const host = document.getElementById('casesCard');
     if (!host || typeof api !== 'function') return;
     try {
       const d = await api('/api/v1/client/cases');

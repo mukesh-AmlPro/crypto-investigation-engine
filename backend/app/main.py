@@ -43,6 +43,7 @@ from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
 from app.intel.risk_rules import router as risk_rules_router
+from app.intel.cert_links import router as cert_links_router
 from app.intel.osint import router as osint_router
 from app.intel.domain_watch import router as domain_watch_router
 from app.intel.stablecoin_health import router as stablecoins_router
@@ -67,6 +68,9 @@ from app.intel.lending import router as lending_router
 from app.intel.one_click import router as one_click_router
 from app.intel.real_world_assets import router as real_world_assets_router
 from app.intel.reconstruction import router as reconstruction_router
+from app.intel.token_identity import router as token_identity_router
+from app.intel.incident_timeline import router as incident_timeline_router
+from app.intel.p2p_indicators import router as p2p_indicators_router
 from app.intel.wallet_compare import router as wallet_compare_router
 from app.intel.cluster_corrections import router as cluster_corrections_router
 from app.intel.oracle_check import router as oracle_check_router
@@ -98,11 +102,16 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.library_advisories import router as library_advisories_router
+from app.page_records import router as page_records_router
 from app.case_custody import router as case_custody_router
 from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
 from app.release_gate import router as release_gate_router
 from app.case_company import router as case_company_router
+from app.case_notices import router as case_notices_router
+from app.intel.knowledge_graph import router as knowledge_graph_router
+from app.playbook_runner import router as playbook_runner_router
 from app.command_centre import router as command_centre_router
 from app.evidence_retention import router as evidence_retention_router
 from app.intel.directory import router as directory_router
@@ -326,6 +335,7 @@ app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("risk_rules")])
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
+app.include_router(cert_links_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(entity_profile_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -345,7 +355,7 @@ app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router):
+for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router, token_identity_router, p2p_indicators_router, incident_timeline_router):
     app.include_router(bounded_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 for protocol_router in (oracle_check_router, liquidity_router, round_trades_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
                         staking_router, vesting_router, lending_router, real_world_assets_router):
@@ -364,12 +374,17 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(page_records_router)
+app.include_router(library_advisories_router)
 app.include_router(case_custody_router)
 app.include_router(case_summary_router)
 app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
 app.include_router(case_company_router)
+app.include_router(case_notices_router)
+app.include_router(knowledge_graph_router)
+app.include_router(playbook_runner_router)
 app.include_router(command_centre_router)
 app.include_router(directory_router)
 app.include_router(evidence_retention_router)
@@ -586,6 +601,16 @@ def correction_page(request: Request):
 @app.get("/report", include_in_schema=False)
 def report_page(request: Request):
     return _page(request, "report.html")
+
+
+SOLUTION_PAGES = ("compliance", "vasps", "investigators", "institutions", "web3", "law-enforcement")
+
+
+@app.get("/solutions/{name}", include_in_schema=False)
+def solution_page(name: str, request: Request):
+    if name not in SOLUTION_PAGES:
+        raise StarletteHTTPException(status_code=404)
+    return _page(request, f"solution-{name}.html")
 
 
 PRODUCT_PAGES = ("trace", "explorer", "defi", "monitor", "risk", "cases", "ai", "osint")

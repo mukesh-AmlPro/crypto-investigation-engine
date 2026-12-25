@@ -77,12 +77,13 @@ def run(db, q: Query, user) -> dict:
             f"""SELECT id, title, network, address, case_id, updated_at FROM investigations WHERE tenant_id=? AND owner_user_id=?
                 AND (lower(title) LIKE ? OR lower(coalesce(address,'')) LIKE ?){net} ORDER BY updated_at DESC LIMIT ?""", (*inv_p, LIMIT))]
     if "labels" in q.types and len(q.text.strip()) >= 20 and db.execute("SELECT 1 FROM sqlite_master WHERE name='address_labels'").fetchone():
+        from app.intel.burn_addresses import is_burn
         from app.intel.labels import norm
         text = q.text.strip()
         rows = db.execute("""SELECT network, address, label, category, classification, source FROM address_labels
                              WHERE active=1 AND review_status='approved' AND (tenant_id IS NULL OR tenant_id=?) AND address IN (?,?)
                              LIMIT ?""", (user.get("tenant_id", "default"), text, text.lower(), LIMIT)).fetchall()
-        out["labels"] = [dict(r) for r in rows if not q.network or r["network"] == q.network]
+        out["labels"] = [dict(r) for r in rows if (not q.network or r["network"] == q.network) and not is_burn(r["network"], r["address"])]
     return {"query": q.model_dump(), "results": out, "counts": {k: len(v) for k, v in out.items()},
             "note": f"At most {LIMIT} results per type. Only work you can already open is searched. Labels are matched by exact address."}
 

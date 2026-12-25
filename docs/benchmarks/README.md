@@ -53,8 +53,28 @@ dated transfers in the first two pages. Nobody checked the ordinary wallets. Wal
 
 **What it means:** only the first two rules clearly separate the groups. 94 of the 100 ordinary wallets showed at least one pattern, and 41 of them showed
 enough for the risk score's behaviour rule to set a Medium minimum (46 of the sanctioned ones). The patterns describe a wallet; they do not tell a
-criminal wallet from a busy one. The wallet page says so. This is one network, one block and the first two pages of history, and active addresses in a block are often
-services, so the figures are a rough guide.
+criminal wallet from a busy one. The wallet page says so. These are the first two pages of history, and active addresses in a block are often services, so the
+figures are a rough guide.
+
+TRON, 2026-12-25, block 89,163,479, the same way with `--network tron --out ../docs/benchmarks/behaviour_tron.json`. Passed over for fewer than ten
+transfers: 10 sanctioned and 41 ordinary wallets; one ordinary wallet gave no answer. Read after two fixes of the same day: spending permissions are no longer
+read as payments, and the zero address is nobody. Before them every share was within three points of these.
+
+| Rule | Sanctioned wallets | Ordinary wallets |
+|---|---|---|
+| Dormant wallet re-activated | 51% | 11% |
+| High value against own activity | 93% | 61% |
+| Rapid movement | 67% | 55% |
+| Repeated counterparty | 81% | 76% |
+| Possible layering | 8% | 9% |
+| Splitting into many recipients | 9% | 12% |
+| Consolidation | 34% | 41% |
+| Unusual frequency | 31% | 46% |
+| Peel-chain-like spending | 0% | 0% |
+
+**What it adds:** a dormant wallet that wakes up is the only rule that clearly separates the groups on both networks. High value separates them on TRON but not
+on Bitcoin. Three rules fired more often on ordinary TRON wallets. The peel-chain rule reads Bitcoin-style change outputs, so it says nothing on TRON.
+90 of the 100 ordinary wallets showed at least one pattern.
 
 # Can signals tell theft wallets from ordinary ones? (S7.18.03, S13.8.05, S13.8.02)
 

@@ -9,15 +9,27 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from statistics import median
 
+from app.intel.burn_addresses import is_nobody
+
 LIMITATION = ("Computed only over the retrieved transaction sample; patterns can have legitimate explanations "
               "(exchange hot wallets, payroll, DeFi). Not evidence of wrongdoing.")
 
-# How many of 100 ordinary active Bitcoin wallets (paid in one block, in hash order) each rule fired on, 2026-12-25. The same rules fired on
-# sanctioned wallets about as often, except dormant_activation (27) and peel_chain_like (44). Source: docs/benchmarks/behaviour.json.
-ORDINARY = {"rapid_movement": 56, "splitting": 17, "consolidation": 29, "peel_chain_like": 24, "dormant_activation": 5, "unusual_frequency": 31,
-            "repeated_counterparty": 65, "high_volume": 74, "possible_layering": 11}
-ORDINARY_NOTE = ("Most active wallets show some of these patterns. In a check of 100 ordinary active Bitcoin wallets, 94 showed at least one and the average was "
-                 "three. Other networks were not measured.")
+# How many of 100 ordinary active wallets (seen in one block, in hash order) each rule fired on, 2026-12-25. On sanctioned wallets the rules fired about as
+# often, except dormant_activation (27 Bitcoin, 51 TRON) and peel_chain_like (44 Bitcoin). Source: docs/benchmarks/behaviour.json and behaviour_tron.json.
+ORDINARY = {
+    "bitcoin": {"rapid_movement": 56, "splitting": 17, "consolidation": 29, "peel_chain_like": 24, "dormant_activation": 5, "unusual_frequency": 31,
+                "repeated_counterparty": 65, "high_volume": 74, "possible_layering": 11},
+    "tron": {"rapid_movement": 55, "splitting": 12, "consolidation": 41, "peel_chain_like": 0, "dormant_activation": 11, "unusual_frequency": 46,
+             "repeated_counterparty": 76, "high_volume": 61, "possible_layering": 9}}
+SHOWED_ONE = {"bitcoin": 94, "tron": 90}
+NETWORK_NAME = {"bitcoin": "Bitcoin", "tron": "TRON"}
+
+
+def ordinary(network: str) -> tuple[dict, str, str]:
+    """The measured shares for this network, or the Bitcoin ones with a note that this network was not measured."""
+    used = network if network in ORDINARY else "bitcoin"
+    note = f"Most active wallets show some of these patterns. In a check of 100 ordinary active {NETWORK_NAME[used]} wallets, {SHOWED_ONE[used]} showed at least one."
+    return ORDINARY[used], note + ("" if network in ORDINARY else " Only Bitcoin and TRON were measured, so the shares shown here are a rough guide for this network."), NETWORK_NAME[used]
 
 
 def _dt(value):
@@ -94,7 +106,10 @@ def _findings(indicators: list[dict]) -> list[dict]:
     return findings
 
 
-def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
+def analyse(transfers: list[dict], address: str, family: str = "", network: str = "") -> dict:
+    shares, shares_note, shares_from = ordinary(network)
+    if family and family != "UTXO":  # the rule reads change outputs, which account-based networks do not have
+        shares = {rule: share for rule, share in shares.items() if rule != "peel_chain_like"}
     rows = [t for t in transfers if t.get("direction") in ("in", "out") and _dt(t.get("timestamp"))]
     rows.sort(key=lambda t: t["timestamp"])
     times = [_dt(t["timestamp"]) for t in rows]
@@ -192,7 +207,7 @@ def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
     for transfer_row in rows:
         counterparty = (transfer_row.get("to_address") if transfer_row["direction"] == "out"
                         else transfer_row.get("from_address"))
-        if counterparty:
+        if counterparty and not is_nobody(counterparty):  # tokens created or destroyed: no one on the other side
             counterparty_rows[counterparty].append(transfer_row)
     cps = Counter({counterparty: len(items) for counterparty, items in counterparty_rows.items()})
     repeated = [{"counterparty": c, "interactions": n,
@@ -229,4 +244,4 @@ def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
     triggered = [i for i in indicators if i["triggered"]]
     findings = _findings(indicators)
     return {"sample_transfers": len(rows), "period": period, "indicators": indicators, "triggered_count": len(triggered),
-            "triggered": [i["id"] for i in triggered], "findings": findings, "ordinary_percent": ORDINARY, "ordinary_note": ORDINARY_NOTE, "methodology_version": "behaviour-0.2"}
+            "triggered": [i["id"] for i in triggered], "findings": findings, "ordinary_percent": shares, "ordinary_note": shares_note, "ordinary_network": shares_from, "methodology_version": "behaviour-0.2"}

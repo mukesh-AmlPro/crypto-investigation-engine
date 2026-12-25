@@ -215,7 +215,7 @@
   }
 
   function mountScopedTokenManager() {
-    const host = byId('accountSecurity');
+    const host = byId('accountSecurityCard');
     if (!host || byId('scopedTokenManager')) return;
     const section = document.createElement('section');
     section.id = 'scopedTokenManager';
@@ -302,7 +302,7 @@
   }
 
   function mountPasskeyManager() {
-    const host = byId('accountSecurity');
+    const host = byId('accountSecurityCard');
     if (!host || byId('passkeyManager')) return;
     const section = document.createElement('section');
     section.id = 'passkeyManager';

@@ -141,3 +141,13 @@ async def test_address_history_requires_separate_provider_configuration(client):
     client.adapter.history_base_url = ""
     with pytest.raises(ValueError, match="not configured"):
         await client.get_address_history(address())
+
+
+@pytest.mark.asyncio
+async def test_a_spending_permission_is_not_a_transfer(client):
+    wallet = address("11")
+    row = {"from": wallet, "to": address("22"), "value": "5", "block_timestamp": 1760000000000, "token_info": {"address": address("33"), "symbol": "USDT", "decimals": 6}}
+    client._page = AsyncMock(side_effect=[{"data": [], "fingerprint": None},
+                                          {"data": [{**row, "transaction_id": "a" * 64, "type": "Approval"}, {**row, "transaction_id": "b" * 64, "type": "Transfer"}], "fingerprint": None}])
+    result = await client.get_address_history(wallet)
+    assert [a["tx_hash"] for a in result["activities"]] == ["b" * 64]

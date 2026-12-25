@@ -13,3 +13,17 @@ def is_burn(network: str, address) -> bool:
     if not isinstance(address, str):
         return False
     return address.lower() in EVM_BURN if network in EVM_CONFIG else address in BURN.get(network, ())
+
+
+def is_nobody(address) -> bool:
+    """The same without a network, for code that only has transfer rows. The addresses are too special to be anyone's on another network."""
+    return isinstance(address, str) and (address.lower() in EVM_BURN or any(address in b for b in BURN.values()))
+
+
+def built_in_label(network: str, address: str) -> dict:
+    """What AMLPro says about such an address, in place of any dataset's label (GraphSense calls the zero address "maker_FAUCET")."""
+    return {"id": None, "network": network, "address": address, "label": "Zero or burn address: tokens are created or destroyed here, nobody uses it",
+            "category": "other", "classification": "INDEPENDENTLY VERIFIED", "source": "AMLPro: token standards", "source_url": "", "publication_date": None,
+            "retrieved_at": None, "evidence_reference": "", "confidence": "high", "last_reviewed": None, "created_by": "system", "tenant_id": None, "origin": "built-in",
+            "active": 1, "review_status": "approved", "entity": "", "first_identified": None, "effective_date": None, "relationship": "direct", "analyst_notes": "",
+            "reviewed_by": None, "source_last_verified": None, "expires_at": None, "removal_date": None}

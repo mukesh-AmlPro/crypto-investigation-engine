@@ -51,6 +51,9 @@ test('flow alerts state amounts, limits and the linked transaction', () => {
   const loop = ctx.behaviourExplanation({...base, alert_type: 'circular_flow'});
   assert.match(loop, /to &lt;x>.*need a trace/);
   assert.equal(ctx.alertTransaction({...base, alert_type: 'circular_flow'}), 'link:tx1');
+  const through = ctx.behaviourExplanation({...base, alert_type: 'circular_flow', details: {...base.details, through: ['<x>', '<y>'], middle_amount: '9.7', middle_tx: '<m>'}});
+  assert.match(through, /to &lt;x>, which sent 9\.7 to &lt;y> \(&lt;m>\).*does not show that the same money came back/);
+  assert.doesNotMatch(through, /<x>|<y>|<m>/);
   assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending:ab'}), 'link:ab');
   assert.equal(ctx.alertTransaction({alert_type: 'pending_transaction', tx_hash: 'pending-nonce:5'}), '—');
 });

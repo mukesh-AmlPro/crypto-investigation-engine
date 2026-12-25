@@ -177,7 +177,7 @@ async def reconstruct(network: str, tx_hash: str, tenant_id: str = "default", ad
     by_address = {}
     for g in gained:
         by_address.setdefault(g["address"], []).append(g)
-    return {"network": network, "tx_hash": tx_hash, "block": block, "block_time": ts_iso(header["time"]) if header else None, "status": "failed: nothing moved but the fee" if failed else "carried out", "sender": who,
+    return {"network": network, "tx_hash": tx_hash, "block": block, "transaction_index": _number(receipt.get("transactionIndex")), "block_time": ts_iso(header["time"]) if header else None, "status": "failed: nothing moved but the fee" if failed else "carried out", "sender": who,
             "documented": documented_incidents.find(network, tx_hash), "moves": rows, "moves_total": total, "flash_loans": loans, "contracts_made": made, "called_contracts": contracts,
             "net_receivers": [{"address": a, "received": xs} for a, xs in sorted(by_address.items(), key=lambda kv: (-len(kv[1]), kv[0]))][:20] if total <= MAX_MOVES and not failed else [],
             "net_complete": not isinstance(trace, Exception) and not trace["truncated"] and total <= MAX_MOVES and all(r["amount"] is not None for r in rows), "labels": {a: [{k: x.get(k) for k in ("label", "category", "classification", "source")} for x in xs][:3] for a, xs in labels.items() if xs},

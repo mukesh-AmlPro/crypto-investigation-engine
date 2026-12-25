@@ -208,8 +208,23 @@ def test_the_reviewer_can_open_a_file_and_an_unlinked_investigation_is_for_the_s
     assert decide(api, MATE, r).status_code == 404 and decide(api, ADMIN, r).status_code == 201
 
 
+def test_a_blacked_out_copy_needs_its_own_release(world):
+    api, ids = world
+    api.post(f"/api/v1/cases/{ids['cid']}/findings", json={"kind": "fact", "body": "write to victim@example.test"})
+    sha = api.get(f"/api/v1/cases/{ids['cid']}/report/preview").json()["content_sha256"]
+    copy = ("case_report", "POST", f"/api/v1/cases/{ids['cid']}/report/redacted", {"content_sha256": sha, "format": "json", "black_out_all": True})
+    require(api)
+    full = send(api, paths(ids)["report-json"]).json()["detail"]
+    assert decide(api, ADMIN, full).status_code == 201
+    asked = send(api, copy)
+    assert asked.status_code == 409 and asked.json()["detail"]["code"] == "release_required" and asked.json()["detail"]["content_sha256"] != full["content_sha256"]
+    assert decide(api, ADMIN, asked.json()["detail"]).status_code == 201
+    left = send(api, copy)
+    assert left.status_code == 200 and "victim@example.test" not in left.text and left.json()["content_sha256"] == asked.json()["detail"]["content_sha256"]
+
+
 # Every route that hands out a file or a copy. A new one must be put in one of the two lists on purpose.
-COVERED = {"GET /api/v1/cases/{case_id}/report", "GET /api/v1/cases/{case_id}/report/preview", "POST /api/v1/cases/{case_id}/report/release", "GET /api/v1/cases/{case_id}/bundle",
+COVERED = {"GET /api/v1/cases/{case_id}/report", "GET /api/v1/cases/{case_id}/report/preview", "POST /api/v1/cases/{case_id}/report/release", "POST /api/v1/cases/{case_id}/report/redacted", "GET /api/v1/cases/{case_id}/bundle",
            "POST /api/v1/cases/{case_id}/evidence/manifest", "GET /api/v1/cases/{case_id}/evidence/files/{file_id}/download", "GET /api/v1/workspace/investigations/{iid}/export", "POST /api/v1/shares",
            "POST /api/v1/public/share/view", "POST /api/v1/cases/{case_id}/client-updates", "POST /api/v1/intel/sharing/export", "POST /api/v1/audit/client-exports"}
 NOT_CASE_CONTENT = {"GET /api/v1/intel/wallet/{network}/{address}/transfers.csv", "POST /api/v1/intel/forensic-report", "POST /api/v1/intel/reports/wallet", "POST /api/v1/intel/history/export",

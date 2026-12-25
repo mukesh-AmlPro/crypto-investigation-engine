@@ -708,9 +708,9 @@
     "monitor:circular_flow"
   ],
   "title": "Funds that come back (round trip)",
-  "scope": "Direct round trips only.",
-  "looksLike": "The watched wallet sends funds and about the same amount returns from that address.",
-  "rule": "90% to 110% of an outgoing transfer returns from the same address, same asset, within 24 hours. Labelled services are left out. A window with more than 20 later transfers is skipped.",
+  "scope": "Direct round trips, and loops through two other addresses.",
+  "looksLike": "The watched wallet sends funds and about the same amount returns, from that address or through one more.",
+  "rule": "90% to 110% of an outgoing transfer returns in the same asset within 24 hours, from the same address or through two other addresses in a possible time order. Labelled services are left out. A window with more than 20 later transfers is skipped.",
   "example": "Invented example (synthetic / illustrative only): a watched wallet sends 50 ETH to one address. 6 hours later that address sends 49 ETH back.",
   "counterexample": "Only 40 of 50 ETH returns. That is 80%, so there is no alert.",
   "ordinary": [
@@ -718,7 +718,8 @@
     "A test transfer between the owner's wallets."
   ],
   "limitations": [
-    "Loops through other addresses are not found. Use a trace.",
+    "Loops through more than two other addresses are not found. Use a trace.",
+    "For a loop, one page of history is read for at most 3 addresses per check. What was not read stays unknown.",
     "The watch must cover both directions and the asset.",
     "It does not show the same funds came back."
   ],

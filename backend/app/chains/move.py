@@ -10,7 +10,7 @@ import os
 import re
 from decimal import Decimal
 
-from app.chains.base import ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import in_time, ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 
 def _cursor_encode(state: dict | None) -> str | None:
@@ -53,12 +53,12 @@ class Sui(ChainAdapter):
     id, name, symbol, decimals, family = "sui", "Sui", "SUI", 9, "Move"
     env_url, default_url = "AMLPRO_SOURCE_SUI_GRAPHQL_URL", "https://graphql.mainnet.sui.io/graphql"
     history_note = ("Sui GraphQL: transactions that affected the address (balance changes per coin type), newest first. "
-                    "SUI amounts of the sender include gas. A counterparty is shown only when the transaction has exactly "
+                    "The network fee is not listed as a payment. A counterparty is shown only when the transaction has exactly "
                     "one opposite balance change of the same coin.")
     sources = [{"name": "Sui public GraphQL (Mysten Labs)", "url": "https://graphql.mainnet.sui.io/graphql", "type": "public GraphQL",
                 "terms": "https://sui.io/terms", "notes": "Free, no key, rate limited. Replaces the retired public JSON-RPC. "
                                                           "Override with AMLPRO_SOURCE_SUI_GRAPHQL_URL."}]
-    TX_FIELDS = ("digest sender { address } effects { status timestamp checkpoint { sequenceNumber } "
+    TX_FIELDS = ("digest sender { address } gasInput { gasSponsor { address } } effects { status timestamp checkpoint { sequenceNumber } "
                  "gasEffects { gasSummary { computationCost storageCost storageRebate } } "
                  "balanceChanges(first: 50) { nodes { owner { address } coinType { repr } amount } } }")
 
@@ -98,15 +98,23 @@ class Sui(ChainAdapter):
         partial = {"token_balances_note": "Only the first coins were read."} if len(nodes) >= 50 or len(tokens) > 25 else {}
         return self.balance_result(a, native, tokens=tokens[:25], url=self.base_url, extra=partial)
 
+    @staticmethod
+    def _fee(tx) -> int:
+        """Computation and storage less the storage refund. Below zero when the refund is larger."""
+        gas = ((tx.get("effects") or {}).get("gasEffects") or {}).get("gasSummary") or {}
+        return int(gas.get("computationCost") or 0) + int(gas.get("storageCost") or 0) - int(gas.get("storageRebate") or 0)
+
     async def _normalise(self, tx, address):
         effects = tx.get("effects") or {}
-        changes = []
+        changes, fee_raw = [], self._fee(tx)
+        payer = str((((tx.get("gasInput") or {}).get("gasSponsor") or tx.get("sender") or {}).get("address")) or "").lower()
         for b in ((effects.get("balanceChanges") or {}).get("nodes") or []):
             owner = ((b.get("owner") or {}).get("address") or "").lower()
-            if owner and int(b.get("amount") or 0):
-                changes.append({"owner": owner, "asset_id": _sui_coin((b.get("coinType") or {}).get("repr")), "raw": b["amount"]})
-        gas = (effects.get("gasEffects") or {}).get("gasSummary") or {}
-        fee_raw = int(gas.get("computationCost") or 0) + int(gas.get("storageCost") or 0) - int(gas.get("storageRebate") or 0)
+            coin, raw = _sui_coin((b.get("coinType") or {}).get("repr")), int(b.get("amount") or 0)
+            if owner == payer and coin == SUI_COIN:
+                raw += fee_raw  # the change of the one who pays the fee contains the fee, which is no payment
+            if owner and raw:
+                changes.append({"owner": owner, "asset_id": coin, "raw": raw})
         status = {"SUCCESS": "success", "FAILURE": "failed"}.get(effects.get("status"))
         checkpoint = (effects.get("checkpoint") or {}).get("sequenceNumber")
         common = dict(timestamp=ts_iso(effects.get("timestamp")), block=int(checkpoint) if checkpoint is not None else None,
@@ -156,7 +164,7 @@ class Sui(ChainAdapter):
         return self.tx_result(tx["digest"], timestamp=ts_iso(effects.get("timestamp")),
                               block=int(checkpoint) if checkpoint is not None else None,
                               status={"SUCCESS": "success", "FAILURE": "failed"}.get(effects.get("status")),
-                              fee=transfers[0]["fee"] if transfers else None, transfers=transfers, url=self.base_url,
+                              fee=scaled(max(self._fee(tx), 0), 9), transfers=transfers, url=self.base_url,
                               extra={"from": (tx.get("sender") or {}).get("address")})
 
 
@@ -246,7 +254,8 @@ class Aptos(ChainAdapter):
 
     async def history(self, address, limit=50, cursor=None):
         try:
-            return await self._indexer_history(address, limit, cursor)
+            work = self._indexer_history(address, limit, cursor)
+            return await (work if cursor else in_time(work, "Aptos indexer"))
         except ChainError as exc:
             if cursor and not cursor.startswith("node:") and not cursor.isdigit():
                 raise

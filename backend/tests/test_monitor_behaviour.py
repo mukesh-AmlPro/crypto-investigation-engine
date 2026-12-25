@@ -1,6 +1,7 @@
 """S6.14 behavioural and multi-event detection. TEST FIXTURE transfers; no provider calls."""
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db import connect
@@ -326,3 +327,71 @@ def test_destination_alerts_can_be_switched_off_and_skip_a_service_watching_itse
     FakeChain.rows.append(("own1", W, "tb1-exchange", "2"))
     client.post("/api/v1/monitoring/run")
     assert "exchange_deposit" not in _types(client)
+
+
+# ---------------------------------------------------------------- S6.14.12 loops through two other addresses
+LOOP = [("go", W, "tb1-a", "20", 0), ("mid", "tb1-a", "tb1-b", "19.5", 60), ("back", "tb1-b", W, "19", 120)]
+
+
+def _loops(client):
+    return [a for a in _flow(client, "circular_flow") if a["details"].get("through")]
+
+
+def test_a_loop_through_two_addresses_is_found_across_checks_and_named_step_by_step():
+    client, _ = _started()
+    _feed(client, LOOP[:2])
+    assert _flow(client, "circular_flow") == []
+    _feed(client, LOOP[2:])
+    alert, = _loops(client)
+    d = alert["details"]
+    assert alert["tx_hash"] == "back" and (d["through"], d["first_tx"], d["middle_tx"], d["middle_amount"], d["matched_amount"], d["share_pct"], d["minutes"]) == (["tb1-a", "tb1-b"], "go", "mid", "19.5", "19", 95.0, 120.0)
+    assert "does not show that the same money came back" in d["note"] and "not evidence" in d["note"]
+    client.post("/api/v1/monitoring/run")
+    assert len(_loops(client)) == 1
+
+
+@pytest.mark.parametrize("middle", [("mid", "tb1-a", "tb1-b", "19", 130), ("mid", "tb1-a", "tb1-b", "19", -5), ("mid", "tb1-a", "tb1-b", "10", 60), ("mid", "tb1-a", "tb1-b", "19", 60, "OTHER"), ("mid", "tb1-z", "tb1-b", "19", 60)])
+def test_a_loop_needs_the_middle_transfer_in_order_asset_and_amount(middle):
+    client, _ = _started()
+    _feed(client, [LOOP[0], middle, LOOP[2]])
+    assert _loops(client) == []
+
+
+def test_services_and_busy_addresses_do_not_make_a_loop():
+    client, _ = _started()
+    _label("tb1-a", "exchange")
+    _feed(client, LOOP)
+    assert _loops(client) == []
+    _feed(client, [("go2", W, "tb1-c", "50", 150), ("mid2", "tb1-c", "tb1-d", "50", 160), ("back2", "tb1-d", W, "50", 200)] + [(f"n{i}", f"tb1-n{i}", "tb1-d", "50", 161 + i) for i in range(25)])
+    assert _loops(client) == []
+
+
+def test_loops_read_a_bounded_number_of_pages_and_say_what_was_not_checked(monkeypatch):
+    from app.chains.base import SourceUnavailable
+    from app.intel import monitoring
+    client, wid = _started()
+    asked, real = [], FakeChain.history
+
+    async def history(self, address, limit=50, cursor=None):
+        asked.append(address)
+        if address == "tb1-b0":
+            raise SourceUnavailable("TEST FIXTURE down")
+        return await real(self, address, limit, cursor)
+    monkeypatch.setattr(FakeChain, "history", history)
+    rows = [r for i in range(5) for r in ((f"go{i}", W, f"tb1-a{i}", str(10 ** i), i), (f"mid{i}", f"tb1-a{i}", f"tb1-b{i}", str(10 ** i), 20 + i), (f"back{i}", f"tb1-b{i}", W, str(10 ** i), 40 + i))]
+    for tx, a, b, amount, minutes in rows:
+        FakeChain.rows.append((tx, a, b, amount))
+        FakeChain.stamps[tx] = (NOW - timedelta(hours=5) + timedelta(minutes=minutes)).isoformat()
+    import asyncio
+    result = asyncio.run(monitoring.check_watch(wid))
+    assert result["loops"] == {"pairs": 5, "raised": 2, "unknown": 3} and asked == [W, "tb1-b0", "tb1-b1", "tb1-b2"]
+    asked.clear()
+    _feed(client, [("plain", "tb1-q", W, "3", 100)])
+    assert asked == [W], "nothing is read when the wallet's own transfers do not fit"
+
+
+def test_a_page_that_does_not_reach_back_leaves_the_loop_unknown():
+    pair = [({"at": NOW - timedelta(hours=3), "amount": 1, "asset_key": '["native", "BTC", null]', "counterparty": "tb1-a", "key": "o", "tx_hash": "o"},
+             {"at": NOW, "amount": 1, "asset_key": '["native", "BTC", null]', "counterparty": "tb1-b", "key": "i", "tx_hash": "i"})]
+    seen = lambda hours: {"tb1-b": [{"direction": "in", "from_address": "tb1-q", "timestamp": (NOW - timedelta(hours=hours)).isoformat(), "kind": "native", "asset": "BTC", "amount": "5", "tx_hash": "x"}]}
+    assert [behaviour.loop_alerts(None, {"network": "bitcoin"}, pair, h)["unknown"] for h in (seen(1), seen(9), {"tb1-b": []}, {})] == [1, 0, 1, 1]

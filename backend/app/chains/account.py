@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import httpx
 
-from app.chains.base import (_TTLCache, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
+from app.chains.base import (_TTLCache, in_time, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -104,17 +104,25 @@ class Tron(ChainAdapter):
         return self.balance_result(a, scaled(acct.get("balance", 0), 6), tokens=tokens, url=url,
                                    extra={"created": ts_iso(acct.get("create_time"))})
 
+    @staticmethod
+    def cursor_until(moment) -> str:
+        """The cursor of a history that starts at this moment instead of now."""
+        return _enc({"until": int(moment.timestamp() * 1000)})
+
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
-        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+        until = state.pop("until", None) if isinstance(state, dict) else None
+        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()) or \
+                (until is not None and (type(until) is not int or until < 0)):
             raise InvalidCursor("TRON history cursor has an invalid shape")
+        window = {} if until is None else {"max_timestamp": until}
         lim = min(max(limit, 1), 200)
-        items, nxt = [], {}
+        items, nxt, approvals = [], {}, 0
         src = self.source_name()
         url = f"{self.base_url}/v1/accounts/{a}/transactions"
         if state.get("n") is not False:
-            params = {"limit": lim, "only_confirmed": "true"}
+            params = {"limit": lim, "only_confirmed": "true", **window}
             if state.get("n"):
                 params["fingerprint"] = state["n"]
             d = await self.request("GET", url, params=params)
@@ -132,11 +140,14 @@ class Tron(ChainAdapter):
                                           source=src, address=a))
             nxt["n"] = (d.get("meta") or {}).get("fingerprint") or False
         if state.get("t") is not False:
-            params = {"limit": lim, "only_confirmed": "true"}
+            params = {"limit": lim, "only_confirmed": "true", **window}
             if state.get("t"):
                 params["fingerprint"] = state["t"]
             d = await self.request("GET", f"{url}/trc20", params=params)
             for t in d.get("data", []):
+                if t.get("type") not in (None, "Transfer"):  # TronGrid lists spending permissions (Approval) here too; no token moved
+                    approvals += 1
+                    continue
                 info = t.get("token_info") or {}
                 dec = token_decimals(info.get("decimals"))
                 items.append(token_transfer_quality(transfer(
@@ -147,7 +158,8 @@ class Tron(ChainAdapter):
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
-        result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result = self.history_result(a, items, next_cursor=_enc({**nxt, **({} if until is None else {"until": until})}) if more else None, complete=not more, url=url)
+        result["approvals_left_out"] = approvals
         result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
         result["provider_endpoints"] = [
             endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
@@ -255,6 +267,23 @@ class Tronscan(Tron):
 SOL_TOKENS = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"}
 
 
+def _pair_owners(owners: dict) -> list[tuple]:
+    """(sender, receiver, amount) from the balance change of each owner. Every owner's rows add up to its own change. With several owners on both sides
+    nobody can say who paid whom, so the other side is None; it is also None for tokens that were made or destroyed."""
+    out, into = sorted(((-v, o) for o, v in owners.items() if v < 0), key=lambda x: -x[0]), sorted(((v, o) for o, v in owners.items() if v > 0), key=lambda x: -x[0])
+    rows = []
+    if len(out) == 1 or len(into) == 1:
+        many, one = (into, out[0]) if len(out) == 1 else (out, into[0])
+        left = one[0]
+        for v, o in many:
+            part = min(v, left)
+            left -= part
+            rows += [(one[1], o, part) if many is into else (o, one[1], part)] if part else []
+            rows += [(None, o, v - part) if many is into else (o, None, v - part)] if v > part else []
+        return rows + ([(one[1], None, left) if many is into else (None, one[1], left)] if left else [])
+    return [(o, None, v) for v, o in out] + [(None, o, v) for v, o in into]
+
+
 class Solana(ChainAdapter):
     id, name, symbol, decimals, family = "solana", "Solana", "SOL", 9, "Account"
     env_url, default_url = "SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"
@@ -321,10 +350,7 @@ class Solana(ChainAdapter):
                 deltas[r["mint"]][r.get("owner")] += sign * Decimal(ui.get("uiAmountString") or "0")
                 decimals[r["mint"]] = ui.get("decimals")
         for mint, owners in deltas.items():
-            senders = sorted([(o, v) for o, v in owners.items() if v < 0], key=lambda x: x[1])
-            receivers = sorted([(o, v) for o, v in owners.items() if v > 0], key=lambda x: -x[1])
-            for recv, amount in receivers:
-                sender = senders[0][0] if senders else None
+            for sender, recv, amount in _pair_owners(owners):
                 if address and address not in (recv, sender):
                     continue
                 out.append(transfer(self.id, sig, from_address=sender, to_address=recv, amount=format(amount.normalize(), "f"),
@@ -403,8 +429,9 @@ class XRPLedger(ChainAdapter):
         last = None
         for url in self._urls():
             try:
-                d = await self.request("POST", url, json={"method": method, "params": [params]}, cache=cache,
-                                       source=f"XRPL ({httpx.URL(url).host})")
+                name = f"XRPL ({httpx.URL(url).host})"
+                call = self.request("POST", url, json={"method": method, "params": [params]}, cache=cache, source=name)
+                d = await (call if url == self._urls()[-1] else in_time(call, name))
             except (SourceUnavailable, RateLimited, NotConfigured) as exc:
                 last = exc
                 continue
@@ -439,6 +466,23 @@ class XRPLedger(ChainAdapter):
             partial = {"token_balances_note": "Trust lines could not be retrieved."}
         return self.balance_result(a, scaled(r["account_data"]["Balance"], 6), tokens=tokens, url=self.base_url, extra=partial)
 
+    @staticmethod
+    def _spent(tx, meta, limit) -> str | None:
+        """What the sender's own balance lost, from the balances before and after; None when the record does not show it."""
+        sender, lost, seen = tx.get("Account"), Decimal(0), False
+        for wrapped in meta.get("AffectedNodes") or []:
+            node = next(iter(wrapped.values()), {}) if isinstance(wrapped, dict) else {}
+            now, before = node.get("FinalFields") or node.get("NewFields") or {}, (node.get("PreviousFields") or {}).get("Balance")
+            if before is None:
+                continue
+            if not isinstance(limit, dict) and node.get("LedgerEntryType") == "AccountRoot" and now.get("Account") == sender:
+                lost, seen = lost + (Decimal(before) - Decimal(now["Balance"]) - Decimal(tx.get("Fee") or 0)) / 1_000_000, True
+            elif isinstance(limit, dict) and node.get("LedgerEntryType") == "RippleState" and now["Balance"].get("currency") == limit.get("currency"):
+                ends = [(now.get(k) or {}).get("issuer") for k in ("LowLimit", "HighLimit")]  # the balance is written from the low account's side
+                if sender in ends:
+                    lost, seen = lost + (Decimal(before["value"]) - Decimal(now["Balance"]["value"])) * (1 if ends[0] == sender else -1), True
+        return format(lost.normalize(), "f") if seen and lost > 0 else None
+
     def _payment(self, tx, meta, address):
         if tx.get("TransactionType") != "Payment":
             return []
@@ -447,6 +491,10 @@ class XRPLedger(ChainAdapter):
             amount, asset, contract, kind = delivered.get("value"), delivered.get("currency"), delivered.get("issuer"), "token"
         else:
             amount, asset, contract, kind = scaled(delivered, 6), "XRP", None, "native"
+        limit = tx.get("SendMax")
+        if limit and address == tx.get("Account") != tx.get("Destination") and (limit.get("currency") if isinstance(limit, dict) else "XRP") != asset:
+            amount = self._spent(tx, meta or {}, limit)  # the ledger changed the asset on the way; the sender parted with this one
+            asset, contract, kind = (limit.get("currency"), limit.get("issuer"), "token") if isinstance(limit, dict) else ("XRP", None, "native")
         ok = (meta or {}).get("TransactionResult", "tesSUCCESS") == "tesSUCCESS"
         return [transfer(self.id, tx.get("hash"), from_address=tx.get("Account"), to_address=tx.get("Destination"),
                          amount=amount, asset=asset, contract=contract, kind=kind,
@@ -527,10 +575,15 @@ class Ton(ChainAdapter):
         return self.balance_result(a, scaled(d.get("balance", 0), 9), tokens=tokens, url=url,
                                    extra={"account_status": d.get("status", "uninit"), **partial})
 
+    @staticmethod
+    def _outcome(tx) -> str:
+        """An aborted transaction only means that the contract did not run (or there is none yet). The coins stay, unless a message returns them."""
+        returned = any((m or {}).get("bounced") for m in tx.get("out_msgs") or [])
+        return "failed" if (tx.get("description") or {}).get("aborted") and returned else "success"
+
     def _normalise(self, tx, book, address):
         name = lambda raw: (book.get(raw) or {}).get("user_friendly", raw) if raw else None
-        common = dict(timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"),
-                      status="failed" if (tx.get("description") or {}).get("aborted") else "success", source=self.source_name())
+        common = dict(timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"), status=self._outcome(tx), source=self.source_name())
         out = []
         msgs = ([tx["in_msg"]] if tx.get("in_msg") else []) + list(tx.get("out_msgs") or [])
         for m in msgs:
@@ -540,7 +593,8 @@ class Ton(ChainAdapter):
                             amount=scaled(m.get("value"), 9), asset="TON", fee=scaled(tx.get("total_fees"), 9), **common)
             if address:
                 own = {address, tx.get("account"), name(tx.get("account"))}
-                item["direction"] = "in" if item["to_address"] in own or m.get("destination") in own else "out"
+                sent, got = (item[k] in own or m.get(raw) in own for k, raw in (("from_address", "source"), ("to_address", "destination")))
+                item["direction"] = "failed" if common["status"] == "failed" else "self" if sent and got else "in" if got else "out"
             out.append(item)
         return out
 
@@ -563,15 +617,15 @@ class Ton(ChainAdapter):
             raise NotFound("Transaction not found on TON")
         tx = txs[0]
         return self.tx_result(tx["hash"], timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"),
-                              status="failed" if (tx.get("description") or {}).get("aborted") else "success",
-                              fee=scaled(tx.get("total_fees"), 9), transfers=self._normalise(tx, d.get("address_book") or {}, None), url=url)
+                              status=self._outcome(tx), fee=scaled(tx.get("total_fees"), 9), transfers=self._normalise(tx, d.get("address_book") or {}, None), url=url,
+                              extra={"contract_did_not_run": bool((tx.get("description") or {}).get("aborted"))})
 
 
 # ===================================================================== STELLAR
 class Stellar(ChainAdapter):
     id, name, symbol, decimals, family = "stellar", "Stellar", "XLM", 7, "Ledger"
     env_url, default_url = "AMLPRO_SOURCE_STELLAR_URL", "https://horizon.stellar.org"
-    history_note = "Horizon payments endpoint: payments, path payments and account creations, newest first."
+    history_note = "Horizon payments endpoint: payments, path payments and account creations, newest first. Merged accounts and contract calls are not listed."
     sources = [{"name": "Stellar Horizon (SDF)", "url": "https://horizon.stellar.org", "type": "public network API",
                 "terms": "https://stellar.org/terms-of-service", "notes": "Free public Horizon run by the Stellar Development Foundation."}]
 
@@ -597,10 +651,13 @@ class Stellar(ChainAdapter):
             frm, to, amount = p.get("from"), p.get("to"), p.get("amount")
             asset = "XLM" if p.get("asset_type") == "native" else p.get("asset_code")
             issuer = None if p.get("asset_type") == "native" else p.get("asset_issuer")
+            if p.get("source_amount") and frm == address != to:  # a path payment changes the asset on the way; the sender parted with this one
+                native = p.get("source_asset_type") == "native"
+                amount, asset, issuer = p["source_amount"], "XLM" if native else p.get("source_asset_code"), None if native else p.get("source_asset_issuer")
         else:
             return None
         return transfer(self.id, p.get("transaction_hash"), from_address=frm, to_address=to, amount=amount, asset=asset,
-                        contract=issuer, kind="native" if asset == "XLM" else "token", timestamp=ts_iso(p.get("created_at")),
+                        contract=issuer, kind="native" if issuer is None else "token", timestamp=ts_iso(p.get("created_at")),
                         status="success" if p.get("transaction_successful", True) else "failed",
                         source=self.source_name(), address=address)
 
@@ -632,7 +689,7 @@ class Stellar(ChainAdapter):
 class Algorand(ChainAdapter):
     id, name, symbol, decimals, family = "algorand", "Algorand", "ALGO", 6, "Account"
     env_url, default_url = "AMLPRO_SOURCE_ALGORAND_INDEXER_URL", "https://mainnet-idx.algonode.cloud"
-    history_note = "Algorand indexer: payments and asset (ASA) transfers, newest first."
+    history_note = "Algorand indexer: payments, closing of accounts and asset (ASA) transfers, newest first. Transfers inside application calls are not listed."
     sources = [{"name": "Nodely (AlgoNode) free API", "url": "https://mainnet-idx.algonode.cloud", "type": "public indexer + algod",
                 "terms": "https://nodely.io/terms", "notes": "Free tier without key; algod at https://mainnet-api.algonode.cloud."}]
 
@@ -671,16 +728,17 @@ class Algorand(ChainAdapter):
                       fee=scaled(tx.get("fee"), 6), status="success", source=self.source_name(), address=address)
         if tx.get("tx-type") == "pay":
             p = tx.get("payment-transaction", {})
-            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=p.get("receiver"),
-                             amount=scaled(p.get("amount"), 6), asset="ALGO", **common)]
+            legs = [(p.get("receiver"), p.get("amount"))] + ([(p.get("close-remainder-to"), p["close-amount"])] if p.get("close-amount") else [])  # closing an account sends the rest
+            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=to, amount=scaled(raw, 6), asset="ALGO", **common) for to, raw in legs]
         if tx.get("tx-type") == "axfer":
             p = tx.get("asset-transfer-transaction", {})
-            if not p.get("amount"):
-                return []
+            legs = [(to, raw) for to, raw in ((p.get("receiver"), p.get("amount")), (p.get("close-to"), p.get("close-amount"))) if raw]
+            if not legs:
+                return []  # accepting an asset
             sym, dec = await self._asset(p.get("asset-id"))
-            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=p.get("receiver"),
-                             amount=scaled(p.get("amount"), dec) if dec is not None else str(p.get("amount")),
-                             asset=sym, contract=str(p.get("asset-id")), kind="token", **common)]
+            holder = p.get("sender") or tx.get("sender")  # an issuer can take tokens back: it signs, the holder loses them
+            return [transfer(self.id, tx["id"], from_address=holder, to_address=to, amount=scaled(raw, dec) if dec is not None else str(raw),
+                             asset=sym, contract=str(p.get("asset-id")), kind="token", **common) for to, raw in legs]
         return []
 
     async def history(self, address, limit=50, cursor=None):
@@ -722,7 +780,7 @@ except ImportError:  # pragma: no cover - until that branch lands on main
 class Cosmos(ChainAdapter):
     id, name, symbol, decimals, family = "cosmos", "Cosmos Hub", "ATOM", 6, "Cosmos"
     env_url, default_url = "AMLPRO_SOURCE_COSMOS_URL", "https://cosmos-rest.publicnode.com"
-    history_note = "Cosmos SDK REST: bank MsgSend transfers sent and received (public nodes may prune old blocks)."
+    history_note = "Cosmos SDK REST: bank MsgSend transfers sent and received (public nodes may prune old blocks). Transfers over IBC and multi-sends are not listed."
     sources = [{"name": "PublicNode Cosmos Hub REST", "url": "https://cosmos-rest.publicnode.com", "type": "public node API (LCD)",
                 "terms": "https://publicnode.com", "notes": "Free; history depth limited by node pruning."}]
 
@@ -819,7 +877,7 @@ class Near(ChainAdapter):
     id, name, symbol, decimals, family = "near", "NEAR Protocol", "NEAR", 24, "Account"
     env_url, default_url = "AMLPRO_SOURCE_NEAR_RPC_URL", "https://free.rpc.fastnear.com"
     api_key_env = "AMLPRO_NEARBLOCKS_API_KEY"
-    history_note = "NearBlocks API: transactions with NEAR transfers (TRANSFER action deposits), newest first."
+    history_note = "NearBlocks API: plain NEAR transfers, newest first. Coins attached to contract calls and tokens are not listed."
     min_interval = 0.5
     sources = [{"name": "FastNEAR free RPC", "url": "https://free.rpc.fastnear.com", "type": "public RPC node",
                 "terms": "https://fastnear.com", "notes": "Balances and status."},
@@ -859,54 +917,48 @@ class Near(ChainAdapter):
         out = []
         ts = ts_iso(int(t["block_timestamp"]) // 1_000_000_000) if t.get("block_timestamp") else None
         ok = (t.get("outcomes") or {}).get("status", True) is not False
-        for act in t.get("actions") or []:
-            deposit = act.get("deposit")
-            if act.get("action") == "TRANSFER" and deposit:
-                out.append(transfer(self.id, t.get("transaction_hash"), from_address=t.get("predecessor_account_id") or t.get("signer_account_id"),
-                                    to_address=t.get("receiver_account_id"), amount=scaled(int(Decimal(str(deposit))), 24), asset="NEAR",
-                                    timestamp=ts, block=(t.get("block") or {}).get("block_height"),
-                                    status="success" if ok else "failed", source="NearBlocks API", address=address))
+        actions, total = t.get("actions") or [], Decimal(str((t.get("actions_agg") or {}).get("deposit") or 0))
+        if total and actions and all(act.get("action") == "TRANSFER" for act in actions):  # the list gives one sum per transaction
+            block = (t.get("block") or {}).get("block_height")
+            out.append(transfer(self.id, t.get("transaction_hash"), from_address=t.get("signer_account_id"), to_address=t.get("receiver_account_id"), amount=scaled(int(total), 24),
+                                asset="NEAR", timestamp=ts, block=int(block) if block else None, status="success" if ok else "failed", source="NearBlocks API", address=address))
         return out
 
+    @staticmethod
+    def _attached(t) -> bool:
+        """A contract call that carries coins. One yocto is only the usual confirmation."""
+        return Decimal(str((t.get("actions_agg") or {}).get("deposit") or 0)) > 1 and any(act.get("action") != "TRANSFER" for act in t.get("actions") or [])
+
     async def history(self, address, limit=25, cursor=None):
-        """NearBlocks: the provider's own opaque cursor ('c<token>') is preferred; page numbers ('<n>', max 200)
-        are the fallback when the response carries no cursor."""
+        """NearBlocks v3 (its first version was switched off on 2026-11-22): the provider's own opaque cursor, as 'c<token>'."""
         a = self.validate(address)
-        lim = min(max(limit, 1), 25)
-        params = {"per_page": lim, "order": "desc"}
-        page = 1
+        params = {"limit": min(max(limit, 1), 100)}
         if cursor:
-            m = re.fullmatch(r"c([A-Za-z0-9_=-]{1,200})|([1-9][0-9]{0,2})", str(cursor))
-            if not m or (m.group(2) and int(m.group(2)) > 200):
+            m = re.fullmatch(r"c([A-Za-z0-9_=+/-]{1,400})", str(cursor))
+            if not m:
                 raise InvalidCursor("NEAR history cursor is malformed")
-            if m.group(1):
-                params["cursor"] = m.group(1)
-            else:
-                page = int(m.group(2))
-        if "cursor" not in params:
-            params["page"] = page
-        url = f"{self.explorer}/v1/account/{a}/txns"
+            params["next"] = m.group(1)
+        url = f"{self.explorer}/v3/accounts/{a}/txns"
         d = await self.request("GET", url, params=params, source="NearBlocks API")
-        rows = d.get("txns", [])
+        rows = d.get("data") or []
         items = [i for t in rows for i in self._normalise(t, a)]
-        nxt = None
-        if len(rows) >= lim:
-            provider_cursor = str(d.get("cursor") or "")
-            if re.fullmatch(r"[A-Za-z0-9_=-]{1,200}", provider_cursor):
-                nxt = "c" + provider_cursor
-            elif "cursor" not in params and page < 200:
-                nxt = str(page + 1)
-        result = self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+        token = str((d.get("meta") or {}).get("next_page") or "")
+        nxt = "c" + token if len(rows) >= params["limit"] and re.fullmatch(r"[A-Za-z0-9_=+/-]{1,400}", token) else None
+        result = self.history_result(a, items, next_cursor=nxt, complete=len(rows) < params["limit"], url=url)
         result["source"] = "NearBlocks API"
         if rows and not items:
             result["coverage_note"] = (f"{len(rows)} transactions on this page carried no NEAR or token transfer "
                                        "(contract calls only); continue to the next page for value movements.")
+        if attached := sum(self._attached(t) for t in rows):
+            result["coverage_note"] = (f"{result.get('coverage_note') or ''} {attached} contract call(s) on this page carried NEAR to a contract. They are not listed as "
+                                       "transfers, because a contract can return a part.").strip()
         return result
 
     async def transaction(self, tx_hash):
-        url = f"{self.explorer}/v1/txns/{tx_hash.strip()}"
+        url = f"{self.explorer}/v3/txns/{tx_hash.strip()}"
         d = await self.request("GET", url, source="NearBlocks API")
-        rows = d.get("txns") or []
+        rows = d.get("data") or []
+        rows = [rows] if isinstance(rows, dict) else rows
         if not rows:
             raise NotFound("Transaction not found on NearBlocks")
         t = rows[0]

@@ -1,4 +1,4 @@
-"""What a picture kept as evidence says about its own origin (roadmap S8.20.03).
+"""What a picture kept as evidence says about its own origin (roadmap S8.20.03), and what stays open about it (S8.20.04).
 
 Only the description inside the file is read (EXIF, PNG text, a content credentials block); the picture is not decoded, compared or judged. Such
 data can be edited and messengers usually remove it, so neither its presence nor its absence shows that a picture is genuine or made by a machine.
@@ -21,6 +21,35 @@ MAIN = {"Make": "Camera maker", "Model": "Camera model", "Software": "Software",
 DETAIL = {"DateTimeOriginal": "Taken (as written)", "OffsetTimeOriginal": "Time zone of that time", "LensModel": "Lens", "UserComment": "Comment"}
 NOTE = ("These entries come from the file itself. Anyone can change them, and messengers and screenshots usually remove them. They do not show that a picture is "
         "genuine, edited or made by a machine, and an absent entry says nothing. Ask for the original file from the device that made it.")
+
+# IPTC's published words for how a picture was made. Programs write them into the description (XMP) and into content credentials.
+SOURCE_TYPE = re.compile(rb"digitalsourcetype/([A-Za-z]{4,60})")
+SOURCE_TYPES = {"trainedalgorithmicmedia": "made by a trained model (generative AI)", "compositewithtrainedalgorithmicmedia": "a real picture changed with a trained model (generative AI)",
+                "algorithmicmedia": "made by a program", "compositesynthetic": "put together, with parts made by a program", "digitalcapture": "taken by a camera",
+                "computationalcapture": "taken by a camera that joins several shots", "screencapture": "a screenshot", "digitalart": "drawn by a person with a program",
+                "humanedits": "changed by a person", "composite": "put together from several pictures"}
+MACHINE_TYPES = {"trainedalgorithmicmedia", "compositewithtrainedalgorithmicmedia", "algorithmicmedia", "compositesynthetic"}
+# PNG entries that picture generators write: Stable Diffusion web UI, ComfyUI, InvokeAI.
+GENERATOR_TEXTS = {"parameters": "settings of a picture generator", "workflow": "the work steps of a picture generator", "prompt": "the instruction to a picture generator",
+                   "invokeai_metadata": "settings of a picture generator", "sd-metadata": "settings of a picture generator"}
+UNCERTAIN = ("AMLPro does not judge whether a picture, a voice or a video is genuine or made by a machine. Programs that guess it go wrong on pictures that were "
+             "compressed, cut or photographed from a screen, so a percentage would look like a finding without being one.")
+STEPS = ("Ask for the original file from the device that made it, not a forwarded copy.", "Ask who made it, when and with what, and note the answer in the case.",
+         "Look for the same picture or person in an older, independent source.", "Compare what it shows with facts that can be checked: a transaction, a time, a place, a register.",
+         "Call the person back on a number that did not come from the message.")
+
+
+def origin(data: bytes, info: dict) -> dict:
+    """What the file itself states about being made by a machine. Each statement can be false, and a missing one says nothing."""
+    stated = []
+    for word in dict.fromkeys(m.decode().lower() for m in SOURCE_TYPE.findall(data)):
+        if word in SOURCE_TYPES:
+            stated.append({"says": SOURCE_TYPES[word], "where": "Digital source type (IPTC)", "machine": word in MACHINE_TYPES})
+    stated += [{"says": f"it holds {text}", "where": f"Text in the file: {key}", "machine": True} for key, text in GENERATOR_TEXTS.items() if isinstance(info.get(key), str) and info[key].strip()]
+    machine = any(s["machine"] for s in stated)
+    result = ("The file itself states that a machine made or changed it. Such an entry is easy to remove and can be added by anyone." if machine
+              else "The file states nothing about being made by a machine. Most such pictures carry no entry, so this does not make it genuine.")
+    return {"stated": stated, "machine_stated": machine, "result": result, "uncertain": UNCERTAIN, "steps": list(STEPS)}
 
 
 def _value(raw) -> str | None:
@@ -69,7 +98,7 @@ def describe(data: bytes) -> dict:
     if credentials:
         unread.append("The file holds content credentials (C2PA). Their signature was not checked; use a C2PA verifier for that.")
     return {"format": kind, "width": size[0], "height": size[1], "entries": entries, "place": _place(gps), "place_unreadable": bool(gps) and _place(gps) is None and 2 in gps,
-            "content_credentials": credentials, "not_read": unread, "note": NOTE}
+            "content_credentials": credentials, "not_read": unread, "origin": origin(data, info if kind == "PNG" else {}), "note": NOTE}
 
 
 @router.get("/{case_id}/evidence/files/{file_id}/media")

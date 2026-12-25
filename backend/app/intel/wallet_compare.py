@@ -13,7 +13,8 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, SourceUnavailable, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import funding, sanctions
+from app.intel import funding, sanctions, step_similarity
+from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for
 from app.intel.one_click import metered
 from app.intel.poisoning import is_noise
@@ -42,7 +43,7 @@ async def _wallet(network: str, address: str) -> dict:
     met = {}
     for t in real:
         other = t.get("from_address") if t["direction"] == "in" else t.get("to_address")
-        if other and other != address and other != "coinbase":
+        if other and other != address and other != "coinbase" and not is_burn(network, other):  # everyone who got new tokens "met" the zero address
             c = met.setdefault(other, {"in": 0, "out": 0, "first": None, "last": None})
             c[t["direction"]] += 1
             when = t.get("timestamp")
@@ -86,7 +87,7 @@ async def compare(network: str, addresses: list[str], tenant_id: str = "default"
     for i, a in enumerate(wallets):
         for b in wallets[i + 1:]:
             if a not in read or b not in read:
-                pairs.append({"wallets": [a, b], "lead": "unknown", "reasons": [], "shared_days": None, "same_period": None})
+                pairs.append({"wallets": [a, b], "lead": "unknown", "reasons": [], "shared_days": None, "same_period": None, "steps": None})
                 continue
             x, y, reasons, level = read[a], read[b], [], "no lead"
             direct = sum(x["met"].get(b, {}).get(k, 0) for k in ("in", "out")) or sum(y["met"].get(a, {}).get(k, 0) for k in ("in", "out"))
@@ -112,13 +113,14 @@ async def compare(network: str, addresses: list[str], tenant_id: str = "default"
                 reasons.append("one of the two is itself a known service")
             spans = [(w["days"][0], w["days"][-1]) for w in (x, y) if w["days"]]
             pairs.append({"wallets": [a, b], "lead": level, "reasons": reasons, "shared_days": len(set(x["days"]) & set(y["days"])),
-                          "same_period": None if len(spans) < 2 else max(s[0] for s in spans) <= min(s[1] for s in spans)})
+                          "same_period": None if len(spans) < 2 else max(s[0] for s in spans) <= min(s[1] for s in spans),
+                          "steps": await asyncio.to_thread(step_similarity.compare, x["items"], y["items"])})
     missing = [{"address": a, "reason": str(g)[:200]} for a, g in zip(wallets, got) if not isinstance(g, dict)]
     return {"network": network, "wallets": [{"address": a, "read": a in read, "labels": named(a), "sanctions": screens[a]["classification"] if loaded else "not checked", **({} if a not in read else {
                 "transfers": read[a]["transfers"], "whole_history": read[a]["complete"], "problem": read[a]["error"], "first_day": (read[a]["days"] or [None])[0], "last_day": (read[a]["days"] or [None])[-1],
                 "active_days": len(read[a]["days"]), "counterparties": len(read[a]["met"]), "first_funder": funder[a], "source": read[a]["source"],
                 "services": [{"address": o, "labels": named(o), "in": c["in"], "out": c["out"]} for o, c in read[a]["met"].items() if service(o)][:20]})} for a in wallets],
-            "pairs": pairs, "shared": shared[:MAX_SHARED], "shared_omitted": max(0, len(shared) - MAX_SHARED), "not_read": missing, "sanctions_checked": loaded, "rules": RULES, "notes": list(NOTES),
+            "pairs": pairs, "shared": shared[:MAX_SHARED], "shared_omitted": max(0, len(shared) - MAX_SHARED), "not_read": missing, "sanctions_checked": loaded, "rules": RULES, "steps_rule": step_similarity.RULE, "notes": [*NOTES, step_similarity.NOTE],
             "retrieved_at": now_iso()}
 
 

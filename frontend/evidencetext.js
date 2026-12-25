@@ -3,6 +3,9 @@
 (function () {
   const e = s => escapeHtml(s), FORMAT = {whatsapp: 'WhatsApp export', telegram: 'Telegram export', text: 'Text file'}, held = {}, SHOWN = 24;
   const link = c => c.kind === 'website' || c.networks.length !== 1 ? `<span class="mono">${e(c.reference)}</span>` : c.kind === 'wallet' ? addrLink(c.networks[0], c.reference, c.reference) : txLink(c.networks[0], c.reference);
+  // S8.20.04: what the file states about being made by a machine, and what a person can do about the doubt. Never a score.
+  const originHtml = o => !o ? '' : `<h4>Made by a machine?</h4><p>${e(o.result)}</p>` + (o.stated.length ? `<ul>${o.stated.map(x => `<li>${e(x.where)}: ${e(x.says)}</li>`).join('')}</ul>` : '') +
+    `<p class="hint">${e(o.uncertain)}</p><details><summary>What can lower the doubt</summary><ol>${o.steps.map(x => `<li>${e(x)}</li>`).join('')}</ol></details>`;
   const place = (p, chat) => `<div class="hint" title="Message fingerprint (SHA-256) ${e(p.fingerprint)}"><b>${chat ? 'Message' : 'Line'} ${e(p.number)}</b>${p.time_as_written ? ' · ' + e(p.time_as_written) : ''}${p.sender_as_written ? ' · ' + e(p.sender_as_written) : ''}<br>${e(p.excerpt)}</div>`;
   const cut = s => s.length > 22 ? s.slice(0, 11) + '…' + s.slice(-8) : s;
 
@@ -65,7 +68,7 @@
     if (d.place) rows.push(['Place (as written)', `${e(d.place.latitude)}, ${e(d.place.longitude)}`]);
     if (d.place_unreadable) rows.push(['Place', 'present, but not readable']);
     return `<p class="mt"><b>${e(d.format)} picture</b>, ${e(d.width)} × ${e(d.height)} pixels. SHA-256 checked: <span class="mono" style="word-break:break-all">${e(d.sha256)}</span></p>` +
-      (rows.length ? `<div class="tablewrap">${table(['Written in the file', 'Value'], rows)}</div>` : '<p>The file holds no camera, software, time or place entries.</p>') + d.not_read.map(x => `<p class="notice">${e(x)}</p>`).join('') + `<p class="hint">${e(d.note)}</p>`;
+      (rows.length ? `<div class="tablewrap">${table(['Written in the file', 'Value'], rows)}</div>` : '<p>The file holds no camera, software, time or place entries.</p>') + d.not_read.map(x => `<p class="notice">${e(x)}</p>`).join('') + originHtml(d.origin) + `<p class="hint">${e(d.note)}</p>`;
   };
 
   document.addEventListener('DOMContentLoaded', () => {

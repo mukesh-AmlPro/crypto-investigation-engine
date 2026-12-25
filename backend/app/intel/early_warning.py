@@ -13,6 +13,8 @@ No provider is called and alerts are idempotent per label.
 """
 from __future__ import annotations
 
+from app.intel.burn_addresses import is_nobody
+
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 TRUSTED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY REPORTED"}
 
@@ -25,7 +27,7 @@ def label_qualifies(label: dict) -> bool:
 def on_label_active(db, label) -> int:
     """Raise early-warning alerts for a label that just became active. Never raises."""
     label = dict(label)
-    if not label_qualifies(label):
+    if not label_qualifies(label) or is_nobody(label.get("address")):
         return 0
     try:
         from app.intel import monitoring

@@ -6,6 +6,7 @@ wallets is a weak relationship signal, not proof of common ownership or control.
 from collections import defaultdict
 
 from app.chains.base import now_iso
+from app.intel.burn_addresses import EVM_BURN
 
 MAX_FUNDERS = 5
 MAX_CANDIDATES = 100
@@ -188,7 +189,7 @@ def service_wallet_reason(labels: list, page: dict | None, address: str = "") ->
         own = address.lower()
         rows = [i for i in page.get("items", []) if not i.get("flags")]  # address-poisoning spam inflates the count
         cps = {str(p or "").lower() for i in rows for p in (i.get("from_address"), i.get("to_address"))}
-        cps -= {"", own}
+        cps -= {"", own, *EVM_BURN}
         if len(cps) >= HOT_WALLET_COUNTERPARTIES:
             return f"{len(cps)} different counterparties in its latest {len(rows)} transfers (a withdrawal wallet)"
     return None

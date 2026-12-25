@@ -6,6 +6,8 @@ its source and retrieval time (provenance). Adapters never fabricate data:
 when a source cannot answer, they raise a typed error.
 """
 import asyncio
+import functools
+import inspect
 import os
 import re
 import time
@@ -281,13 +283,51 @@ class _TTLCache:
         self.items.pop(key, None)
         return None
 
+    def read_at(self, key) -> str:
+        """When the kept answer was really read."""
+        return self.items[key][2]
+
     def put(self, key, value):
         if len(self.items) >= self.max_items:
             self.items.clear()
-        self.items[key] = (time.monotonic(), value)
+        self.items[key] = (time.monotonic(), value, now_iso())
 
 
 CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
+SOURCE_SECONDS = 18  # one source may take this long, retries included, before the next one is asked
+
+
+async def in_time(work, name: str):
+    """The answer of a source that has a successor. A source that hangs counts as unavailable."""
+    try:
+        return await asyncio.wait_for(work, timeout=SOURCE_SECONDS)
+    except asyncio.TimeoutError as exc:
+        raise SourceUnavailable(f"{name}: deadline exceeded, no answer within {SOURCE_SECONDS} seconds") from exc
+
+
+_KEPT: ContextVar[list | None] = ContextVar("amlpro_kept_answers", default=None)  # read times of the cached parts of the running answer
+
+
+def _with_age(method):
+    """An answer that rests on cached parts is as old as its oldest part; it says so instead of claiming the present time."""
+    @functools.wraps(method)
+    async def answer(*args, **kwargs):
+        outer, times = _KEPT.get(), []
+        token = _KEPT.set(times)
+        try:
+            result = await method(*args, **kwargs)
+        finally:
+            _KEPT.reset(token)
+            if outer is not None:
+                outer.extend(times)
+        if times and isinstance(result, dict) and result.get("retrieved_at"):
+            oldest = min(times)
+            seconds = (datetime.fromisoformat(now_iso()) - datetime.fromisoformat(oldest)).total_seconds()
+            result = {**result, "retrieved_at": oldest, "from_cache": {"parts": len(times), "oldest_seconds": max(0, int(seconds))}}
+        return result
+    return answer
+
+
 PACING = True        # tests switch pacing and retry sleeps off
 # Shared provider limits that apply across every network using the host (one key, one quota):
 # Etherscan API V2 free keys allow 3 calls per second in total.
@@ -402,6 +442,12 @@ class ChainAdapter:
     min_interval = 0.0          # seconds between requests to this adapter's hosts (free tiers)
     min_interval_with_key = 0.0
 
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        for name in ("balance", "history", "transaction"):
+            if inspect.iscoroutinefunction(cls.__dict__.get(name)):
+                setattr(cls, name, _with_age(cls.__dict__[name]))
+
     def __init__(self):
         self.base_url = (os.getenv(self.env_url, "") if self.env_url else "").strip().rstrip("/") or self.default_url
         self.api_key = os.getenv(self.api_key_env, "").strip() if self.api_key_env else ""
@@ -424,6 +470,8 @@ class ChainAdapter:
         name = source or self.source_name()
         key = (method, url, repr(sorted((params or {}).items())), repr(json))
         if cache and (hit := CACHE.get(key)) is not None:
+            if (times := _KEPT.get()) is not None:
+                times.append(CACHE.read_at(key))
             return hit
         merged = {**self.headers(), **(headers or {})}
         host = httpx.URL(url).host

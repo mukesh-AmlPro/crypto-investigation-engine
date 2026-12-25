@@ -213,7 +213,7 @@ globalThis.caseCrossReferenceUx = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  const cases = document.getElementById('cases');
+  const cases = document.getElementById('casesCard');
   if (!cases) return;
   if (!document.getElementById('ciPanel')) {
     const head = cases.querySelector('.sectionhead');

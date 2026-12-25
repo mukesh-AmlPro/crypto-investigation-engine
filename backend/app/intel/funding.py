@@ -9,6 +9,7 @@ themselves (classification, stated confidence, number of independent sources). S
 risk; the confidence is about whether the endpoint really is the exchange, so an investigator knows where to send a
 preservation or information request.
 """
+from app.intel.burn_addresses import is_nobody
 from app.intel.exposure_breakdown import SANCTION_HITS
 
 STRONG = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
@@ -17,7 +18,7 @@ STRONG = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
 def first_funder(items: list[dict], address: str, complete: bool, cp_labels: dict, cp_screens: dict) -> dict | None:
     own = address.lower()
     ins = [t for t in items if t.get("direction") == "in" and t.get("timestamp") and t.get("from_address")
-           and str(t["from_address"]).lower() != own]
+           and str(t["from_address"]).lower() != own and not is_nobody(t["from_address"])]  # newly created tokens have no funder
     if not ins:
         return None
     t = min(ins, key=lambda x: str(x["timestamp"]))

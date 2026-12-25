@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 from app.case_report import list_line, revision_rows
 from app.intel.history_export import EXPLORER_TX
+from app.redaction import redaction_rows
 
 MAX_DRAWN = 40
 STYLE = """
@@ -117,7 +118,7 @@ def report_html(r: dict) -> bytes:
             ["Subject wallet", f'{_pick(c["subject_address"])} {_e(c["network"])}'], ["Sanctions dataset retrieved", _e(r["sanctions_dataset"] or "none loaded")],
             ["Content SHA-256", f'<code>{_e(r["content_sha256"])}</code>'],
             ["Signature", f'The same content was signed with key {_e(signature["key_id"])}. Check the JSON or PDF of this report on the /verify-report page.'
-             if signature.get("status") == "signed" else "Not signed; the content hash can be compared."]] + [[_e(a), _e(b)] for a, b in revision_rows(r.get("revision"))]
+             if signature.get("status") == "signed" else "Not signed; the content hash can be compared."]] + [[_e(a), _e(b)] for a, b in redaction_rows(r) + revision_rows(r.get("revision"))]
     parts = ['<section><div class="w"><table><tbody class="head">' + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in head) + "</tbody></table></div>"
              + (f'<p>{_e(c["description"])}</p>' if c.get("description") else "") + "</section>"]
     if es := r.get("executive_summary"):

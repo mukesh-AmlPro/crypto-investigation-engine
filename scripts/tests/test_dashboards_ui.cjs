@@ -65,9 +65,11 @@ test('cases board groups by status and opens real cases', async () => {
   assert.match(h, /data-dash-case="a1"/); assert.match(h, /Pending review/);
 });
 test('risk, defi, osint and assistant render from their APIs with empty states', async () => {
-  const {D} = load({'/api/v1/intel/screen/queue': {counts: {needs_review: 2, escalated: 1, reviewed: 3, no_finding: 0}}, '/api/v1/intel/sanctions/status': {last_successful_update: now, active_addresses: 1068},
+  const {D} = load({'/api/v1/intel/screen/queue': {counts: {needs_review: 2, escalated: 1, reviewed: 3, no_finding: 0}}, '/api/v1/intel/sanctions/status': {last_successful_update: {retrieved_at: now, publish_date: '12/18/2026'}, active_addresses: 1068},
     '/api/v1/intel/safe/watches': {items: []}, '/api/v1/osint/domain-watches': {items: [], check_hours: 24}, '/api/v1/home': {recent_cases: []}, '/api/v1/case-ai/status': {enabled: false}});
-  assert.match(await D.screen(), /Need review.*?>2</s);
+  const screen = await D.screen();
+  assert.match(screen, /Need review.*?>2</s);
+  assert.match(screen, /List synced just now/);  // the answer holds a record, not a date: the page showed "List synced —" (production, 2026-12-25)
   assert.match(await D.safe(), /Monitored Safes.*?>0</s);
   assert.match(await D.osint(), /No watched domains yet/);
   const a = await D.assistant(); assert.match(a, /href="#wallet"/); assert.match(a, /AI case summaries are off/); assert.match(a, /Human approval/);
@@ -77,4 +79,13 @@ test('assistant page, nav link and scripts are wired', () => {
   assert.match(html, /<section class="page" data-page="assistant">/); assert.match(html, /href="#assistant"/);
   assert.ok(html.indexOf('src="dashboards.js"') > html.indexOf('src="intel.js"'));
   assert.ok(html.indexOf('AMLPRO ASSISTANT') > html.indexOf('AMLPRO CASES') && html.indexOf('AMLPRO ASSISTANT') < html.indexOf('AMLPRO INTELLIGENCE'));
+});
+test('a page that starts with a form keeps the form above the figures', () => {
+  const code = fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const pages = JSON.parse(code.match(/FORM_FIRST = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.deepEqual(pages, ['screen', 'safe', 'osint']);
+  for (const page of pages) {
+    const section = html.slice(html.indexOf(`data-page="${page}"`)).split('<section class="page"')[0], card = section.slice(section.indexOf('class="card'));
+    assert.match(card.slice(0, 2500), /<(input|select|textarea)/, page);
+  }
 });

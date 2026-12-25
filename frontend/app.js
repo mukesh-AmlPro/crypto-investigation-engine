@@ -260,7 +260,7 @@ async function bootAuthenticatedWorkspace(){
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
   const isAdmin=signedInUser.role==='super_admin';
-  $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
+  $('userAdminCard').style.display=isAdmin?'block':'none';$('auditAdminCard').style.display=isAdmin?'block':'none';
   globalThis.workspaceSearchUi?.refreshHome();
   const panels=[initIntel,refreshCases,refreshMfaStatus,refreshSessions,refreshEntitlements,...(isAdmin?[refreshUsers,refreshAudit]:[])];
   const loaded=await Promise.allSettled(panels.map(async load=>load()));

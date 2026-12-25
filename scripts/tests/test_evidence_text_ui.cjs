@@ -41,6 +41,8 @@ test('compared exports and picture details keep hostile text as text', () => {
   const d = {first: {filename: bad}, second: {filename: bad}, first_count: 4, second_count: 4, same: 0, changed_count: 1, changed: [{...m, first: m, second: m}], only_first: part, only_second: {count: 0, messages: []}, note: bad};
   const out = compared(d);
   assert.doesNotMatch(out, /<img/); assert.doesNotMatch(out, /Nothing matches/); assert.match(compared({...d, changed_count: 0, changed: []}), /Nothing matches/); assert.match(out, /2 more are not shown/); assert.doesNotMatch(compared({...d, same: 1}), /Nothing matches/);
-  const pic = media({format: 'PNG', width: 1, height: 2, sha256: 'ab', entries: [{name: bad, value: bad}], place: {latitude: 1, longitude: 2}, not_read: [bad], note: bad});
+  const pic = media({format: 'PNG', width: 1, height: 2, sha256: 'ab', entries: [{name: bad, value: bad}], place: {latitude: 1, longitude: 2}, not_read: [bad], note: bad,
+    origin: {result: 'RESULT ' + bad, uncertain: bad, stated: [{where: bad, says: 'made by a program ' + bad}], steps: ['STEP ' + bad]}});
+  assert.match(pic, /RESULT/); assert.match(pic, /made by a program/); assert.match(pic, /<details><summary>What can lower the doubt/); assert.match(pic, /STEP/);
   assert.doesNotMatch(pic, /<img/); assert.match(pic, /1, 2/); assert.match(media({format: 'PNG', width: 1, height: 2, sha256: 'ab', entries: [], place: null, not_read: [], note: ''}), /holds no camera/);
 });

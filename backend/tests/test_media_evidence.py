@@ -60,6 +60,24 @@ def test_damaged_camera_data_does_not_hide_the_rest():
     assert d["format"] == "JPEG" and d["entries"] == []
 
 
+def test_what_the_file_states_about_a_machine_is_never_a_judgement():
+    """S8.20.04. The words of the statement are checked, because a reader would take a score or "genuine" for a finding."""
+    plain = describe(picture())["origin"]
+    assert plain["stated"] == [] and not plain["machine_stated"] and "does not make it genuine" in plain["result"] and len(plain["steps"]) == 5
+    xmp = b'<x Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/%s"/>'
+    made = describe(picture() + xmp % b"trainedAlgorithmicMedia")["origin"]
+    assert made["machine_stated"] and made["stated"] == [{"says": "made by a trained model (generative AI)", "where": "Digital source type (IPTC)", "machine": True}]
+    assert "can be added by anyone" in made["result"]
+    camera_word = describe(picture() + xmp % b"digitalCapture" + xmp % b"digitalCapture" + xmp % b"unknownWord")["origin"]
+    assert [x["says"] for x in camera_word["stated"]] == ["taken by a camera"] and not camera_word["machine_stated"]
+    text = PngImagePlugin.PngInfo()
+    text.add_text("parameters", "TEST FIXTURE: a cat, steps: 20"), text.add_text("workflow", " ")
+    drawn = describe(picture("PNG", pnginfo=text))["origin"]
+    assert drawn["machine_stated"] and [x["where"] for x in drawn["stated"]] == ["Text in the file: parameters"]
+    for d in (plain, made, camera_word, drawn):
+        assert not any(word in str(d).lower() for word in ("probability", "score", "% likely", "is fake", "deepfake"))
+
+
 def test_only_the_case_team(client):  # noqa: F811
     cid = client.post("/api/v1/cases", json={"title": "Picture case"}).json()["id"]
     r = client.post(f"/api/v1/cases/{cid}/evidence/files", files={"file": ("p.jpg", picture(exif=camera()))})

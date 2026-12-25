@@ -31,3 +31,20 @@ def test_rows_are_complete():
                 assert re.search(r"\]\(https://[^)\s]+\)", cells[1]), row
                 assert re.search(r"20\d\d|not read", cells[2]), row
     assert len(counts) == 5 and [n for t, n in counts.items() if t != "Review" and not n] == []
+
+
+def test_every_competitor_row_has_a_source_or_says_that_it_is_not_confirmed():
+    """S13.10: no claim about another product without a page and a reading date, and every gap points at one of our own tasks."""
+    known = set(ids(json.loads((ROOT / "docs/roadmap/roadmap.json").read_text(encoding="utf-8"))))
+    text = (ROOT / "docs/COMPETITOR_REGISTER.md").read_text(encoding="utf-8")
+    rows = {}
+    for section in text.split("\n## ")[1:]:
+        title = section.split("\n")[0]
+        rows[title] = [[c.strip() for c in line.strip("|").split("|")] for line in section.split("\n") if line.startswith("| ")][1:]
+        for cells in rows[title]:
+            assert all(cells) and cells[-1] in known, cells
+            if len(cells) == 5:
+                sourced = re.search(r"\]\(https://[^)\s]+\)", cells[1]) and re.fullmatch(r"20\d\d-\d\d-\d\d", cells[2])
+                assert sourced or (cells[2] == "not read" and cells[3].startswith("Not confirmed")), cells
+    assert len(rows["Specialist tools"]) == 17
+    assert not re.search(r"\bbetter than\b|\bcheaper than\b|\bbest\b|\bleading\b", text)

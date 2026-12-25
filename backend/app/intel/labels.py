@@ -21,6 +21,7 @@ from app.roles import SUPER_ADMIN
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.intel.burn_addresses import built_in_label, is_burn
 from app.intel.label_usage import (ensure_correction_notice_schema,
                                    list_label_correction_notices,
                                    mark_label_correction_notice_read,
@@ -164,6 +165,9 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
                           AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
         out.setdefault(keys[r["address"]], []).append(public_row(r))
+    for key, a in keys.items():
+        if is_burn(network, key):  # nobody's address: a shared dataset's label for it would describe every wallet that ever got new tokens
+            out[a] = [built_in_label(network, key), *(r for r in out.get(a, []) if r.get("tenant_id"))]
     return out
 
 

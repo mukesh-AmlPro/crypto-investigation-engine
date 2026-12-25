@@ -17,7 +17,7 @@ from app.chains import replaced
 from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import completeness, received_check, sanctions
+from app.intel import completeness, history_window, received_check, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for, norm
 from app.intel.poisoning import is_noise
@@ -59,12 +59,12 @@ ADDRESS_TIME_BUDGET_SECONDS = 20  # one slow wallet must not use up the time of 
 PARALLEL_HISTORIES = 3
 
 
-async def _collect_history_pages(adapter, address, *, page_budget, deadline, address_seconds=None):
-    """Fetch a bounded cursor chain and report honest coverage/provenance."""
+async def _collect_history_pages(adapter, address, *, page_budget, deadline, address_seconds=None, start=None):
+    """Fetch a bounded cursor chain and report honest coverage/provenance. start: a cursor for an older beginning (history_window)."""
     out_of_time = "trace_time_budget_exhausted"
     if address_seconds and time.monotonic() + address_seconds < deadline:
         deadline, out_of_time = time.monotonic() + address_seconds, "address_time_budget_exhausted"
-    cursor = None
+    cursor = start
     requested_cursors = set()
     pages, items, errors, truncation_reasons = [], [], [], []
     requests = 0
@@ -215,6 +215,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     seed = norm(network, adapter.validate(seed))
     target = norm(network, adapter.validate(target)) if target else None
     minimum = _d(min_amount) if min_amount else None
+    if date_to and len(date_to) == 10:  # a bare date means the whole day
+        date_to += "T23:59:59Z"
     excluded = {norm(network, e.strip()) for e in (exclude or []) if e.strip()}
 
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
@@ -244,6 +246,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     page_budget = {"remaining": MAX_HISTORY_PAGES_PER_TRACE}
     deadline = time.monotonic() + TRACE_TIME_BUDGET_SECONDS
     reading: dict[str, asyncio.Task] = {}
+    window = await history_window.start(adapter, date_to)
 
     def read_ahead(first: str) -> None:
         """Read the next wallets of the queue at the same time. They are used in queue order, so the result is the same as one by one."""
@@ -252,7 +255,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             if a not in reading and (a == first or page_budget["remaining"] >= MAX_HISTORY_PAGES_PER_ADDRESS * (
                     1 + sum(not t.done() for t in reading.values()))):
                 reading[a] = asyncio.create_task(_collect_history_pages(
-                    adapter, a, page_budget=page_budget, deadline=deadline, address_seconds=ADDRESS_TIME_BUDGET_SECONDS if max_hops > 1 else None))
+                    adapter, a, page_budget=page_budget, deadline=deadline, address_seconds=ADDRESS_TIME_BUDGET_SECONDS if max_hops > 1 else None, start=window["cursor"]))
 
     while queue:
         address, hop = queue.popleft()
@@ -320,7 +323,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["next_page_available"] = page_meta["next_page_available"]
         nodes[address]["history_truncation_reasons"] = page_meta["truncation_reasons"]
         nodes[address]["coverage_note"] = page_meta["coverage_note"]
-        if len(received_reads) < received_check.MAX_WALLETS and (read := received_check.digest(address, collected)):
+        if len(received_reads) < received_check.MAX_WALLETS and (read := received_check.digest(address, collected, history_window.end_of(date_to) if window["cursor"] else None)):
             received_reads.append(read)
         # Preserve repeated same-page movements when the provider supplies separate rows,
         # while suppressing the same movement fetched again through another address.
@@ -462,6 +465,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "limitations": [
             "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",
             "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.",
+            *([window["note"]] if window["note"] else []),
             "Edges show value movement only; they do not establish ownership or control.",
             *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
                "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),

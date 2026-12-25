@@ -264,7 +264,12 @@ function pathConfidenceHtml(c, rule) {
   if (!c) return '';
   return `<details style="max-width:16rem"><summary class="hint">Path confidence: <b>${esc(c.level)}</b></summary>` +
     c.hops.map((h, i) => `<div class="hint">${i + 1}. ${esc(short(h.from))} → ${esc(short(h.to))}: <b>${esc(h.level)}</b>. ${h.reasons.map(esc).join(' ')}</div>`).join('') +
-    `<p class="hint">${esc(rule)}</p></details>`;
+    (c.uncertainty ? pathUncertaintyHtml(c.uncertainty) : '') + `<p class="hint">${esc(rule)}</p></details>`;
+}
+// S3.18: per step what is certain, what is only an upper bound and what was not read
+function pathUncertaintyHtml(u) {
+  return `<p><b>What the whole path shows</b><br>${esc(u.statement)}</p>` + u.legs.map((l, i) => `<div class="hint">${i + 1}. Certain: ${l.transfers ? `${esc(l.transfers)} transfer(s)${l.certain.length ? ', ' + esc(l.certain.join(', ')) : ', no amount known'}` : 'no transfer recorded'}. ` +
+    `From the start at most: ${esc(l.at_most.join(', ') || 'unknown')}.${l.mixed ? ' Mixed with money from others.' : ''}${l.unread.length ? ' Not known: ' + l.unread.map(esc).join(' ') : ''}</div>`).join('');
 }
 // S3.22: first funder and exchange endpoints
 function fundingHtml(p) {
@@ -467,7 +472,7 @@ function renderWallet(p) {
   // Behaviour
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} seen`; $('wBehBadge').className = 'badge';
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` + (b.ordinary_note ? `<p class="hint">${esc(b.ordinary_note)}</p>` : '') +
-    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${b.ordinary_percent?.[i.id] != null ? `<p><b>How common:</b> also seen on ${esc(b.ordinary_percent[i.id])} of 100 ordinary active Bitcoin wallets.</p>` : ''}${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${b.ordinary_percent?.[i.id] != null ? `<p><b>How common:</b> also seen on ${esc(b.ordinary_percent[i.id])} of 100 ordinary active ${esc(b.ordinary_network)} wallets.</p>` : ''}${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
   // S7.15: behavioural profile (context, not a score)
   const dp = p.behaviour_profile;
   if (dp && !dp.status) $('wBehaviour').insertAdjacentHTML('afterbegin', `<p class="hint"><b>Profile:</b> ${esc(dp.counterparties)} counterparties ` +
@@ -506,7 +511,7 @@ function renderWallet(p) {
   const retrievalRows = (freshness.source_retrievals || []).map(x => [
     esc(x.data_kind || '—'),
     x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
-    esc(fmtTime(x.retrieved_at))
+    esc(fmtTime(x.retrieved_at)) + (x.from_cache ? ` <small class="hint">kept answer, ${esc(x.from_cache.oldest_seconds)} s old when this was opened</small>` : '')
   ]);
   const historyState = cov.history_error ? 'retrieval error'
     : cov.more_available || cov.next_cursor || cov.complete_history === false ? 'partial'

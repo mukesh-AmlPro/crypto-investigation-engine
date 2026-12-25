@@ -7,12 +7,16 @@ app.sensitive_scan). It is a preview only: the stored original is never changed,
 can miss or over-match, so a person must still read the file before sharing it. Wallet addresses and transaction
 hashes are not redacted because they are the evidence. Only the first PREVIEW_BYTES are shown.
 
+Case report copies (S1.14): the investigator ticks findings of the report's sensitive check, and the exported copy has those values blacked out wherever the analyst-written
+text repeats them. The copy says what kind of value was removed and how often. The case, its evidence and their hashes stay as they are.
+
 Redacted copy (roadmap S1.14): an investigator who may edit the case can save the whole file, redacted, as a new evidence
 file. The copy goes through the normal upload checks (type, malware, storage ceiling), is encrypted with its own SHA-256,
 and names the source file and the source SHA-256; the original is never changed. The copy is a sharing aid, not proof that
 nothing sensitive remains.
 """
 import io
+import json
 import os
 import re
 
@@ -30,7 +34,7 @@ TEXT_EXT = (".txt", ".csv", ".json", ".log", ".md", ".html", ".htm", ".xml", ".t
 
 def _spans(text: str) -> list[tuple[int, int, str]]:
     spans = []
-    for rx, kind, group in ((s._PEM_KEY, "private key", 0), (s._WIF, "private key", 0), (s._XPRV, "private key", 0),
+    for rx, kind, group in ((s._PEM_BLOCK, "private key", 0), (s._WIF, "private key", 0), (s._XPRV, "private key", 0),
                             (s._KEYWORD_HEX, "private key", 1), (s._API_KEYS, "API key", 0), (s._ASSIGNED_SECRET, "password", 1),
                             (s._PAN, "PAN", 0), (s._EMAIL, "e-mail", 0), (s._PHONE_IN, "phone", 0)):
         spans += [(m.start(group), m.end(group), kind) for m in rx.finditer(text)]
@@ -62,6 +66,54 @@ def redact(text: str) -> tuple[str, list[dict]]:
         counts[kind] = counts.get(kind, 0) + 1
     out.append(text[pos:])
     return "".join(out), [{"kind": k, "count": v} for k, v in sorted(counts.items())]
+
+
+def _name(kind: str) -> str:
+    for part, short in (("private key", "private key"), ("seed phrase", "seed phrase"), ("password", "password or key")):
+        if part in kind.lower():
+            return short
+    return kind
+
+
+def black_out(report: dict, ids: list[str], everything: bool = False) -> dict:
+    """The same report with the ticked findings removed. ``report`` itself is changed; the caller made it for this export. ValueError when a tick fits no finding."""
+    slots, values, known = list(s.text_slots(report)), {}, set()
+    for location, part, keys in slots:
+        text = " \n".join(str(part.get(k) or "") for k in keys)
+        numbers = {}  # one finding stands for every value with the same kind and masked sample in this field
+        for _, kind, sample, raw in s._hits(text):
+            number = numbers.setdefault((kind, sample), len(numbers) + 1)
+            known.add(f"{location}#{number}")
+            if everything or f"{location}#{number}" in ids:
+                values.update({piece: _name(kind) for piece in (raw.split(" \n") if len(keys) > 1 else [raw]) if piece.strip()})  # a key can run on into the next field
+    if set(ids) - known:
+        raise ValueError("A ticked value is not in the report any more")
+    if not values:
+        raise ValueError("Tick at least one value to black out")
+    counts, pattern = {}, re.compile("|".join(rf"(?<![A-Za-z0-9]){re.escape(raw)}(?![A-Za-z0-9])" for raw in sorted(values, key=len, reverse=True)))
+
+    def cover(match):
+        kind = values[match[0]]
+        counts[kind] = counts.get(kind, 0) + 1
+        return f"[BLACKED OUT: {kind}]"
+    for _, part, keys in slots:
+        for k in keys:
+            if part.get(k):
+                part[k] = pattern.sub(cover, str(part[k]))
+    left = json.dumps({k: v for k, v in report.items() if k != "sensitive_information_check"}, default=str, ensure_ascii=False)
+    still = sum(len(re.findall(rf"(?<![A-Za-z0-9]){re.escape(json.dumps(raw, ensure_ascii=False)[1:-1])}(?![A-Za-z0-9])", left)) for raw in values)
+    removed = [{"kind": k, "count": n} for k, n in sorted(counts.items())]
+    report["redaction"] = {"removed": removed, "still_in_other_fields": still, "note": (
+        "This is a changed copy. The values listed here were blacked out in the text for this copy only. The case, its evidence files and their SHA-256 values are unchanged in AMLPro. "
+        "The content SHA-256 of this copy is its own; the one of the full report is kept in the AMLPro audit log and is not written here, because a short value could be found again by trying it."
+        + (f" The same value also stands {still} time(s) in fields that the system writes, such as names of users; it was not removed there." if still else ""))}
+    return report
+
+
+def redaction_rows(report: dict) -> list[list[str]]:
+    """The rows for the head of a report; none for a full report."""
+    r = report.get("redaction")
+    return [["Blacked out in this copy", ", ".join(f"{x['count']} x {x['kind']}" for x in r["removed"]) + ". " + r["note"]]] if r else []
 
 
 @router.get("/{case_id}/evidence/files/{file_id}/redaction-preview")

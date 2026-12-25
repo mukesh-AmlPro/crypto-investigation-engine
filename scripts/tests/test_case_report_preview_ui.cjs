@@ -80,3 +80,15 @@ test('report preview states a clean or missing sensitive check plainly', () => {
     findings: [{location: 'x', kind: 'e-mail address', sample: 'ab***om'}]}});
   assert.match(medium, /class="notice" role="alert"/);
 });
+
+test('S1.14: found values can be ticked for a blacked-out copy, and hostile ids stay text', () => {
+  const evil = '"><img src=x>';
+  const html = renderReportPreview({case: {id: 'c'}, sensitive_information_check: {finding_count: 60, high_severity_count: 0, note: 'n', findings: [{id: 'Case title#1', location: 'Case title', kind: 'e-mail address', sample: 'a*b'}, {id: evil, location: evil, kind: evil, sample: evil}]}});
+  assert.match(html, /<input type="checkbox" data-black-out="Case title#1">/);
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /58 more are not listed/);
+  assert.match(html, /The case, its evidence files and their SHA-256 stay as they are/);
+  for (const form of ['pdf', 'html', 'json']) assert.match(html, new RegExp(`data-black-out-copy="${form}"`));
+  assert.doesNotMatch(renderReportPreview({case: {id: 'c'}, sensitive_information_check: {finding_count: 1, findings: [{location: 'x', kind: 'y', sample: 'z'}]}}), /data-black-out/, 'an older report without ids offers no ticks');
+  assert.match(src, /\/report\/redacted'/);
+});
