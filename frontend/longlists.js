@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   // container: rows shown at once, columns that become a choice
-  const LISTS = {ncTable: [12, ['Live status', 'Family', 'Implementation']], dsTable: [15, ['Category', 'Network', 'Status']], lbTable: [15, ['Network', 'Category', 'Classification', 'Status']], dsHealth: [12, []], snVersions: [8, []], snChanges: [10, ['Change']], invTable: [15, ['Network']], dbiBody: [12, []]};
+  const LISTS = {ncTable: [12, ['Live status', 'Family', 'Implementation']], dsTable: [15, ['Category', 'Network', 'Status']], lbTable: [15, ['Network', 'Category', 'Classification', 'Status']], dsHealth: [12, []], snVersions: [8, []], snChanges: [10, ['Change']], invTable: [15, ['Network']], dbiBody: [12, []], relrOut: [20, ['Area', 'Status', 'Next']]};
   const MAX_VALUES = 40;
   const wordsFit = (text, query) => { const t = text.toLowerCase(); return query.toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w)); };
   // rows: [{text, cells}], filter: {text, picks: {column: value}} -> the numbers of the rows that fit

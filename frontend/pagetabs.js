@@ -61,7 +61,7 @@
     control: {page: 'control', label: 'Parts of the control centre', before: '#ccmdCard', tabs: {
       overview: ['Overview', ['#ccmdCard', '#ccStats']], usage: ['Usage and security', ['.page > .two:has(#ccUsage)', '.page > .two:has(#ccErrors)']], data: ['Data and backups', ['.page > .two:has(#ccData)', '#erCard', '.page > .card:has(#mbFile)']], limits: ['Limits and capacity', ['.page > .two:has(#ccLimits)', '.page > .card:has(#ccRules)']],
       team: ['Organisation', ['.page > .card:has(#ccWorkload)', '.page > .card:has(#ccThroughput)', '.page > .card:has(#ccStatement)', '.page > .card:has(#ccLead)', '.page > .card:has(#suaList)']],
-      plans: ['Plans and modules', ['.page > .card:has(#ccPlans)', '.page > .card:has(#ccFeatures)']], providers: ['Providers', ['.page > .card:has(#pvTable)']]}},
+      plans: ['Plans and modules', ['.page > .card:has(#ccPlans)', '.page > .card:has(#ccFeatures)']], providers: ['Providers', ['.page > .card:has(#pvTable)']], release: ['Release and acceptance', ['#relrCard']]}},
     casesView: {page: 'cases', label: 'Cases', top: true, tabs: {
       list: ['All cases', ['#dash-cases', '#workspaceSearch', '#casesCard > .sectionhead', '#ciPanel', '#ccxPanel', '#caseForm', '#casesCard > .tablewrap']], one: ['Open case', ['#caseDetail']]}},
     case: {page: 'cases', label: 'Parts of the case', after: ['#caseActions', '#caseDetail > .sectionhead'], tabs: {

@@ -6,7 +6,7 @@ a section's percentage is the mean of its items, and the overall percentage is t
 Usage:  python scripts/roadmap.py          # sync progress_summary, ROADMAP.md and master dashboard
         python scripts/roadmap.py --release-readiness  # list release evidence gaps and owner deferrals as JSON
         python scripts/roadmap.py --acceptance-matrix  # print current evidence for the original 454 IDs as JSON
-        python scripts/roadmap.py --check  # exit 1 if ROADMAP.md is out of date (used by CI)
+        python scripts/roadmap.py --check  # exit 1 if ROADMAP.md or the copy for the Super Admin page is out of date (used by CI)
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "roadmap" / "roadmap.json"
 TARGET = ROOT / "ROADMAP.md"
 MASTER_TARGET = ROOT / "docs" / "AMLPRO_MASTER_PROGRESS.md"
+REGISTER_TARGET = ROOT / "backend" / "app" / "release_register.json"  # docs/ is not in the production image; the Super Admin page reads this copy
 MASTER_START = "<!-- AUTO-GENERATED ROADMAP PROGRESS START -->"
 MASTER_END = "<!-- AUTO-GENERATED ROADMAP PROGRESS END -->"
 ORDER = ["ACCEPTED", "TESTING", "CODE COMPLETE", "IN PROGRESS", "BLOCKED", "NOT STARTED"]
@@ -38,6 +39,11 @@ def load(path: Path = SOURCE) -> dict:
                     raise ValueError(f"duplicate id {entry['id']}")
                 seen.add(entry["id"])
     return data
+
+
+def pull_requests(evidence: str) -> list[str]:
+    """Numbers written as "PR #12", "#401 adds" or "(#765, live)". #144 is the tracking issue and not a pull request."""
+    return [n for n in re.findall(r"(?<![\w/&#])#(\d{2,5})\b", evidence) if n != "144"]
 
 
 def acceptance_matrix(data: dict) -> dict:
@@ -82,7 +88,7 @@ def acceptance_matrix(data: dict) -> dict:
                 evidence_prs = re.findall(
                     r"https://github\.com/[^/\s]+/[^/\s]+/pull/\d+", evidence, flags=re.IGNORECASE
                 )
-                pr_numbers = re.findall(r"\bPR\s*#(\d+)\b", evidence, flags=re.IGNORECASE)
+                pr_numbers = pull_requests(evidence)
                 linked_prs = sorted(set(checkpoint_prs + evidence_prs + [
                     f"https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/{number}"
                     for number in pr_numbers
@@ -148,6 +154,46 @@ def release_readiness(data: dict) -> dict:
             "scope": "S12.16 evidence review only. This register cannot authorize release or spending.",
             "records": records, "outstanding_evidence": gaps,
             "owner_deferrals": data["deferred"]}
+
+
+EVIDENCE_SHOWN = 700  # characters; the newest evidence stands at the end of the text
+NEEDS = {"ACCEPTED": "none", "CODE COMPLETE": "person", "TESTING": "person", "BLOCKED": "waiting", "IN PROGRESS": "work", "NOT STARTED": "work"}
+
+
+def release_register(data: dict) -> dict:
+    """S12.16.01 and .02 for the Super Admin page: every entry of the tracker of today, who has to do the next thing, and what the record lacks.
+
+    Only reads. An entry is accepted here when the tracker says so, never because its parts, tests or dates look complete.
+    """
+    rows = []
+    for section in data["sections"]:
+        for item in section["items"]:
+            open_parts = [c["id"] for c in item.get("subtasks", []) if NEEDS[c["status"]] in ("work", "waiting")]
+            for entry in (item, *item.get("subtasks", [])):
+                evidence, following = (str(entry.get(k) or "").strip().strip("\u2014").strip() for k in ("evidence", "next"))
+                need, flags = NEEDS[entry["status"]], []
+                if need in ("none", "person") and not evidence:
+                    flags.append("no evidence is written down")
+                if need == "person" and not following:
+                    flags.append("the next step is not written down")
+                if entry is item and need in ("none", "person") and open_parts:
+                    flags.append("open parts: " + ", ".join(open_parts))
+                rows.append({"id": entry["id"], "section": section["id"], "parent": None if entry is item else item["id"], "title": entry["title"], "status": entry["status"],
+                             "need": need, "next": following, "evidence": evidence[-EVIDENCE_SHOWN:], "evidence_length": len(evidence),
+                             "pull_requests": sorted({int(n) for n in pull_requests(evidence)})[-5:], "flags": flags})
+    readiness = release_readiness(data)
+    return {"schema": 1, "updated": data["updated"], "sections": {s["id"]: s["name"] for s in data["sections"]}, "status_meaning": data["status_meaning"],
+            "status_counts": dict(Counter(r["status"] for r in rows)), "entries": rows,
+            "release": [{"topic": r["topic"], "id": r["id"], "gaps": r["gap_reasons"]} for r in readiness["records"]],
+            "deferred": [{k: str(d.get(k) or "") for k in ("id", "title", "next", "deferred_reason")} for d in data["deferred"]]}
+
+
+def register_text(data: dict) -> str:
+    """One line for each entry, so a change of one task is a change of one line."""
+    register = release_register(data)
+    rows = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in register.pop("entries"))
+    head = json.dumps(register, ensure_ascii=False, indent=1)[:-2]
+    return f'{head},\n "entries": [\n{rows}\n]}}\n'
 
 
 def percent(items: list[dict], weights: dict) -> float:
@@ -419,6 +465,9 @@ def main(argv: list[str]) -> int:
         ):
             print("AMLPRO_MASTER_PROGRESS.md is out of date: run python scripts/roadmap.py", file=sys.stderr)
             return 1
+        if not REGISTER_TARGET.exists() or REGISTER_TARGET.read_text(encoding="utf-8") != register_text(data):
+            print("backend/app/release_register.json is out of date: run python scripts/roadmap.py", file=sys.stderr)
+            return 1
         return 0
     data["progress_summary"] = progress_summary(data)
     SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -426,6 +475,7 @@ def main(argv: list[str]) -> int:
     TARGET.write_text(text, encoding="utf-8")
     master = render_master_document(MASTER_TARGET.read_text(encoding="utf-8"), data)
     MASTER_TARGET.write_text(master, encoding="utf-8")
+    REGISTER_TARGET.write_text(register_text(data), encoding="utf-8")
     print(f"ROADMAP.md written ({len(text)} bytes)")
     print("AMLPRO_MASTER_PROGRESS.md progress dashboard synchronized")
     # S12.21: keep the feature-level visual tracker in step with every roadmap change.
