@@ -3991,9 +3991,9 @@
             {
               "id": "S5.8.01",
               "title": "Protocol dependency graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit."
             },
             {
               "id": "S5.8.02",
@@ -4029,9 +4029,9 @@
             {
               "id": "S5.9.01",
               "title": "Suspicious liquidity withdrawal evidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: removals from Uniswap V2 pairs and V3 pools with share of the reserves, signer, time since creation and whether the signer made the pool; liquidity that enters and leaves in one block is counted apart. Read live from this machine: 5 of 7 randomly picked week-old V2 pairs had 99.95-99.97% removed by the pool's maker within 8.5 hours. Unread blocks are named; never called fraud. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes."
             }
           ]
         },
@@ -4098,9 +4098,9 @@
             {
               "id": "S5.11.01",
               "title": "Oracle divergence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation."
             },
             {
               "id": "S5.11.02",
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 48.15,
+    "subtask_weighted_completion_pct": 48.68,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 252,
+      "CODE COMPLETE": 255,
       "IN PROGRESS": 38,
-      "NOT STARTED": 48,
+      "NOT STARTED": 45,
       "BLOCKED": 1,
       "TESTING": 2
     }
