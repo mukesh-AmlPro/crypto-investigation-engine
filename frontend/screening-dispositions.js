@@ -108,7 +108,7 @@
     historyButton.addEventListener('click', async () => {
       const version = ++historyVersion;
       historyButton.disabled = true;
-      history.innerHTML = '<p class="hint">Loading disposition history…</p>';
+      history.innerHTML = globalThis.loadingHtml?.('the decisions', 2) ?? '<p class=\"hint\">Loading…</p>';
       try {
         const result = await api(historyUrl(subject));
         if (version !== historyVersion) return;

@@ -147,6 +147,9 @@ from app.policy_templates import router as policy_router
 from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
+from app.intel.rule_draft import router as rule_draft_router
+from app.public_scam_lists import router as public_scam_lists_router
+from app.support_desk import router as support_router, admin_router as support_admin_router
 from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
@@ -407,6 +410,10 @@ app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
 app.include_router(trace_cost_router)
+app.include_router(rule_draft_router)
+app.include_router(public_scam_lists_router)
+app.include_router(support_router)
+app.include_router(support_admin_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
 app.include_router(score_drift_router)
@@ -493,6 +500,16 @@ def guides_page(request: Request):
 @app.get("/plans", include_in_schema=False)
 def plans_page(request: Request):
     return _page(request, "plans.html")
+
+
+@app.get("/scam-patterns", include_in_schema=False)
+def scam_patterns_page(request: Request):
+    return _page(request, "scam-patterns.html")
+
+
+@app.get("/recovery-scams", include_in_schema=False)
+def recovery_scams_page(request: Request):
+    return _page(request, "recovery-scams.html")
 
 
 @app.get("/quality", include_in_schema=False)

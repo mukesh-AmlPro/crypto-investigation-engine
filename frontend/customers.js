@@ -94,7 +94,7 @@
 
   async function loadRisk(id) {
     const box = el('cuRisk'); if (!box) return;
-    box.innerHTML = '<p class="hint">Loading consolidated risk…</p>';
+    box.innerHTML = globalThis.loadingHtml?.('the consolidated risk') ?? '<p class=\"hint\">Loading…</p>';
     try { const r = await api(`/api/v1/customers/${encodeURIComponent(id)}/risk`); if (current && current.id === id) box.innerHTML = riskHtml(r); }
     catch (err) { box.innerHTML = `<div class="message error">This part could not be loaded, so do not read it as empty. ${e(err.message)}</div>`; }
   }

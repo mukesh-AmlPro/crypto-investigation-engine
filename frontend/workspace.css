@@ -122,3 +122,7 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .modmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .modtile{border:1px solid var(--line,#e4e7ec);border-radius:12px;padding:10px 12px}
 .modlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:13px}
+.ld{grid-column:1/-1;display:grid;gap:10px;padding:10px 4px;min-height:84px}.ld-text{margin:0;font-size:13px;color:var(--muted)}
+.ld-bar{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#8a9bb522,#8a9bb544,#8a9bb522);background-size:200% 100%;animation:ld-move 1.4s linear infinite}
+.ld-bar:nth-of-type(2n){width:82%}.ld-bar:nth-of-type(3n){width:64%}@keyframes ld-move{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.ld-bar{animation:none}}@media(forced-colors:active){.ld-bar{border:1px solid GrayText}}
