@@ -14,12 +14,12 @@
   document.addEventListener('DOMContentLoaded', () => {
     const at = $('brCard');
     if (!at) return;
-    at.insertAdjacentHTML('afterend', '<div class="card mt" id="sdCard"><div class="sectionhead"><div><h2>Score changes over time</h2><small>Stored wallet scores of your organisation by month and model version</small></div><button class="btn secondary" type="button" id="sdBtn">Show</button></div><div id="sdOut" aria-live="polite"></div></div>');
-    $('sdBtn').addEventListener('click', async () => {
-      $('sdBtn').disabled = true;
-      try { $('sdOut').innerHTML = globalThis.scoreDriftHtml(await api('/api/v1/risk-models/drift')); }
-      catch (err) { $('sdOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
-      finally { $('sdBtn').disabled = false; }
+    at.insertAdjacentHTML('afterend', '<div class="card mt" id="driftCard"><div class="sectionhead"><div><h2>Score changes over time</h2><small>Stored wallet scores of your organisation by month and model version</small></div><button class="btn secondary" type="button" id="driftBtn">Show</button></div><div id="driftOut" aria-live="polite"></div></div>');
+    $('driftBtn').addEventListener('click', async () => {
+      $('driftBtn').disabled = true;
+      try { $('driftOut').innerHTML = globalThis.scoreDriftHtml(await api('/api/v1/risk-models/drift')); }
+      catch (err) { $('driftOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+      finally { $('driftBtn').disabled = false; }
     });
   });
 })();
