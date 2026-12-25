@@ -37,7 +37,7 @@
     if (!tot) return '<div class="ds-empty">Nothing to chart yet.</div>';
     const R = 52, C = 2 * Math.PI * R; let acc = 0;
     const arcs = segs.filter(x => x.v).map(x => { const l = x.v / tot * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${l} ${C - l}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"><title>${e(x.l)}: ${x.v}</title></circle>`; acc += l; return s; }).join('');
-    return `<div class="ds-donut"><svg width="140" height="140" role="img" aria-label="${e(sub)}: ${segs.map(x => `${x.l} ${x.v}`).join(', ')}">${arcs}<text x="70" y="70" text-anchor="middle" class="xv-big">${e(centre)}</text><text x="70" y="88" text-anchor="middle" class="xv-ax">${e(sub)}</text></svg>` +
+    return `<div class="ds-donut"><svg width="140" height="140" role="img" aria-label="${e(sub)}: ${segs.map(x => `${x.l} ${x.v}`).join(', ')}">${arcs}<text x="70" y="${sub.length > 12 ? 77 : 70}" text-anchor="middle" class="xv-big">${e(centre)}</text>${sub.length > 12 ? '' : `<text x="70" y="88" text-anchor="middle" class="xv-ax">${e(sub)}</text>`}</svg>${sub.length > 12 ? `<span class="hint">${e(sub)}</span>` : ''}` +
       `<table class="xv-mini"><tbody>${segs.map(x => `<tr><td><i class="xv-dot" style="background:${x.c}"></i>${e(x.l)}</td><td>${num(x.v)}</td><td>${tot ? (x.v / tot * 100).toFixed(0) + '%' : ''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   const bars = rows => rows.length ? `<div class="ds-bars">${rows.map(([l, v, max, c]) => `<div class="ds-bar"><span>${e(l)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${max ? v / max * 100 : 0}%${c ? ';background:' + c : ''}"></div></div><span class="ds-bar-value">${num(v)}</span></div>`).join('')}</div>` : '<div class="ds-empty">Nothing to chart yet.</div>';
@@ -93,7 +93,7 @@
     const risk = !sev ? lost('Alert counts unavailable', 'open alerts are') : donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(alertCount), 'open alerts');
     const rc = home?.recent_cases;
     const recent = !Array.isArray(rc) ? lost('Recent investigations unavailable', 'your recent cases are') : rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
-      `<tr><td><button type="button" class="link dash-case" data-dash-case="${e(c.id)}">${e(String(c.id).slice(0, 8))}</button></td><td>${e(c.title)}</td><td><span class="${badgeClass(cap(c.priority))}">${e(cap(c.priority))}</span></td><td>${e(String(c.status).replace(/_/g, ' '))}</td><td>${e(fmtTime(c.updated_at))}</td></tr>`).join('')}</tbody></table></div>`
+      `<tr><td><button type="button" class="link dash-case" data-dash-case="${e(c.id)}">${e(String(c.id).slice(-8))}</button></td><td>${e(c.title)}</td><td><span class="${badgeClass(cap(c.priority))}">${e(cap(c.priority))}</span></td><td>${e(String(c.status).replace(/_/g, ' '))}</td><td>${e(fmtTime(c.updated_at))}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="ds-empty">No cases yet. <a class="link" href="#cases">Open a case</a>.</div>';
     const nets = networks ? networks.slice().sort((a, b) => (b.runtime_status === 'LIVE') - (a.runtime_status === 'LIVE')).slice(0, 12) : [];
     const cov = nets.length ? `<div class="dash-nets">${nets.map(n => `<div class="dash-net"><span>${e(n.name)}${n.symbol ? ` <small class="hint">${e(n.symbol)}</small>` : ''}</span>${n.runtime_status === 'LIVE' ? '<span class="badge b-ok">Live</span>' : `<span class="badge">${e(String(n.runtime_status || 'Not verified').toLowerCase().replace(/_/g, ' '))}</span>`}</div>`).join('')}</div><p class="hint"><a class="link" href="#networks">All ${num(chains.count)} networks</a> · Live = verified against the public source.</p>` : lost('Network list unavailable', 'network coverage is');
@@ -107,6 +107,7 @@
     const [al, st, wl] = await Promise.all([settle(api('/api/v1/monitoring/alerts?limit=500')), settle(api('/api/v1/monitoring/status')), settle(api('/api/v1/workspace/watchlist'))]);
     const items = (al && al.items) || [], counts = (al && al.counts) || {};
     const live = items.filter(a => a.status !== 'resolved');
+    globalThis.pageTabs?.count('watchlist', 'alerts', al ? counts.open || 0 : 0);
     const tiles = kpi('eye', 'Monitored wallets', num(wl ? (wl.items || []).length : null), '', {primary: true}) +
       kpi('bell', 'Open alerts', num(al ? counts.open || 0 : null), al ? weekChange(items, al.has_more) : '') + kpi('check', 'Acknowledged (in review)', num(al ? counts.acknowledged || 0 : null)) +
       kpi('clock', 'Last monitoring run', st ? ago(st.last_run_at) : '—', st ? `${st.background_job ? `every ${num(st.interval_minutes)} min` : 'background job off'} · ${e(st.real_time ? 'real time' : 'polling')}` : '');
@@ -123,6 +124,7 @@
   D.screen = async () => {
     const [q, s] = await Promise.all([settle(api('/api/v1/intel/screen/queue?state=open&limit=1&offset=0')), settle(api('/api/v1/intel/sanctions/status'))]);
     const c = (q && q.counts) || {};
+    globalThis.pageTabs?.count('screen', 'queue', (+c.needs_review || 0) + (+c.escalated || 0));
     const segs = [{l: 'Need review', v: +c.needs_review || 0, c: '#f6a36a'}, {l: 'Escalated', v: +c.escalated || 0, c: '#f06a6a'}, {l: 'Reviewed', v: +c.reviewed || 0, c: '#4cc38a'}, {l: 'No finding', v: +c.no_finding || 0, c: '#6b6f78'}];
     const tiles = kpi('alert', 'Need review', num(c.needs_review), '<button type="button" class="link" data-dash-scroll="sqCard">Open the queue</button>', {primary: true}) + kpi('shield', 'Escalated', num(c.escalated)) +
       kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', !s ? '—' : s.last_successful_update ? num(s.active_addresses) : 'Not loaded', !s ? 'List status could not be checked' : s.last_successful_update ? `List synced ${e(ago(s.last_successful_update.retrieved_at))}` : '');
@@ -131,16 +133,36 @@
   };
 
   const CASE_COLS = [['open', 'Open'], ['in_progress', 'In progress'], ['pending_review', 'Pending review'], ['closed', 'Closed']];
+  // The filter works on the cases that are loaded; the search below asks the server.
+  const caseFilter = {text: '', priority: '', mine: false}; let caseList = [];
+  function caseMatches(r, f, me) {
+    const words = f.text.toLowerCase().split(/\s+/).filter(Boolean), all = [r.id, r.title, r.subject_address, r.network, r.assigned_to].join(' ').toLowerCase();
+    return words.every(w => all.includes(w)) && (!f.priority || r.priority === f.priority) && (!f.mine || !!me && String(r.assigned_to || '').toLowerCase() === me.toLowerCase());
+  }
+  function boardHtml(rows, total) {
+    const by = k => rows.filter(r => r.status === k);
+    return (rows.length < total ? `<p class="hint" role="status">${num(rows.length)} of ${num(total)} loaded cases fit the filter.</p>` : '') + `<div class="dash-kanban">${CASE_COLS.map(([k, l]) => `<div class="dash-col"><div class="dash-col-head"><b>${e(l)}</b><span class="badge">${by(k).length}</span></div>${by(k).slice(0, 12).map(r =>
+      `<button type="button" class="dash-card" data-dash-case="${e(r.id)}"><span class="dash-card-top"><b class="mono">${e(String(r.id).slice(-8))}</b><span class="${badgeClass(cap(r.priority))}">${e(cap(r.priority))}</span></span><span>${e(r.title)}</span>` +
+      `<span class="hint">${r.assigned_to ? e(r.assigned_to) + ' · ' : ''}updated ${e(ago(r.updated_at))}</span>${r.subject_address ? `<span class="hint mono">${e(r.network)} · ${e(short(r.subject_address))}</span>` : ''}</button>`).join('') || '<p class="hint">None</p>'}${by(k).length > 12 ? `<p class="hint">+${by(k).length - 12} more in the table below</p>` : ''}</div>`).join('')}</div>`;
+  }
+  const meNow = () => (typeof signedInUser !== 'undefined' && signedInUser && signedInUser.email) || '';
   D.cases = async () => {
-    const d = await settle(api('/api/v1/cases?limit=100')); const rows = (d && d.items) || [];
+    const d = await settle(api('/api/v1/cases?limit=100')); const rows = caseList = (d && d.items) || [];
     const by = k => rows.filter(r => r.status === k);
     const tiles = CASE_COLS.map(([k, l], i) => kpi(['folder', 'flow', 'eye', 'check'][i], l, num(d ? by(k).length : null), '', {primary: i === 0})).join('');
-    const board = !d ? lost('Cases could not be loaded', 'your case counts are') : rows.length ? `<div class="dash-kanban">${CASE_COLS.map(([k, l]) => `<div class="dash-col"><div class="dash-col-head"><b>${e(l)}</b><span class="badge">${by(k).length}</span></div>${by(k).slice(0, 12).map(r =>
-      `<button type="button" class="dash-card" data-dash-case="${e(r.id)}"><span class="dash-card-top"><b class="mono">${e(String(r.id).slice(0, 8))}</b><span class="${badgeClass(cap(r.priority))}">${e(cap(r.priority))}</span></span><span>${e(r.title)}</span>` +
-      `<span class="hint">${r.assigned_to ? e(r.assigned_to) + ' · ' : ''}updated ${e(ago(r.updated_at))}</span>${r.subject_address ? `<span class="hint mono">${e(r.network)} · ${e(short(r.subject_address))}</span>` : ''}</button>`).join('') || '<p class="hint">None</p>'}${by(k).length > 12 ? `<p class="hint">+${by(k).length - 12} more in the table below</p>` : ''}</div>`).join('')}</div>`
+    const board = !d ? lost('Cases could not be loaded', 'your case counts are') : rows.length ? `<div id="caseBoardOut">${boardHtml(rows.filter(r => caseMatches(r, caseFilter, meNow())), rows.length)}</div>`
       : '<div class="ds-empty">No cases yet. Create one with the form below.</div>';
-    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', board, '', '<span class="hint">Select a case to open it</span>')}`;
+    const bar = `<div class="formrow" id="caseBoardBar" role="search" aria-label="Filter the case board" style="margin-bottom:12px"><input class="field" id="cbText" value="${e(caseFilter.text)}" placeholder="Filter by title, reference or address" aria-label="Filter by title, reference or address" style="flex:1;min-width:200px">` +
+      `<select class="field" id="cbPriority" aria-label="Priority"><option value="">Any priority</option>${['critical', 'high', 'medium', 'low'].map(p => `<option value="${p}"${p === caseFilter.priority ? ' selected' : ''}>${cap(p)}</option>`).join('')}</select>` +
+      `<label class="hint"><input type="checkbox" id="cbMine"${caseFilter.mine ? ' checked' : ''}> Assigned to me</label><button class="btn" type="button" data-dash-new>New case</button></div>`;
+    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', (d && rows.length ? bar : '') + board, '', '<span class="hint">Select a case to open it</span>')}`;
   };
+  document.addEventListener('input', ev => {
+    if (!ev.target.closest?.('#caseBoardBar')) return;
+    const at = id => document.getElementById(id);
+    Object.assign(caseFilter, {text: at('cbText').value, priority: at('cbPriority').value, mine: at('cbMine').checked});
+    at('caseBoardOut').innerHTML = boardHtml(caseList.filter(r => caseMatches(r, caseFilter, meNow())), caseList.length);
+  });
 
   D.safe = async () => {
     const d = await settle(api('/api/v1/intel/safe/watches')); const w = (d && d.items) || [];
@@ -200,6 +222,7 @@
   document.addEventListener('click', ev => {
     const sc = ev.target.closest('[data-dash-scroll]');
     if (sc) { const t = document.getElementById(sc.dataset.dashScroll); if (t) t.closest('.card, section').scrollIntoView({behavior: globalThis.amlproScrollBehavior?.() || 'auto', block: 'start'}); return; }
+    if (ev.target.closest('[data-dash-new]')) { const t = document.getElementById('caseTitle'); t.scrollIntoView({block: 'center'}); t.focus({preventScroll: true}); return; }
     const alert = ev.target.closest('[data-dash-alert]');
     if (alert) { globalThis.openAlert?.(alert.dataset.dashAlert); return; }
     const c = ev.target.closest('[data-dash-case]');
@@ -209,5 +232,5 @@
     for (const s of document.querySelectorAll('.page')) new MutationObserver(() => { if (s.classList.contains('active')) render(s.dataset.page); }).observe(s, {attributes: true, attributeFilter: ['class']});
     const p = current(); if (p) setTimeout(() => render(p), 800);
   });
-  if (typeof window !== 'undefined') window.__dashboards = {D, render, kpi, donut, bars, stackedDays};
+  if (typeof window !== 'undefined') window.__dashboards = {D, render, kpi, donut, bars, stackedDays, caseMatches, boardHtml};
 })();

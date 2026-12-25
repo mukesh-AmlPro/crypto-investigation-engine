@@ -14,7 +14,7 @@ function load(responses, admin = false) {
     signedInUser: admin ? {role: 'super_admin'} : {role: 'investigator'},
     api: async u => { calls.push(u); const k = Object.keys(responses).find(p => u.startsWith(p)); if (!k) throw new Error('no ' + u); return responses[k]; }};
   vm.runInNewContext(fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), ctx);
-  return {D: ctx.window.__dashboards.D, calls};
+  return {D: ctx.window.__dashboards.D, calls, ctx};
 }
 const now = new Date().toISOString();
 test('overview distinguishes failed home requests from empty results and keeps network coverage', async () => {
@@ -65,6 +65,11 @@ test('the change against the week before is said only when the list reaches back
   let h = await run([a(1), a(2), a(3), a(9)], false);
   assert.match(h, /3 new in 7 days, <span class="ds-delta-down">▲ 2<\/span> more than in the 7 before/); assert.match(h, /<button type="button" class="dash-q" data-dash-alert="&quot;/); assert.doesNotMatch(h, /<img/);
   assert.match(await run([a(1), a(9)], true), /as many as|^(?!.*new in 7 days)/s); assert.doesNotMatch(await run([a(1)], true), /new in 7 days/);
+});
+test('the board filter needs every word, and a filtered board says so', () => {
+  const {caseMatches: m, boardHtml} = load({}).ctx.window.__dashboards, r = {id: 'AML-1', title: 'Fake Exchange', subject_address: '0xAbC', network: 'ethereum', priority: 'high', assigned_to: 'Me@x.test', status: 'open'}, f = {text: '', priority: '', mine: false};
+  assert.ok(m(r, {...f, text: ' exchange 0xabc '}, '')); assert.ok(!m(r, {...f, text: 'exchange tron'}, '')); assert.ok(!m(r, {...f, priority: 'low'}, '')); assert.ok(m(r, {...f, mine: true}, 'me@x.test')); assert.ok(!m(r, {...f, mine: true}, '')); assert.ok(!m({...r, assigned_to: ''}, {...f, mine: true}, ''));
+  assert.match(boardHtml([r], 3), /1 of 3 loaded cases fit the filter/); assert.doesNotMatch(boardHtml([r], 1), /fit the filter/); assert.doesNotMatch(boardHtml([{...r, title: '<img src=x>'}], 1), /<img/);
 });
 test('cases board groups by status and opens real cases', async () => {
   const {D} = load({'/api/v1/cases': {items: [{id: 'a1', title: 'T', status: 'open', priority: 'medium', updated_at: now}, {id: 'b2', title: 'U', status: 'closed', priority: 'low', updated_at: now}]}});
