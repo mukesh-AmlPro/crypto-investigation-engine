@@ -15,7 +15,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Risk | 70 | 58 | 12 | 0.0% | 0 |
 | AMLPro Cases | 63 | 56 | 7 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 27 | 7 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 23 | 14 | 0.0% | 0 |
+| AMLPro OSINT | 37 | 24 | 13 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -457,6 +457,6 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.14.01 | Scam intelligence | Public scam advertisement intelligence | NOT STARTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 | S10.14.02 | Scam intelligence | Official advisory change detection | IN PROGRESS | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.14.03 | Scam intelligence | Public-source disappearance warning | CODE COMPLETE | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
-| S10.14.04 | Scam intelligence | Public intelligence source change history | NOT STARTED | Timeline with zoom and brushing; activity heatmap (hour x weekday); Source provenance chips with confidence meter | date range brush, granularity switch; source filter, confidence filter | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/central | 0% |
+| S10.14.04 | Scam intelligence | Public intelligence source change history | CODE COMPLETE | Timeline with zoom and brushing; activity heatmap (hour x weekday); Source provenance chips with confidence meter | date range brush, granularity switch; source filter, confidence filter | /api/v1/intel/source-history | 0% |
 | S10.15.03 | Scam intelligence | Recovery scam intelligence | NOT STARTED | Domain change timeline and infrastructure map | event filter, snapshot compare | /api/v1/osint | 0% |
 

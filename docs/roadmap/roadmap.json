@@ -8076,9 +8076,9 @@
             {
               "id": "S10.14.04",
               "title": "Public intelligence source change history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Versions of the lists\" on the Data transparency page (`GET /api/v1/intel/source-history`, `backend/app/intel/source_history.py`). At each start the bundled lists are compared with the last record; a change adds an append-only row with SHA-256, entries, new and gone. Downloaded sanctions versions are listed beside them, and a date shows which versions were in use. Days before the first record are said to be unknown. Tests: backend/tests/test_source_history.py, scripts/tests/test_source_history_ui.cjs.",
+              "next": "Read it on production after the second release with this record."
             }
           ],
           "evidence": "2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py"
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 46.92,
+    "subtask_weighted_completion_pct": 47.1,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 245,
+      "CODE COMPLETE": 246,
       "IN PROGRESS": 38,
-      "NOT STARTED": 55,
+      "NOT STARTED": 54,
       "BLOCKED": 1,
       "TESTING": 2
     }

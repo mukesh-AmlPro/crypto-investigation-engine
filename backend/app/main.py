@@ -21,6 +21,7 @@ from app.blockchain.solana_routes import router as solana_router
 from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
+from app.intel.source_history import record_at_start as record_source_versions, router as source_history_router
 from app.intel.label_impact import router as label_impact_router
 from app.intel.labels import router as labels_router
 from app.intel.asset_registry import router as asset_registry_router
@@ -195,6 +196,7 @@ def startup_stores():
     from app.intel.labels import load_official_packs
     with connect() as db:
         load_official_packs(db)
+    record_source_versions()
 
 
 @asynccontextmanager
@@ -260,6 +262,7 @@ app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=block
 app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(source_history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_sync_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
