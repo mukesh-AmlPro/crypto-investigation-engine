@@ -237,8 +237,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Redaction stays a separate part.",
-          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary. 2026-12-25: the control centre lists evidence files as over, on hold, retained or deleted; deletion only through the existing route, with its 409 and 410 explained. Fault fixed: a legal hold on the whole case did not protect its files from that route; now it answers 409. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+          "next": "The offline ZIP and text evidence files have no blacked-out copy yet.",
+          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary. 2026-12-25: the control centre lists evidence files as over, on hold, retained or deleted; deletion only through the existing route, with its 409 and 410 explained. Fault fixed: a legal hold on the whole case did not protect its files from that route; now it answers 409. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-25: ticked values are blacked out in an exported copy of the report (PDF, HTML, JSON, facts draft, release); the copy names kind and count and has its own hash; case and evidence stay unchanged. The preview for evidence files had left the body of a private key readable; repaired.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -352,11 +352,11 @@
         {
           "id": "S1.17",
           "title": "Security disclosure and AI permission boundaries",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Test untrusted input and read-only access",
-          "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #455 (d4cfb58f0ef0d99668595bad68ddf0464c1998aa): backend success (run 49061738076), live network success (run 49061737989), frontend success (run 49061737988), commercial success (run 49061737984), security success (run 49061738011), browser success (run 49061737998).; Merged to main 2026-12-17 via integration #492/#493: #455; CI and full backend/UI suites green",
+          "next": "One check with a real free model before AI is switched on. Look-alike letters of other alphabets are not recognised.",
+          "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #455 (d4cfb58f0ef0d99668595bad68ddf0464c1998aa): backend success (run 49061738076), live network success (run 49061737989), frontend success (run 49061737988), commercial success (run 49061737984), security success (run 49061738011), browser success (run 49061737998).; Merged to main 2026-12-17 via integration #492/#493: #455; CI and full backend/UI suites green 2026-12-25: orders hidden in titles, notes, labels, token names and saved graphs were tried; three gaps closed (orders over several lines or in wide letters; an address or link that the evidence does not hold; a risk score taken from a hostile title). One text-only request leaves the server and only the audit trail changes. The rules are on /trust#ai and beside the draft button. Tests: backend/tests/test_ai_permissions.py. Model answers were simulated.",
           "subtasks": [
             {
               "id": "S1.17.01",
@@ -660,11 +660,11 @@
         {
           "id": "S2.9",
           "title": "OFAC last-successful-sync time and failed-sync warning in screening results and reports",
-          "status": "TESTING",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "tests/test_sanctions_refresh.py; list version, last sync, publication date and a warning (over 48 h or failed latest sync) on the wallet sanctions card, in case reports (PDF and Markdown) and in the sanctions status API 2026-12-21 #144 checkpoint on codex-resume-amlpro-20261221, base 6b7997de. 5ed1ea69 appends sync timestamps and warnings to address and transaction CSVs. 621bee6d retains failed-sync warnings before first success and alongside stale data in list metadata and case reports. At 0f5d75bc, node --test scripts/tests/case_members_ui.test.cjs scripts/tests/test_screening*.cjs passed 65 tests including missing metadata, per-row warnings and spreadsheet escaping. At 0863cee1 from backend, python -m pytest -q tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py tests/test_chains.py tests/test_sanctions_refresh.py tests/test_case_report.py tests/test_screening.py passed 148 with one Starlette deprecation warning. Local fixtures only. Review, CI and deployed screening verification pending.",
-          "next": "Production check after deploy",
+          "evidence": "tests/test_sanctions_refresh.py; list version, last sync, publication date and a warning (over 48 h or failed latest sync) on the wallet sanctions card, in case reports (PDF and Markdown) and in the sanctions status API 2026-12-21 #144 checkpoint on codex-resume-amlpro-20261221, base 6b7997de. 5ed1ea69 appends sync timestamps and warnings to address and transaction CSVs. 621bee6d retains failed-sync warnings before first success and alongside stale data in list metadata and case reports. At 0f5d75bc, node --test scripts/tests/case_members_ui.test.cjs scripts/tests/test_screening*.cjs passed 65 tests including missing metadata, per-row warnings and spreadsheet escaping. At 0863cee1 from backend, python -m pytest -q tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py tests/test_chains.py tests/test_sanctions_refresh.py tests/test_case_report.py tests/test_screening.py passed 148 with one Starlette deprecation warning. Local fixtures only. Review, CI and deployed screening verification pending. Production 2026-12-25: a real screening shows the state of the list, its version, publication date and last successful sync.",
+          "next": "Owner review.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -963,7 +963,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine. 2026-12-25: a refusing or slow source hands over within 18 s where a second one exists; a cached answer shows the time of the real read and its age; the list of sources in docs/NETWORK_SOURCE_HEALTH.md is compared with the code by a test. TRON spending permissions are no longer read as payments; NEAR history works again after its source changed; Sui fees, Stellar and XRP asset changes, closed Algorand accounts and Solana owners are shown as what they are.",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine. 2026-12-25: a refusing or slow source hands over within 18 s where a second one exists; a cached answer shows the time of the real read and its age; the list of sources in docs/NETWORK_SOURCE_HEALTH.md is compared with the code by a test. TRON spending permissions are no longer read as payments; NEAR history works again after its source changed; Sui fees, Stellar and XRP asset changes, closed Algorand accounts and Solana owners are shown as what they are. 2026-12-25: a trace or download with an end date starts reading there on EVM networks and TRON instead of at the newest transfer; a production trace of the Bybit thieves' wallet for February 2025 had found nothing because of later spam. Read on TRON from this machine.",
           "subtasks": [
             {
               "id": "S2.12.01",
@@ -1609,10 +1609,10 @@
         {
           "id": "S2.17",
           "title": "Historical value, complete fund-flow accounting and source provenance",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Slice merged 2026-12-17; complete the remaining scope in the title, then a production check",
+          "next": "Values on past days depend on one free price source (S2.15.03).",
           "evidence": "Current combined PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca includes row-level fetched-provider reconciliation and duplicate-flow accounting. Focused backend tests passed 14/14 (19 deselected), combined backend regressions passed 42/42, UI tests passed 3/3, and all six exact-head workflows passed. PR remains open/unmerged. Historical valuation and production verification remain outstanding. S2.17.03 source provenance is already on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407 with 3/3 focused tests and seven successful main workflows; production real-data verification remains pending.; Merged to main 2026-12-17 via integration #492/#493: #490; CI and full backend/UI suites green",
           "subtasks": [
             {
@@ -1924,9 +1924,9 @@
             {
               "id": "S2.17.03",
               "title": "Source provenance",
-              "status": "TESTING",
-              "evidence": "Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED. 2026-12-20: Follow-up 4608c66e preserves per-page source and retrieval time on wallet canvas rows. Local pytest tests/test_intel.py -k flow passed 2 tests including page boundaries, missing time, row precedence and excluded spam. 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de, 3688dac4. Address screening retains page source, retrieval time, transfer count and coverage in API, UI and CSV. Skipped, unavailable, partial, conflicting, unverified and provider-reported complete states are distinct. Raw cursors and source URLs are excluded from the new fields. Local node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 67. From backend, python -m pytest -q tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py tests/test_chains.py tests/test_sanctions_refresh.py tests/test_case_report.py tests/test_screening.py passed 152 with one Starlette deprecation warning. Fixtures only. Review, hosted CI and authorized production validation pending.",
-              "next": "Verify provider provenance in an authorized production trace with real data; retain explicit source/coverage limitations.",
+              "status": "CODE COMPLETE",
+              "evidence": "Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED. 2026-12-20: Follow-up 4608c66e preserves per-page source and retrieval time on wallet canvas rows. Local pytest tests/test_intel.py -k flow passed 2 tests including page boundaries, missing time, row precedence and excluded spam. 2026-12-21 #144 PR #648, codex-resume-amlpro-20261221 on 6b7997de, 3688dac4. Address screening retains page source, retrieval time, transfer count and coverage in API, UI and CSV. Skipped, unavailable, partial, conflicting, unverified and provider-reported complete states are distinct. Raw cursors and source URLs are excluded from the new fields. Local node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 67. From backend, python -m pytest -q tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py tests/test_chains.py tests/test_sanctions_refresh.py tests/test_case_report.py tests/test_screening.py passed 152 with one Starlette deprecation warning. Fixtures only. Review, hosted CI and authorized production validation pending. Production 2026-12-25: a real trace names source, block and time of reading for each transfer.",
+              "next": "Owner review.",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S2.17.03-main-provenance-c87ea5a2",
@@ -2465,10 +2465,10 @@
         {
           "id": "S3.17",
           "title": "Cross-chain and multi-asset continuity expansion",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "The Arbitrum bridge (S3.17.01).",
+          "next": "More issuer lists; bridges without a readable message ID stay a correlation.",
           "subtasks": [
             {
               "id": "S3.17.01",
@@ -2497,10 +2497,10 @@
         {
           "id": "S3.18",
           "title": "Temporal graph and similarity analytics",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Historical reconstruction, sequence similarity and uncertainty propagation are not built.",
+          "next": "No real similar pair seen yet; limits are not calibrated. Production check.",
           "subtasks": [
             {
               "id": "S3.18.01",
@@ -2510,7 +2510,7 @@
               "next": "The 30 day limit is a design choice."
             }
           ],
-          "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs."
+          "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs. 2026-12-25: the wallet comparison looks for the same steps in the same order and counts them only when they beat 20 shuffled orders; a path says for each step what is certain, what is an upper bound and what was not read, with one statement and no probability. Real data: 20 comparisons of TRON wallets found no similar order; of 40 real two-step paths 23 were impossible in time and 17 got an upper bound."
         },
         {
           "id": "S3.19",
@@ -7709,9 +7709,9 @@
             {
               "id": "S9.10.01",
               "title": "Local deterministic investigation agents",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a checklist step that ends in [auto:name] runs by fixed rules on stored records (sanctions, labels, incidents, evidence files, saved traces, report quality); it is approved with the checklist, goes on where it stopped, ticks nothing and decides nothing. Tests: backend/tests/test_notices_graph_runner_reports.py.",
+              "next": "Try one checklist on a real case."
             }
           ],
           "evidence": "2026-12-18: app/copilot_plan.py bounded read-only copilot: GET /api/v1/cases/{id}/copilot-plan orders next steps from the quality checklist, multi-perspective review and case links, each pointing to an existing tool (no AI, no network, no writes); POST /api/v1/intel/compare-wallets compares two wallets on stored intelligence (shared/unique categories, shared sources, shared visible cases) without implying common ownership; 'Suggested next steps' at the top of the case review panel. Tests: backend/tests/test_copilot_plan.py"
@@ -7967,10 +7967,10 @@
         {
           "id": "S10.10",
           "title": "Independent crypto crime knowledge graph",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry",
+          "next": "Check on production labels.",
           "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims.",
           "subtasks": [
             {
@@ -7980,7 +7980,8 @@
               "evidence": "labels expires_at and CURRENT_LABEL filter: expired indicators stop applying. tests/test_indicator_expiry.py",
               "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-25: links of a wallet, transaction, website or organisation from the sources AMLPro holds, one step around one subject, each with source, date, confidence and expiry; expired and removed entries stay visible and conflicts are named. Names of listed people are left out. Tests: backend/tests/test_notices_graph_runner_reports.py."
         },
         {
           "id": "S10.11",
@@ -8007,9 +8008,9 @@
             {
               "id": "S10.11.03",
               "title": "Public fraud-as-a-service indicator correlation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Recorded websites\" in a case: scripts, page structure, wallets and counter ids that recorded sites share, from browser recordings the investigator added; nothing is fetched, common libraries are left out, no person is named. Seen on two recordings of local test pages. Route GET /api/v1/cases/{id}/kit-marks.",
+              "next": "Short recordings are refused by the upload rule against web pages, which stays. A real pair of scam sites."
             }
           ],
           "evidence": "2026-12-18: app/intel/fusion.py GET /api/v1/intel/fusion/{network}/{address}: groups stored sanctions entries, imported datasets and analyst labels by category and independent source (corroborated when 2+), first/last dates, benign-vs-illicit conflicts and the address's monitoring alert count; aggregation only, nothing fetched or asserted; 'Corroboration' button in the wallet view. Tests: backend/tests/test_fusion.py"
@@ -8069,9 +8070,9 @@
             {
               "id": "S10.14.02",
               "title": "Official advisory change detection",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-24: scripts/advisory_changes.py compares two saved versions of an official notice and names the changed fields; its tests passed.",
-              "next": "It is a script; a scheduled check and a page are missing."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-24: scripts/advisory_changes.py compares two saved versions of an official notice and names the changed fields; its tests passed. 2026-12-25: two dated copies of one official notice in a case are compared line by line, with the wallets and websites that only one copy names. The text is pasted by a person; AMLPro opens no page. Tests: backend/tests/test_notices_graph_runner_reports.py.",
+              "next": "No scheduled check: it would have to fetch the pages."
             },
             {
               "id": "S10.14.03",
@@ -8137,9 +8138,9 @@
             {
               "id": "S10.15.06",
               "title": "Public dependency vulnerability correlation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: known faults (osv.dev, free, no key) of the libraries that a recorded page names, on a click; only name and version are sent. Real lookup: jQuery 3.4.1 gave two faults repaired in 3.5.0. A fault does not show who runs a site.",
+              "next": "Same upload limit. Production check."
             },
             {
               "id": "S10.15.07",
@@ -9778,9 +9779,9 @@
             {
               "id": "S12.17.02",
               "title": "Interactive blockchain background",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the drawing on the home page already kept reduced motion, needs no network, is marked as not live and works by keyboard; now it waits for Play on small screens, with data saving, on weak devices and on a low battery. Seen at 1280 and 360 px.",
+              "next": "Owner review."
             },
             {
               "id": "S12.17.03",
@@ -9822,10 +9823,10 @@
         {
           "id": "S12.18",
           "title": "Professional frontend design system and investigation UX",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Flow and graph toolbar icons, risk visuals, forms and a manual screen-reader pass.",
+          "next": "Manual screen-reader pass.",
           "evidence": "2026-12-24 (#754, live): axe-core WCAG 2.0-2.2 A/AA audit of 27 workspace pages and 20 public pages at 360 and 1440 px, with 12 pages also at 768, 1024 and 1920 px. Named choice lists, keyboard access to scrolling tables, readable text on the public site and in the light theme, no sideways page overflow. Test: scripts/tests/test_ui_accessibility.cjs.",
           "subtasks": [
             {
@@ -9852,9 +9853,9 @@
             {
               "id": "S12.18.04",
               "title": "Colour system",
-              "status": "IN PROGRESS",
-              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. 2026-12-25: Analytics page colours moved to one token block per theme (analytics.css :root, light.css body.light); no single-use colours remain in Analytics rules or light-theme Analytics overrides; Chromium computed-style comparison against main matched in both themes except the light up-trend colour, darkened from #079455 (3.91:1) to #067647 (5.69:1) on white. scripts/tests/test_analytics_colour_tokens.cjs.",
-              "next": "Move the remaining single-use colours in the other page styles (enterprise, home, site, workspace, overview, ffdemo, login, hero3d, central, methodology) to shared tokens."
+              "status": "CODE COMPLETE",
+              "evidence": "Text and background pairs on the public pages and in the light theme are tested at 4.5:1 or better in scripts/tests/test_ui_accessibility.cjs. 2026-12-25: Analytics page colours moved to one token block per theme (analytics.css :root, light.css body.light); no single-use colours remain in Analytics rules or light-theme Analytics overrides; Chromium computed-style comparison against main matched in both themes except the light up-trend colour, darkened from #079455 (3.91:1) to #067647 (5.69:1) on white. scripts/tests/test_analytics_colour_tokens.cjs. 2026-12-25: 259 colours that one rule used have shared names in ten page stylesheets, guarded by scripts/tests/test_colour_tones.cjs; scripts/dev/compare_styles.py found no changed colour on 27 workspace pages in both themes and 14 public pages.",
+              "next": "light.css and styles inside pages, if wanted."
             },
             {
               "id": "S12.18.05",
@@ -10163,11 +10164,11 @@
         {
           "id": "S13.5",
           "title": "Community contribution: verified scam reports and attribution references through quarantine and review",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "Public scam reports are stored UNVERIFIED until Super Admin review",
-          "next": "Contributor credit, correction path and public statistics"
+          "evidence": "Public scam reports are stored UNVERIFIED until Super Admin review 2026-12-25: public totals and a form to correct or withdraw an earlier report on /report, which never says whether a reference exists; review by the Super Admin; a credit name only with consent and only for the Super Admin. Tests: backend/tests/test_notices_graph_runner_reports.py.",
+          "next": "Owner reads the wording on /report."
         },
         {
           "id": "S13.6",
@@ -10360,11 +10361,11 @@
         {
           "id": "S13.13",
           "title": "Central Intelligence Database (Super Admin workspace and shared lookup layer)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Resolve the audit and review #659. Production browser review and owner acceptance remain pending.",
-          "evidence": "2026-12-19 (owner order 11:15): app/central_intel.py layered lookup over existing tables only (no copied database): official sanctions, attributed labels with confidence, unverified MBAL intelligence (never a sanctions match), research observations, workspace tiers/groups; EVM case-folded network-aware dedup; per-dataset policy (investigator exact-address search only, export allowed or not, commercial-use status, licence); consolidated unique counts by recount over UNION of labels, MBAL and observations, stored as snapshots; shared endpoints /api/v1/intel/central/{network}/{address} and /summaries/{network}; Super Admin workspace #central with tabs Database overview, Master address search, Entity intelligence, Risk categories, Official sanctions, Network coverage, Data sources, Imports, Quarantine, Data quality, Backup and recovery (app/central_intel_routes.py, frontend/central.js, central.css). Network health and provider monitoring stay in Network centre. Tests: backend/tests/test_central_intel.py 2026-12-22 draft PR #659 at 1c7a921f adds shared lookup across eight tools. Five UI and two backend tests passed locally. Hosted backend run 51057570414 passed. Security audit and owner acceptance remain open."
+          "next": "Owner review.",
+          "evidence": "2026-12-19 (owner order 11:15): app/central_intel.py layered lookup over existing tables only (no copied database): official sanctions, attributed labels with confidence, unverified MBAL intelligence (never a sanctions match), research observations, workspace tiers/groups; EVM case-folded network-aware dedup; per-dataset policy (investigator exact-address search only, export allowed or not, commercial-use status, licence); consolidated unique counts by recount over UNION of labels, MBAL and observations, stored as snapshots; shared endpoints /api/v1/intel/central/{network}/{address} and /summaries/{network}; Super Admin workspace #central with tabs Database overview, Master address search, Entity intelligence, Risk categories, Official sanctions, Network coverage, Data sources, Imports, Quarantine, Data quality, Backup and recovery (app/central_intel_routes.py, frontend/central.js, central.css). Network health and provider monitoring stay in Network centre. Tests: backend/tests/test_central_intel.py 2026-12-22 draft PR #659 at 1c7a921f adds shared lookup across eight tools. Five UI and two backend tests passed locally. Hosted backend run 51057570414 passed. Security audit and owner acceptance remain open. Production 2026-12-25: the shared lookup is on the tool pages and the Super Admin pages open."
         }
       ]
     }
@@ -10432,24 +10433,24 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 66.34,
+    "parent_weighted_completion_pct": 67.51,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 53.44,
+    "v2_parent_weighted_completion_pct": 55.06,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 56.42,
+    "subtask_weighted_completion_pct": 57.24,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 112,
-      "IN PROGRESS": 33,
-      "TESTING": 4,
-      "NOT STARTED": 3
+      "CODE COMPLETE": 121,
+      "IN PROGRESS": 26,
+      "TESTING": 3,
+      "NOT STARTED": 2
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 307,
-      "IN PROGRESS": 22,
+      "CODE COMPLETE": 314,
+      "IN PROGRESS": 20,
       "BLOCKED": 4,
-      "TESTING": 2,
-      "NOT STARTED": 6
+      "TESTING": 1,
+      "NOT STARTED": 2
     }
   }
 }
