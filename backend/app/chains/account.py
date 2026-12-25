@@ -110,7 +110,7 @@ class Tron(ChainAdapter):
         if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
             raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
-        items, nxt = [], {}
+        items, nxt, approvals = [], {}, 0
         src = self.source_name()
         url = f"{self.base_url}/v1/accounts/{a}/transactions"
         if state.get("n") is not False:
@@ -137,6 +137,9 @@ class Tron(ChainAdapter):
                 params["fingerprint"] = state["t"]
             d = await self.request("GET", f"{url}/trc20", params=params)
             for t in d.get("data", []):
+                if t.get("type") not in (None, "Transfer"):  # TronGrid lists spending permissions (Approval) here too; no token moved
+                    approvals += 1
+                    continue
                 info = t.get("token_info") or {}
                 dec = token_decimals(info.get("decimals"))
                 items.append(token_transfer_quality(transfer(
@@ -148,6 +151,7 @@ class Tron(ChainAdapter):
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
         result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result["approvals_left_out"] = approvals
         result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
         result["provider_endpoints"] = [
             endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
