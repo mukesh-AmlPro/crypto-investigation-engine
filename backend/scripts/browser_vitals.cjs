@@ -7,7 +7,6 @@
 // Before each round a fixed piece of work is timed. When this computer is slower than the one the budgets come from (another job runs, a small
 // CI machine), the times get that much more room, at most four times; the jumps (CLS) never do.
 // These are laboratory values: no slow network, no provider, no real phone, and no measurement of visitors.
-const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766', RUNS = Number(process.env.AMLPRO_VITALS_RUNS || 3), SLOW = 4, WORK_MS = 260;
 const WALLET = '1FixtureWa11etxxxxxxxxxxxxxxxxxxxx';
@@ -87,7 +86,7 @@ async function measure(browser, viewport) {
 }
 
 async function main() {
-  const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {}), problems = [], started = Date.now();
+  const browser = await require('playwright').chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {}), problems = [], started = Date.now();
   try {
     for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
       const before = await work(browser), values = await measure(browser, viewport), ms = middle([before, before, await work(browser)].sort((a, b) => a - b).slice(-2)), more = room(ms);
