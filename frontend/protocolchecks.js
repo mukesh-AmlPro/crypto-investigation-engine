@@ -141,5 +141,5 @@
       $('oracleCard').scrollIntoView({block: 'start'}); run('oracle');
     });
   });
-  globalThis.protocolChecksUi = {oracleHtml, liquidityHtml, dependenciesHtml, run};
+  globalThis.protocolChecksUi = {oracleHtml, liquidityHtml, dependenciesHtml, run, CARDS, kit: {e, who, row, hints, table, when, foot, labels, span, field}};  // protocolfacts.js adds its cards before the page is ready
 })();
