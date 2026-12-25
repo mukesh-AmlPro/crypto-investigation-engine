@@ -214,7 +214,8 @@ COVERED = {"GET /api/v1/cases/{case_id}/report", "GET /api/v1/cases/{case_id}/re
            "POST /api/v1/public/share/view", "POST /api/v1/cases/{case_id}/client-updates", "POST /api/v1/intel/sharing/export", "POST /api/v1/audit/client-exports"}
 NOT_CASE_CONTENT = {"GET /api/v1/intel/wallet/{network}/{address}/transfers.csv", "POST /api/v1/intel/forensic-report", "POST /api/v1/intel/reports/wallet", "POST /api/v1/intel/history/export",
                     "GET /api/v1/intel/screen/report/{kind}/{screening_id}", "GET /api/v1/breach-report/export", "GET /api/v1/intel/defi/{network}/treasury/{address}/reconciliation/export",
-                    "POST /api/v1/intel/canvas/pdf", "POST /api/v1/intel/canvas/graphml", "GET /api/v1/admin/backups/{name}/download", "GET /api/v1/account/export"}
+                    "POST /api/v1/intel/canvas/pdf", "POST /api/v1/intel/canvas/graphml", "GET /api/v1/admin/backups/{name}/download", "GET /api/v1/account/export",
+                    "GET /api/v1/intel/execution-evidence/{network}/{tx_hash}/export"}
 # Lists, registers and drafts shown on a screen of the platform.
 SCREENS = {"GET /api/v1/cases/{case_id}/report-summary", "POST /api/v1/cases/{case_id}/report-summary", "GET /api/v1/cases/{case_id}/exports", "GET /api/v1/cases/{case_id}/report/revisions", "GET /api/v1/intel/history/downloads", "GET /api/v1/shares", "DELETE /api/v1/shares/{share_id}",
            "GET /api/v1/breach-report", "POST /api/v1/reports/compare", "POST /api/v1/admin/report-signing/rotate"}

@@ -463,12 +463,14 @@ def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
 def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles(SUPER_ADMIN)),
                          _step_up=Depends(require_recent_authentication)):
     with connect() as db:
-        ensure_case(db, case_id, user)
+        case = ensure_case(db, case_id, user)
         row = _file_row(db, case_id, file_id)
         if row["deleted_at"]:
             raise HTTPException(status_code=410, detail="Evidence file already deleted")
         if row["legal_hold"]:
             raise HTTPException(status_code=409, detail="Evidence file is under legal hold")
+        if case["legal_hold"]:
+            raise HTTPException(status_code=409, detail="The whole case is under legal hold, so none of its evidence files can be deleted")
         if row["retention_until"] > utc_now():
             raise HTTPException(status_code=409, detail=f"Evidence is retained until {row['retention_until']}")
         _storage_path(row["storage_key"]).unlink(missing_ok=True)

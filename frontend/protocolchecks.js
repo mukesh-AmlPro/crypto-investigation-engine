@@ -107,13 +107,13 @@
   async function run(kind, extra) {
     const card = CARDS[kind], out = $(kind + 'Out'), again = extra !== undefined && shown[kind], mine = seq[kind] = (seq[kind] || 0) + 1, buttons = document.querySelectorAll(`#${kind}Card button[type=submit]`);
     const net = again ? again.network : $(kind + 'Net').value, address = again ? again.pool.address : $(kind + 'Address').value.trim(), fail = text => { out.innerHTML = `<div class="message error">${e(text)}</div>`; };
-    if (!ADDRESS.test(address)) return fail('Enter an address: 0x followed by 40 hexadecimal characters.');
+    if (!(card.valid || ADDRESS).test(address)) return fail(card.invalid || 'Enter an address: 0x followed by 40 hexadecimal characters.');
     let query;
     try { query = card.query(extra); } catch (err) { return fail(err.message); }
     buttons.forEach(b => { b.disabled = true; });
     out.innerHTML = `<div class="message">${e(card.wait)}</div>`;
     try {
-      const d = await api((card.url ? card.url(net, address) : `/api/v1/intel/defi/${encodeURIComponent(net)}/${kind}/${encodeURIComponent(address)}`) + query);
+      const d = card.request ? await card.request(net, address, query) : await api((card.url ? card.url(net, address) : `/api/v1/intel/defi/${encodeURIComponent(net)}/${kind}/${encodeURIComponent(address)}`) + query);
       if (mine === seq[kind]) { shown[kind] = d; out.innerHTML = `<div class="message" style="overflow-wrap:anywhere">${card.html(d)}</div>`; }
     } catch (err) { if (mine === seq[kind]) fail(err.message); }
     finally { if (mine === seq[kind]) buttons.forEach(b => { b.disabled = false; }); }
@@ -121,18 +121,19 @@
 
   function fillNetworks() {
     if (typeof NETS === 'undefined') return;
-    const options = NETS.filter(n => n.family === 'EVM').map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
-    Object.keys(CARDS).forEach(kind => { if ($(kind + 'Net')) $(kind + 'Net').innerHTML = options; });
+    const options = nets => nets.map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
+    Object.keys(CARDS).forEach(kind => { if ($(kind + 'Net')) $(kind + 'Net').innerHTML = options(NETS.filter(n => CARDS[kind].all || n.family === 'EVM')); });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     const page = document.querySelector('.page[data-page="utilities"]');
     if (!page || document.getElementById('oracleCard')) return;
-    page.insertAdjacentHTML('beforeend', Object.entries(CARDS).map(([kind, c]) => `<div class="card mt" id="${kind}Card"><div class="sectionhead"><div><h2>${c.title}</h2><small>${c.text}</small></div><span class="badge">READ ONLY</span></div>` +
-      `<form id="${kind}Form" class="formrow"><select class="field" id="${kind}Net" aria-label="Network"></select>${c.fields}<button class="btn" type="submit">${c.go}</button></form><div id="${kind}Out" class="mt" role="status" aria-live="polite"></div></div>`).join(''));
+    Object.entries(CARDS).forEach(([kind, c]) => ((c.page && document.querySelector(`.page[data-page="${c.page}"]`)) || page).insertAdjacentHTML('beforeend', `<div class="card mt" id="${kind}Card"><div class="sectionhead"><div><h2>${c.title}</h2><small>${c.text}</small></div><span class="badge">READ ONLY</span></div>` +
+      `<form id="${kind}Form" class="formrow"><select class="field" id="${kind}Net" aria-label="Network"></select>${c.fields}<button class="btn" type="submit">${c.go}</button></form><div id="${kind}Out" class="mt" role="status" aria-live="polite"></div></div>`));
     fillNetworks();
     window.addEventListener('amlpro:networks-ready', fillNetworks);
     Object.keys(CARDS).forEach(kind => $(kind + 'Form').addEventListener('submit', event => { event.preventDefault(); run(kind); }));
+    Object.entries(CARDS).forEach(([kind, c]) => { if (c.click) $(kind + 'Out').addEventListener('click', event => c.click(event, shown[kind])); });
     $('liquidityOut').addEventListener('click', event => { const b = event.target.closest('[data-before]'); if (b) run('liquidity', b.dataset.before); });
     $('dependenciesOut').addEventListener('click', event => {
       const b = event.target.closest('[data-feed]');

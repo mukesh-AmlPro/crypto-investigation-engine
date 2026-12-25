@@ -156,6 +156,11 @@ def test_a_hold_on_the_case_is_shown_as_a_hold(files):
         db.execute("UPDATE cases SET legal_hold=1 WHERE id=?", (cid,))
     d = api.get(RETENTION).json()
     assert d["items"] == [] and d["counts"]["hold"] == 3
+    refused = api.delete(f"/api/v1/cases/{cid}/evidence/files/{ids['due']}")
+    assert refused.status_code == 409 and "whole case" in refused.json()["detail"]
+    with connect() as db:
+        db.execute("UPDATE cases SET legal_hold=0 WHERE id=?", (cid,))
+    assert api.delete(f"/api/v1/cases/{cid}/evidence/files/{ids['due']}").status_code == 200
 
 
 def test_the_retention_list_is_for_the_own_super_admin_and_changes_nothing(files):

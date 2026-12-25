@@ -237,8 +237,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Implement and test safe evidence retention/deletion UI for authenticated Super Admins; keep server authorization authoritative, surface only safe 409/410 states, and track redaction as a separate backend dependency.",
-          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary.",
+          "next": "Redaction stays a separate part.",
+          "evidence": "Draft PR #431 exact head `eb2c4fa52f11422f1cf7efcab9c875705cc29cba` adds the authenticated Super Admin retention/deletion UI after verifying the existing case-evidence retention contract. `node --check frontend/app.js` and six focused Windows UI checks passed. Exact-head Linux/Windows, frontend, security, browser, commercial and live-network workflows passed. The test source is introduced by the unmerged PR; it remains IN PROGRESS pending review/integration and production retention evidence. 2026-12-16 exact-head CI refresh for PR #431 (eb2c4fa52f11422f1cf7efcab9c875705cc29cba): commercial success (run 49021319526), security success (run 49021319495), frontend success (run 49021319496), browser success (run 49021319493), live network success (run 49021319702), backend success (run 49021319573).; Merged to main 2026-12-17 via integration #492/#493: #431; CI and full backend/UI suites green; 2026-12-17: S1.14.01 sensitive information check before export merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `b427127a`: redaction preview response now includes `shareable=false` when the 200 KB preview is truncated, preventing partial output from being mistaken for a complete redaction; synthetic large-file regression added. Focused tests `tests/test_redaction.py tests/test_retention_policy.py tests/test_sensitive_scan.py`: 33 passed, 1 Starlette/httpx deprecation warning. Not merged or production verified. 2026-12-21 0f5d75bc displays a do-not-share warning before truncated or explicitly restricted previews. Eight case member UI tests passed including legacy truncation, restricted and complete responses. Backend rerun included in S2.9 checkpoint. Manual review remains necessary. 2026-12-25: the control centre lists evidence files as over, on hold, retained or deleted; deletion only through the existing route, with its 409 and 410 explained. Fault fixed: a legal hold on the whole case did not protect its files from that route; now it answers 409. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -2388,11 +2388,11 @@
         {
           "id": "S3.13",
           "title": "Compare several wallets or alternative paths side by side",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Batch compare view with shared counterparties and confidence",
-          "evidence": "Loaded-graph direct-neighbor comparison is present. [PR #449](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/449), exact head `9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a`; five of six exact-head workflows passed and live-network smoke failed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a/checks)). It covers only currently loaded direct neighbors and infers no ownership; acceptance and live verification remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #449 (9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a): frontend success (run 49041180103), commercial success (run 49041180016), security success (run 49041180081), browser success (run 49041180025), live network failure (run 49041180034), backend success (run 49041179965).",
+          "next": "Production check on Ethereum. Only the newest pages of each history are compared.",
+          "evidence": "2026-12-25: two to five wallets side by side with shared counterparties, first funders, services and days, and a lead per pair by a stated rule. Read live from this machine on Bitcoin and TRON. Alternative paths are covered by S3.13.01. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs.",
           "subtasks": [
             {
               "id": "S3.13.01",
@@ -2406,12 +2406,12 @@
         {
           "id": "S3.14",
           "title": "Bounded one-click forensic investigation",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions",
+          "next": "Production check on an Ethereum wallet and with a sanctions list. The other side of a bridge is not followed.",
           "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits.",
-          "evidence": "2026-12-22: signed forensic evidence report from one bounded two-way trace (POST /api/v1/intel/forensic-report, Trace page), next to the existing one-click case action. Tests: backend/tests/test_forensic_report.py, scripts/tests/test_forensic_evidence_ui.cjs. Fixtures only; no production verification. 2026-12-23: production check on a publicly sanctioned Ethereum wallet returned a signed report with the official match, 8 flagged destinations, a cited narrative and 5 block hashes. It exposed two defects, fixed in #688 (server error on labelled wallets) and #690 (checksum and lower-case addresses treated as different wallets). Provider coverage was partial. 2026-12-23: production checks on a sanctioned Bitcoin wallet and a TRON wallet also returned signed reports. Follow-up: several largest transfers per known asset, unlisted tokens marked and limited, and block numbers read from the transaction when the history source gives none."
+          "evidence": "2026-12-25: one bounded run per wallet collects first funding, sources and uses, two-step paths, bridge transfers and risk evidence, names every part that was not read, and can be saved to a case; no ownership assumption (`backend/app/intel/one_click.py`). Run live from this machine on one Bitcoin and one TRON wallet, both only partly read and shown so. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
         },
         {
           "id": "S3.15",
@@ -2515,10 +2515,10 @@
         {
           "id": "S3.19",
           "title": "Graph studio scalability and replay",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Several named views per canvas and large-graph performance are open.",
+          "next": "Measure on a real phone (S12.20.04).",
           "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports.",
           "subtasks": [
             {
@@ -2557,7 +2557,7 @@
               "next": "Owner check on production."
             }
           ],
-          "evidence": "2026-12-25: the offline workspace (S3.19.04) is code complete."
+          "evidence": "2026-12-25: the offline workspace (S3.19.04) is code complete. 2026-12-25: up to 12 named views per canvas (position, filters, folded branches, layout), kept with the saved canvas. Dragging moves only what is dragged: on a browser slowed down four times, one step takes 4 ms instead of about 670 ms with 300 addresses, and 35 ms with 2,000; a full redraw takes 0.5 s and 2 s. Tests: scripts/tests/test_canvas_views_ui.cjs; local Chrome run."
         },
         {
           "id": "S3.20",
@@ -3560,10 +3560,10 @@
         {
           "id": "S4.10",
           "title": "Advanced transaction search and comparison",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S4.10.01 replacement/cancellation history (needs mempool nonce data); S4.10.03 preview without screening; owner production check",
+          "next": "Owner check on production.",
           "subtasks": [
             {
               "id": "S4.10.01",
@@ -3587,7 +3587,7 @@
               "next": "Owner decision: should a preview use the quota?"
             }
           ],
-          "evidence": "2026-12-18: app/intel/tx_search.py fingerprint(): search a wallet's read history by part of the hash, part of the counterparty, token, amount with tolerance, fee, date range and direction; matches ranked by agreeing details with the mismatches listed; GET /api/v1/intel/tx-search/{network}/{address} (one wallet search); 'Find a transaction from partial details' card on the Transaction page opening a match in one click. Tests: backend/tests/test_tx_search.py, scripts/tests/test_txsearch_ui.cjs; 2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next"
+          "evidence": "2026-12-18: app/intel/tx_search.py fingerprint(): search a wallet's read history by part of the hash, part of the counterparty, token, amount with tolerance, fee, date range and direction; matches ranked by agreeing details with the mismatches listed; GET /api/v1/intel/tx-search/{network}/{address} (one wallet search); 'Find a transaction from partial details' card on the Transaction page opening a match in one click. Tests: backend/tests/test_tx_search.py, scripts/tests/test_txsearch_ui.cjs; 2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next 2026-12-25 reviewed: replacement history (S4.10.01), comparison with its page (S3.19.05, S4.10.02) and preview without screening (S4.10.03) are code complete."
         },
         {
           "id": "S4.11",
@@ -3716,10 +3716,10 @@
         {
           "id": "S4.14",
           "title": "Historical portfolio and contract similarity",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Historical balances and the execution evidence export.",
+          "next": "Production check. Old states depend on free nodes; past values in US dollars are not given.",
           "subtasks": [
             {
               "id": "S4.14.01",
@@ -3736,7 +3736,7 @@
               "next": "Finding copies of a contract without a second address needs an index of all contracts, which has no free source."
             }
           ],
-          "evidence": "2026-12-25: portfolio (S4.14.01) and contract comparison (S4.14.02) are code complete."
+          "evidence": "2026-12-25: the balance on a past day or block, with 'not readable' instead of zero, and an execution evidence file of one transaction with SHA-256, signature and audit record; portfolio (S4.14.01) and contract comparison (S4.14.02) existed. Read live from this machine: balances on Ethereum and BNB Smart Chain; all parts of a documented transaction. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
         },
         {
           "id": "S4.15",
@@ -4026,10 +4026,10 @@
         {
           "id": "S5.9",
           "title": "Exploit and economic anomaly intelligence",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Public incident reconstruction, oracle, MEV, rug-pull and liquidity indicators; link S5.7",
+          "next": "Production check of the sender's funding. An incident with several transactions is not joined.",
           "subtasks": [
             {
               "id": "S5.9.01",
@@ -4038,22 +4038,23 @@
               "evidence": "2026-12-25: removals from Uniswap V2 pairs and V3 pools with share of the reserves, signer, time since creation and whether the signer made the pool; liquidity that enters and leaves in one block is counted apart. Read live from this machine: 5 of 7 randomly picked week-old V2 pairs had 99.95-99.97% removed by the pool's maker within 8.5 hours. Unread blocks are named; never called fraud. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: USDC/WETH V2 pair: 163 removals in blocks 26,515,259 to 26,705,239, none large, 149 in-and-out passes counted apart; the page says that the whole life was not read; 57 s.",
               "next": "Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: one transaction in order: value moves, flash loans by event, new contracts, the sender's past and who had more afterwards; facts only. Read live from this machine on the documented Euler transaction (30,000,000 DAI flash loan, 20 moves); the sender's funding was not read there. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
         },
         {
           "id": "S5.10",
           "title": "Advanced protocol activity",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Staking/restaking, liquidation, yield, collateral concentration, RWA and intent settlement",
+          "next": "Production check. Yield, collateral concentration and intent settlement are not built.",
           "subtasks": [
             {
               "id": "S5.10.01",
               "title": "Tokenised real-world asset intelligence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: eight tokens of funds, treasury bills and gold on Ethereum with supply, pause state and issuer powers read from the deployed code; unknown where the code is elsewhere (BUIDL). Read live from this machine. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs.",
+              "next": "Production check. Compare the addresses with the issuers' documentation; other networks are not covered."
             },
             {
               "id": "S5.10.02",
@@ -4090,7 +4091,8 @@
               "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services. 2026-12-25: production after #778: checked with a real collection.",
               "next": "None beyond S4.11."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: Aave V3 and Compound V3 positions of a wallet with collateral, debt, health and recent liquidations. Read live from this machine on three wallets. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs."
         },
         {
           "id": "S5.11",
@@ -6131,11 +6133,11 @@
         {
           "id": "S7.22",
           "title": "Source-backed entity attribution and organisation intelligence",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S7.22.02 exchange/protocol directory, .05 dated regulatory references",
-          "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action; 2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py; 2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category",
+          "next": "Owner check on production.",
+          "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action; 2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py; 2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category 2026-12-25 reviewed: all seven parts are code complete.",
           "subtasks": [
             {
               "id": "S7.22.01",
@@ -6147,9 +6149,9 @@
             {
               "id": "S7.22.02",
               "title": "Exchange protocol directory",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a directory of 122 names from the bundled lists (exchanges, protocols, bridges, one mixer, mining pools, companies behind a brand), each with source and date; licence status is always \"not known\" (`backend/app/intel/directory.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+              "next": "More names only from licensed or official lists; most entries are mining pools."
             },
             {
               "id": "S7.22.03",
@@ -6168,9 +6170,9 @@
             {
               "id": "S7.22.05",
               "title": "Dated public regulatory references",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: ten dated official texts and a search in the stored SEC releases, each saying what it is, for example an allegation that is not a finding of guilt. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+              "next": "Add new texts when the lists are updated."
             },
             {
               "id": "S7.22.06",
@@ -7888,11 +7890,11 @@
         {
           "id": "S10.6",
           "title": "Company registry and adverse media from public sources (dated, with corrections)",
-          "status": "IN PROGRESS",
-          "evidence": "2026-12-24 (PR open): brands are linked to the legal names in stored US records only where a named source states the link (company_names.json). 2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints, US SEC company filings and litigation-release links, and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs",
+          "status": "CODE COMPLETE",
+          "evidence": "2026-12-24 (PR open): brands are linked to the legal names in stored US records only where a named source states the link (company_names.json). 2026-12-23: app/intel/entity_profile.py, GET /api/v1/osint/entity-profile: GLEIF, Wikidata, US CFPB complaints, US SEC company filings and litigation-release links, and GDELT news links with AMLPro wallet counts, sanctions and look-alike phishing domains; people refused; no score. Tests: backend/tests/test_entity_profile.py, scripts/tests/test_entity_profile_ui.cjs 2026-12-25: news headlines and live SEC releases are sorted by fixed words into allegation, charge, settlement, conviction, cleared or unclear; an investigator keeps company records by stage in a case; a profile can be saved to a case. The bundled SEC data holds no stage, and the page says so. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
           "wave": "v2",
           "priority": "P2",
-          "next": "Separate allegation, charge and conviction in news and filings; save a profile to a case",
+          "next": "Owner check with live news. Company records are not yet in the case report.",
           "subtasks": [
             {
               "id": "S10.6.01",
@@ -7911,9 +7913,9 @@
             {
               "id": "S10.6.03",
               "title": "Counterparty compliance-policy dossier",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: in a case, what a company says about its own compliance policy on eight topics, entered by the investigator with link and reading date; corrections keep the old entry; a topic without an entry reads \"nothing recorded\" (`backend/app/case_company.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+              "next": "Owner check on a real case."
             }
           ]
         },
@@ -9334,10 +9336,10 @@
         {
           "id": "S12.14",
           "title": "Public safety portal using existing eight tools",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points",
+          "next": "Owner reads the page.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -9394,7 +9396,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419",
             "stale": false
           },
-          "evidence": "PR #419 current exact head `62191a3e6f0ec2ff3bf24bc82e77f1525f4a9a9f` adds the keyboard skip link to the public safety portal. Exact-head hosted security (49118323924), browser security (49118324001), backend (49118323951), frontend syntax (49118323830), commercial (49118323846), and live-network (49118323827) workflows all passed; focused tests reported 5/5 in PR evidence. PR remains open/unmerged; website coverage, review and authorized production acceptance remain. S12.14 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #419; CI and full backend/UI suites green",
+          "evidence": "2026-12-25: the public safety page has all nine entry points (wallet, transaction, token, website, approvals, preview, scam report, trace, watch), each marked as open to everybody or with an account. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
           "evidence_history": [
             "2026-12-16 refresh: PR #419 current head and six successful hosted workflows rechecked; status remains IN PROGRESS."
           ]
@@ -9783,16 +9785,16 @@
             {
               "id": "S12.17.03",
               "title": "KYT page",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: /kyt, a KYT section on the public risk page and buttons to the six parts of the Screening page. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+              "next": "Owner reads the page."
             },
             {
               "id": "S12.17.04",
               "title": "Entity subsection",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: an entity section on the public OSINT page. Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs.",
+              "next": "Owner reads the page."
             },
             {
               "id": "S12.17.05",
@@ -9936,7 +9938,7 @@
               "id": "S12.20.04",
               "title": "Graph performance",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-24, local Chrome, invented data: 1,000 wallets and 6,000 transfers draw in 0.15 s (auto trace) and 0.24 s (canvas), panning 17 and 51 ms a step; a trace is limited to 40 wallets, so no change was needed.",
+              "evidence": "2026-12-24, local Chrome, invented data: 1,000 wallets and 6,000 transfers draw in 0.15 s (auto trace) and 0.24 s (canvas), panning 17 and 51 ms a step; a trace is limited to 40 wallets, so no change was needed. 2026-12-25: canvas measured in Chrome at 390 px, slowed down four times: 100, 300, 1,000 and 2,000 addresses load in 0.6, 0.7, 1.8 and 3.2 s; a dragging step takes 1, 4, 23 and 35 ms. A slowed-down desktop browser is not a phone.",
               "next": "Measure on a mid-range phone."
             },
             {
@@ -10429,24 +10431,24 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 63.66,
+    "parent_weighted_completion_pct": 65.07,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 49.74,
+    "v2_parent_weighted_completion_pct": 51.69,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 52.9,
+    "subtask_weighted_completion_pct": 53.96,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 97,
-      "IN PROGRESS": 44,
+      "CODE COMPLETE": 105,
+      "IN PROGRESS": 38,
       "TESTING": 4,
-      "NOT STARTED": 7
+      "NOT STARTED": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 279,
+      "CODE COMPLETE": 285,
       "IN PROGRESS": 38,
       "BLOCKED": 1,
       "TESTING": 2,
-      "NOT STARTED": 21
+      "NOT STARTED": 15
     }
   }
 }

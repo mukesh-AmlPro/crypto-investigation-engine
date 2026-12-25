@@ -1,7 +1,7 @@
 """Evidence files of the organisation by retention state, for the Super Admin (roadmap S1.14). Read only.
 
-Deleting stays where it is: DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}, which checks the role, a recent sign-in, the legal hold of the file
-and the retention date again. This list only shows what that route would answer.
+Deleting stays where it is: DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}, which checks the role, a recent sign-in, the legal holds of the file
+and of its case, and the retention date again. This list only shows what that route would answer.
 """
 from fastapi import APIRouter, Depends, Query
 
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/v1/admin", tags=["Super Admin"])
 STATES = {"due": "Retention is over", "hold": "Legal hold", "retained": "Still retained", "deleted": "Deleted"}
 NOTE = ("Deleting removes the encrypted file for good. Its name, size, hash and history stay in the case. Nothing is deleted automatically. "
         "Copies in backups stay until those backups are removed.")
-# the same order in which the delete route decides; a hold on the whole case is shown as a hold as well
+# the same order in which the delete route decides
 _STATE = "CASE WHEN f.deleted_at IS NOT NULL THEN 'deleted' WHEN f.legal_hold=1 OR c.legal_hold=1 THEN 'hold' WHEN f.retention_until > :now THEN 'retained' ELSE 'due' END"
 
 
