@@ -19,11 +19,11 @@ def _row(uid, name, other="", reasons="", name_type="Primary name"):
     return f'2026-12-01;{uid};;;"{name}";;;;;;{name_type};Russia;"{other}";"{reasons}";01/12/2026'
 
 
-def test_only_validated_addresses_next_to_wallet_wording_are_taken():
+def test_addresses_that_prove_themselves_are_taken_and_unreadable_ones_are_reviewed():
     data = _file(
         _row("RUS1", "TEST EXCHANGE LTD", other=f"Entity with the following crypto wallet addresses: {TRON}; {EVM}"),
         _row("RUS1", "TEST EXCH", name_type="Alias"),
-        _row("RUS2", "TEST PERSON", reasons=f"Mentions reference {TRON} without any matching wording"),
+        _row("RUS2", "TEST PERSON", reasons="Mentions reference 98450A0B899H9EED3B354XYZabcdef1234 and passport 1234567890123456789012345678"),
         _row("RUS3", "TEST CO", other="wallet address: notanaddress123"),
     )
     parsed = uk_sanctions.parse(data)
@@ -80,3 +80,47 @@ def test_uk_match_keeps_its_version_without_ofac_coverage():
     assert evidence["confirmed"][0]["last_version"] == version["version_id"]
     assert "OFAC screening could not run" in evidence["sync_status"]["warning"]
     assert any("OFAC" in gap for gap in result["data_gaps"])
+
+
+def _base58(version: int, seed: str) -> str:
+    import hashlib
+
+    from app.chains.validation import b58encode
+    raw = bytes([version]) + hashlib.sha256(seed.encode()).digest()[:20]
+    return b58encode(raw + hashlib.sha256(hashlib.sha256(raw).digest()).digest()[:4])
+
+
+def test_the_untidy_forms_of_the_real_list_are_read():
+    """2026-12-25: 52 of the 59 addresses of the real list were missed because of these forms. The addresses here are invented."""
+    from app.intel.safe_monitor import to_checksum
+    t, b = [_base58(0x41, f"t{i}") for i in range(6)], [_base58(5, "b0"), _base58(0, "b1")]
+    e = [to_checksum("0x" + _hex) for _hex in ("ab12" * 10, "cd34" * 10)]
+    unquoted = f"2026-12-01;GHR1;;;TEST MARKET LTD;;;;;;Primary Name;Rights;Associated with the following crypto addresses:{t[0]}; {t[1]};{t[2]}.;\"Reasons; with a semicolon\";26/03/2026"
+    data = _file(
+        unquoted,
+        f'2026-12-01;CTD1;;;SURNAME;First;;;;;Primary Name;Terror;"the following crypto wallets are owned by X: (1) ETH: {e[0]} (2) USDT:  {t[3]} (3) BTC: {b[0]}";"";27/03/2024',
+        f'2026-12-01;RUS7;;;GLUED LTD;;;;;;Primary Name;Russia;"wallet addresses: {t[4]}{t[5]} {b[1]}{b[1]} {e[1]}{e[1]}Glued is";"";26/05/2026',
+        '2026-12-01;RUS8;;;PLAIN WORDS LTD;;;;;;Primary Name;Russia;"Digital address: bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 Payments";"";26/05/2026',
+    )
+    parsed = uk_sanctions.parse(data)
+    got = {a["address"]: a for a in parsed["addresses"]}
+    assert set(got) == {*t, *b, *e, "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"} and parsed["needs_review"] == []
+    assert got[t[2]]["date_designated"] == "26/03/2026" and got[t[2]]["entity_name"] == "TEST MARKET LTD"  # the columns behind the text are right again
+    assert got[t[3]]["entity_name"] == "First SURNAME" and t[5] in got[t[5]]["excerpt"] and parsed["report_date"] == "18-Dec-2026"
+
+
+def test_a_wrong_character_or_a_transaction_is_not_an_address_but_is_shown_for_review():
+    broken = TRON[:-1] + ("a" if TRON[-1] != "a" else "b")
+    from app.intel.safe_monitor import to_checksum
+    flipped = to_checksum("0x" + "ab12" * 10).swapcase().replace("0X", "0x")
+    parsed = uk_sanctions.parse(_file(_row("RUS1", "A LTD", other=f"wallet address {broken}"), _row("RUS2", "B LTD", other=f"wallet address {flipped}"),
+                                      _row("RUS3", "C LTD", reasons="transaction 0x" + "ab" * 32)))
+    assert parsed["addresses"] == [] and [r["entity_uid"] for r in parsed["needs_review"]] == ["RUS1", "RUS2"]
+
+
+def test_a_version_of_the_first_reader_is_read_again_at_once():
+    uk_sanctions.ingest(_file(_row("RUS1", "TEST LTD", other=f"wallet address {TRON}")), "file:ok")
+    assert uk_sanctions.refresh_due() is False
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET publish_date=NULL WHERE source=?", (uk_sanctions.SOURCE,))
+    assert uk_sanctions.refresh_due() is True
