@@ -216,18 +216,21 @@
   };
 
   const last = {}, FORM_FIRST = ['overview', 'screen', 'safe', 'osint'];
+  // The place of the figures stands from the start, about as high as they will be.
+  function place(page) {
+    const sec = document.querySelector(`.page[data-page="${page}"]`), there = sec && sec.querySelector(':scope > .dash');
+    if (!sec || there) return there;
+    // Where the page starts with a form, the form stays first: people come to check an address, not to read figures.
+    const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > [data-form-result]') || sec.querySelector(':scope > .card') : null;
+    (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash dash-wait${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite" aria-busy="true"><div class="ds-kpis" aria-hidden="true">${'<div></div>'.repeat(4)}</div><div class="card"><div class="ds-empty">Loading dashboard…</div></div></div>`);
+    return sec.querySelector(':scope > .dash');
+  }
   async function render(page) {
-    if (!D[page] || !document.querySelector(`.page[data-page="${page}"].active`)) return;
+    if (!D[page] || !document.querySelector(`.page[data-page="${page}"].active`) || document.getElementById('appShell')?.classList.contains('hidden')) return;
     if (last[page] && Date.now() - last[page] < 30000) return; last[page] = Date.now();
-    const sec = document.querySelector(`.page[data-page="${page}"]`);
-    let box = sec.querySelector(':scope > .dash');
-    if (!box) {
-      // Where the page starts with a form, the form stays first: people come to check an address, not to read figures.
-      const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > [data-form-result]') || sec.querySelector(':scope > .card') : null;
-      (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`);
-      box = sec.querySelector(':scope > .dash');
-    }
+    const box = place(page);
     try { box.innerHTML = await D[page](); if (box.innerHTML.includes('data-retry')) delete last[page]; } catch (err) { delete last[page]; box.innerHTML = `<div class="ds-empty">Dashboard unavailable: ${e(err.message)}</div>`; }
+    box.classList.remove('dash-wait'); box.removeAttribute('aria-busy');
   }
   function current() { const p = (location.hash || '#overview').slice(1); return D[p] ? p : null; }
   document.addEventListener('click', ev => {
@@ -241,7 +244,14 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     for (const s of document.querySelectorAll('.page')) new MutationObserver(() => { if (s.classList.contains('active')) render(s.dataset.page); }).observe(s, {attributes: true, attributeFilter: ['class']});
-    const p = current(); if (p) setTimeout(() => render(p), 800);
+    Object.keys(D).forEach(place);
+    const shell = document.getElementById('appShell'), first = () => {
+      const p = current();
+      if (shell?.classList.contains('hidden')) for (const page of Object.keys(last)) { delete last[page]; document.getElementById('dash-' + page)?.remove(); place(page); }   // signed out: the next person never sees these figures
+      else if (p) render(p);
+    };
+    if (shell) new MutationObserver(first).observe(shell, {attributes: true, attributeFilter: ['class']});   // as soon as somebody is signed in
+    first();
   });
   if (typeof window !== 'undefined') window.__dashboards = {D, render, kpi, donut, bars, stackedDays, caseMatches, boardHtml};
 })();
