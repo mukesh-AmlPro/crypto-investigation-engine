@@ -8,8 +8,9 @@
   const B = '/api/v1/admin/central-intel';
   const tbl = (h, rows) => rows.length ? '<div class="tablewrap"><table><thead><tr>' + h.map(x => `<th>${e(x)}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>' : '<p class="hint">Nothing to show.</p>';
-  const bars = obj => { const ent = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(x => x[1]));
+  const bars = (obj, top) => { const ent = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const max = top || Math.max(1, ...ent.map(x => x[1]));
     return ent.map(([k, v]) => `<div class="ci-bar"><span>${e(k)}</span><i style="width:${Math.max(0.5, 100 * v / max)}%"></i><em>${n(v)}</em></div>`).join('') || '<p class="hint">No data yet.</p>'; };
+  const topBars = (obj, k) => { const all = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); return bars(Object.fromEntries(all.slice(0, k))) + (all.length > k ? `<details class="mt"><summary>${all.length - k} more networks</summary>${bars(Object.fromEntries(all.slice(k)), all[0][1])}</details>` : ''); };
   const pill = s => `<span class="ci-pill ${s === 'ok' || s === true ? 'ok' : 'warn'}">${e(s === true ? 'yes' : s === false ? 'no' : s)}</span>`;
   // Licence policy, bundled lists and reviewed off-chain sources (S13.7).
   function licenceHtml(d) {
@@ -35,7 +36,7 @@
 
   const RENDER = {
     async overview() {
-      const [o, src, dbi] = await Promise.all([api(`${B}/overview`), api(`${B}/sources`).catch(() => null), api('/api/v1/admin/database-intelligence').catch(() => null)]); kpis(o);
+      const [o, src, dbi, bk] = await Promise.all([api(`${B}/overview`), api(`${B}/sources`).catch(() => null), api('/api/v1/admin/database-intelligence').catch(() => null), api(`${B}/backup`).catch(() => null)]); kpis(o);
       const s = o.snapshot, st = (dbi && dbi.storage) || null, mb = v => v == null ? '—' : n(Math.round(v / 1048576)) + ' MB';
       const ring = pct => { const C = 2 * Math.PI * 46, l = Math.max(0, Math.min(100, pct)) / 100 * C;
         return `<svg width="120" height="120" role="img" aria-label="Volume ${pct}% used"><circle r="46" cx="60" cy="60" fill="none" stroke="#2a2d33" stroke-width="14"></circle>` +
@@ -44,13 +45,13 @@
       const extra = (dbi && dbi.counting && !st ? `<p class="hint mt">Storage figures: ${e(dbi.note)}</p>` : '') + '<div class="ci-grid mt">' +
         (src ? '<div class="ci-card"><h3>Dataset inventory</h3>' + tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Commercial use'], src.datasets.map(x =>
           [e(x.dataset), e(x.layer.replace(/_/g, ' ')), n(x.records), n(x.unique_addresses), e(x.commercial_use)])) + '<p class="hint">Rights and export rules per dataset are on the Data sources tab.</p></div>' : '') +
-        (st ? `<div class="ci-card"><h3>Storage</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
+        (st ? `<div class="ci-card"><h3>Storage ${!bk ? pill('backup state not loaded') : bk.last_drill && bk.last_drill.passed ? pill('ok') + ` <small class="hint">restore test passed ${e(bk.last_drill.checked_at)}</small>` : '<span class="ci-pill warn">restore test not passed yet</span>'}</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
           ['Total volume', mb(st.volume_total_bytes)], ['Backups', mb(st.backups_bytes)]]) + '</div><p class="hint">Backup status and restore drills are on the Backup and recovery tab.</p></div>' : '') + '</div>';
       const missing = [!src && 'dataset inventory', !dbi && 'storage figures'].filter(Boolean).join(' and ');
       return (missing ? `<p class="message error">The ${missing} could not be loaded, so this view is incomplete. Open the tab again to retry.</p>` : '') +
         `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
         ` ${o.recount_running ? '<b>Recount running…</b>' : '<button class="btn secondary sm" type="button" data-ci-act="recount">Recount now</button>'}</p>` +
-        '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + bars(s && s.by_network) + '</div>' +
+        '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + topBars(s && s.by_network, 9) + '</div>' +
         '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
           ['Research observations', n(o.live.research_observations)], ['Official sanctions addresses', n(o.live.official_sanctions_addresses)], ['Quarantined', n(o.live.quarantined)]]) +
         `<p class="hint">${e(s ? s.note : o.note)}</p></div></div>` + extra;

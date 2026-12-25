@@ -92,7 +92,9 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update.retrieved_at) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + capacityRegisterHtml(d.capacity_register) + ruleEffectivenessHtml(d.rule_effectiveness);
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>';
+      $('ccLimits').innerHTML = providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency);
+      $('ccRegister').innerHTML = capacityRegisterHtml(d.capacity_register); $('ccRules').innerHTML = ruleEffectivenessHtml(d.rule_effectiveness);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;
