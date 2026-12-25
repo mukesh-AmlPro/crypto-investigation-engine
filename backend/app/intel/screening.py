@@ -71,6 +71,11 @@ def _label_view(l: dict) -> dict:
             "review_status": l.get("review_status") or "approved"}
 
 
+def _frozen(labels):
+    """Frozen by Tether or Circle: a decision of the issuer, so it is no illicit attribution of its own."""
+    return [l for l in labels if l.get("category") == "issuer-freeze"]
+
+
 def _strong(labels):
     return [l for l in labels if l.get("category") in ILLICIT and l.get("classification") in VERIFIED
             and (l.get("review_status") or "approved") == "approved"]
@@ -93,7 +98,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         org_entry = org_lists.lookup(db, tenant_id, network, [address]).get(address)
         from app.features import is_enabled  # switched off by the Super Admin → no custom rules applied
         rules = risk_rules.active_rules(db, tenant_id) if is_enabled(db, tenant_id, "risk_rules") else []
-    blacklisted_cps, rule_hits = [], []
+    blacklisted_cps, rule_hits, frozen_cps = [], [], []
     retrieved_at, history_ok = None, None
     source_use = None  # S7.21.01: source and use of funds by category, only when transactions were read
     history_evidence = {"status": "NOT_REQUESTED"}
@@ -127,6 +132,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                         cats.add("sanctioned")
                     cp_categories[cp] = cats
                     strong = _strong(cp_labels.get(cp, []))
+                    if frozen := _frozen(cp_labels.get(cp, [])):
+                        frozen_cps.append({"address": cp, "labels": [_label_view(l) for l in frozen], "transactions": [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]})
                     if s["classification"] == "Confirmed sanctions address match" or strong:
                         txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
                         direct.append({"address": cp, "sanctions": s["classification"],
@@ -168,12 +175,15 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     elif strong:
         status = STATUSES[1]
         reasons.append("Labelled with an illicit category from an officially confirmed or independently verified source.")
+    elif _frozen(own_labels):
+        status = STATUSES[2]
+        reasons.append(_frozen(own_labels)[0]["label"] + ". That is a decision of the issuer, no court finding.")
     elif direct or indirect:
         status = STATUSES[2]
         reasons.append(f"{len(direct)} direct counterparty(ies) and {len(indirect)} indirect path(s) to sanctioned or "
                        "verified illicit addresses.")
     elif (sanc["classification"] in ("Potential match", "Historical exposure") or weak or pending
-          or (org_entry and org_entry["list"] == "blacklist") or blacklisted_cps or rule_hits):
+          or (org_entry and org_entry["list"] == "blacklist") or blacklisted_cps or rule_hits or frozen_cps):
         status = STATUSES[3]
         if rule_hits:
             names = sorted({h["rule"] for h in rule_hits})
@@ -186,6 +196,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
             reasons.append(f"Sanctions: {sanc['classification']}.")
         if weak:
             reasons.append("Illicit-category label from a source that is not independently verified.")
+        if frozen_cps:
+            reasons.append(f"Dealt with {len(frozen_cps)} address(es) that Tether or Circle froze.")
         if pending:
             reasons.append("An intelligence record for this address is awaiting Super Admin review.")
     elif dataset_stale or (check_exposure and history_ok is False):
@@ -226,7 +238,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                           "last_failed_sync", "warning")}},
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
-        "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "rule_hits": rule_hits,
+        "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "frozen_interactions": frozen_cps, "rule_hits": rule_hits,
         "rule_status": rule_status,
         "history_evidence": history_evidence,
         "source_use": source_use,

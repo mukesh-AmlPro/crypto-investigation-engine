@@ -409,7 +409,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         s = screens[a]["classification"]
         n["sanctions"] = s
         risky = s in ("Confirmed sanctions address match", "Potential match") or any(
-            HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60 or l.get("category") == "issuer-freeze" for l in n["labels"])
+            HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60 for l in n["labels"])
         n["flagged"] = risky
         if risky and a != seed:
             kind = "Direct exposure" if n["hop"] == 1 else "Indirect exposure"

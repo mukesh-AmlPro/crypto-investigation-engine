@@ -148,7 +148,7 @@ def test_one_address_can_be_frozen_by_tether_and_circle(monkeypatch):
     assert asyncio.run(f.refresh())["added"] == 0 and all(a[2] == 4900 for a in explorer.asked)  # only the newest blocks the second time
 
 
-def test_a_frozen_wallet_shows_as_a_label_but_not_in_the_score():
+def test_a_frozen_wallet_shows_as_a_label_with_its_transaction():
     a, b = wallet(4), wallet(5)
     with connect() as db:
         f.apply(db, {"AddedBlackList": [[a, NOW - 90 * DAY, "b" * 64, None], [b, NOW - 80 * DAY, "c" * 64, None]], "RemovedBlackList": [[b, NOW, "d" * 64, None]]})
@@ -157,7 +157,49 @@ def test_a_frozen_wallet_shows_as_a_label_but_not_in_the_score():
     assert rows[a][0]["category"] == "issuer-freeze" and rows[a][0]["label"].startswith("Frozen by Tether (USDT) on ") and "b" * 64 in rows[a][0]["source_url"]
     assert rows[b][0]["category"] == "other" and "released on" in rows[b][0]["label"]
     assert set(rows[a][0]) >= {"id", "network", "address", "label", "category", "classification", "source", "source_url", "confidence", "origin", "tenant_id", "analyst_notes"}
-    assert "issuer-freeze" in labels.CATEGORIES and "issuer-freeze" not in risk.HIGH_RISK_CATEGORIES  # the owner decides about the score
+    assert "issuer-freeze" in labels.CATEGORIES
+
+
+FROZEN = {"label": "Frozen by Tether (USDT) on 2026-01-01", "category": "issuer-freeze", "classification": "INDEPENDENTLY VERIFIED", "source": "Events of the USDT contract"}
+
+
+def score(own=(), counterparties=None, exposed=()):
+    return risk.wallet_risk(sanctions={"classification": "No match found", "dataset_available": True}, exposure={"direct_sanctioned": [], "direct_high_risk": list(exposed)}, behaviour=None,
+                            labels=list(own), counterparty_labels=counterparties or {}, coverage={"transfers": 80, "complete_history": True}, counterparties=["a", "b", "c"], last_seen=None)
+
+
+def test_risk_06_a_frozen_wallet_is_high_and_dealing_with_one_only_adds_a_little():
+    """Decision of the owner of 2026-12-25."""
+    clean, own = score(), score([FROZEN])
+    dealt = score(counterparties={"a": [FROZEN]}, exposed=[{"address": "a", "freeze_only": True}])
+    mixed = score(counterparties={"a": [FROZEN]}, exposed=[{"address": "a", "freeze_only": True}, {"address": "b"}])
+    assert own["band"] == "High" and own["score"] == 60 and "Frozen by Tether" in own["overrides"][0]
+    assert clean["band"] == dealt["band"] == "Low" and 0 < dealt["score"] - clean["score"] < 15 and dealt["overrides"] == []
+    assert "1 counterparties that Tether or Circle froze" in next(x for x in dealt["factors"] if x["factor"] == "exposure")["explanation"]
+    assert mixed["band"] == "Medium"  # another high-risk counterparty keeps its minimum
+    screened = {"a": {"classification": "No match found"}, "b": {"classification": "No match found"}}
+    tx = risk.transaction_risk([{"from_address": "a", "to_address": "b"}], screened, labels={"b": [FROZEN]})
+    assert tx["score"] == 30 and tx["band"] == "Medium"
+    trace = {"seed": "s", "nodes": [{"address": "x", "labels": [FROZEN]}], "edges": [{"from": "s", "to": "m", "amount": "10", "asset": "USDT", "tx_hash": "1"}, {"from": "m", "to": "x", "amount": "10", "asset": "USDT", "tx_hash": "2"}],
+             "exposures": [{"address": "x", "exposure": "Indirect exposure", "sanctions": "No match found", "path": ["s", "m", "x"], "hop": 2, "labels": []}]}
+    assert risk.summarize_trace_exposure(trace)["value_weighted_score"] == 27.0
+
+
+def test_screening_names_a_freeze_without_calling_it_illicit(monkeypatch):
+    from app.intel import screening
+    me, frozen = wallet(20), wallet(21)
+    with connect() as db:
+        f.apply(db, {"AddedBlackList": [[frozen, NOW - 90 * DAY, "9" * 64, None]]})
+    monkeypatch.setattr(screening.sanctions, "snapshot_state", lambda _db: {"last_successful_update": {"id": "v"}, "stale": False, "last_failed_update": None})
+
+    class Chain:
+        async def history(self, address, _limit):
+            return {"items": [{"tx_hash": "t1", "direction": "out", "from_address": address, "to_address": frozen, "amount": "5", "asset": "USDT", "kind": "token"}], "complete_history": True, "next_cursor": None}
+    own = asyncio.run(screening.screen_one("tron", frozen, Chain(), check_exposure=False))
+    dealt = asyncio.run(screening.screen_one("tron", me, Chain()))
+    assert own["status"] == "High-Risk Exposure" and "no court finding" in " ".join(own["reasons"])
+    assert dealt["status"] == "Suspicious / Under Review" and "Dealt with 1 address(es) that Tether or Circle froze." in dealt["reasons"]
+    assert dealt["frozen_interactions"][0]["address"] == frozen and dealt["frozen_interactions"][0]["transactions"] == ["t1"]
 
 
 def history(address, payments, created=NOW - 10 * DAY, contract=False):
