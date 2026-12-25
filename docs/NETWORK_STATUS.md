@@ -14,23 +14,23 @@ What AMLPro can do on each network. Columns come from each adapter's declared ca
 | Network | Family | Asset | Status | Balance | History | Transaction | EVM tools | Unconfirmed | Issuer freeze | Main sources |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Bitcoin ⭐ | UTXO | BTC | On | ✅ | ✅ | ✅ | — | ✅ | — | [Blockstream Esplora](https://blockstream.info/api) |
-| Ethereum ⭐ | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDT, USDC | [Ethereum JSON-RPC](https://ethereum-rpc.publicnode.com); [Ethereum JSON-RPC (eth.llamarpc.com)](https://eth.llamarpc.com) |
+| Ethereum ⭐ | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDT, USDC, EURC | [Ethereum JSON-RPC](https://ethereum-rpc.publicnode.com); [Ethereum JSON-RPC (eth.llamarpc.com)](https://eth.llamarpc.com) |
 | TRON ⭐ | Account | TRX | On | ✅ | ✅ | ✅ | — | — | USDT | [TronGrid](https://api.trongrid.io) |
 | BNB Smart Chain | EVM | BNB | On (history needs a paid Etherscan plan; free keys do not cover BNB Smart Chain) | ✅ | ✅ | ✅ | ✅ | — | — | [BNB Smart Chain JSON-RPC](https://bsc-rpc.publicnode.com); [BNB Smart Chain JSON-RPC (bsc-dataseed.bnbchain.org)](https://bsc-dataseed.bnbchain.org) |
-| Polygon | EVM | POL | On | ✅ | ✅ | ✅ | ✅ | — | — | [Polygon JSON-RPC](https://polygon-bor-rpc.publicnode.com); [Polygon JSON-RPC (polygon-rpc.com)](https://polygon-rpc.com) |
-| Arbitrum One | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Arbitrum One JSON-RPC](https://arbitrum-one-rpc.publicnode.com); [Arbitrum One JSON-RPC (arb1.arbitrum.io)](https://arb1.arbitrum.io/rpc) |
-| Optimism | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Optimism JSON-RPC](https://optimism-rpc.publicnode.com); [Optimism JSON-RPC (mainnet.optimism.io)](https://mainnet.optimism.io) |
-| Avalanche C-Chain | EVM | AVAX | On | ✅ | ✅ | ✅ | ✅ | — | — | [Avalanche C-Chain JSON-RPC](https://avalanche-c-chain-rpc.publicnode.com); [Avalanche C-Chain JSON-RPC (api.avax.network)](https://api.avax.network/ext/bc/C/rpc) |
+| Polygon | EVM | POL | On | ✅ | ✅ | ✅ | ✅ | — | USDC | [Polygon JSON-RPC](https://polygon-bor-rpc.publicnode.com); [Polygon JSON-RPC (polygon-rpc.com)](https://polygon-rpc.com) |
+| Arbitrum One | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC | [Arbitrum One JSON-RPC](https://arbitrum-one-rpc.publicnode.com); [Arbitrum One JSON-RPC (arb1.arbitrum.io)](https://arb1.arbitrum.io/rpc) |
+| Optimism | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC | [Optimism JSON-RPC](https://optimism-rpc.publicnode.com); [Optimism JSON-RPC (mainnet.optimism.io)](https://mainnet.optimism.io) |
+| Avalanche C-Chain | EVM | AVAX | On | ✅ | ✅ | ✅ | ✅ | — | USDT, USDC, EURC | [Avalanche C-Chain JSON-RPC](https://avalanche-c-chain-rpc.publicnode.com); [Avalanche C-Chain JSON-RPC (api.avax.network)](https://api.avax.network/ext/bc/C/rpc) |
 | Base | EVM | ETH | Off: Full address history needs a paid explorer plan (Blockscout PRO, Etherscan paid tier). | ✅ | ✅ | ✅ | ✅ | — | — | [Base JSON-RPC](https://base-rpc.publicnode.com); [Base JSON-RPC (mainnet.base.org)](https://mainnet.base.org) |
-| Sonic | EVM | S | On (history needs free `AMLPRO_ETHERSCAN_API_KEY`) | ✅ | ✅ | ✅ | ✅ | — | — | [Sonic JSON-RPC](https://sonic-rpc.publicnode.com); [Sonic JSON-RPC (rpc.soniclabs.com)](https://rpc.soniclabs.com) |
+| Sonic | EVM | S | On (history needs free `AMLPRO_ETHERSCAN_API_KEY`) | ✅ | ✅ | ✅ | ✅ | — | USDC | [Sonic JSON-RPC](https://sonic-rpc.publicnode.com); [Sonic JSON-RPC (rpc.soniclabs.com)](https://rpc.soniclabs.com) |
 | Scroll | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Scroll JSON-RPC](https://scroll-rpc.publicnode.com); [Scroll JSON-RPC (rpc.scroll.io)](https://rpc.scroll.io) |
-| Celo | EVM | CELO | On | ✅ | ✅ | ✅ | ✅ | — | — | [Celo JSON-RPC](https://celo-rpc.publicnode.com); [Celo JSON-RPC (forno.celo.org)](https://forno.celo.org) |
+| Celo | EVM | CELO | On | ✅ | ✅ | ✅ | ✅ | — | USDT, USDC | [Celo JSON-RPC](https://celo-rpc.publicnode.com); [Celo JSON-RPC (forno.celo.org)](https://forno.celo.org) |
 | Mantle | EVM | MNT | On | ✅ | ✅ | ✅ | ✅ | — | — | [Mantle JSON-RPC](https://mantle-rpc.publicnode.com); [Mantle JSON-RPC (rpc.mantle.xyz)](https://rpc.mantle.xyz) |
-| zkSync Era | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [zkSync Era JSON-RPC](https://mainnet.era.zksync.io); [Blockscout PRO API (free key)](https://api.blockscout.com) |
-| Unichain | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Unichain JSON-RPC](https://unichain-rpc.publicnode.com); [Unichain JSON-RPC (mainnet.unichain.org)](https://mainnet.unichain.org) |
-| Ink | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Ink JSON-RPC](https://ink-rpc.publicnode.com); [Ink JSON-RPC (rpc-gel.inkonchain.com)](https://rpc-gel.inkonchain.com) |
+| zkSync Era | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC | [zkSync Era JSON-RPC](https://mainnet.era.zksync.io); [Blockscout PRO API (free key)](https://api.blockscout.com) |
+| Unichain | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC | [Unichain JSON-RPC](https://unichain-rpc.publicnode.com); [Unichain JSON-RPC (mainnet.unichain.org)](https://mainnet.unichain.org) |
+| Ink | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC, EURC | [Ink JSON-RPC](https://ink-rpc.publicnode.com); [Ink JSON-RPC (rpc-gel.inkonchain.com)](https://rpc-gel.inkonchain.com) |
 | Soneium | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Soneium JSON-RPC](https://soneium-rpc.publicnode.com); [Soneium JSON-RPC (rpc.soneium.org)](https://rpc.soneium.org) |
-| World Chain | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [World Chain JSON-RPC](https://worldchain-mainnet.g.alchemy.com/public); [Blockscout PRO API (free key)](https://api.blockscout.com) |
+| World Chain | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDC, EURC | [World Chain JSON-RPC](https://worldchain-mainnet.g.alchemy.com/public); [Blockscout PRO API (free key)](https://api.blockscout.com) |
 | Rootstock | EVM | RBTC | On | ✅ | ✅ | ✅ | ✅ | — | — | [Rootstock JSON-RPC](https://public-node.rsk.co); [Blockscout PRO API (free key)](https://api.blockscout.com) |
 | Fuse | EVM | FUSE | On | ✅ | ✅ | ✅ | ✅ | — | — | [Fuse JSON-RPC](https://rpc.fuse.io); [Blockscout PRO API (free key)](https://api.blockscout.com) |
 | Metis | EVM | METIS | On | ✅ | ✅ | ✅ | ✅ | — | — | [Metis JSON-RPC](https://metis-rpc.publicnode.com); [Metis JSON-RPC (andromeda.metis.io)](https://andromeda.metis.io/?owner=1088) |
