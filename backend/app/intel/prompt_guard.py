@@ -30,19 +30,30 @@ _INVISIBLE = {"Cf", "Cc", "Co", "Cn"}
 
 
 def _hidden_characters(text: str) -> bool:
-    return any(unicodedata.category(ch) in _INVISIBLE and ch not in "\n\t" for ch in text)
+    return any(unicodedata.category(ch) in _INVISIBLE and ch not in "\n\t\r" for ch in text)
+
+
+# Wide letters look like ordinary ones to a model. Only these are replaced in the copy: full Unicode folding would turn 10\u00b2 into 102.
+_WIDE = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)} | {0x3000: 0x20}
+
+
+def _plain(text: str) -> str:
+    """The text as a model reads it: without hidden characters, wide letters and line breaks, which must not hide an order (S1.17)."""
+    text = unicodedata.normalize("NFKC", "".join(ch for ch in text if unicodedata.category(ch) not in _INVISIBLE or ch in "\n\t\r"))
+    return " ".join(text.split())
 
 
 def review(text: str) -> list[str]:
     text = str(text or "")
-    reasons = [name for name, pattern in PATTERNS if pattern.search(text)]
+    plain = _plain(text)
+    reasons = [name for name, pattern in PATTERNS if pattern.search(text) or pattern.search(plain)]
     if _hidden_characters(text):
         reasons.append("hidden_characters")
     return reasons
 
 
 def sanitize(text: str) -> str:
-    text = "".join(ch for ch in str(text or "") if unicodedata.category(ch) not in _INVISIBLE or ch in "\n\t")
+    text = "".join(ch for ch in str(text or "") if unicodedata.category(ch) not in _INVISIBLE or ch in "\n\t\r").translate(_WIDE)
     text = re.sub(r"\[(E\d+)\]", r"(\1)", text)
     text = re.sub(r"(?im)(^|\s)(system|assistant|user|developer)\s*:", r"\1\2 (quoted):", text)
     text = re.sub(r"<\|?(im_start|im_end|system|assistant)\|?>", "[removed marker]", text, flags=re.I)

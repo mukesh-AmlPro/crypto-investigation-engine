@@ -109,6 +109,9 @@ from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
 from app.release_gate import router as release_gate_router
 from app.case_company import router as case_company_router
+from app.case_notices import router as case_notices_router
+from app.intel.knowledge_graph import router as knowledge_graph_router
+from app.playbook_runner import router as playbook_runner_router
 from app.command_centre import router as command_centre_router
 from app.evidence_retention import router as evidence_retention_router
 from app.intel.directory import router as directory_router
@@ -379,6 +382,9 @@ app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
 app.include_router(case_company_router)
+app.include_router(case_notices_router)
+app.include_router(knowledge_graph_router)
+app.include_router(playbook_runner_router)
 app.include_router(command_centre_router)
 app.include_router(directory_router)
 app.include_router(evidence_retention_router)

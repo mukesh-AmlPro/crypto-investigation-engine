@@ -10,11 +10,13 @@
 """
 import hashlib
 import os
+import re
+import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import audit
 from app.auth import require_roles
@@ -40,6 +42,16 @@ def ensure_schema(db):
         status TEXT NOT NULL DEFAULT 'unverified' CHECK(status IN ('unverified','accepted','rejected')),
         created_at TEXT NOT NULL, reviewed_by TEXT, reviewed_at TEXT, review_note TEXT NOT NULL DEFAULT '', label_id TEXT)""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_scam_reports_client ON public_scam_reports(client_hash, created_at)")
+    # S13.5: a name for the credit, only when the reporter asked for it. Shown to the Super Admin and nowhere else.
+    if "credit_name" not in {r[1] for r in db.execute("PRAGMA table_info(public_scam_reports)")}:
+        try:
+            db.execute("ALTER TABLE public_scam_reports ADD COLUMN credit_name TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError as exc:      # another request added it at the same moment
+            if "duplicate column" not in str(exc):
+                raise
+    db.execute("""CREATE TABLE IF NOT EXISTS public_report_corrections (
+        id TEXT PRIMARY KEY, report_ref TEXT NOT NULL, wish TEXT NOT NULL, explanation TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', client_hash TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','accepted','rejected')), created_at TEXT NOT NULL, reviewed_by TEXT, reviewed_at TEXT, review_note TEXT NOT NULL DEFAULT '')""")
 
 
 def _client_hash(request: Request) -> str:
@@ -87,6 +99,8 @@ class ScamReportIn(BaseModel):
     amount_lost: str = Field(default="", max_length=100)
     contact: str = Field(default="", max_length=254)
     website: str = Field(default="", max_length=200)  # honeypot: must stay empty
+    credit_name: str = Field(default="", max_length=80)
+    credit_consent: bool = False  # without it a name is refused, not stored
     consent: bool = False  # DPDP: the reporter agrees to the report being processed as described in the privacy policy
 
 
@@ -97,6 +111,9 @@ def submit_report(payload: ScamReportIn, request: Request):
         return {"status": "received", "reference": "RPT-" + uuid.uuid4().hex[:8].upper()}
     if payload.consent is not True:
         raise HTTPException(status_code=422, detail="Please agree to the processing of your report (see the privacy policy)")
+    credit = " ".join("".join(ch if ch.isprintable() else " " for ch in payload.credit_name).split())
+    if credit and payload.credit_consent is not True:
+        raise HTTPException(status_code=422, detail="Tick the box for the credit name, or leave the name empty")
     if payload.network not in ORDER:
         raise HTTPException(status_code=422, detail="Choose a supported network")
     if payload.scam_type == ATTRIBUTION:
@@ -124,9 +141,9 @@ def submit_report(payload: ScamReportIn, request: Request):
             raise HTTPException(status_code=429, detail="Too many reports from this connection. Please try again later.")
         ref = "RPT-" + _now().strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:6].upper()
         db.execute("""INSERT INTO public_scam_reports (id,network,address,tx_hash,scam_type,description,evidence_urls,amount_lost,contact,
-                      client_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                      client_hash,created_at,credit_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                    (ref, payload.network, address, payload.tx_hash.strip(), payload.scam_type, payload.description,
-                    payload.evidence_urls, payload.amount_lost, payload.contact.strip(), client, _now().isoformat()))
+                    payload.evidence_urls, payload.amount_lost, payload.contact.strip(), client, _now().isoformat(), credit))
         audit.record(db, "public.scam_report_received", actor={"email": "public"}, target_type="scam_report", target_id=ref,
                      details={"network": payload.network})
     return {"status": "received", "reference": ref,
@@ -143,6 +160,109 @@ def contribution_stats():
         row = db.execute("""SELECT COUNT(*), COUNT(CASE WHEN scam_type=? THEN 1 END)
                             FROM public_scam_reports WHERE status='accepted'""", (ATTRIBUTION,)).fetchone()
     return {"accepted_scam_reports": row[0] - row[1], "accepted_attribution_references": row[1]}
+
+
+@public_router.get("/scam-reports/totals")
+def contribution_totals():
+    """How many reports came in and what the review said. Numbers only: no network, date, address or name."""
+    with connect() as db:
+        ensure_schema(db)
+        n = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM public_scam_reports GROUP BY status")}
+        fixed = db.execute("SELECT COUNT(*), COUNT(CASE WHEN status='accepted' THEN 1 END) FROM public_report_corrections").fetchone()
+    accepted, refused, waiting = n.get("accepted", 0), n.get("rejected", 0), n.get("unverified", 0)
+    return {"received": accepted + refused + waiting, "checked": accepted + refused, "accepted": accepted, "refused": refused, "waiting": waiting, "corrections_received": fixed[0], "corrections_accepted": fixed[1],
+            "note": "Accepted means that the report passed a check by a person. It does not prove that somebody did wrong."}
+
+
+WISHES = {"mistake": "Something in my report is wrong", "withdraw": "Please withdraw my report", "more": "I have more information"}
+
+
+class ReportCorrectionIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    reference: str = Field(min_length=8, max_length=40)
+    wish: str
+    explanation: str = Field(min_length=10, max_length=5000)
+    contact: str = Field(default="", max_length=254)
+    website: str = Field(default="", max_length=200)  # honeypot
+    consent: bool = False
+
+    @field_validator("reference")
+    @classmethod
+    def shape(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not re.fullmatch(r"RPT-(?:\d{8}-[0-9A-F]{6}|[0-9A-F]{8})", value):
+            raise ValueError("The reference looks like RPT-20260131-AB12CD")
+        return value
+
+
+@public_router.post("/scam-reports/corrections", status_code=201)
+def submit_report_correction(payload: ReportCorrectionIn, request: Request):
+    """A wish about an earlier report. It changes nothing by itself, and the answer never says whether the reference exists."""
+    answer = {"status": "received", "message": "Thank you. If this reference belongs to a report, a person reads your message together with it. Nothing changes automatically."}
+    if payload.website:
+        return answer
+    if payload.consent is not True:
+        raise HTTPException(status_code=422, detail="Please agree to the processing of your message (see the privacy policy)")
+    if payload.wish not in WISHES:
+        raise HTTPException(status_code=422, detail="Choose what should happen with the report")
+    client = _client_hash(request)
+    with connect() as db:
+        ensure_schema(db)
+        since = (_now() - timedelta(hours=1)).isoformat()
+        if db.execute("SELECT COUNT(*) FROM public_report_corrections WHERE client_hash=? AND created_at>=?", (client, since)).fetchone()[0] >= HOURLY_LIMIT:
+            raise HTTPException(status_code=429, detail="Too many messages from this connection. Please try again later.")
+        ref = "RCO-" + _now().strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:6].upper()
+        db.execute("INSERT INTO public_report_corrections (id,report_ref,wish,explanation,contact,client_hash,created_at) VALUES (?,?,?,?,?,?,?)",
+                   (ref, payload.reference, payload.wish, payload.explanation, payload.contact.strip(), client, _now().isoformat()))
+        audit.record(db, "public.report_correction_received", actor={"email": "public"}, target_type="report_correction", target_id=ref, details={"wish": payload.wish})
+    return answer
+
+
+@admin_router.get("/corrections")
+def list_report_corrections(status: str = "new", user=Depends(require_roles(SUPER_ADMIN))):
+    if status not in ("new", "accepted", "rejected", "all"):
+        raise HTTPException(status_code=422, detail="Unknown status")
+    with connect() as db:
+        ensure_schema(db)
+        rows = db.execute("SELECT * FROM public_report_corrections" + ("" if status == "all" else " WHERE status=?") + " ORDER BY created_at DESC LIMIT 300", () if status == "all" else (status,)).fetchall()
+        items = []
+        for r in rows:
+            report = db.execute("SELECT id,network,address,scam_type,status,created_at,label_id FROM public_scam_reports WHERE id=?", (r["report_ref"],)).fetchone()
+            items.append({k: r[k] for k in r.keys() if k != "client_hash"} | {"wish_text": WISHES[r["wish"]], "report": dict(report) if report else None})
+    return {"items": items, "note": "Anybody who knows a reference can write here. Check that the message fits the report before you act on it."}
+
+
+class CorrectionReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: str = Field(pattern="^(accept|reject)$")
+    note: str = Field(min_length=5, max_length=2000)
+    refuse_report: bool = False
+
+
+@admin_router.post("/corrections/{ref}/review")
+def review_report_correction(ref: str, payload: CorrectionReviewIn, user=Depends(require_roles(SUPER_ADMIN))):
+    """Accepting keeps the message as a justified one. The report is set to refused only when the Super Admin asks for it; a label is never changed here."""
+    if payload.refuse_report and payload.decision != "accept":
+        raise HTTPException(status_code=422, detail="A report can be set to refused only together with an accepted message")
+    with connect() as db:
+        ensure_schema(db)
+        db.commit()
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM public_report_corrections WHERE id=?", (ref,)).fetchone()
+        if row is None or row["status"] != "new":
+            raise HTTPException(status_code=404, detail="No open message with this reference")
+        report = db.execute("SELECT * FROM public_scam_reports WHERE id=?", (row["report_ref"],)).fetchone()
+        if payload.refuse_report and report is None:
+            raise HTTPException(status_code=409, detail="No report has this reference")
+        db.execute("UPDATE public_report_corrections SET status=?, reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?",
+                   ("accepted" if payload.decision == "accept" else "rejected", user["email"], _now().isoformat(), payload.note.strip(), ref))
+        if payload.refuse_report:
+            db.execute("UPDATE public_scam_reports SET status='rejected', reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?",
+                       (user["email"], _now().isoformat(), f"{report['review_note']} [{ref}: {payload.note.strip()}]".strip()[:4000], report["id"]))
+        audit.record(db, "public.report_correction_reviewed", actor=user, target_type="report_correction", target_id=ref,
+                     details={"decision": payload.decision, "report": row["report_ref"], "report_was": report["status"] if report else None, "report_refused": payload.refuse_report})
+    return {"id": ref, "status": "accepted" if payload.decision == "accept" else "rejected", "report_refused": payload.refuse_report,
+            "next_step": "A label was made from this report. Correct or withdraw it in Address intelligence; this did not change it." if payload.decision == "accept" and report is not None and report["label_id"] else None}
 
 
 @admin_router.get("")

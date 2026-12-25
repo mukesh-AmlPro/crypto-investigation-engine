@@ -1,4 +1,6 @@
 /* Central Intelligence Database (Super Admin). Black, charcoal and gold, matching the AMLPro workspace. */
+/* S12.18.04: colours that one rule uses, named by hue and lightness (aNN: opacity). The same name has the same value in every stylesheet. No theme changes them. */
+:root{--tone-gold-14:#2a231b;--tone-gold-29:#7a5a1c;--tone-gold-45:#8a7a5a;--tone-green-33:#3d6b3d;--tone-green-73:#9fd69f;--tone-red-32-b:#7a2b2b;--tone-red-46:#c0392b;--tone-red-79:#f1a1a1;--tone-sky-42:#4a6b8a}
 .ci{--ci-gold:#e8b75a;--ci-gold-2:#f5d08a;--ci-panel:#141110;--ci-panel-2:#1b1714;--ci-line:#3a2f22;--ci-mute:#a99d8a}
 .ci-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 .ci-head h2{margin:0;font-size:22px;letter-spacing:.2px}
@@ -18,10 +20,10 @@
 .ci-bar i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#8a6420,var(--ci-gold));min-width:2px}
 .ci-bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .ci-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--ci-line)}
-.ci-pill.ok{border-color:#3d6b3d;color:#9fd69f}.ci-pill.warn{border-color:#7a5a1c;color:var(--ci-gold-2)}.ci-pill.bad{border-color:#7a2b2b;color:#f1a1a1}
+.ci-pill.ok{border-color:var(--tone-green-33);color:var(--tone-green-73)}.ci-pill.warn{border-color:var(--tone-gold-29);color:var(--ci-gold-2)}.ci-pill.bad{border-color:var(--tone-red-32-b);color:var(--tone-red-79)}
 .ci-layer{border-left:3px solid var(--ci-line);padding:6px 10px;margin:8px 0}
-.ci-layer.official{border-color:#c0392b}.ci-layer.attributed{border-color:var(--ci-gold)}.ci-layer.unverified{border-color:#8a7a5a}.ci-layer.research{border-color:#4a6b8a}
-.ci-meter{height:12px;border-radius:8px;background:#2a231b;overflow:hidden}.ci-meter i{display:block;height:100%;background:linear-gradient(90deg,#8a6420,var(--ci-gold))}
+.ci-layer.official{border-color:var(--tone-red-46)}.ci-layer.attributed{border-color:var(--ci-gold)}.ci-layer.unverified{border-color:var(--tone-gold-45)}.ci-layer.research{border-color:var(--tone-sky-42)}
+.ci-meter{height:12px;border-radius:8px;background:var(--tone-gold-14);overflow:hidden}.ci-meter i{display:block;height:100%;background:linear-gradient(90deg,#8a6420,var(--ci-gold))}
 @media (max-width:640px){.ci-bar{grid-template-columns:90px 1fr 70px}.ci-search .address{min-width:0;flex:1}}
 .ci-lookup{margin:0 0 12px}
 .ci-lookup summary{width:fit-content;cursor:pointer}

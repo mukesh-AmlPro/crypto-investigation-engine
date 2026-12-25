@@ -206,7 +206,7 @@
         `<span class="mono">${e(r.id)}</span><br><span class="hint">${e(fmtTime(r.created_at))}</span>`,
         addrLink(r.network, r.address, r.address) + (r.tx_hash ? `<br>${txLink(r.network, r.tx_hash)}` : ''),
         `<b>${e(r.scam_type)}</b>${r.amount_lost ? ' · lost ' + e(r.amount_lost) : ''}<br>${e(r.description)}` + (r.evidence_urls ? `<br><span class="hint">Evidence: ${e(r.evidence_urls)}</span>` : ''),
-        e(r.contact || '—'),
+        e(r.contact || '—') + (r.credit_name ? `<br><span class="hint">Wants credit as: ${e(r.credit_name)}</span>` : ''),
         r.status === 'unverified' ? `<div class="grid" style="gap:6px"><label class="hint" ${r.scam_type === 'attribution reference' ? 'hidden' : ''}><input type="checkbox" data-srrec="${e(r.id)}"> Create intelligence record as</label>` +
           `<select class="field" data-srclass="${e(r.id)}" ${r.scam_type === 'attribution reference' ? 'hidden' : ''}>${opts}</select><input class="field" data-srnote="${e(r.id)}" placeholder="${r.scam_type === 'attribution reference' ? 'How did you verify the source?' : 'Review note'}">` +
           `<div class="formrow"><button class="btn" type="button" data-sr="${e(r.id)}" data-decision="accept">Accept</button><button class="btn secondary" type="button" data-sr="${e(r.id)}" data-decision="reject">Reject</button></div></div>`

@@ -23,7 +23,7 @@
       const r = await fetch('/api/v1/public/scam-reports', {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({network: $('rNet').value, address: $('rAddr').value.trim(), tx_hash: $('rTx').value.trim(), scam_type: $('rType').value,
           description: $('rDesc').value, evidence_urls: $('rEvidence').value, amount_lost: $('rAmount').value, contact: $('rContact').value, website: $('rWebsite').value,
-          consent: $('rConsent').checked})});
+          consent: $('rConsent').checked, credit_name: $('rCredit').value.trim(), credit_consent: $('rCreditOk').checked})});
       const d = await r.json().catch(() => ({}));
       msg.hidden = false;
       if (r.ok) {
