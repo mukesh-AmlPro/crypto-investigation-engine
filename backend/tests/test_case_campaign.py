@@ -81,7 +81,7 @@ def test_hosts(text, host):
 def test_saved_investigations_count(client):  # noqa: F811
     a = case(client, "Case A", wallets=[OTHER])
     b = case(client, "Case B")
-    inv = client.post("/api/v1/workspace/investigations", json={"title": "T", "network": "bitcoin", "address": ADDR, "snapshot": {}, "graph": {"nodes": [{"address": OTHER}]}}).json()
+    inv = client.post("/api/v1/workspace/investigations", json={"title": "Trace", "network": "bitcoin", "address": ADDR, "snapshot": {}, "graph": {"nodes": [{"address": OTHER}]}}).json()
     client.post(f"/api/v1/cases/{b}/links", json={"kind": "investigation", "reference": inv["id"]})
     d = get(client, a)
     assert d["case_count"] == 2
