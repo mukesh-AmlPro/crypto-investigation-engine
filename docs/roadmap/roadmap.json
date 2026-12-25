@@ -191,9 +191,9 @@
             {
               "id": "S1.12.05",
               "title": "External report release permissions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: An organisation can require a release before case content leaves (workspace policy, set by the Super Admin, versioned, off by default). Reports, bundles, evidence graphs, manifests and files, saved investigations, share links, client updates and STIX bundles are then refused by the server until the case reviewer or the Super Admin released exactly that SHA-256. A policy that cannot be read counts as required; every step is audited. Tests: backend/tests/test_release_gate.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Owner to confirm the list of downloads that are not covered (wallet, forensic, screening, breach, history, canvas and treasury files), then try the rule on a real case."
             }
           ]
         },
@@ -361,9 +361,9 @@
             {
               "id": "S1.17.01",
               "title": "Cryptographic agility",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/CRYPTOGRAPHIC_AGILITY.md names every method, its file, how stored data names the method and how to replace it; a test fails when a file outside the list uses one. Password checks accept a higher round count written with the hash; the higher count is not written yet. Tests: backend/tests/test_crypto_inventory.py.",
+              "next": "After this version has run on production, write the higher password round count at sign-in."
             }
           ]
         },
@@ -414,9 +414,9 @@
             {
               "id": "S1.18.06",
               "title": "Per-case investigation quotas",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The case owner or the Super Admin can set a limit of searches for a case; it is off by default. The server checks it together with the monthly reservation, before any provider is asked; failed searches are given back; changes are on the case timeline. Tests: backend/tests/test_case_quota.py, test_entitlements.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required."
             }
           ]
         }
@@ -963,7 +963,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured.",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine.",
           "subtasks": [
             {
               "id": "S2.12.01",
@@ -3991,9 +3991,9 @@
             {
               "id": "S5.8.01",
               "title": "Protocol dependency graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit."
             },
             {
               "id": "S5.8.02",
@@ -4029,9 +4029,9 @@
             {
               "id": "S5.9.01",
               "title": "Suspicious liquidity withdrawal evidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: removals from Uniswap V2 pairs and V3 pools with share of the reserves, signer, time since creation and whether the signer made the pool; liquidity that enters and leaves in one block is counted apart. Read live from this machine: 5 of 7 randomly picked week-old V2 pairs had 99.95-99.97% removed by the pool's maker within 8.5 hours. Unread blocks are named; never called fraud. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes."
             }
           ]
         },
@@ -4098,9 +4098,9 @@
             {
               "id": "S5.11.01",
               "title": "Oracle divergence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs.",
+              "next": "Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation."
             },
             {
               "id": "S5.11.02",
@@ -4146,7 +4146,7 @@
               "id": "S5.12.02",
               "title": "Treasury flows",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s. 2026-12-25: a payment of a Safe treasury shows the Safe transaction (hash, nonce, confirmations) or the Safe module that carried it. 7 real DAO Safes on Ethereum, 196 payment transactions: 68 linked (61 Safe transactions, all with confirmations, and 7 by module), 127 with none found, 1 not checked. Hashes came from the Safe service, so the full page is not yet checked live. Aragon is not linked. Tests: backend/tests/test_treasury.py.",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s. 2026-12-25: a payment of a Safe treasury shows the Safe transaction (hash, nonce, confirmations) or the Safe module that carried it. 7 real DAO Safes on Ethereum, 196 payment transactions: 68 linked (61 Safe transactions, all with confirmations, and 7 by module), 127 with none found, 1 not checked. Hashes came from the Safe service, so the full page is not yet checked live. Aragon is not linked. Tests: backend/tests/test_treasury.py. 2026-12-25 production after #786: Gitcoin Safe 63 payments, 56 linked to a Safe transaction, all 56 with confirmations, 7 none found, 33 to 39 s. Uniswap treasury 33 payments, 28 linked, 48 s.",
               "next": "Safe and Aragon payments are not linked; check on production."
             },
             {
@@ -4942,9 +4942,9 @@
             {
               "id": "S6.17.03",
               "title": "Early-warning lead time",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: For wallets that the organisation assessed or watched and that were later added to an official list, the control centre shows the days from the first own High or Critical assessment or alert to the listing, as at least and at most. A middle value needs five wallets; otherwise 'not enough data'. Tests: backend/tests/test_designation_lead_time.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Needs real listings before any figure exists. A High sign is not a prediction of sanctions."
             }
           ],
           "evidence": "2026-12-18: backend/app/intel/early_warning.py: when a scam, hack, ransomware, darknet, mixer, seizure or sanctions label becomes active with an officially confirmed, independently verified or publicly reported classification (added approved or approved after review), every enabled watch that already transacted with that address gets a high counterparty_flagged_illicit alert (victim-cluster/destination warning) and a watch on the address itself a critical watched_address_flagged alert; heuristic, unverified, community and user labels never trigger; global labels reach all organisations, organisation labels only their own; with S6.10/S6.19.01 for sanctions designations. Tests: backend/tests/test_early_warning.py"
@@ -5833,9 +5833,9 @@
             {
               "id": "S7.15.07",
               "title": "Campaign Financial Crime DNA",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 'Find connected cases' also shows which networks, assets, websites and kinds of incident at least two connected cases record, and for each case the loss dates, the lowest and highest amount per asset and what is not recorded. No score. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Check with real connected cases."
             },
             {
               "id": "S7.15.08",
@@ -5937,9 +5937,9 @@
             {
               "id": "S7.18.01",
               "title": "Concept drift monitoring",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs.",
+              "next": "Read it on production after wallets were checked with risk-0.5."
             },
             {
               "id": "S7.18.02",
@@ -5952,7 +5952,7 @@
               "id": "S7.18.03",
               "title": "Behaviour deviation score",
               "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py.",
+              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py. 2026-12-25: seven explainable theft signals and a held-out test are written (`backend/scripts/theft_signals.py`, `docs/benchmarks/theft_signals.json`); no wallet history could be read (Routescan HTTP 429), so no signal is proven or shown to users.",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             },
             {
@@ -6339,7 +6339,7 @@
               "id": "S8.9.02",
               "title": "Risk policy breach report",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open. Owner decision 2026-12-25: a Super Admin sees the screenings of everyone in the organisation, with who ran each one, and each view is recorded.",
+              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open. Owner decision 2026-12-25: a Super Admin sees the screenings of everyone in the organisation, with who ran each one, and each view is recorded. 2026-12-25 production after #786: the Super Admin report covers the organisation, 15 breaches in December, none open.",
               "next": "Check on production."
             }
           ]
@@ -6366,7 +6366,7 @@
               "id": "S8.11.01",
               "title": "Multi-victim campaign case linking",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: \"Find connected cases\" on a case lists other cases that the person may open and that record the same wallet, transaction or website, directly or through another case, with the losses recorded in them (one transaction counted once). Services and platforms connect nothing, and cases the person cannot open are not mentioned. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs. Test data only.",
+              "evidence": "2026-12-25: \"Find connected cases\" on a case lists other cases that the person may open and that record the same wallet, transaction or website, directly or through another case, with the losses recorded in them (one transaction counted once). Services and platforms connect nothing, and cases the person cannot open are not mentioned. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs. Test data only. 2026-12-25 production after #786: 4 cases compared, no connection, as expected for these cases. A real connection is not yet seen live.",
               "next": "Check with several real cases; the same EVM address on two networks is not connected."
             },
             {
@@ -6680,29 +6680,29 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Text in screenshots (needs free text recognition that keeps the picture inside the platform) and an automatic check that a named transaction exists on its chain.",
+          "next": "Text in screenshots (S8.20.02).",
           "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`.",
           "subtasks": [
             {
               "id": "S8.20.01",
               "title": "Authorised message importer",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: an investigator uploads a WhatsApp .txt or Telegram .json export to the case; it is read only after its SHA-256 is checked, and nothing is collected from a messenger. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.02",
               "title": "Screenshot extraction",
               "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read.",
+              "next": "Free text recognition that keeps the picture inside the platform and needs no weaker security policy."
             },
             {
               "id": "S8.20.03",
               "title": "Media provenance metadata",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Picture details\" lists camera, software, time, place and PNG text entries of a picture as written, and says when content credentials (C2PA) are present but not verified. Their presence or absence is never a finding. Tests: backend/tests/test_media_evidence.py.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.04",
@@ -6714,16 +6714,16 @@
             {
               "id": "S8.20.05",
               "title": "Message evidence revision history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: two exports of one chat can be compared: same messages, messages with another text at one time and sender, and messages in one export only, with those inside the shared part first. Files stay unchanged in the evidence store. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S8.20.06",
               "title": "Message-level evidence fingerprinting",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: each message has a SHA-256 of its time, sender and text as written; it is shown with each mention, stored in the case link and used to compare exports. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             }
           ]
         }
@@ -6771,9 +6771,9 @@
             {
               "id": "S9.5.01",
               "title": "Investigation query cost estimator",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The Auto trace form shows, before the start, the most a trace can use from the limits in the code and the lowest, middle and highest use of completed traces with the same settings, or says that none is recorded. No forecast. Tests: backend/tests/test_trace_cost.py, scripts/tests/test_case_work_ui.cjs. Fixture source only.",
+              "next": "Check after live traces; earlier use is recorded only from deployment on."
             },
             {
               "id": "S9.5.02",
@@ -7815,16 +7815,16 @@
             {
               "id": "S9.14.04",
               "title": "Client-friendly explanation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 'Summary for the client' on a case writes a plain draft by fixed rules from recorded findings, without AI, in three lists: confirmed, estimated or reported, unknown. A loss that the blockchain check contradicts is not called confirmed, and no sanctions match is never called safe. The server refuses to save the draft until its first line is removed; saved texts are append-only versions. Tests: backend/tests/test_case_client_explanation.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Read by an investigator and a client on a real case. English only."
             },
             {
               "id": "S9.14.05",
               "title": "Analyst-approved reusable playbooks",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: On the Playbooks page an investigator writes a checklist; a named reviewer other than the author, or the Super Admin, approves or returns a version. Versions, reviews and ticks are append-only. An approved version can be used on a case, where each step keeps who marked it and when. Drafts are hidden from everyone else. Tests: backend/tests/test_team_playbooks.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Use one checklist on a real case."
             },
             {
               "id": "S9.14.06",
@@ -7836,9 +7836,9 @@
             {
               "id": "S9.14.07",
               "title": "Counterparty due-diligence assistant",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Wallet checks only: identity, ownership and licences are not checked. Check with real records."
             }
           ]
         }
@@ -8076,9 +8076,9 @@
             {
               "id": "S10.14.04",
               "title": "Public intelligence source change history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: \"Versions of the lists\" on the Data transparency page (`GET /api/v1/intel/source-history`, `backend/app/intel/source_history.py`). At each start the bundled lists are compared with the last record; a change adds an append-only row with SHA-256, entries, new and gone. Downloaded sanctions versions are listed beside them, and a date shows which versions were in use. Days before the first record are said to be unknown. Tests: backend/tests/test_source_history.py, scripts/tests/test_source_history_ui.cjs.",
+              "next": "Read it on production after the second release with this record."
             }
           ],
           "evidence": "2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py"
@@ -8137,16 +8137,16 @@
             {
               "id": "S10.15.07",
               "title": "Authorised message-to-wallet graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: a picture of which message of a chat export names which wallet, transaction or website, with the same facts in the table. A named transaction can be read on its chain (one search) and is compared with the wallets of the file. Senders are not made into profiles. Tests: backend/tests/test_message_evidence.py, scripts/tests/test_evidence_text_ui.cjs.",
+              "next": "Check on production with a real case and its investigator."
             },
             {
               "id": "S10.15.08",
               "title": "Business counterparty risk comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: Two to five customers can be compared side by side: checks, most serious saved result with its reasons, networks, decisions and policy, in the chosen order, without ranking or score. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Covers counterparties that are saved as customers. Check with real records."
             }
           ]
         }
@@ -8215,9 +8215,9 @@
             {
               "id": "S11.5.02",
               "title": "Organisation risk-policy management",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25 checked: the saved organisation policy (`backend/app/policy_templates.py`, Screening page) holds the review score, the categories that always need review, authority and record keeping; every change is a new version with who and when, only a Super Admin can change it, and the breach report applies the version in force at the time. Stricter policies per customer: customer_policy.py. Tests: backend/tests/test_policy_templates.py, test_breach_report.py, test_customer_policy.py.",
+              "next": "Owner review on production."
             }
           ],
           "evidence_history": [
@@ -8356,16 +8356,16 @@
             {
               "id": "S11.9.04",
               "title": "Monthly customer value statement",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The control centre shows the Super Admin a monthly statement counted from records: searches, screenings, cases, reports and files, alerts raised and handled. No money and no time saved. A month before the first record is shown as not available, not as zero. Tests: backend/tests/test_activity_statement.py, test_rbac_matrix.py, scripts/tests/test_release_checks_ui.cjs. Test data only.",
+              "next": "Check one month against production."
             },
             {
               "id": "S11.9.05",
               "title": "Agency productivity analytics",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: The control centre shows the Super Admin the organisation's cases opened and closed per month, the time to close (only from 5 closed cases) and open work by age. No names, no ranking. Tests: backend/tests/test_case_throughput.py, test_rbac_matrix.py, scripts/tests/test_case_work_ui.cjs. Test data only.",
+              "next": "Check the figures against production cases."
             }
           ]
         }
@@ -10216,36 +10216,36 @@
             {
               "id": "S13.8.01",
               "title": "Reproducible test library",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the seeded fixtures, their hash, the published results and the command to repeat them are in the repository (backend/app/benchmark.py, docs/benchmarks), and the same seed gives the same result in the test.",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.02",
               "title": "False positive dataset",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json).",
+              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests.",
               "next": "Other networks, and alerts besides the behaviour rules."
             },
             {
               "id": "S13.8.03",
               "title": "Adversarial forensic benchmark suite",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: 13 tricks run against the look-alike address, fake token and layering detectors (`backend/app/benchmark.py`, docs/benchmarks/README.md). It found that the old look-alike rule flagged the real address in three tricks, 20 of 20 tries each; fixed, now 0. Known misses are published. Synthetic data only. Tests: backend/tests/test_benchmark.py, test_poisoning.py.",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.04",
               "title": "Automated public benchmark regression",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: the required `test` check compares every published benchmark figure with a fresh run and fails when one differs (backend/tests/test_benchmark.py).",
+              "next": "Review by a person outside the project."
             },
             {
               "id": "S13.8.05",
               "title": "Behavioural detection benchmark",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5).",
+              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5). 2026-12-25: the Ethereum measurement script, its pass limits and its wallet list are in the repository and tested on made-up histories; the run on real wallets is outstanding.",
               "next": "Check the new score on production."
             }
           ],
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 44.11,
+    "subtask_weighted_completion_pct": 48.68,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 229,
+      "CODE COMPLETE": 255,
       "IN PROGRESS": 38,
-      "NOT STARTED": 71,
+      "NOT STARTED": 45,
       "BLOCKED": 1,
       "TESTING": 2
     }

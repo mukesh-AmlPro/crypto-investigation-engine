@@ -1,4 +1,4 @@
-"""Cases that record the same wallet, transaction or website, so that victims of one campaign can be handled together (roadmap S8.11.01, S7.15.03).
+"""Cases that record the same wallet, transaction or website, so that victims of one campaign can be handled together (roadmap S8.11.01, S7.15.03, S7.15.07).
 
 Only cases that the person may open are read; nothing says that other cases exist. Two cases are connected when both hold the same reference.
 Addresses labelled as services, and burn addresses, are listed apart and never connect cases, because strangers use them. A connection is a
@@ -114,6 +114,64 @@ def _losses(db, ids: set[str]) -> list[dict]:
     return [{**t, "confirmed": format(t["confirmed"], "f"), "estimated": format(t["estimated"], "f"), "cases": len(t["cases"])} for _, t in sorted(totals.items())]
 
 
+FACTS = ("network", "asset", "website", "kind of incident")
+
+
+def compare_facts(db, cases: list[dict], refs: dict) -> dict:
+    """What connected cases have in common and how they differ (S7.15.07). Recorded facts only: no score and no conclusion about offenders.
+
+    In common: the same value in at least two cases. A case without any value of a kind is listed as "not recorded", never as different."""
+    ids = [c["id"] for c in cases]
+    marks, have = ",".join("?" * len(ids)), {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    values = {c: {k: set() for k in FACTS} for c in ids}
+    amounts, dates, blank = {c: defaultdict(list) for c in ids}, {c: [] for c in ids}, dict.fromkeys(ids, 0)
+    for c in cases:
+        if c["network"]:
+            values[c["id"]]["network"].add(c["network"])
+        for kind, network, value in refs.get(c["id"], ()):
+            if network:
+                values[c["id"]]["network"].add(network)
+            if kind == "website" and not _platform(value):
+                values[c["id"]]["website"].add(value)
+    if "case_loss_entries" in have:
+        for r in db.execute(f"SELECT * FROM case_loss_entries WHERE withdrawn_at IS NULL AND case_id IN ({marks})", ids):
+            cid, asset = r["case_id"], r["asset"].upper()
+            values[cid]["asset"].add(asset)
+            if r["network"]:
+                values[cid]["network"].add(r["network"])
+            dates[cid].append(r["occurred_on"])
+            try:
+                amount = Decimal(r["amount"])
+            except (InvalidOperation, TypeError):
+                blank[cid] += 1
+            else:
+                amounts[cid][asset].append(amount)
+    if "case_client_intake_versions" in have:
+        for r in db.execute(f"""SELECT case_id, record FROM case_client_intake_versions v WHERE case_id IN ({marks})
+                                AND version=(SELECT MAX(version) FROM case_client_intake_versions x WHERE x.case_id=v.case_id)""", ids):
+            if kind := json.loads(r["record"]).get("incident_type"):
+                values[r["case_id"]]["kind of incident"].add(str(kind).replace("_", " "))
+    holders = defaultdict(set)
+    for cid in ids:
+        for kind in FACTS:
+            for value in values[cid][kind]:
+                holders[(kind, value)].add(cid)
+    known = {kind: sum(bool(values[c][kind]) for c in ids) for kind in FACTS}
+    rows = [{"kind": k, "value": v, "cases": len(c), "recorded_in": known[k]} for (k, v), c in sorted(holders.items(), key=lambda x: (FACTS.index(x[0][0]), -len(x[1]), x[0][1]))]
+    plain = lambda d: format(d, "f")  # noqa: E731
+    return {"cases_compared": len(ids), "common": [r for r in rows if r["cases"] > 1][:MAX_REFERENCES], "common_count": sum(r["cases"] > 1 for r in rows),
+            "cases": [{"id": c, **{k.replace(" ", "_"): sorted(values[c][k]) for k in FACTS}, "first_loss_on": min(dates[c], default=None), "last_loss_on": max(dates[c], default=None),
+                       "amounts": [{"asset": a, "entries": len(v), "lowest": plain(min(v)), "highest": plain(max(v))} for a, v in sorted(amounts[c].items())], "losses_without_amount": blank[c],
+                       "not_recorded": [k for k in FACTS if not values[c][k]] + ([] if dates[c] else ["loss"])} for c in ids],
+            "rule": "In common means that at least two of these cases record the same value. A network or an asset that many people use says little. The kind of incident is what the team wrote in "
+                    "the latest client intake. Nothing here is a score."}
+
+
+def _platform(host: str) -> bool:
+    # github.io itself is a platform; name.github.io is one person's page
+    return host in PLATFORMS or any(host.endswith("." + p) for p in PLATFORMS if p not in OWN_PAGES)
+
+
 def campaign(db, case_id: str, user: dict) -> dict:
     cases = _visible(db, user)
     partial, cases = len(cases) > MAX_CASES, cases[:MAX_CASES]
@@ -136,8 +194,7 @@ def campaign(db, case_id: str, user: dict) -> dict:
             if named or is_burn(network, a):
                 services[("wallet", network, a)] = named["label"] if named else "burn address"
     for key in shared:
-        # github.io itself is a platform; name.github.io is one person's page
-        if key[0] == "website" and (key[2] in PLATFORMS or any(key[2].endswith("." + p) for p in PLATFORMS if p not in OWN_PAGES)):
+        if key[0] == "website" and _platform(key[2]):
             services[key] = "a site with pages of many people"
     near = defaultdict(set)
     for key, ids in shared.items():
@@ -160,6 +217,7 @@ def campaign(db, case_id: str, user: dict) -> dict:
     return {"case_id": case_id, "cases_compared": len(cases), "partial": partial,
             "cases": [{**{k: by_id[c][k] for k in ("id", "title", "status", "created_at")}, "steps": steps[c]} for c in group[:MAX_GROUP]], "case_count": len(group),
             "shared": listed(keys[:MAX_REFERENCES], inside), "shared_count": len(keys), "services": listed(pooled[:MAX_REFERENCES], set(by_id)), "losses": _losses(db, inside) if len(group) > 1 else [],
+            "facts": compare_facts(db, [by_id[c] for c in group[:MAX_GROUP]], refs) if len(group) > 1 else None,
             "note": NOTE}
 
 

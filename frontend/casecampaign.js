@@ -7,6 +7,15 @@
   const rows = (items, title) => items.map(s => [`${e(s.kind)}${s.network ? '<br><span class="hint">' + e(netName(s.network)) + '</span>' : ''}`, value(s) + (s.service ? `<br><span class="hint">${e(s.service)}</span>` : ''),
     s.cases.map(c => `${e(title[c.id] || c.id)} <span class="hint">(${e(c.recorded_as.join(', '))})</span>`).join('<br>')]);
 
+  // S7.15.07: recorded facts side by side. No score; a missing record is never shown as a difference.
+  const listed = v => v.length ? v.map(e).join(', ') : '<span class="hint">not recorded</span>';
+  const facts = (f, title) => !f ? '' : `<h4 class="mt">What the records have in common</h4>` + (f.common.length ? `<div class="tablewrap">${table(['Kind', 'Value', 'In how many cases'], f.common.map(c => [e(c.kind), c.kind === 'network' ? e(netName(c.value)) : e(c.value),
+      `${e(c.cases)} of the ${e(c.recorded_in)} that record one`]))}</div>` + (f.common_count > f.common.length ? `<p class="hint">${e(f.common_count - f.common.length)} more are not shown.</p>` : '') : '<p>No network, asset, website or kind of incident is the same in two cases.</p>') +
+    `<h4 class="mt">Case by case</h4><div class="tablewrap">${table(['Case', 'Losses dated', 'Amounts, lowest to highest', 'Networks', 'Websites', 'Kind of incident'], f.cases.map(c => [e(title[c.id] || c.id),
+      c.first_loss_on ? e(c.first_loss_on) + (c.last_loss_on === c.first_loss_on ? '' : ' to ' + e(c.last_loss_on)) : '<span class="hint">not recorded</span>',
+      (c.amounts.map(a => `${e(a.lowest)}${a.highest === a.lowest ? '' : ' to ' + e(a.highest)} ${e(a.asset)} <span class="hint">(${many(a.entries, 'loss', 'losses')})</span>`).join('<br>') || '<span class="hint">not recorded</span>') + (c.losses_without_amount ? `<br><span class="hint">${e(c.losses_without_amount)} without an amount</span>` : ''),
+      c.network.length ? c.network.map(x => e(netName(x))).join(', ') : listed([]), listed(c.website), listed(c.kind_of_incident)]))}</div><p class="hint">${e(f.rule)}</p>`;
+
   globalThis.caseCampaignHtml = function (d) {
     const title = Object.fromEntries(d.cases.map(c => [c.id, c.title])), others = d.cases.filter(c => c.id !== d.case_id);
     const limits = (d.partial ? `<p class="hint"><b>Only your ${e(d.cases_compared)} most recently changed cases were compared.</b></p>` : '');
@@ -17,7 +26,7 @@
         `<button class="btn secondary sm" type="button" data-campaign-open="${e(c.id)}">Open case</button>`]))}</div>` + (d.case_count > d.cases.length ? '<p class="hint">Not all connected cases are listed.</p>' : '') +
       `<h4 class="mt">What they share</h4><div class="tablewrap">${table(['Kind', 'Shared', 'Cases'], rows(d.shared, title))}</div>` + (d.shared_count > d.shared.length ? `<p class="hint">${e(d.shared_count - d.shared.length)} more are not shown.</p>` : '') +
       (d.losses.length ? `<h4 class="mt">Losses recorded in these cases</h4><div class="tablewrap">${table(['Asset', 'Confirmed', 'Estimated', 'Entries', 'Cases'], d.losses.map(l => [e(l.asset), e(l.confirmed), e(l.estimated), e(l.entries) + (l.without_amount ? ` <span class="hint">(${e(l.without_amount)} without an amount)</span>` : ''), e(l.cases)]))}</div>` : '') +
-      services + `<p class="hint">${e(d.note)}</p>`;
+      facts(d.facts, title) + services + `<p class="hint">${e(d.note)}</p>`;
   };
 
   document.addEventListener('DOMContentLoaded', () => {

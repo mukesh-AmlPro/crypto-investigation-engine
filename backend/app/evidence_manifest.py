@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import release_gate
 from app.auth import get_current_user
 from app.entitlements import download_user
 from app.db import connect
@@ -31,10 +32,11 @@ class ManifestIn(BaseModel):
 def build_manifest(case_id: str, payload: ManifestIn, user=Depends(download_user)):
     from app.case_management import ensure_case, record_event
     from app.evidence_vault import _file_row, _read_and_verify, ensure_vault_schema
-    from app.report_signing import content_hash_input, sign_report
+    from app.report_signing import content_hash_input, private_key, sign_report
+    private_key(create=True)  # a first-use key is written on its own connection, before ours holds any lock
     with connect() as db:
         ensure_vault_schema(db)
-        ensure_case(db, case_id, user)
+        case = ensure_case(db, case_id, user)
         items = []
         for n, fid in enumerate(dict.fromkeys(payload.file_ids), start=1):
             row = _file_row(db, case_id, fid)
@@ -44,6 +46,8 @@ def build_manifest(case_id: str, payload: ManifestIn, user=Depends(download_user
             items.append({"item": n, "name": f"item-{n}" if payload.withhold_names else row["original_filename"],
                           "size_bytes": row["size_bytes"], "sha256": row["sha256"], "uploaded_at": row["uploaded_at"],
                           "integrity_checked_at": datetime.now(timezone.utc).isoformat(), "integrity": "intact"})
+        release_gate.gate(db, user, "evidence_manifest", case_id, {"purpose": payload.purpose.strip(), "names_withheld": payload.withhold_names,
+                          "files": [{k: i[k] for k in ("item", "name", "size_bytes", "sha256", "uploaded_at")} for i in items]}, title=case["title"], case_id=case_id)
         manifest = {"report_id": "MAN-" + uuid.uuid4().hex[:12].upper(), "type": "evidence_manifest", "case_id": case_id,
                     "generated_at": datetime.now(timezone.utc).isoformat(), "generated_by": user["email"],
                     "purpose": payload.purpose.strip(), "files": items,

@@ -21,6 +21,7 @@ from app.blockchain.solana_routes import router as solana_router
 from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
+from app.intel.source_history import record_at_start as record_source_versions, router as source_history_router
 from app.intel.label_impact import router as label_impact_router
 from app.intel.labels import router as labels_router
 from app.intel.asset_registry import router as asset_registry_router
@@ -48,7 +49,8 @@ from app.intel.stablecoin_health import router as stablecoins_router
 from app.intel.usd_value import router as usd_router
 from app.intel.llm import router as llm_router
 from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
-from app.intel.designation_notices import router as designation_notices_router
+from app.activity_statement import router as activity_statement_router
+from app.intel.designation_notices import router as designation_notices_router, admin_router as designation_admin_router
 from app.intel.alert_latency import router as alert_latency_router
 from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
@@ -59,6 +61,9 @@ from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
+from app.intel.oracle_check import router as oracle_check_router
+from app.intel.liquidity import router as liquidity_router
+from app.intel.dependencies import router as dependencies_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -79,7 +84,13 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.case_client_explanation import router as case_client_explanation_router
+from app.release_gate import router as release_gate_router
+from app.case_quota import router as case_quota_router
+from app.case_throughput import router as case_throughput_router
+from app.team_playbooks import router as team_playbooks_router, case_router as case_playbooks_router
 from app.message_evidence import router as message_evidence_router
+from app.media_evidence import router as media_evidence_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
@@ -136,8 +147,10 @@ from app.policy_templates import router as policy_router
 from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
+from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
+from app.intel.score_drift import router as score_drift_router
 from app.intel.entity_groups import router as entity_groups_router
 from app.intel.mbal import router as mbal_router
 from app.db_intelligence import router as db_intel_router
@@ -188,6 +201,7 @@ def startup_stores():
     from app.intel.labels import load_official_packs
     with connect() as db:
         load_official_packs(db)
+    record_source_versions()
 
 
 @asynccontextmanager
@@ -253,6 +267,7 @@ app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=block
 app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(source_history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_sync_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -303,6 +318,8 @@ app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
+for protocol_router in (oracle_check_router, liquidity_router, dependencies_router):
+    app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(mev_proxy_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -317,7 +334,16 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(case_client_explanation_router)
+app.include_router(case_quota_router)
+app.include_router(release_gate_router)
+app.include_router(case_throughput_router)
+app.include_router(activity_statement_router)
+app.include_router(designation_admin_router)
+app.include_router(team_playbooks_router, dependencies=[module_guard("playbooks")])
+app.include_router(case_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(message_evidence_router)
+app.include_router(media_evidence_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)
@@ -380,8 +406,10 @@ app.include_router(policy_router)
 app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
+app.include_router(trace_cost_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
+app.include_router(score_drift_router)
 app.include_router(entity_groups_router)
 app.include_router(mbal_router)
 app.include_router(db_intel_router)

@@ -19,6 +19,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
+from app import release_gate
 from app.case_exports import EXPORT_EVENTS
 from app.case_management import ensure_case, record_event, utc_now
 from app.case_report import build_report, report_pdf
@@ -30,7 +31,7 @@ from app.evidence_vault import _read_and_verify, _record_verification, ensure_va
 from app.intel.history_export import EXPLORER_TX
 from app.intel.kyt_report import _cell
 from app.interop_export import normalise
-from app.report_signing import private_key, recompute_content_hash, sign_report
+from app.report_signing import NOT_HASHED, private_key, recompute_content_hash, sign_report
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
 
@@ -243,6 +244,10 @@ def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, di
              "transactions.csv": _transactions(db, case_id, report, from_graphs), **investigations}
     evidence, files["evidence/register.csv"] = _evidence(db, case_id, report, include, user)
     files.update(evidence)
+    # The hash that a release names leaves out what changes with every download: report number, times and signatures.
+    parts = {n: sha256(v).hexdigest() for n, v in files.items() if not n.startswith("report/")}
+    release_gate.gate(db, user, "case_bundle", case_id, {"evidence_files_included": include, "files": parts, "report": {k: v for k, v in report.items() if k not in NOT_HASHED},
+                      "text": {n: v.decode() for n, v in files.items() if n in parts and not n.startswith("evidence/files/")}}, title=report["case"]["title"], case_id=case_id)
     files["verify.py"] = Path(__file__).with_name("case_bundle_verify.py").read_bytes()
     signed = report["signature"]["status"] == "signed"
     files["README.txt"] = README.format(

@@ -206,7 +206,7 @@ async def verify_entry(case_id: str, entry_id: str, user=Depends(get_current_use
         if done >= MAX_CHECKS_PER_ENTRY:
             raise HTTPException(status_code=409, detail=f"An entry keeps at most {MAX_CHECKS_PER_ENTRY} on-chain checks")
 
-    reservation = reserve(user, "transaction_searches")   # the network call is made outside any database transaction
+    reservation = reserve(user, "transaction_searches", case_id=case_id)   # the network call is made outside any database transaction
     tx, outcome, unavailable = None, None, None
     try:
         tx = await get_adapter(entry["network"]).transaction(entry["tx_hash"])
