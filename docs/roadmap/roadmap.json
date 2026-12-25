@@ -5936,10 +5936,10 @@
         {
           "id": "S7.18",
           "title": "Explainable anomaly models and calibration",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning",
+          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.",
           "subtasks": [
             {
               "id": "S7.18.01",
@@ -5958,9 +5958,9 @@
             {
               "id": "S7.18.03",
               "title": "Behaviour deviation score",
-              "status": "IN PROGRESS",
-              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py. 2026-12-25: seven explainable theft signals and a held-out test are written (`backend/scripts/theft_signals.py`, `docs/benchmarks/theft_signals.json`); no wallet history could be read (Routescan HTTP 429), so no signal is proven or shown to users.",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "— 2026-12-22: explainable behaviour similarity between the wallet and other expanded wallets (shared counterparties, active hours, first funder, asset mix), shown as a lead only and not used in risk scores. Uncalibrated. Tests: backend/tests/test_forensic_report.py. 2026-12-25: seven explainable theft signals and a held-out test are written (`backend/scripts/theft_signals.py`, `docs/benchmarks/theft_signals.json`); no wallet history could be read (Routescan HTTP 429), so no signal is proven or shown to users. 2026-12-25: \"Beside wallets that Tether froze\" on the wallet page (TRON): payments with frozen wallets, reasons for and against, and the measured error rates. The list of 9,753 wallets that Tether froze since 2020 comes from the contract's own events, is part of the app, is read again once a day, and shows as a label on every page and in traces. It is a lead outside the risk score; wallets unlike the measured ones get no answer. Tests: backend/tests/test_issuer_freezes.py, scripts/tests/test_freeze_similarity_ui.cjs; checked in Chrome at 360 and 1280 px with real wallets.",
+              "next": "Production check. The owner decides whether a freeze by the issuer should count in the risk score."
             },
             {
               "id": "S7.18.04",
@@ -5969,7 +5969,8 @@
               "evidence": "2026-12-24: already built: a draft risk rule is run against a stored sample of categorised transfers next to the active rules, only for the Super Admin, and audited. backend/tests/test_rule_versions_backtest.py passed.",
               "next": "The sample is bounded; it is not a full history."
             }
-          ]
+          ],
+          "evidence": "2026-12-25: two models (points and logistic regression) and the present rule count were compared on 160 TRON wallets that Tether froze later and 160 ordinary ones; the choice was made on one half and measured once on the other half and on 160 wallets of the year before: 27 of 80 and 40 of 80 marked, 2 of 80 and 4 of 80 ordinary ones marked by mistake (docs/benchmarks/frozen_wallets.json, backend/scripts/frozen_wallets.py). Signals speak for and against; the older year is the drift check. The present behaviour rules pointed the wrong way, which supports that they set no level."
         },
         {
           "id": "S7.19",
@@ -6684,11 +6685,11 @@
         {
           "id": "S8.20",
           "title": "Authorised message and screenshot evidence extraction",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Text in screenshots (S8.20.02).",
-          "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`.",
+          "next": "Production check.",
+          "evidence": "2026-12-25: a text evidence file of a case has \"Find wallets and sites\" (`GET /api/v1/cases/{id}/evidence/files/{file}/mentions`, `backend/app/message_evidence.py`). It reads WhatsApp .txt exports, Telegram .json exports and other text after checking the SHA-256, and lists wallet, transaction and website candidates with message number, time and sender as written and an excerpt. An investigator chooses the network and adds each one; the link then records the file, message and hash. Each reading is audited. The people in a chat are not listed or profiled. Tests: `backend/tests/test_message_evidence.py`, `scripts/tests/test_evidence_text_ui.cjs`. 2026-12-25: text in pictures added (.02).",
           "subtasks": [
             {
               "id": "S8.20.01",
@@ -6700,9 +6701,9 @@
             {
               "id": "S8.20.02",
               "title": "Screenshot extraction",
-              "status": "NOT STARTED",
-              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read.",
-              "next": "Free text recognition that keeps the picture inside the platform and needs no weaker security policy."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read. 2026-12-25: text in evidence pictures is read inside the investigator's browser under the unchanged security policy; the picture is not sent anywhere. On 48 made-up chat pictures not used for tuning, 54% of the addresses with a checksum were read exactly, 32% got the right spelling suggested, the rest was refused, and none came out wrong; 12 of 96 codes without a checksum were read wrongly, with the differing readings shown. Nothing is added without a click per entry. Tests: backend/tests/test_picture_text.py, scripts/tests/test_picture_text_ui.cjs, backend/scripts/browser_picture_text_check.cjs.",
+              "next": "Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked."
             },
             {
               "id": "S8.20.03",
@@ -10233,7 +10234,7 @@
               "id": "S13.8.02",
               "title": "False positive dataset",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests. 2026-12-25: 100 sanctioned and 100 ordinary active TRON wallets (docs/benchmarks/behaviour_tron.json). A wallet page now shows the shares of its own network and says when a network was not measured.",
+              "evidence": "2026-12-25: a sample of 100 ordinary active Bitcoin wallets with the rules that fired on each (docs/benchmarks/behaviour.json). 2026-12-25: not measured on Ethereum. 285 wallets were chosen and split into two halves before any reading; none was read because the source limited requests. 2026-12-25: 100 sanctioned and 100 ordinary active TRON wallets (docs/benchmarks/behaviour_tron.json). A wallet page now shows the shares of its own network and says when a network was not measured. 2026-12-25: 160 ordinary TRON wallets were read for the comparison with frozen wallets; 6 of 160 were marked by mistake, and none of them had dealt with an already frozen wallet in the two groups measured last.",
               "next": "EVM networks (the source limits requests) and alerts besides the behaviour rules."
             },
             {
@@ -10433,23 +10434,22 @@
     "updated": "2026-12-25",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 68.59,
+    "parent_weighted_completion_pct": 69.01,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 56.56,
+    "v2_parent_weighted_completion_pct": 57.14,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 58.77,
+    "subtask_weighted_completion_pct": 59.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 132,
-      "IN PROGRESS": 17,
+      "CODE COMPLETE": 134,
+      "IN PROGRESS": 16,
       "TESTING": 1,
-      "NOT STARTED": 2
+      "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 332,
+      "CODE COMPLETE": 334,
       "BLOCKED": 4,
-      "IN PROGRESS": 4,
-      "NOT STARTED": 1
+      "IN PROGRESS": 3
     }
   }
 }

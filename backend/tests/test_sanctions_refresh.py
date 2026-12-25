@@ -46,8 +46,9 @@ def test_loop_refreshes_and_survives_failures(monkeypatch):
         return out
     monkeypatch.setattr(sanctions, "update_from_source", fake_update)
     monkeypatch.setattr(sanctions, "refresh_due", lambda now=None: bool(outcomes))
-    from app.intel import uk_sanctions
+    from app.intel import issuer_freezes, uk_sanctions
     monkeypatch.setattr(uk_sanctions, "refresh_due", lambda now_dt=None: False)
+    monkeypatch.setattr(issuer_freezes, "refresh_due", lambda: False)
 
     async def run():
         task = asyncio.create_task(sanctions.background_loop(first_delay=0, tick_minutes=0.0005))
