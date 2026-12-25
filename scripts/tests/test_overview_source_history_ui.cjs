@@ -64,7 +64,9 @@ test('renders response values as text and preserves unknown source attribution',
     sources: { history: [{ attribution: 'unknown', source_name: 'unsafe <script>', status: 'failed', checked_at: 'now', error_code: 'provider_error', events: [{ status: 'failed', checked_at: 'earlier', latency_ms: 15, error_code: 'provider_error' }] }] }
   } } });
   view.renderHistory(container, normalized, documentRef);
-  assert.equal(container.children[0].children[0].textContent, '<img src=x>');
+  assert.equal(container.children[0].children[0].textContent, '<img src=x> — DEGRADED, now');
+  assert.equal(container.children[0].tag, 'details');  // closed until it is opened, or 40 networks fill the page
+  assert.equal(container.children[0].open, undefined);
   assert.match(container.children[0].children[1].textContent, /Not recorded/);
   assert.match(container.children[0].children[3].textContent, /Source attribution unknown/);
   assert.match(container.children[0].children[3].textContent, /provider_error/);

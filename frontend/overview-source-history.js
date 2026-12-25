@@ -29,10 +29,12 @@
       return;
     }
     networks.forEach(item => {
-      const section = documentRef.createElement('section');
+      // One closed line per network: about 40 networks with every check open made this page 52,000 pixels long (production, 2026-12-25).
+      const section = documentRef.createElement('details');
       section.className = 'ind';
-      const heading = documentRef.createElement('h4');
-      heading.textContent = item.network;
+      const heading = documentRef.createElement('summary');
+      const last = item.events[0];
+      heading.textContent = item.network + (last ? ' — ' + displayValue(last.status) + ', ' + displayValue(last.checked_at).slice(0, 16).replace('T', ' ') : ' — no check recorded');
       section.appendChild(heading);
       const success = documentRef.createElement('p');
       success.textContent = 'Last successful LIVE check: ' + displayValue(item.lastSuccess);

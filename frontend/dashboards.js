@@ -118,7 +118,7 @@
     const c = (q && q.counts) || {};
     const segs = [{l: 'Need review', v: +c.needs_review || 0, c: '#f6a36a'}, {l: 'Escalated', v: +c.escalated || 0, c: '#f06a6a'}, {l: 'Reviewed', v: +c.reviewed || 0, c: '#4cc38a'}, {l: 'No finding', v: +c.no_finding || 0, c: '#6b6f78'}];
     const tiles = kpi('alert', 'Need review', num(c.needs_review), '<button type="button" class="link" data-dash-scroll="sqCard">Open the queue</button>', {primary: true}) + kpi('shield', 'Escalated', num(c.escalated)) +
-      kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', !s ? '—' : s.last_successful_update ? num(s.active_addresses) : 'Not loaded', !s ? 'List status could not be checked' : s.last_successful_update ? `List synced ${e(ago(s.last_successful_update))}` : '');
+      kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', !s ? '—' : s.last_successful_update ? num(s.active_addresses) : 'Not loaded', !s ? 'List status could not be checked' : s.last_successful_update ? `List synced ${e(ago(s.last_successful_update.retrieved_at))}` : '');
     return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Screening outcomes', q ? donut(segs, num(segs.reduce((a, x) => a + x.v, 0)), 'screened') : lost('The review queue could not be loaded', 'items waiting for review are'))}` +
       panel('How risk is decided', '<div class="ds-timeline"><div><b>Exact match</b><br><span class="hint">Address checked against the official sanctions lists and your watchlists.</span></div><div><b>Exposure</b><br><span class="hint">Direct and indirect counterparties with sanctioned or high-risk labels.</span></div><div><b>Model factors</b><br><span class="hint">Behaviour, attribution and data coverage, each shown with its weight on the wallet page.</span></div><div class="pending"><b>Analyst decision</b><br><span class="hint">A person reviews every finding; scores are leads, never proof.</span></div></div>') + '</div>';
   };
@@ -144,7 +144,7 @@
       kpi('clock', 'Checked in the last 24 h', n(recent)) + kpi('alert', 'Last check failed', n(w.filter(x => x.last_error).length));
     const mx = Math.max(0, ...Object.values(nets));
     return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Safes by network', d ? bars(Object.entries(nets).sort((a, b) => b[1] - a[1]).map(([k, v]) => [netName(k), v, mx])) : lost('Monitored Safes could not be loaded', 'their state is'))}` +
-      panel('DeFi review workflow', '<div class="ds-timeline"><div><b>Monitor</b><br><span class="hint">Add a Safe below; new proposals, signatures and executions raise alerts.</span></div><div><b>Decode before signing</b><br><span class="hint">Paste a proposal into "Review a proposal before signing" to see what it would do.</span></div><div><b>Decode a transaction</b><br><span class="hint">Swaps, pools and mixers are decoded on each transaction (Explorer → Transaction).</span></div></div>') + '</div>';
+      panel('DeFi review workflow', '<div class="ds-timeline"><div><b>Monitor</b><br><span class="hint">Add a Safe; new proposals, signatures and executions raise alerts.</span></div><div><b>Decode before signing</b><br><span class="hint">Paste a proposal into "Review a proposal before signing" to see what it would do.</span></div><div><b>Decode a transaction</b><br><span class="hint">Swaps, pools and mixers are decoded on each transaction (Explorer → Transaction).</span></div></div>') + '</div>';
   };
 
   D.osint = async () => {
@@ -156,7 +156,7 @@
       kpi('eye', 'Not checked yet', n(w.filter(x => !x.last_checked_at).length)) + kpi('flow', 'Scam network analysis', 'Open', 'Victim wallets to shared counterparties', {href: '#scam'});
     const tl = !d ? lost('Watched domains could not be loaded', 'changes to them are') : w.length ? `<div class="ds-timeline">${w.slice().sort((a, b) => String(b.last_checked_at || b.created_at).localeCompare(String(a.last_checked_at || a.created_at))).slice(0, 8).map(x =>
       `<div class="${x.last_checked_at ? '' : 'pending'}"><time>${e(fmtTime(x.last_checked_at || x.created_at))}</time><br><b>${e(x.domain)}</b> <span class="hint">${x.last_checked_at ? 'checked' : 'added, first check pending'}${x.note ? ' · ' + e(x.note) : ''}</span></div>`).join('')}</div>`
-      : '<div class="ds-empty">No watched domains yet. Look up a domain below and choose Watch.</div>';
+      : '<div class="ds-empty">No watched domains yet. Look up a domain and choose Watch.</div>';
     return `<div class="ds-kpis">${tiles}</div>${panel('Domain watch activity', tl)}`;
   };
 
@@ -175,13 +175,18 @@
       ${panel('Coverage and caveats', `<p>${e(ai)}</p><ul class="hint"><li>Answers rest on retrieved on-chain records and the labels shown with their source and confidence.</li><li>Labels are third-party or research data and can be wrong; ownership and intent are never confirmed by the assistant.</li><li>Human approval is required before a report is finalised or shared.</li></ul>`)}</div>`;
   };
 
-  const last = {};
+  const last = {}, FORM_FIRST = ['screen', 'safe', 'osint'];
   async function render(page) {
     if (!D[page] || !document.querySelector(`.page[data-page="${page}"].active`)) return;
     if (last[page] && Date.now() - last[page] < 30000) return; last[page] = Date.now();
     const sec = document.querySelector(`.page[data-page="${page}"]`);
     let box = sec.querySelector(':scope > .dash');
-    if (!box) { sec.insertAdjacentHTML('afterbegin', `<div class="dash" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`); box = sec.querySelector(':scope > .dash'); }
+    if (!box) {
+      // Where the page starts with a form, the form stays first: people come to check an address, not to read figures.
+      const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > .card') : null;
+      (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`);
+      box = sec.querySelector(':scope > .dash');
+    }
     try { box.innerHTML = await D[page](); if (box.innerHTML.includes('data-retry')) delete last[page]; } catch (err) { delete last[page]; box.innerHTML = `<div class="ds-empty">Dashboard unavailable: ${e(err.message)}</div>`; }
   }
   function current() { const p = (location.hash || '#overview').slice(1); return D[p] ? p : null; }

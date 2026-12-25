@@ -126,3 +126,5 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .ld-bar{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#8a9bb522,#8a9bb544,#8a9bb522);background-size:200% 100%;animation:ld-move 1.4s linear infinite}
 .ld-bar:nth-of-type(2n){width:82%}.ld-bar:nth-of-type(3n){width:64%}@keyframes ld-move{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.ld-bar{animation:none}}@media(forced-colors:active){.ld-bar{border:1px solid GrayText}}
+/* 200 labels on one page were 14,000 pixels: the list scrolls in its own box, with its headings in view. */
+@media(min-width:821px){#lbTable{max-height:75vh;overflow:auto}}

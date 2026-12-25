@@ -33,7 +33,7 @@
     } catch (e) { box.innerHTML = ''; }
   }
   function install() {
-    const host = document.getElementById('cases');
+    const host = document.getElementById('casesCard');
     if (!host || document.getElementById('workspaceSearch') || typeof api !== 'function') return;
     const card = document.createElement('div');
     card.id = 'workspaceSearch';
