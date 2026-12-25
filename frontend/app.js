@@ -4,7 +4,7 @@ let currentNetwork = null;
 function csrfToken(){const m=document.cookie.match(/(?:^|;\s*)amlpro_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
 async function apiRaw(path, options={}) {
   const method=(options.method||'GET').toUpperCase();
-  const headers={'Accept':'application/json',...(options.headers||{})};
+  const headers={'Accept':'application/json',...(globalThis.workCase?workCase.headers():{}),...(options.headers||{})};
   if(options.body!==undefined && !(options.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type']='application/json';
   if(!['GET','HEAD','OPTIONS'].includes(method)){const t=csrfToken(); if(t) headers['X-CSRF-Token']=t;}
   return fetch(API_BASE + path, {credentials:'same-origin', ...options, method, headers});

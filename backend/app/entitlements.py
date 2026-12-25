@@ -5,6 +5,7 @@ API, not by the browser. Reservations are atomic so concurrent requests cannot
 overspend a monthly allowance; unsuccessful provider requests release them.
 """
 import os
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field
 from app import audit
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.db import connect
+from app.request_context import work_case_var
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/entitlements", tags=["Plans and usage"])
@@ -63,6 +65,13 @@ def ensure_schema(db):
     );
     CREATE INDEX IF NOT EXISTS idx_search_usage_period ON search_usage(tenant_id,user_id,period,metric,status);
     """)
+    if "case_id" not in {r[1] for r in db.execute("PRAGMA table_info(search_usage)")}:
+        try:
+            db.execute("ALTER TABLE search_usage ADD COLUMN case_id TEXT")  # the case the search was made for (S1.18.06)
+        except sqlite3.OperationalError as exc:  # another request added it between the check and this line
+            if "duplicate column" not in str(exc):
+                raise
+    db.execute("CREATE INDEX IF NOT EXISTS idx_search_usage_case ON search_usage(case_id,status) WHERE case_id IS NOT NULL")
     now = datetime.now(timezone.utc).isoformat()
     defaults = {
       "free": (int(os.getenv("AMLPRO_FREE_WALLET_SEARCHES", "10")), int(os.getenv("AMLPRO_FREE_TRANSACTION_SEARCHES", "20"))),
@@ -108,14 +117,28 @@ def _assigned_plan(db, user_id: str) -> str:
     return plan if plan in PLANS else "free"
 
 
-def reserve(user: dict, metric: str) -> str:
+def reserve(user: dict, metric: str, case_id: str | None = None) -> str:
+    """case_id: the case that starts the search itself. Otherwise the case named by the request counts, when the person may work on it."""
     if metric not in METRICS:
         raise ValueError("Unknown usage metric")
+    named = None if case_id else work_case_var.get()
+    case_id = case_id or named or None
     reservation = str(uuid.uuid4())
     period = period_key()
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_schema(db)
+        if case_id:
+            from app import case_quota
+            from app.case_management import ensure_case
+            case_quota.ensure_schema(db)
+            try:
+                ensure_case(db, case_id, user)
+            except HTTPException:
+                if not named:
+                    raise
+                raise HTTPException(status_code=409, detail="The case your searches count towards cannot be worked on from this account. Stop counting "
+                                                            "towards it, or choose another case. No search was made.")
         db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
         db.execute("BEGIN IMMEDIATE")
         plan = _assigned_plan(db, user["id"])
@@ -131,8 +154,10 @@ def reserve(user: dict, metric: str) -> str:
                 "limit":limit, "used":used, "period":period,
                 "message":f"Monthly {metric.replace('_',' ')} limit reached. Resets on the first day of next month."
             })
-        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) VALUES(?,?,?,?,?,'reserved',?)",
-                   (user["id"],user.get("tenant_id","default"),period,metric,reservation,now))
+        if case_id:
+            case_quota.check(db, case_id)
+        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at,case_id) VALUES(?,?,?,?,?,'reserved',?,?)",
+                   (user["id"],user.get("tenant_id","default"),period,metric,reservation,now,case_id))
     return reservation
 
 

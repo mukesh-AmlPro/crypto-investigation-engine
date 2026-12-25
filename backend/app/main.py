@@ -79,6 +79,10 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.case_client_explanation import router as case_client_explanation_router
+from app.case_quota import router as case_quota_router
+from app.case_throughput import router as case_throughput_router
+from app.team_playbooks import router as team_playbooks_router, case_router as case_playbooks_router
 from app.message_evidence import router as message_evidence_router
 from app.media_evidence import router as media_evidence_router
 from app.case_intake import router as case_intake_router
@@ -137,6 +141,7 @@ from app.policy_templates import router as policy_router
 from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
+from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
 from app.intel.score_drift import router as score_drift_router
@@ -319,6 +324,11 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(case_client_explanation_router)
+app.include_router(case_quota_router)
+app.include_router(case_throughput_router)
+app.include_router(team_playbooks_router, dependencies=[module_guard("playbooks")])
+app.include_router(case_playbooks_router, dependencies=[module_guard("playbooks")])
 app.include_router(message_evidence_router)
 app.include_router(media_evidence_router)
 app.include_router(case_intake_router)
@@ -383,6 +393,7 @@ app.include_router(policy_router)
 app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
+app.include_router(trace_cost_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
 app.include_router(score_drift_router)

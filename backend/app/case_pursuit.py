@@ -60,7 +60,7 @@ async def start_pursuit(case_id: str, payload: PursuitIn, user=Depends(get_curre
         raise HTTPException(status_code=422, detail=str(exc))
     with connect() as db:
         ensure_case(db, case_id, user)
-    reservation = reserve(user, "wallet_searches")
+    reservation = reserve(user, "wallet_searches", case_id=case_id)
     try:
         result = await trace(payload.network, seed, direction="forward", max_hops=payload.max_hops, max_addresses=20,
                              tenant_id=user.get("tenant_id", "default"))

@@ -20,7 +20,7 @@ from app.auth import COOKIE_NAME, CSRF_COOKIE_NAME, get_current_user
 from app.crypto_utils import (AUDIT_SIGNING_KEY_ENV, ENCRYPTION_KEY_ENV, is_production,
                               validate_fernet_key)
 from app.request_context import (client_ip, client_ip_var, method_var, path_var, request_id_var,
-                                 user_agent_var)
+                                 user_agent_var, work_case_var)
 
 access_logger = logging.getLogger("amlpro.access")
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -89,6 +89,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         user_agent_var.set(request.headers.get("user-agent", ""))
         method_var.set(request.method)
         path_var.set(request.url.path)
+        work_case_var.set(request.headers.get("x-amlpro-case", "")[:80])
         started = time.perf_counter()
         budget = None
         if request.url.path.startswith("/api/"):
