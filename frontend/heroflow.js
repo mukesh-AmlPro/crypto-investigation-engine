@@ -12,7 +12,9 @@
   }
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const start = flat => flat ? {flat: true, yaw: 0, pitch: 0, zoom: 1} : {flat: false, yaw: -0.45, pitch: 0.16, zoom: 1};
-  root.amlproHeroFlow = {project, start};
+  // S12.17.02: the dots do not move by themselves on a small screen, with data saving on, or on a weak device. The drawing stays, and Play starts them.
+  const quiet = d => Boolean(d.small || d.saveData || (d.memory && d.memory <= 2) || (d.cores && d.cores <= 2) || (d.battery && !d.battery.charging && d.battery.level <= 0.2));
+  root.amlproHeroFlow = {project, start, quiet};
 
   const box = typeof document !== 'undefined' && document.getElementById('heroFlow');
   if (!box) return;
@@ -21,7 +23,10 @@
   const edges = [...box.querySelectorAll('.hf-e')].map((el, i) => ({el, text: box.querySelectorAll('.hf-a')[i], from: el.dataset.from, to: el.dataset.to}));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const button = name => box.querySelector(`[data-hf="${name}"]`);
-  let view = start(true), paused = false, visible = true, frame = null, time = 0, last = 0;
+  const small = matchMedia('(max-width: 700px)');
+  const device = {small: small.matches, saveData: navigator.connection?.saveData, memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, battery: null};
+  let chosen = false;  // the visitor pressed Play or Pause; nothing changes that again
+  let view = start(true), paused = quiet(device), visible = true, frame = null, time = 0, last = 0;
 
   const dots = edges.filter(e => !e.el.classList.contains('gap')).flatMap((e, i) => [0, 0.5].map(offset => {
     const c = document.createElementNS(NS, 'circle');
@@ -72,7 +77,9 @@
   const zoom = by => { view.zoom = clamp(view.zoom * by, 0.7, 1.7); draw(); };
   const actions = {'2d': () => setView(true), '3d': () => setView(false), left: () => turn(-0.3), right: () => turn(0.3), in: () => zoom(1.2), out: () => zoom(1 / 1.2),
     reset: () => setView(view.flat),
-    pause: () => { paused = !paused; button('pause').textContent = paused ? 'Play' : 'Pause'; button('pause').setAttribute('aria-pressed', String(paused)); sync(); }};
+    pause: () => { chosen = true; hold(!paused); }};
+  function hold(on) { paused = on; button('pause').textContent = on ? 'Play' : 'Pause'; button('pause').setAttribute('aria-pressed', String(on)); sync(); }
+  const settle = () => { if (!chosen) hold(quiet(device)); };
   box.querySelectorAll('[data-hf]').forEach(b => b.addEventListener('click', () => actions[b.dataset.hf]()));
 
   function select(n) {
@@ -95,7 +102,9 @@
     draw();
   }, {passive: true});
   for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => { drag = null; });
-  motion.addEventListener('change', sync); document.addEventListener('visibilitychange', sync);
+  motion.addEventListener('change', sync); small.addEventListener('change', () => { device.small = small.matches; settle(); });
+  navigator.getBattery?.().then(b => { device.battery = b; settle(); for (const e of ['levelchange', 'chargingchange']) b.addEventListener(e, settle); }, () => {});
+  document.addEventListener('visibilitychange', sync);
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; sync(); }).observe(box);
-  sync();
+  hold(paused);
 }(typeof window !== 'undefined' ? window : globalThis));
