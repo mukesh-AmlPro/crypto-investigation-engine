@@ -361,9 +361,9 @@
             {
               "id": "S1.17.01",
               "title": "Cryptographic agility",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-25: docs/CRYPTOGRAPHIC_AGILITY.md names every method, its file, how stored data names the method and how to replace it; a test fails when a file outside the list uses one. Password checks accept a higher round count written with the hash; the higher count is not written yet. Tests: backend/tests/test_crypto_inventory.py.",
+              "next": "After this version has run on production, write the higher password round count at sign-in."
             }
           ]
         },
@@ -10427,7 +10427,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 45.84,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 45.51,
+    "subtask_weighted_completion_pct": 45.69,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 85,
@@ -10436,9 +10436,9 @@
       "NOT STARTED": 15
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 237,
+      "CODE COMPLETE": 238,
       "IN PROGRESS": 38,
-      "NOT STARTED": 63,
+      "NOT STARTED": 62,
       "BLOCKED": 1,
       "TESTING": 2
     }
