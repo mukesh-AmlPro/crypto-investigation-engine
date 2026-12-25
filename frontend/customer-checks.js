@@ -6,7 +6,7 @@
   const state = c => { const [cls, text] = STATE[c.state] || ['b-bad', 'Unknown']; return `<span class="badge ${cls}">${text}</span>`; };
   // Never green: a missing check must not sit beside a comforting result.
   const result = i => !i.result ? '<b>Nothing checked</b>' : `<b>${e(i.result)}</b>` + (i.result_complete ? '' : '<br><span class="hint">Checks are not complete</span>');
-  const grid = (head, rows) => `<div class="tablewrap"><table><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const grid = (head, rows) => `<div class="tablewrap"><table><thead><tr>${head.map(h => `<th scope="col" style="text-transform:none">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row" style="text-transform:none">${r[0]}</th>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   globalThis.customerChecksHtml = function (d, chosen) {
     if (!d.items.length) return '<p>No customer yet.</p>';
