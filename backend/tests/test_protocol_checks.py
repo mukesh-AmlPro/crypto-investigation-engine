@@ -33,6 +33,7 @@ class Chain:
     def __init__(self, calls=None, codes=None, meta=None, logs=(), receipts=None, slots=None, refuse_logs_below=None):
         self.calls = {(a, s if s.startswith("0x") else function_selector(s)): v for (a, s), v in (calls or {}).items()}
         self.codes, self.meta, self.logs, self.receipts, self.slots, self.refuse = codes or {}, meta or {}, list(logs), receipts or {}, slots or {}, refuse_logs_below
+        self.balances = {}
         self.rpc_endpoints = [{"name": "node one", "url": "https://one.test", "params": None}]
 
     def source_name(self):
@@ -52,6 +53,8 @@ class Chain:
             if code is DOWN:
                 raise SourceUnavailable("TEST FIXTURE down")
             return code
+        if method == "eth_getBalance":
+            return self.balances.get(params[0], "0x0")
         if method == "eth_getStorageAt":
             return self.slots.get((params[0], params[1]), "0x" + w(0))
         if method == "eth_getTransactionReceipt":
@@ -61,7 +64,7 @@ class Chain:
             start, end = int(q["fromBlock"], 16), int(q["toBlock"], 16)
             if self.refuse and start < self.refuse:
                 raise SourceUnavailable("TEST FIXTURE refuses old blocks")
-            return [log for log in self.logs if log["address"] == q["address"] and start <= int(log["blockNumber"], 16) <= end and log["topics"][0] in q["topics"][0]]
+            return [log for log in self.logs if log["address"] in ([q["address"]] if isinstance(q["address"], str) else q["address"]) and start <= int(log["blockNumber"], 16) <= end and log["topics"][0] in q["topics"][0]]
         to, data = params[0]["to"], params[0]["data"]
         value = self.calls.get((to, data), self.calls.get((to, data[:10])))
         value = value(data, params[1]) if callable(value) else value
