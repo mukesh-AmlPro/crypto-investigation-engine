@@ -114,7 +114,7 @@
   };
 
   D.screen = async () => {
-    const [q, s] = await Promise.all([settle(api('/api/v1/intel/screen/queue?state=needs_review&limit=1&offset=0')), settle(api('/api/v1/intel/sanctions/status'))]);
+    const [q, s] = await Promise.all([settle(api('/api/v1/intel/screen/queue?state=open&limit=1&offset=0')), settle(api('/api/v1/intel/sanctions/status'))]);
     const c = (q && q.counts) || {};
     const segs = [{l: 'Need review', v: +c.needs_review || 0, c: '#f6a36a'}, {l: 'Escalated', v: +c.escalated || 0, c: '#f06a6a'}, {l: 'Reviewed', v: +c.reviewed || 0, c: '#4cc38a'}, {l: 'No finding', v: +c.no_finding || 0, c: '#6b6f78'}];
     const tiles = kpi('alert', 'Need review', num(c.needs_review), '<button type="button" class="link" data-dash-scroll="sqCard">Open the queue</button>', {primary: true}) + kpi('shield', 'Escalated', num(c.escalated)) +
