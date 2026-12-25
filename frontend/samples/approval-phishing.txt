@@ -1,0 +1,28 @@
+SAMPLE, NOT A REAL CASE
+
+Summary of case SAMPLE-CASE-1: Approval phishing (invented sample).
+The case was opened on 2026-12-25.
+
+What is confirmed
+- The client sent no payment. 2.50 ETH left the wallet four minutes after a token approval was signed.
+- 1.80 ETH arrived at a deposit address that the invented exchange labels as its own.
+- Loss of 2.5 ETH on ethereum. An investigator checked it against the recorded transactions.
+
+What is estimated or reported, but not confirmed
+- Found by an automatic check, not confirmed by a person: Money left the second wallet within minutes of arriving.
+- Reported by a source, not confirmed by us: The false website used the name of a known wallet program, says the client.
+- The investigator's opinion: The pattern fits approval phishing. Who controls the wallets is not known.
+- The saved payment trail reaches addresses that a source labels as: exchange.
+
+What we do not know
+- Whether the address 0x53414d504c452d57414c4c45542d303030320000 (ethereum) is on a sanctions list. It could not be checked.
+- The whole path of the money. 1 saved payment trail may not cover the full history.
+- The answers to some questions that we are still checking.
+- Who controls the addresses, unless it is stated above as confirmed.
+
+How to read this
+- A blockchain address is like an account number. It does not show who controls it.
+- A payment trail shows where money moved. It does not prove that somebody did something wrong.
+- This summary can change when new information arrives. It does not promise that money can be recovered.
+
+SAMPLE, NOT A REAL CASE

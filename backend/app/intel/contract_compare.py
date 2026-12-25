@@ -5,12 +5,19 @@ programs are the same. It never says who wrote or controls them.
 """
 import asyncio
 
-from app.chains.abi import keccak256
+from app.chains.abi import function_selector, keccak256
 from app.chains.base import ChainError, now_iso
 from app.chains.evm import EVMChain
+from app.intel.contract_forensics import KNOWN_SELECTORS
 from app.intel.mev_proxy import detect_proxy
+from app.intel.timelock import NAMES
 
 SHINGLE = 8  # operations in one compared sequence
+SEGMENT, MAX_SEGMENTS, MAX_NAMES = 32, 10, 60  # shortest shared piece of code that is listed, in bytes
+COMMON = {function_selector(s): s for s in (
+    "transfer(address,uint256)", "transferFrom(address,address,uint256)", "approve(address,uint256)", "balanceOf(address)", "allowance(address,address)", "totalSupply()", "name()", "symbol()",
+    "decimals()", "owner()", "supportsInterface(bytes4)", "ownerOf(uint256)", "tokenURI(uint256)", "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)", "nonces(address)", "DOMAIN_SEPARATOR()",
+    "deposit()", "withdraw(uint256)", "token0()", "token1()", "getReserves()", "swap(uint256,uint256,address,bytes)", "factory()", "sync()", "skim(address)")}
 LIMITS = ("The same code shows the same program, not the same author, owner or intent. Standard templates (tokens, proxies, wallets) are used by "
           "thousands of unrelated contracts. Stored values such as owner, fees and blacklists are not compared.")
 TEXT = {
@@ -64,6 +71,32 @@ def _share(a: set, b: set) -> dict:
     return {"first": len(a), "second": len(b), "shared": len(a & b), "percent": round(100 * len(a & b) / len(a | b), 1) if a | b else None}
 
 
+def _names(selectors: set) -> list[dict]:
+    """Function names from short lists of known functions; the others stay unnamed."""
+    rows = [{"selector": s, "function": COMMON.get(s) or NAMES.get(s) or (KNOWN_SELECTORS.get(s) or (None, None))[1]} for s in sorted(selectors)]
+    return sorted(rows, key=lambda r: (r["function"] is None, r["function"] or r["selector"]))[:MAX_NAMES]
+
+
+def shared_segments(a: bytes, b: bytes) -> dict:
+    """The longest pieces of code that are the same in both, byte for byte, without overlap in the first program."""
+    places = {}
+    for i in range(len(b) - SEGMENT + 1):
+        places.setdefault(b[i:i + SEGMENT], i)
+    found, i = [], 0
+    while i <= len(a) - SEGMENT:
+        j = places.get(a[i:i + SEGMENT])
+        if j is None or len(set(a[i:i + SEGMENT])) < 4:  # filler such as rows of zeros says nothing
+            i += 1
+            continue
+        size = SEGMENT
+        while i + size < len(a) and j + size < len(b) and a[i + size] == b[j + size]:
+            size += 1
+        found.append({"first_at": i, "second_at": j, "bytes": size, "hash": "0x" + keccak256(a[i:i + size]).hex()})
+        i += size
+    total = sum(f["bytes"] for f in found)
+    return {"total": len(found), "bytes": total, "percent_of_first": round(100 * total / len(a), 1) if a else None, "longest": sorted(found, key=lambda f: (-f["bytes"], f["first_at"]))[:MAX_SEGMENTS]}
+
+
 def compare_code(first: bytes, second: bytes) -> dict:
     (pa, va), (pb, vb) = split_metadata(first), split_metadata(second)
     a, b = read_program(pa), read_program(pb)
@@ -83,6 +116,7 @@ def compare_code(first: bytes, second: bytes) -> dict:
         return {ops[i:i + SHINGLE] for i in range(max(0, len(ops) - SHINGLE + 1))}
     return {"result": result, "summary": TEXT[result], "functions": _share(a["selectors"], b["selectors"]),
             "code_sequences": _share(sequences(a["ops"]), sequences(b["ops"])),
+            "shared_functions": _names(a["selectors"] & b["selectors"]), "shared_code": shared_segments(pa, pb),
             "changed_constants": unique[:10], "changed_constants_total": len(unique),
             "compilers": {"first": va, "second": vb}}
 

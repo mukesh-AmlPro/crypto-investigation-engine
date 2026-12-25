@@ -40,7 +40,7 @@
         c.can_edit === false ? '' : `<button class="btn secondary" type="button" data-clrm="${e(l.id)}">Remove</button>`]));
       const riskPanel = $('caseRiskHistory');
       if (riskPanel) {
-        riskPanel.innerHTML = '<p class="hint">Loading saved histories for linked wallets and transactions?</p>';
+        riskPanel.innerHTML = globalThis.loadingHtml?.('the saved risk history', 2) ?? '<p class=\"hint\">Loading…</p>';
         try {
           const saved = await api(`/api/v1/risk-rules/history/case/${encodeURIComponent(id)}/history`);
           if (selectedCaseId === id) riskPanel.innerHTML = renderRiskHistory(saved);

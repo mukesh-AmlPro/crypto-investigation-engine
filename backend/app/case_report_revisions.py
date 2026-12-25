@@ -22,6 +22,7 @@ router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
 MAX_SUMMARY = 1000
 # Readable names for the hashed sections of a case report (case_report.build_report).
 SECTIONS = {
+    "executive_summary": "Summary by the investigator",
     "case": "Case details", "investigator": "Investigator", "final_decision": "Final decision",
     "decision_history": "Decision history", "wallets": "Wallets and screening", "sanctions_list": "Sanctions list version",
     "transactions": "Transactions", "investigations": "Fund-flow findings and graph snapshots", "findings": "Findings",

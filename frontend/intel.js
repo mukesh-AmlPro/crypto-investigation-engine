@@ -1430,7 +1430,7 @@ $('ccForm').addEventListener('submit', async e => {
 async function loadWatchlist() {
   const d = await api('/api/v1/workspace/watchlist');
   $('wlTable').innerHTML = table(['Network', 'Address', 'Type', 'Note', 'Last screening', 'Screened at', ''], d.items.map(i => [esc(netName(i.network)), addrLink(i.network, i.address, i.address),
-    esc(i.kind), esc(i.note), `<span class="${sancClass(i.last_result)}">${i.alert ? '⚠ ' : ''}${esc(i.last_result || '—')}</span>`, esc(fmtTime(i.last_screened_at)), (i.kind === 'watch' ? `<button class="btn secondary" type="button" data-wlrules="${esc(i.id)}" data-addr="${esc(i.address)}">Monitoring rules</button> ` : '') + `<button class="btn secondary" type="button" data-wlremove="${esc(i.id)}">Remove</button>`]));
+    esc(i.kind), esc(i.note), `<span class="${sancClass(i.last_result)}">${i.alert ? '⚠ ' : ''}${esc(i.last_result || '—')}</span>`, esc(fmtTime(i.last_screened_at)), `<button class="btn secondary" type="button" data-handoff-pick="${esc(i.address)}" data-kind="wallet" data-net="${esc(i.network)}">Use on other pages</button> ` + (i.kind === 'watch' ? `<button class="btn secondary" type="button" data-wlrules="${esc(i.id)}" data-addr="${esc(i.address)}">Monitoring rules</button> ` : '') + `<button class="btn secondary" type="button" data-wlremove="${esc(i.id)}">Remove</button>`]));
 }
 $('wlTable').addEventListener('click', async e => { const b = e.target.closest('[data-wlremove]'); if (!b) return; await api('/api/v1/workspace/watchlist/' + b.dataset.wlremove, {method: 'DELETE'}).catch(err => notify(err.message, 'error')); loadWatchlist(); });
 $('wlForm').addEventListener('submit', async e => { e.preventDefault();
@@ -1462,7 +1462,9 @@ function savedInvestigationDetailHtml(i) {
     '<div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="' + esc(i.id) + '">Save notes</button>' +
     (i.address ? '<button class="btn secondary" type="button" data-investigate="' + esc(i.address) + '" data-net="' + esc(i.network) + '">Re-run investigation</button>' : '') +
     ((i.graph || {}).nodes?.length ? '<button class="btn secondary" type="button" data-invact="graph" data-id="' + esc(i.id) + '">Open graph</button>' : '') +
-    ((i.graph || {}).nodes?.length ? '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=graphml" download>Download GraphML</a>' : '') +
+    ((i.graph || {}).nodes?.length ? '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=graphml" download>Download GraphML</a>' +
+      '<a class="btn secondary" href="/api/v1/workspace/investigations/' + encodeURIComponent(i.id) + '/export?format=html" download>Download offline graph</a>' +
+      '<button class="btn secondary" type="button" data-inv-analytics="' + esc(i.id) + '">Connections over time</button>' : '') +
     '<button class="btn secondary" type="button" data-invshare="' + esc(i.id) + '" data-title="' + esc(i.title) + '">Share…</button>' +
     '<button class="btn secondary" type="button" data-invact="json" data-id="' + esc(i.id) + '">Download JSON</button>' +
     investigationDeletionButton(i) + '</div>';

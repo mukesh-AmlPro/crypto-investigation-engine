@@ -1,0 +1,251 @@
+{
+  "report_id": "SAMPLE-REPORT-2",
+  "generated_at": "2026-12-25T05:32:56.033093+00:00",
+  "generated_by": "investigator@sample.invalid",
+  "case": {
+    "id": "SAMPLE-CASE-2",
+    "title": "Investment scam with missing records (invented sample)",
+    "description": "Invented sample. A person paid into a false investment site several times. Not every payment can be proved.",
+    "status": "open",
+    "priority": "high",
+    "network": "ethereum",
+    "subject_address": "0x53414d504c452d57414c4c45542d303031320000",
+    "assigned_to": "",
+    "created_at": "2026-12-25T05:32:56.002086+00:00",
+    "updated_at": "2026-12-25T05:32:56.030752+00:00",
+    "closed_at": null
+  },
+  "investigator": "investigator@sample.invalid",
+  "final_decision": {
+    "decision": "Insufficient information",
+    "rationale": "Two payments are proved. The rest needs records from the client's bank.",
+    "by": "investigator@sample.invalid",
+    "at": "2026-12-25T05:32:56.030752+00:00"
+  },
+  "decision_history": [
+    {
+      "id": "f8054137-659b-43ad-90dc-d5d213b959a7",
+      "case_id": "SAMPLE-CASE-2",
+      "decision": "Insufficient information",
+      "rationale": "Two payments are proved. The rest needs records from the client's bank.",
+      "actor_user_id": "sample-investigator",
+      "actor_email": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.030752+00:00",
+      "origin": "analyst",
+      "review_status": "pending",
+      "review": null
+    }
+  ],
+  "wallets": [
+    {
+      "network": "ethereum",
+      "address": "0x53414d504c452d57414c4c45542d303031320000",
+      "sanctions": "Insufficient data (no sanctions dataset)",
+      "sanctions_matches": [],
+      "labels": []
+    }
+  ],
+  "sanctions_list": {
+    "source": "OFAC SDN List",
+    "source_url": "https://sanctionslist.ofac.treas.gov/Home/SdnList",
+    "version_id": null,
+    "last_successful_sync": null,
+    "publication_date": null,
+    "addresses": null,
+    "age_hours": null,
+    "last_failed_sync": null,
+    "warning": "No OFAC SDN snapshot is available. OFAC screening could not run."
+  },
+  "transactions": [
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303131",
+      "note": "4000 USDT (invented)"
+    },
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303132",
+      "note": "6500 USDT (invented)"
+    },
+    {
+      "network": "ethereum",
+      "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303133",
+      "note": "10000 USDT (invented)"
+    }
+  ],
+  "investigations": [
+    {
+      "id": "SAMPLE-INVESTIGATION-2",
+      "title": "Trace of the money (invented)",
+      "network": "ethereum",
+      "address": "0x53414d504c452d57414c4c45542d303031320000",
+      "saved_at": "2026-12-25T05:32:56.026013+00:00",
+      "snapshot_sha256": "821a928b3782636134c09c931102f771b593d4545223a8c7c2fa2e34abd07c5c",
+      "trace_summary": {
+        "addresses": 3,
+        "transfers": 3,
+        "truncated": false,
+        "coverage_status": "PARTIAL"
+      },
+      "exposures": [],
+      "destinations": [],
+      "graph": {
+        "nodes": [
+          "0x53414d504c452d57414c4c45542d303031310000",
+          "0x53414d504c452d57414c4c45542d303031320000",
+          "0x53414d504c452d57414c4c45542d303031330000"
+        ],
+        "edges": [
+          {
+            "from": "0x53414d504c452d57414c4c45542d303031310000",
+            "to": "0x53414d504c452d57414c4c45542d303031320000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303131",
+            "asset": "USDT",
+            "amount": "4000"
+          },
+          {
+            "from": "0x53414d504c452d57414c4c45542d303031310000",
+            "to": "0x53414d504c452d57414c4c45542d303031320000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303132",
+            "asset": "USDT",
+            "amount": "6500"
+          },
+          {
+            "from": "0x53414d504c452d57414c4c45542d303031320000",
+            "to": "0x53414d504c452d57414c4c45542d303031330000",
+            "tx_hash": "0x53414d504c452d5452414e53414354494f4e2d30303030303030303030303133",
+            "asset": "USDT",
+            "amount": "10000"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": {
+    "Analyst note": [],
+    "Verified fact": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:56.005117+00:00",
+        "text": "Two payments of 4,000 and 6,500 USDT went to the same wallet."
+      }
+    ],
+    "Automated finding": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:56.008873+00:00",
+        "text": "Four wallets sent money to this wallet in one day."
+      }
+    ],
+    "Source-backed but unverified": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:56.007050+00:00",
+        "text": "The client reports a third payment and has no transaction for it."
+      }
+    ],
+    "Hypothesis": [],
+    "Investigator conclusion": [
+      {
+        "by": "investigator@sample.invalid",
+        "at": "2026-12-25T05:32:56.011330+00:00",
+        "text": "The records are not complete enough to say where all the money went."
+      }
+    ]
+  },
+  "evidence_references": [],
+  "evidence_files": [],
+  "assistant_reviews": [],
+  "timeline": [
+    {
+      "event_type": "case_created",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.002891+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.005195+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.007107+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.008928+00:00"
+    },
+    {
+      "event_type": "finding_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.011384+00:00"
+    },
+    {
+      "event_type": "loss_entry_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.013217+00:00"
+    },
+    {
+      "event_type": "loss_entry_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.015270+00:00"
+    },
+    {
+      "event_type": "loss_entry_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.017020+00:00"
+    },
+    {
+      "event_type": "loss_entry_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.019006+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.020790+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.022604+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.024623+00:00"
+    },
+    {
+      "event_type": "link_added",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.028907+00:00"
+    },
+    {
+      "event_type": "decision_recorded",
+      "actor": "investigator@sample.invalid",
+      "created_at": "2026-12-25T05:32:56.030820+00:00"
+    }
+  ],
+  "sanctions_dataset": null,
+  "limitations": [
+    "Built only from records stored in this case; no live blockchain lookups were made when the report was generated.",
+    "Fund movement between addresses does not establish ownership or control.",
+    "Absence of a sanctions or label match does not mean an address is safe.",
+    "Automated findings and indicators are triage aids, not proof of wrongdoing."
+  ],
+  "content_sha256": "9b838dfc959dc5b70fb68cad52d37b378265096e85b3690133e64c799b1c34dc",
+  "sensitive_information_check": {
+    "checked": "analyst-written text: case title and description, findings, decisions, transaction notes, evidence references and investigation titles",
+    "finding_count": 0,
+    "high_severity_count": 0,
+    "findings": [],
+    "note": "Warning only: nothing was removed. Pattern-based detection can miss data or flag harmless text. Remove wallet secrets and credentials before sharing; keep personal identifiers only where the recipient is entitled to them."
+  },
+  "sample": "SAMPLE, NOT A REAL CASE",
+  "signature": {
+    "status": "unsigned",
+    "note": "Samples are not signed."
+  }
+}

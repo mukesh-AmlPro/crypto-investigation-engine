@@ -69,7 +69,7 @@
 
   async function load() {
     try {
-      el('anSummary').innerHTML = '<p class="hint">Loading…</p>';
+      el('anSummary').innerHTML = globalThis.loadingHtml?.('the summary', 2) ?? '<p class=\"hint\">Loading…</p>';
       render(await api('/api/v1/analytics?days=' + encodeURIComponent(el('anDays').value || '30')));
     } catch (err) { el('anSummary').innerHTML = `<div class="message error">The figures could not be loaded, so they are unknown, not zero. ${esc(err.message)}</div>`; }
   }

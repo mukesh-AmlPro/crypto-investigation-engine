@@ -1,16 +1,18 @@
 """Forensic interoperability: standard exports of a saved investigation (roadmap S8.16).
 
-GET /api/v1/workspace/investigations/{id}/export?format=graphml|json
+GET /api/v1/workspace/investigations/{id}/export?format=graphml|json|html
   graphml  GraphML 1.0 (opens in Gephi, yEd, Cytoscape, NetworkX): every node and edge of the saved graph with its
            plain attributes (address, network, label, amount, asset, tx hash, timestamp) as GraphML data keys.
   json     AMLPro interchange JSON: {"format": "amlpro-graph", "version": 1, nodes, edges, provenance} with the
            snapshot's SHA-256 so the recipient can check it against AMLPro.
+  html     One page that opens without AMLPro or the internet (graph_html.py): graph, search, filters, notes and a replay.
 Read-only: nothing is imported, nothing is sent anywhere. Case reports already export as JSON (format=json);
 STIX is not offered until an approved mapping exists.
 
 A saved fund-flow canvas keeps its movements in "transfers" and its bridge correlations in "links"; both become edges, and
 "movement" says which one an edge is. The whole saved canvas is exported, also what its filters hide.
 """
+import hashlib
 import json
 import re
 from xml.sax.saxutils import escape, quoteattr
@@ -143,19 +145,27 @@ def to_graphml(g: dict, title: str, description: str = "") -> str:
 
 
 @router.get("/{iid}/export")
-def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json)$"), user=Depends(download_user)):
-    from app import audit, release_gate
+def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json|html)$"), user=Depends(download_user)):
+    from app import audit, graph_html, release_gate
     from app.db import connect
     from app.intel.workspace import get_investigation
     item = get_investigation(iid, user)
     g = normalise(item)
     if not g["nodes"]:
         raise HTTPException(status_code=422, detail="This saved investigation has no graph to export")
+    data = graph_html.payload(item, g) if format == "html" else None  # it also holds the notes, so the reviewer must see them
     with connect() as db:
-        release_gate.gate(db, user, "investigation", iid, {"title": item.get("title"), "network": item.get("network"), "address": item.get("address"), **g}, title=item.get("title") or iid,
+        release_gate.gate(db, user, "investigation", iid, data or {"title": item.get("title"), "network": item.get("network"), "address": item.get("address"), **g}, title=item.get("title") or iid,
                           case_id=release_gate.case_of_investigation(db, iid))
-    audit.record_standalone("investigation.exported", actor=user, target_type="investigation", target_id=iid,
-                            details={"format": format, "nodes": len(g["nodes"]), "edges": len(g["edges"])})
+    page, digest = graph_html.workspace_html(data) if data else (None, None)
+    hashes = {"data_sha256": digest, "file_sha256": hashlib.sha256(page).hexdigest()} if page else {}
+    details = {"format": format, "nodes": len(g["nodes"]), "edges": len(g["edges"]), **hashes}
+    if page:
+        with connect() as db:  # the file points to this record, so without it there is no download
+            audit.record(db, "investigation.exported", actor=user, target_type="investigation", target_id=iid, details=details)
+        return Response(page, media_type="text/html; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{iid}.amlpro-graph.html"', "X-Content-SHA256": hashes["file_sha256"],
+                                                                             "Cache-Control": "no-store"})
+    audit.record_standalone("investigation.exported", actor=user, target_type="investigation", target_id=iid, details=details)
     if format == "graphml":
         return Response(to_graphml(g, item.get("title") or iid), media_type="application/graphml+xml",
                         headers={"Content-Disposition": f'attachment; filename="{iid}.graphml"'})
