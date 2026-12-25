@@ -35,7 +35,7 @@
 
   const CASE_EVENT_LABELS = {
     case_created: 'Case created', case_updated: 'Case updated', reviewer_changed: 'Reviewer changed',
-    decision_recorded: 'Analyst decision recorded', evidence_file_uploaded: 'Evidence file uploaded',
+    decision_recorded: 'Analyst decision recorded', evidence_file_uploaded: 'Evidence file uploaded', evidence_file_redacted_copy: 'Redacted copy saved as evidence',
     evidence_file_deleted: 'Evidence file deleted', evidence_legal_hold_changed: 'Evidence legal hold changed',
     evidence_verified: 'Evidence verification recorded', assistant_run: 'Assistant run recorded',
     assistant_review: 'Assistant finding reviewed'

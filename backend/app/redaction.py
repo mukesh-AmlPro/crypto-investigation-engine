@@ -6,10 +6,18 @@ PAN, Aadhaar, card and Indian phone numbers and e-mail addresses (the same detec
 app.sensitive_scan). It is a preview only: the stored original is never changed, nothing is exported, and detection
 can miss or over-match, so a person must still read the file before sharing it. Wallet addresses and transaction
 hashes are not redacted because they are the evidence. Only the first PREVIEW_BYTES are shown.
+
+Redacted copy (roadmap S1.14): an investigator who may edit the case can save the whole file, redacted, as a new evidence
+file. The copy goes through the normal upload checks (type, malware, storage ceiling), is encrypted with its own SHA-256,
+and names the source file and the source SHA-256; the original is never changed. The copy is a sharing aid, not proof that
+nothing sensitive remains.
 """
+import io
+import os
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
+from starlette.datastructures import Headers, UploadFile
 
 from app import sensitive_scan as s
 from app.auth import get_current_user
@@ -80,3 +88,48 @@ def redaction_preview(case_id: str, file_id: str, user=Depends(get_current_user)
             "shareable": not truncated,
             "note": "Preview only: the original is unchanged and nothing was exported. Detection can miss or over-match; "
                     "read the file before sharing. Wallet addresses and transaction hashes are kept."}
+
+
+COPY_NOTE = ("Redacted copy saved as new evidence; the original is unchanged and keeps its own hash. Automatic detection "
+             "can miss or over-match: read the copy before sharing it. Wallet addresses and transaction hashes are kept.")
+
+
+def copy_filename(original: str) -> str:
+    stem, ext = os.path.splitext(original)
+    return f"{stem}.redacted{ext}"
+
+
+@router.post("/{case_id}/evidence/files/{file_id}/redacted-copy", status_code=201)
+async def redacted_copy(case_id: str, file_id: str, user=Depends(get_current_user)):
+    from app.case_management import ensure_case
+    from app.evidence_vault import _file_row, _read_and_verify, ensure_vault_schema, store_evidence_upload
+    with connect() as db:
+        ensure_vault_schema(db)
+        case = ensure_case(db, case_id, user)
+        if case["status"] == "closed":
+            raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
+        row = _file_row(db, case_id, file_id)
+    if not str(row["original_filename"]).lower().endswith(TEXT_EXT):
+        raise HTTPException(status_code=415, detail="Redaction works on text files only (txt, csv, json, log, md, html, xml, eml)")
+    data, check = _read_and_verify(row)
+    if data is None:
+        raise HTTPException(status_code=409, detail=f"The stored file could not be verified ({check['status']}); no copy made")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=422, detail="The file is not valid UTF-8 text; a redacted copy would change "
+                                                    "characters that were not redacted, so none was made") from None
+    redacted, summary = redact(text)
+    if not summary:
+        raise HTTPException(status_code=409, detail="Nothing was found to redact; no copy made. Read the file yourself "
+                                                    "before sharing it.")
+    found = ", ".join(f"{x['count']} {x['kind']}" for x in summary)
+    upload = UploadFile(io.BytesIO(redacted.encode("utf-8")), filename=copy_filename(row["original_filename"]),
+                        headers=Headers({"content-type": row["declared_content_type"]}))
+    stored = await store_evidence_upload(
+        case_id, case, upload, f"Redacted copy of {row['original_filename']}"[:180],
+        f"Redacted copy of evidence file {file_id} (SHA-256 {row['sha256']}). Automatically redacted: {found}. "
+        "The original is unchanged. Detection can miss or over-match; read before sharing.",
+        user, recheck=lambda db: ensure_case(db, case_id, user), event_type="evidence_file_redacted_copy",
+        extra_details={"source_file_id": file_id, "source_sha256": row["sha256"], "redactions": summary})
+    return {**stored, "source_file_id": file_id, "source_sha256": row["sha256"], "redactions": summary, "note": COPY_NOTE}
