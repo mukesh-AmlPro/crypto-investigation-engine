@@ -138,3 +138,19 @@ def test_values_with_the_same_masked_sample_go_together_and_unknown_ticks_are_re
 def test_hostile_text_around_a_value_is_kept_as_it_is():
     report, ids = rule(r"\1 <b>x@example.test</b> $& \g<0>")
     assert black_out(report, ids)["case"]["description"] == r"\1 <b>[BLACKED OUT: e-mail address]</b> $& \g<0>"
+
+
+def test_the_reasons_of_reviewers_are_checked_and_covered_too():
+    report, ids = rule("t", decision_history=[{"rationale": "fine", "review": {"rationale": f"rang {PHONE}", "reviewer_email": "r@example.test"}}, {"rationale": "x", "review": None}],
+                       assistant_reviews=[{"findings": [{"title": "f", "reason": f"asked {MAIL}"}]}])
+    assert ids == ["Assistant run 1, reason 1#1", "Decision review 1#1"]
+    d = json.dumps(black_out(report, ids))
+    assert PHONE not in d and MAIL not in d and "r@example.test" in d
+
+
+@pytest.mark.parametrize("ticked_as,also", [("98765 43210", ["9876543210", "+919876543210", "+91 98765 43210", "09876543210", "chat_98765_43210.txt"]), ("Victim@Example.test", ["victim@example.test", "mail_victim_example.test.txt"]), (SEED, [SEED.replace(" ", "\n")])])
+def test_other_ways_to_write_a_ticked_value_go_as_well(ticked_as, also):
+    report, ids = rule(f"note: {ticked_as}", final_decision={"rationale": " | ".join(also)})
+    d = black_out(report, [i for i in ids if i.startswith("Case description")])
+    assert d["final_decision"]["rationale"].count("[BLACKED OUT") == len(also) and d["final_decision"]["rationale"].replace("[BLACKED OUT: ", "").count("|") == len(also) - 1
+    assert black_out(rule("call 9876543210 not 987654321011")[0], ["Case description#1"])["case"]["description"] == "call [BLACKED OUT: Indian phone number] not 987654321011"

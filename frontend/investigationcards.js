@@ -113,7 +113,8 @@
   // ---------------------------------------------------------------- real-world assets
   // ---------------------------------------------------------------- S5.10: a lending market, and orders that others filled
   function marketHtml(d) {
-    const pct = v => v == null ? 'unknown' : e(v) + '%', sure = (s, v) => v == null ? 'unknown' : (s.at_least ? 'at least ' : '') + e(v) + '%';
+    const cut = v => { const t = String(v).replace(/(\.\d{4})\d+$/, '$1'); return Number(t) === 0 && Number(v) > 0 ? 'less than 0.0001' : t; };
+    const pct = v => v == null ? 'unknown' : e(cut(v)) + '%', sure = (s, v) => v == null ? 'unknown' : (s.at_least ? 'at least ' : '') + pct(v);
     const side = (title, s) => `<h4>${title}</h4>` + row('Total', s.total == null ? 'unknown' : `${e(s.total)} ${e(d.symbol || '')}`) + row('Largest, five largest, ten largest', `${sure(s, s.top1_percent)}, ${sure(s, s.top5_percent)}, ${sure(s, s.top10_percent)}`) +
       row('Based on', `${e(s.basis)}${s.accounts.length ? `, ${e(s.read)} account(s) asked${s.unread ? `, ${e(s.unread)} not read` : ''}` : ''}${s.from_block == null ? '' : `, from block ${e(s.from_block)}`}`) +
       (s.accounts.length ? `<details><summary style="min-height:24px">The largest accounts that were found</summary>${table(['Account', 'Amount', 'Share'], s.accounts.map(a => [who(d.network, a.address) + (a.labels.length ? `<br><small class="hint">${e(a.labels.join(', '))}</small>` : '') + (a.service ? ' ' + badge('known service') : ''), a.amount == null ? 'unknown' : e(a.amount), pct(a.percent)]))}</details>` : '');
@@ -126,7 +127,7 @@
     const sum = p => `${e(p.amount ?? (p.raw == null ? 'unknown amount of' : p.raw + ' raw units of'))} ${e(p.symbol || p.token)}`, known = a => (d.labels[a] || []).length ? `<br><small class="hint">${e(d.labels[a].join(', '))}</small>` : '';
     return row('Transaction', `${e(d.status)}, block ${e(d.block)}, ${when(d.block_time)}`) + (d.orders.length ? d.orders.map((o, i) => `<h3>${i + 1}. ${e(o.protocol)} ${o.recognised ? '' : badge('unverified contract', true)}</h3>` + (o.recognised ? '' : `<p class="hint">The event came from ${who(d.network, o.contract)}, which is not on AMLPro's list. Any contract can write such an event.</p>`) +
       row('User', who(o.sell_network, o.user) + known(o.user)) + row('Filled by', o.filler ? who(o.buy_network, o.filler) + known(o.filler) : 'unknown') +
-      row('Asked', o.asked ? `give ${e(o.asked.sell.means)} ${sum(o.asked.sell)}; get ${o.asked.buy.map(b => `${e(b.means)} ${sum(b)} at ${who(o.buy_network, b.receiver)}`).join(' and ')}; until ${e(o.asked.deadline)}` + (o.asked.part ? '. Only a part was carried out here' : '') : 'not known') +
+      row('Asked', o.asked ? `give ${e(o.asked.sell.means)} ${sum(o.asked.sell)}; get ${o.asked.buy.map(b => `${e(b.means)} ${sum(b)} at ${who(o.buy_network, b.receiver)}`).join(' and ')}; until ${/^\d{4}-/.test(o.asked.deadline) ? when(o.asked.deadline) : e(o.asked.deadline)}` + (o.asked.part ? '. Only a part was carried out here' : '') : 'not known') +
       row('Gave', o.left ? `${sum(o.left)} (${e(o.left.state)})` : 'not known') +
       row('Arrived', o.arrived.length ? o.arrived.map(a => `${sum(a)} ${badge(a.state, a.state === 'less than asked' || a.state === 'unknown')}${a.note ? ` <small class="hint">${e(a.note)}</small>` : ''}`).join('<br>') : 'not known') +
       (o.sell_network === o.buy_network ? '' : row('Networks', `${e(o.sell_network)} to ${e(o.buy_network || 'unknown')}${o.fill_tx ? `, filled in ${tx(o.buy_network, o.fill_tx)}` : ''}`)) + (o.why ? `<p class="hint">${e(o.why)}</p>` : '')).join('') +

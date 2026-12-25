@@ -221,10 +221,16 @@ def test_a_blacked_out_copy_needs_its_own_release(world):
     assert decide(api, ADMIN, asked.json()["detail"]).status_code == 201
     left = send(api, copy)
     assert left.status_code == 200 and "victim@example.test" not in left.text and left.json()["content_sha256"] == asked.json()["detail"]["content_sha256"]
+    bundle = ("case_bundle", "POST", f"/api/v1/cases/{ids['cid']}/bundle/redacted", {"content_sha256": sha, "black_out_all": True})
+    whole, asked = send(api, paths(ids)["bundle"]).json()["detail"], send(api, bundle).json()["detail"]
+    assert whole["code"] == asked["code"] == "release_required" and whole["content_sha256"] != asked["content_sha256"]
+    assert "victim@example.test" not in api.get(f"/api/v1/releases/{asked['release_id']}").text, "the reviewer reads the changed copy"
+    assert decide(api, ADMIN, asked).status_code == 201 and send(api, bundle).status_code == 200 and send(api, paths(ids)["bundle"]).status_code == 409
 
 
 # Every route that hands out a file or a copy. A new one must be put in one of the two lists on purpose.
 COVERED = {"GET /api/v1/cases/{case_id}/report", "GET /api/v1/cases/{case_id}/report/preview", "POST /api/v1/cases/{case_id}/report/release", "POST /api/v1/cases/{case_id}/report/redacted", "GET /api/v1/cases/{case_id}/bundle",
+           "POST /api/v1/cases/{case_id}/bundle/redacted",
            "POST /api/v1/cases/{case_id}/evidence/manifest", "GET /api/v1/cases/{case_id}/evidence/files/{file_id}/download", "GET /api/v1/workspace/investigations/{iid}/export", "POST /api/v1/shares",
            "POST /api/v1/public/share/view", "POST /api/v1/cases/{case_id}/client-updates", "POST /api/v1/intel/sharing/export", "POST /api/v1/audit/client-exports"}
 NOT_CASE_CONTENT = {"GET /api/v1/intel/wallet/{network}/{address}/transfers.csv", "POST /api/v1/intel/forensic-report", "POST /api/v1/intel/reports/wallet", "POST /api/v1/intel/history/export",

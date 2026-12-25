@@ -3,6 +3,7 @@
 Built only from what the case already holds: the case report (JSON and PDF), evidence register, linked saved
 investigations, decision log and cited chain transactions. Evidence files go in only when asked. manifest.json
 lists every file with SHA-256 and size and is signed like a case report, so /verify-report accepts it as it is.
+A blacked-out bundle (S1.14) has the ticked values of the report removed from every list and saved investigation too, and never holds evidence files.
 The same case state gives the same files apart from the creation time (and the report ids and signatures that
 contain it).
 """
@@ -19,10 +20,10 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from app import release_gate
+from app import audit, release_gate
 from app.case_exports import EXPORT_EVENTS
 from app.case_management import ensure_case, record_event, utc_now
-from app.case_report import build_report, report_pdf
+from app.case_report import BlackOut, build_report, report_pdf
 from app.case_report_html import report_html
 from app.config import settings
 from app.db import connect
@@ -31,7 +32,9 @@ from app.evidence_vault import _read_and_verify, _record_verification, ensure_va
 from app.intel.history_export import EXPLORER_TX
 from app.intel.kyt_report import _cell
 from app.interop_export import normalise
+from app.redaction import NO_HASH, Cover, black_out, ticked
 from app.report_signing import NOT_HASHED, private_key, recompute_content_hash, sign_report
+from app.sensitive_scan import scan_report
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
 
@@ -79,7 +82,7 @@ def _file_name(number: int, original: str) -> str:
     return f"{number:03d}-" + safe_filename(original)[-100:].rstrip(" .")
 
 
-def _investigations(db, report: dict, user: dict) -> tuple[dict[str, bytes], list[tuple]]:
+def _investigations(db, report: dict, user: dict, cover: Cover | None = None) -> tuple[dict[str, bytes], list[tuple]]:
     """Linked saved investigations as files, plus the transactions their graphs cite. Private notes stay out. Only the person who saved an
     investigation (or the Super Admin) can open it in AMLPro, so everyone else gets the summary that the case report already shows."""
     files, cited, tenant = {}, [], user.get("tenant_id", "default")
@@ -96,10 +99,14 @@ def _investigations(db, report: dict, user: dict) -> tuple[dict[str, bytes], lis
         snapshot, graph = json.loads(row["snapshot_json"] or "{}"), json.loads(row["graph_json"] or "{}")
         shared = _shareable(snapshot)
         g = normalise({"graph": graph, "snapshot": snapshot})
-        files[f"investigations/{number:03d}.json"] = _json({
+        full = {
             "id": row["id"], "title": row["title"], "network": row["network"], "address": row["address"],
             "saved_at": row["updated_at"], "snapshot_sha256": row["snapshot_sha256"],
-            "parts_left_out": shared != snapshot, "snapshot": shared, "graph": _shareable(g)})
+            "parts_left_out": shared != snapshot, "snapshot": shared, "graph": _shareable(g)}
+        if cover and (clean := cover.walk(full)) != full:
+            item["snapshot_sha256"] = NO_HASH  # in the report as well
+            full = {**clean, "snapshot_sha256": NO_HASH, "blacked_out": True}
+        files[f"investigations/{number:03d}.json"] = _json(full)
         for edge in g["edges"]:
             tx = edge.get("tx_hash") or edge.get("hash")
             if tx:
@@ -108,7 +115,7 @@ def _investigations(db, report: dict, user: dict) -> tuple[dict[str, bytes], lis
     return files, cited
 
 
-def _transactions(db, case_id: str, report: dict, from_graphs: list[tuple]) -> bytes:
+def _transactions(db, case_id: str, report: dict, from_graphs: list[tuple], cover: Cover | None = None) -> bytes:
     cited = [(t["network"], t["tx_hash"], "Linked to the case" + (f": {t['note']}" if t["note"] else ""))
              for t in report["transactions"]] + from_graphs
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='case_loss_entries'").fetchone():
@@ -130,19 +137,19 @@ def _transactions(db, case_id: str, report: dict, from_graphs: list[tuple]) -> b
         return url.replace("{}", quote(tx, safe="")) if url else ""
 
     return _csv(["network", "transaction_hash", "cited_for", "public_explorer"],
-                [[n, tx, " | ".join(why), link(n, tx)] for (n, tx), why in sorted(rows.items())])
+                [[n, tx, cover.text(" | ".join(why)) if cover else " | ".join(why), link(n, tx)] for (n, tx), why in sorted(rows.items())])
 
 
-def _evidence(db, case_id: str, report: dict, include: bool, user: dict) -> tuple[dict[str, bytes], bytes]:
+def _evidence(db, case_id: str, report: dict, include: bool, user: dict, cover: Cover | None = None) -> tuple[dict[str, bytes], bytes]:
     """The evidence register and, when asked, the files: each one integrity checked and audited like a download."""
     ensure_vault_schema(db)
     stored = db.execute("SELECT * FROM evidence_files WHERE case_id=? ORDER BY uploaded_at, id", (case_id,)).fetchall()
     size = sum(r["size_bytes"] for r in stored if include and not r["deleted_at"])
     if size > max_bytes():
         _too_large(size, include)
-    files, rows = {}, []
+    files, rows, text = {}, [], cover.text if cover else str
     for number, row in enumerate(stored, 1):
-        state, path = "no: deleted after retention" if row["deleted_at"] else "no: not requested", ""
+        state, path = "no: deleted after retention" if row["deleted_at"] else "no: left out of a blacked-out copy" if cover else "no: not requested", ""
         if include and not row["deleted_at"]:
             data, result = _read_and_verify(row)
             _record_verification(db, row, result, user,
@@ -155,12 +162,12 @@ def _evidence(db, case_id: str, report: dict, include: bool, user: dict) -> tupl
                 record_event(db, case_id, "evidence_file_downloaded", user["email"],
                              {"file_id": row["id"], "sha256": row["sha256"], "size_bytes": row["size_bytes"],
                               "via": "offline_bundle"}, user)
-        rows.append(["file", row["original_filename"], row["declared_content_type"], row["sha256"], row["size_bytes"],
+        rows.append(["file", text(row["original_filename"]), row["declared_content_type"], row["sha256"], row["size_bytes"],
                      "", row["uploaded_by"], row["uploaded_at"], "yes" if row["legal_hold"] else "no", state, path])
     of_files = {r["evidence_id"] for r in stored}
     for e in db.execute("SELECT * FROM case_evidence WHERE case_id=? ORDER BY created_at, rowid", (case_id,)):
         if e["id"] not in of_files:
-            rows.append(["reference", e["label"], e["evidence_type"], "", "", e["reference"], e["created_by"],
+            rows.append(["reference", text(e["label"] or ""), text(e["evidence_type"] or ""), "", "", text(e["reference"] or ""), e["created_by"],
                          e["created_at"], "", "no: a reference, not a stored file", ""])
     return files, _csv(["kind", "name", "type", "sha256", "size_bytes", "reference", "added_by", "added_at",
                         "legal_hold", "file_in_bundle", "path"], rows)
@@ -170,7 +177,7 @@ README = """AMLPro offline case bundle
 Case: {case_id}
 Created: {created_at} by {created_by} (AMLPro {version})
 Evidence files included: {with_files}
-
+{blacked_out}
 WHAT EACH FILE IS
   report/case-report.json   The case report: case, wallets, screening, findings, decision, timeline, limits.
   report/case-report.pdf    The same report for reading and printing.
@@ -218,6 +225,15 @@ WHAT THIS BUNDLE DOES NOT PROVE
 - Check for secrets and personal data before passing this on (sensitive_information_check in the report).
 """
 
+CHANGED = """
+THIS IS A CHANGED COPY
+Blacked out: {what}.
+The sender ticked these values in the report. They were taken out of the report, the register, the transaction list, the
+decision log and the saved investigations; each place says [BLACKED OUT: kind]. Evidence files are left out, because they
+can hold the same values. The case and its evidence are unchanged in AMLPro. manifest.json and SHA256SUMS have the hashes
+of the changed files; evidence/register.csv has the hashes of the original evidence.
+{left}Values that nobody ticked are still here: read the copy before you pass it on.
+"""
 SIGNED_HELP = """manifest.json is signed with AMLPro's report signing key. To check who made it and that the list of files
 was not changed, open the /verify-report page of the AMLPro site that made it and choose manifest.json.
 verify.py does not check the signature."""
@@ -225,24 +241,37 @@ UNSIGNED_HELP = """NOT SIGNED. No report signing key is configured on the server
 content_sha256 in manifest.json by another route and compare it."""
 
 
-def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, dict]:
+def build_bundle(db, case_id: str, include: bool, user: dict, ticks: BlackOut | None = None) -> tuple[bytes, dict]:
     report = build_report(db, case_id, user)
+    full_sha, cover = report["content_sha256"], None
+    if ticks:
+        if ticks.content_sha256 != full_sha:
+            raise HTTPException(409, "Case content changed. Review the latest report before you make the copy.")
+        try:
+            cover = ticked(report, ticks.black_out, ticks.black_out_all)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        include = False  # an evidence file can hold the same values
     created = report["generated_at"]
     day = created[:10].replace("-", "")
     # Export records change with every download, this one included; without them the same case gives the same files.
     report["timeline"] = [e for e in report["timeline"] if e["event_type"] not in EXPORT_EVENTS]
-    report["content_sha256"] = recompute_content_hash(report)
-    report["report_id"] = f"RPT-{day}-{report['content_sha256'][:8].upper()}"
-    sign_report(db, report, case_id)
+    if cover:
+        black_out(report, [], cover=cover)
 
     from app.intel.workspace import ensure_schema as workspace_schema
     workspace_schema(db)
-    investigations, from_graphs = _investigations(db, report, user)
+    investigations, from_graphs = _investigations(db, report, user, cover)
+    if cover:
+        report["sensitive_information_check"] = scan_report(report)
+    report["content_sha256"] = recompute_content_hash(report)
+    report["report_id"] = f"RPT-{day}-{report['content_sha256'][:8].upper()}"
+    sign_report(db, report, case_id)
     files = {"report/case-report.json": _json(report), "report/case-report.pdf": report_pdf(report),
              "report/case-report.html": report_html(report),
              "decision-log.json": _json(report["decision_history"]),
-             "transactions.csv": _transactions(db, case_id, report, from_graphs), **investigations}
-    evidence, files["evidence/register.csv"] = _evidence(db, case_id, report, include, user)
+             "transactions.csv": _transactions(db, case_id, report, from_graphs, cover), **investigations}
+    evidence, files["evidence/register.csv"] = _evidence(db, case_id, report, include, user, cover)
     files.update(evidence)
     # The hash that a release names leaves out what changes with every download: report number, times and signatures.
     parts = {n: sha256(v).hexdigest() for n, v in files.items() if not n.startswith("report/")}
@@ -250,15 +279,21 @@ def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, di
                       "text": {n: v.decode() for n, v in files.items() if n in parts and not n.startswith("evidence/files/")}}, title=report["case"]["title"], case_id=case_id)
     files["verify.py"] = Path(__file__).with_name("case_bundle_verify.py").read_bytes()
     signed = report["signature"]["status"] == "signed"
+    changed, note = {}, ""
+    if cover:
+        still = report["redaction"]["still_in_other_fields"] + sum(cover.left(v.decode()) for n, v in files.items() if n.startswith("investigations/") or n.endswith(".csv"))
+        changed = {"blacked_out": {"removed": cover.removed(), "still_in_system_fields": still}}
+        note = CHANGED.format(what=", ".join(f"{x['count']} x {x['kind']}" for x in cover.removed()), left=(
+            f"The same value also stands {still} time(s) in fields that the system writes, such as names of users.\n" if still else ""))
     files["README.txt"] = README.format(
         case_id=case_id, created_at=created, created_by=report["generated_by"], version=settings.VERSION,
-        with_files="yes" if include else "no (their SHA-256 hashes are in evidence/register.csv)",
+        blacked_out=note, with_files="yes" if include else "no (their SHA-256 hashes are in evidence/register.csv)",
         signed="Signed." if signed else "Not signed.",
         signature_help=SIGNED_HELP if signed else UNSIGNED_HELP).encode()
     files["SHA256SUMS"] = "".join(f"{sha256(files[n]).hexdigest()}  {n}\n" for n in sorted(files)).encode()
 
     manifest = {"type": "offline_bundle_manifest", "version": 1, "amlpro_version": settings.VERSION,
-                "case_id": case_id, "created_by": report["generated_by"], "evidence_files_included": include,
+                "case_id": case_id, "created_by": report["generated_by"], "evidence_files_included": include, **changed,
                 "files": [{"path": n, "sha256": sha256(files[n]).hexdigest(), "size": len(files[n])}
                           for n in sorted(files)]}
     digest = recompute_content_hash(manifest)
@@ -276,19 +311,38 @@ def build_bundle(db, case_id: str, include: bool, user: dict) -> tuple[bytes, di
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o600 << 16
             archive.writestr(info, files[name])
+    removed = {"blacked_out": cover.removed(), "full_report_sha256": full_sha} if cover else {}
     record_event(db, case_id, "report_generated", user["email"],
                  {"report_id": manifest["report_id"], "format": "offline-bundle", "content_sha256": digest,
-                  "signed": signed, "evidence_files_included": len(evidence)}, user)
+                  "signed": signed, "evidence_files_included": len(evidence), **removed}, user)
+    if cover:
+        audit.record(db, "report.generated", actor=user, target_type="case", target_id=case_id, details={"report_id": manifest["report_id"], "format": "offline-bundle", **removed})
     return buffer.getvalue(), manifest
+
+
+class BlackedOutBundle(BlackOut):
+    model_config = {"extra": "forbid"}  # asking for evidence files is refused, not ignored
 
 
 @router.get("/{case_id}/bundle")
 def case_bundle(case_id: str, files: bool = False, user=Depends(download_user)):
+    return _bundle(case_id, files, user)
+
+
+@router.post("/{case_id}/bundle/redacted")
+def blacked_out_bundle(case_id: str, payload: BlackedOutBundle, user=Depends(download_user)):
+    """The offline bundle with the ticked values of the report blacked out in every file. Evidence files are never in it."""
+    if not (payload.black_out or payload.black_out_all):
+        raise HTTPException(422, "Tick at least one value to black out")
+    return _bundle(case_id, False, user, payload)
+
+
+def _bundle(case_id, files, user, ticks=None):
     private_key(create=True)  # a first-use key is written on its own connection, before ours holds any lock
     with connect() as db:
         ensure_case(db, case_id, user, allow_reviewer=True)
-        body, manifest = build_bundle(db, case_id, files, user)
+        body, manifest = build_bundle(db, case_id, files, user, ticks)
     return Response(body, media_type="application/zip", headers={
-        "Content-Disposition": f'attachment; filename="case-bundle-{safe_filename(case_id)}.zip"',
+        "Content-Disposition": f'attachment; filename="case-bundle-{safe_filename(case_id)}{"-blacked-out" if ticks else ""}.zip"',
         "X-Content-SHA256": manifest["content_sha256"], "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff"})

@@ -88,7 +88,7 @@ test('S1.14: found values can be ticked for a blacked-out copy, and hostile ids 
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /58 more are not listed/);
   assert.match(html, /The case, its evidence files and their SHA-256 stay as they are/);
-  for (const form of ['pdf', 'html', 'json']) assert.match(html, new RegExp(`data-black-out-copy="${form}"`));
+  for (const form of ['pdf', 'html', 'json', 'zip']) assert.match(html, new RegExp(`data-black-out-copy="${form}"`));
   assert.doesNotMatch(renderReportPreview({case: {id: 'c'}, sensitive_information_check: {finding_count: 1, findings: [{location: 'x', kind: 'y', sample: 'z'}]}}), /data-black-out/, 'an older report without ids offers no ticks');
   assert.match(src, /\/report\/redacted'/);
 });

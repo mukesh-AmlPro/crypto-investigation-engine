@@ -8,9 +8,9 @@ can miss or over-match, so a person must still read the file before sharing it. 
 hashes are not redacted because they are the evidence. Only the first PREVIEW_BYTES are shown.
 
 Case report copies (S1.14): the investigator ticks findings of the report's sensitive check, and the exported copy has those values blacked out wherever the analyst-written
-text repeats them. The copy says what kind of value was removed and how often. The case, its evidence and their hashes stay as they are.
+text or a saved trace repeats them. The copy says what kind of value was removed and how often. The case, its evidence and their hashes stay as they are. The offline ZIP
+bundle uses the same rule for its lists and saved investigations (app.case_bundle).
 """
-import json
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -67,10 +67,62 @@ def _name(kind: str) -> str:
     return kind
 
 
-def black_out(report: dict, ids: list[str], everything: bool = False) -> dict:
-    """The same report with the ticked findings removed. ``report`` itself is changed; the caller made it for this export. ValueError when a tick fits no finding."""
-    slots, values, known = list(s.text_slots(report)), {}, set()
-    for location, part, keys in slots:
+def _form(raw: str, kind: str) -> str:
+    """How a value may also be written: a number with other spaces or without the country code, letters in the other case, a phrase over several lines, and
+    the way a stored file name has it (the vault writes "_" for "@", "+" and spaces)."""
+    digits = re.sub(r"\D", "", raw)
+    if "phone" in kind:
+        return r"(?:[+_]?91[ _-]?|0)?" + "[ _-]?".join(digits[-10:])
+    if "Aadhaar" in kind or "card" in kind:
+        return "[ _-]?".join(digits)
+    if "seed phrase" in kind:
+        return "(?i:" + r"[\s_]+".join(map(re.escape, raw.split())) + ")"
+    if "e-mail" in kind:
+        return "(?i:" + "".join(re.escape(c) if c.isalnum() or c in "._-" else f"[{re.escape(c)}_]" for c in raw) + ")"
+    return f"(?i:{raw})" if "PAN" in kind else re.escape(raw)
+
+
+class Cover:
+    """The ticked values of one export, and how often each kind was taken out. A value inside a longer number or a hash stays."""
+
+    def __init__(self, values: dict[str, str]):
+        self.kinds = [values[raw] for raw in sorted(values, key=len, reverse=True)]
+        self.rx = re.compile("(?<![A-Za-z0-9])(?:" + "|".join(f"(?P<v{n}>{_form(raw, values[raw])})" for n, raw in enumerate(sorted(values, key=len, reverse=True))) + ")(?![A-Za-z0-9])")
+        self.counts: dict[str, int] = {}
+
+    def text(self, value: str) -> str:
+        def mark(match):
+            kind = self.kinds[int(match.lastgroup[1:])]
+            self.counts[kind] = self.counts.get(kind, 0) + 1
+            return f"[BLACKED OUT: {kind}]"
+        return self.rx.sub(mark, value)
+
+    def walk(self, value):
+        """The same JSON value with every text in it covered, names of fields and whole numbers too."""
+        if isinstance(value, dict):
+            return {self.text(k) if isinstance(k, str) else k: self.walk(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self.walk(v) for v in value]
+        if isinstance(value, int) and not isinstance(value, bool):
+            return self.text(str(value)) if self.rx.fullmatch(str(value)) else value
+        return self.text(value) if isinstance(value, str) else value
+
+    def left(self, value) -> int:
+        """How often a ticked value still stands somewhere in a JSON value."""
+        if isinstance(value, dict):
+            return sum(self.left(k) + self.left(v) for k, v in value.items())
+        if isinstance(value, (list, tuple)):
+            return sum(map(self.left, value))
+        return sum(1 for _ in self.rx.finditer(str(value))) if isinstance(value, (str, int)) else 0
+
+    def removed(self) -> list[dict]:
+        return [{"kind": k, "count": n} for k, n in sorted(self.counts.items())]
+
+
+def ticked(report: dict, ids: list[str], everything: bool = False) -> Cover:
+    """The values behind the ticked findings. ValueError when a tick fits no finding."""
+    values, known = {}, set()
+    for location, part, keys in s.text_slots(report):
         text = " \n".join(str(part.get(k) or "") for k in keys)
         numbers = {}  # one finding stands for every value with the same kind and masked sample in this field
         for _, kind, sample, raw in s._hits(text):
@@ -82,20 +134,27 @@ def black_out(report: dict, ids: list[str], everything: bool = False) -> dict:
         raise ValueError("A ticked value is not in the report any more")
     if not values:
         raise ValueError("Tick at least one value to black out")
-    counts, pattern = {}, re.compile("|".join(rf"(?<![A-Za-z0-9]){re.escape(raw)}(?![A-Za-z0-9])" for raw in sorted(values, key=len, reverse=True)))
+    return Cover(values)
 
-    def cover(match):
-        kind = values[match[0]]
-        counts[kind] = counts.get(kind, 0) + 1
-        return f"[BLACKED OUT: {kind}]"
-    for _, part, keys in slots:
+
+NO_HASH = "not given in this copy: a short value that was blacked out could be found again by trying it"
+
+
+def black_out(report: dict, ids: list[str], everything: bool = False, cover: Cover | None = None) -> dict:
+    """The same report with the ticked findings removed. ``report`` itself is changed; the caller made it for this export. ValueError when a tick fits no finding."""
+    cover = cover or ticked(report, ids, everything)
+    for _, part, keys in s.text_slots(report):
         for k in keys:
             if part.get(k):
-                part[k] = pattern.sub(cover, str(part[k]))
-    left = json.dumps({k: v for k, v in report.items() if k != "sensitive_information_check"}, default=str, ensure_ascii=False)
-    still = sum(len(re.findall(rf"(?<![A-Za-z0-9]){re.escape(json.dumps(raw, ensure_ascii=False)[1:-1])}(?![A-Za-z0-9])", left)) for raw in values)
-    removed = [{"kind": k, "count": n} for k, n in sorted(counts.items())]
-    report["redaction"] = {"removed": removed, "still_in_other_fields": still, "note": (
+                part[k] = cover.text(str(part[k]))
+    for inv in report.get("investigations") or []:  # text inside a saved trace
+        inside = {k: v for k, v in inv.items() if k != "title"}
+        clean = cover.walk(inside)
+        if clean != inside:
+            inv.update(clean)
+            inv["snapshot_sha256"] = NO_HASH
+    still = cover.left({k: v for k, v in report.items() if k != "sensitive_information_check"})
+    report["redaction"] = {"removed": cover.removed(), "still_in_other_fields": still, "note": (
         "This is a changed copy. The values listed here were blacked out in the text for this copy only. The case, its evidence files and their SHA-256 values are unchanged in AMLPro. "
         "The content SHA-256 of this copy is its own; the one of the full report is kept in the AMLPro audit log and is not written here, because a short value could be found again by trying it."
         + (f" The same value also stands {still} time(s) in fields that the system writes, such as names of users; it was not removed there." if still else ""))}

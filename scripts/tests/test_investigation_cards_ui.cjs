@@ -81,6 +81,8 @@ const lent = {...end, asset: A, symbol: evil, markets_read: 2, not_read: [{marke
 html = safe(ui.marketHtml(lent));
 for (const word of [/at least 5%, unknown, unknown/, /Charges borrowers now:<\/span> unknown a year/, /1 not read/, /known service/]) assert.match(html, word);
 assert.match(safe(ui.marketHtml({...lent, markets: []})), /None of the 2 market/);
+html = ui.marketHtml({...lent, markets: [{...lent.markets[0], supply_rate_percent: '3.5708591823775404582074345', borrow_rate_percent: '0.0000001'}]});
+assert.match(html, /3\.5708% a year/); assert.match(html, /less than 0\.0001% a year/);
 const sumOf = {token: A, symbol: null, amount: null, raw: '7'}, order = {protocol: evil, contract: A, recognised: false, user: A, filler: null, asked: {sell: {...sumOf, means: 'at most'}, buy: [{...sumOf, means: 'at least', receiver: A}], deadline: evil, part: true}, left: {...sumOf, state: evil}, arrived: [{...sumOf, raw: null, state: 'unknown', note: evil}], why: evil, sell_network: 'optimism', buy_network: null};
 html = safe(ui.ordersHtml({...end, status: evil, orders: [order, {...order, recognised: true, filler: A, asked: null, left: null, arrived: [], buy_network: 'arbitrum-one', fill_tx: evil}], orders_total: 5, labels: {[A]: [evil]}}));
 for (const word of [/unverified contract/, /Any contract can write such an event/, /Only a part was carried out here/, /unknown amount of/, /The first 2 of 5 orders/, /optimism to unknown/, /filled in/]) assert.match(html, word);
