@@ -64,9 +64,9 @@ const found = {candidates: [{kind: 'wallet', reference: 'TJRabPrw', networks: ['
 test('each entry says what confirms it, and both spellings are shown', () => {
   const out = foundHtml({result: found, id: 'f'}), items = out.split('<li>');
   assert.doesNotMatch(out, /<img/);
-  assert.match(items[1], /Suggestion/); assert.match(items[1], /<mark>6<\/mark>/); assert.match(items[1], /<mark>b<\/mark>/); assert.match(items[1], /checksum is wrong/); assert.match(items[1], /data-pt-same/);
-  assert.match(items[2], /No checksum/); assert.match(items[2], /compare each character with the picture/); assert.match(items[2], /Choose network/); assert.match(items[2], /Read again as/); assert.match(items[2], /data-pt-same/);
-  assert.match(items[3], /Checksum fits/); assert.doesNotMatch(items[3], /data-pt-same|Choose network/); assert.match(items[4], /Website/); assert.match(items[4], /No checksum/);
+  assert.match(items[1], /Suggestion/); assert.match(items[1], /<mark>6<\/mark>/); assert.match(items[1], /<mark>b<\/mark>/); assert.match(items[1], /checksum is wrong/); assert.match(items[1], /data-pic-same/);
+  assert.match(items[2], /No checksum/); assert.match(items[2], /compare each character with the picture/); assert.match(items[2], /Choose network/); assert.match(items[2], /Read again as/); assert.match(items[2], /data-pic-same/);
+  assert.match(items[3], /Checksum fits/); assert.doesNotMatch(items[3], /data-pic-same|Choose network/); assert.match(items[4], /Website/); assert.match(items[4], /No checksum/);
   assert.match(out, /2 more are not listed/); assert.match(out, /Not usable as read: 1/); assert.match(out, /Correct line 4/);
   assert.match(foundHtml({result: {...found, candidates: [], unclear: []}}), /A misread one is not found/);
 });

@@ -32,45 +32,45 @@ async function check(browser, viewport, theme, first) {
     await openCase(c.id);
     return c.id;
   }, picture.toString('base64'));
-  const open = page.locator('[data-pt-read]');
+  const open = page.locator('[data-pic-read]');
   if (!await open.isVisible()) await page.getByRole('tab', {name: /Notes and evidence/}).first().click();
   page.on('request', q => sent.push({url: q.url(), method: q.method(), body: q.postData() || ''}));
   await open.focus();
   if (first) { // Cancel stops the worker at once
     await page.keyboard.press('Enter');
-    await page.locator('[data-pt-busy] button').click();
+    await page.locator('[data-pic-busy] button').click();
     await page.getByText('Stopped.').waitFor();
-    assert.equal(await page.locator('[data-pt-line]').count(), 0, at + 'nothing is shown after Cancel');
+    assert.equal(await page.locator('[data-pic-line]').count(), 0, at + 'nothing is shown after Cancel');
     await open.focus();
   }
   const started = Date.now();
   await page.keyboard.press('Enter');
-  await page.locator('[data-pt-line]').first().waitFor();
-  const seconds = ((Date.now() - started) / 1000).toFixed(1), lines = await page.locator('[data-pt-line]').evaluateAll(all => all.map(x => x.value));
+  await page.locator('[data-pic-line]').first().waitFor();
+  const seconds = ((Date.now() - started) / 1000).toFixed(1), lines = await page.locator('[data-pic-line]').evaluateAll(all => all.map(x => x.value));
   assert.match(lines.join(' '), /support desk/, at + 'plain text was read');
-  assert.ok(await page.locator('[data-pt-line]').first().evaluate(x => x === document.activeElement), at + 'focus moves to the first line');
-  assert.ok(await page.locator('[data-pt-mark]').isVisible(), at + 'the line is marked in the picture');
+  assert.ok(await page.locator('[data-pic-line]').first().evaluate(x => x === document.activeElement), at + 'focus moves to the first line');
+  assert.ok(await page.locator('[data-pic-mark]').isVisible(), at + 'the line is marked in the picture');
   // By keyboard: the hash has no checksum, so its lines are typed as they should be. This is what a person does after comparing.
   const wrong = lines.findIndex(x => /^(Paid: )?5c504/.test(x));
   if (wrong >= 0 && !lines.slice(wrong, wrong + 3).join('').replace(/Paid: /, '').includes(HASH)) {
-    await page.locator(`[data-pt-line="${wrong}"]`).fill(HASH);
-    for (let i = wrong + 1; i < lines.length; i++) await page.locator(`[data-pt-line="${i}"]`).fill('');
+    await page.locator(`[data-pic-line="${wrong}"]`).fill(HASH);
+    for (let i = wrong + 1; i < lines.length; i++) await page.locator(`[data-pic-line="${i}"]`).fill('');
   }
-  await page.locator('[data-pt-find]').focus();
+  await page.locator('[data-pic-find]').focus();
   await page.keyboard.press('Enter');
-  await page.locator('[data-pt-found] h4').first().waitFor();
-  const found = await page.locator('.pt-found').first().innerText();
+  await page.locator('[data-pic-found] h4').first().waitFor();
+  const found = await page.locator('.pic-found').first().innerText();
   assert.match(found, /Wallet/, at + 'the wallet is listed'); assert.match(found, /Website/, at + 'the website is listed: ' + lines.join(' | ')); assert.match(found, /No checksum/);
-  const add = page.locator('li', {hasText: 'Wallet'}).filter({has: page.locator('[data-pt-add]')}).first();
-  assert.equal((await add.locator('.pt-code').last().innerText()).replace(/\s/g, ''), TRON, at + 'the address with the valid checksum is offered');
+  const add = page.locator('li', {hasText: 'Wallet'}).filter({has: page.locator('[data-pic-add]')}).first();
+  assert.equal((await add.locator('.pic-code').last().innerText()).replace(/\s/g, ''), TRON, at + 'the address with the valid checksum is offered');
   const site = page.locator('li', {hasText: 'Website'});
-  await site.locator('[data-pt-add]').click();
-  assert.match(await site.locator('[data-pt-added]').innerText(), /Compare it with the picture first/, at + 'nothing is added before the comparison');
+  await site.locator('[data-pic-add]').click();
+  assert.match(await site.locator('[data-pic-added]').innerText(), /Compare it with the picture first/, at + 'nothing is added before the comparison');
   assert.ok(!sent.some(q => q.method === 'POST' && /\/(links|evidence)$/.test(q.url)), at + 'nothing was added yet');
   for (const item of [site, add]) {
-    const same = item.locator('[data-pt-same]');
+    const same = item.locator('[data-pic-same]');
     if (await same.count()) { await same.focus(); await page.keyboard.press('Space'); }
-    await item.locator('[data-pt-add]').focus();
+    await item.locator('[data-pic-add]').focus();
     await page.keyboard.press('Enter');
     await item.getByText('Added.').waitFor();
   }
