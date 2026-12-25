@@ -21,6 +21,7 @@ from app.blockchain.solana_routes import router as solana_router
 from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
+from app.intel.label_impact import router as label_impact_router
 from app.intel.labels import router as labels_router
 from app.intel.asset_registry import router as asset_registry_router
 from app.intel.label_divergence import router as label_divergence_router
@@ -256,6 +257,7 @@ app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, depend
 app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_sync_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(label_impact_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(label_divergence_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
