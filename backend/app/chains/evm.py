@@ -219,6 +219,7 @@ MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide", "reward"
 INTERNAL_MISSING = "The source did not return transfers made inside contract calls, so some native coin movements may be missing."
 HISTORY_SECONDS = 16  # all of one explorer page; Ethereum's reader stops at 18 and would lose the page
 INTERNAL_SECONDS = 8  # most answers take one or two seconds
+SECOND_INTERNAL_SECONDS = 5  # the same list from the other explorer, inside HISTORY_SECONDS
 RECORD_LOOKUPS = {"eth_getTransactionReceipt", "eth_getTransactionByHash"}  # nodes prune these; another node may still have them
 
 
@@ -909,6 +910,7 @@ class EVMChain(ChainAdapter):
         src = "Blockscout PRO API" if key else "Blockscout"
         # A cursor from before the internal stream existed has no position for it: its history continues without internal transfers.
         with_internal = state.get("int") is not False and not (state and "int" not in state)
+        second = state["int"] if isinstance(state.get("int"), dict) and state["int"].get("via") == "etherscan" else None  # that list goes on there
 
         async def read(url, params, wanted, seconds=None):
             if not wanted:
@@ -920,6 +922,7 @@ class EVMChain(ChainAdapter):
         tx_page, tok_page, int_page = await asyncio.gather(
             read(url_tx, {**(state.get("tx") or {}), **key}, state.get("tx") is not False),
             read(url_tok, {**(state.get("tok") or {}), "type": "ERC-20", **key}, state.get("tok") is not False),
+            self._second_internal_list(a, second["page"], second["end_block"]) if second else
             read(f"{api_base}/addresses/{a}/internal-transactions", {**(state.get("int") or {}), **key}, with_internal, INTERNAL_SECONDS),
             return_exceptions=True)
         for page in (tx_page, tok_page):
@@ -962,11 +965,20 @@ class EVMChain(ChainAdapter):
         if isinstance(int_page, (SourceUnavailable, RateLimited, asyncio.TimeoutError)):  # the two main streams are still worth showing
             # Asked again only when the list had moved on already. At its start every later page would wait for the same silence, and a trace
             # with 20 seconds for a wallet would read two pages instead of five.
-            at_start = not state.get("int") or not (state["int"].get("index") or state["int"].get("transaction_index"))
+            at_start = not second and (not state.get("int") or not (state["int"].get("index") or state["int"].get("transaction_index")))
             internal_error, nxt["int"] = str(int_page) or "no answer in time", False if at_start else state["int"]
+            if at_start and any(k == "etherscan" for k, _ in self.history_candidates()):
+                try:
+                    int_page = await self._second_internal_list(a, 1, state["int"]["block_number"] - 1 if state.get("int") else None)
+                    internal_error, second = None, True
+                except (SourceUnavailable, RateLimited, NotConfigured, asyncio.TimeoutError):
+                    pass
         elif isinstance(int_page, BaseException):
             raise int_page
-        elif int_page is not None:
+        if second and not internal_error:
+            items += int_page["items"]
+            nxt["int"], read_from["internal"] = int_page["next"], int_page["read_from"]
+        elif int_page is not None and not internal_error:
             for t in int_page.get("items", []):
                 if t.get("success") is not False and not t.get("error"):
                     items += self._internal_transfer(a, t.get("transaction_hash"), t.get("type"), (t.get("from") or {}).get("hash"),
@@ -985,6 +997,24 @@ class EVMChain(ChainAdapter):
         result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
         result["source"] = src  # not the node this adapter uses for balances: evidence must name who said it
         return result
+
+    async def _second_internal_list(self, a, page: int, end_block: int | None) -> dict:
+        """The transfers made inside contract calls from the other explorer, when Blockscout does not answer in time (busy contract wallets)."""
+        url = next(u for k, u in self.history_candidates() if k == "etherscan")
+        src, size = "Routescan" if "routescan" in url else "Etherscan API V2", 50
+        d = await asyncio.wait_for(self.request("GET", url, source=src, params={
+            "chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a, "module": "account", "action": "txlistinternal", "sort": "desc",
+            "page": page, "offset": size, **({} if end_block is None else {"endblock": end_block})}), timeout=SECOND_INTERNAL_SECONDS)
+        rows = d.get("result") if isinstance(d, dict) else None
+        if not isinstance(rows, list):
+            if "no transactions" not in f"{d.get('message', '') if isinstance(d, dict) else ''} {rows}".lower():
+                raise SourceUnavailable("The other explorer did not give the list either")
+            rows = []
+        items = [i for t in rows if t.get("isError") != "1" for i in self._internal_transfer(
+            a, t.get("hash") or t.get("transactionHash"), t.get("type"), t.get("from"), t.get("to") or t.get("contractAddress"), t.get("value"), t.get("timeStamp"), t.get("blockNumber"),
+            src, t.get("traceId"))]
+        more = len(rows) >= size and (page + 1) * size <= 10000
+        return {"items": items, "next": {"via": "etherscan", "page": page + 1, "end_block": end_block} if more else False, "read_from": _read_from(rows, more, "blockNumber")}
 
     def _internal_transfer(self, a, tx_hash, call_type, sender, receiver, value, when, block, src, index=None) -> list[dict]:
         """Native coin moved by a contract inside a transaction. A delegatecall repeats the value of the call around it without moving

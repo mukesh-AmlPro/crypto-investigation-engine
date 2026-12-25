@@ -77,7 +77,9 @@ def test_a_slow_internal_list_is_reported_missing_instead_of_blocking_the_page(m
             await asyncio.sleep(5)
         return httpx.Response(200, json={"items": [], "next_page_params": None, "status": "1", "message": "OK", "result": []})
     monkeypatch.setattr(base, "TRANSPORT", httpx.MockTransport(reply))
+    assert evm.INTERNAL_SECONDS + evm.SECOND_INTERNAL_SECONDS < evm.HISTORY_SECONDS  # both explorers silent: the page is still shown
     monkeypatch.setattr(evm, "INTERNAL_SECONDS", 0.2)
+    monkeypatch.setattr(evm, "SECOND_INTERNAL_SECONDS", 0.2)
     adapter = EVMChain("ethereum")
     adapter.etherscan_key = "TEST"
     started = time.monotonic()
