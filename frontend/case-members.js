@@ -280,6 +280,12 @@
     return `${warning}${d.note}\nRedacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ') || 'nothing found'}\n\n${d.redacted_text}`;
   }
 
+  // S1.14: the whole file redacted and saved as a new evidence file; the original keeps its hash.
+  function redactedCopyText(d) {
+    return `Saved ${d.original_filename} (SHA-256 ${d.sha256}).\nSource file ${d.source_file_id}, SHA-256 ${d.source_sha256}, unchanged.\n` +
+      `Redacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ')}\n${d.note}`;
+  }
+
   async function loadRedaction(id, panel) {
     let box = panel.querySelector('[data-role="redact"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'redact'; box.style.marginTop = '12px'; panel.append(box); }
@@ -288,14 +294,28 @@
         .filter(f => f.available !== false && TEXT_EXT.test(f.original_filename || ''));
       box.innerHTML = '<h3 style="margin:0 0 4px">Redaction preview</h3>' + (files.length ? files.map(f =>
         `<button class="secondary" type="button" data-redact="${esc(f.id)}">${esc(f.original_filename)}</button> `).join('') +
-        '<pre data-role="redact-out" style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre>' : '<p class="hint">No text evidence files to preview.</p>');
+        '<pre data-role="redact-out" style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre>' +
+        '<button class="secondary" type="button" data-role="redact-copy" hidden>Save the whole file, redacted, as new evidence</button>' : '<p class="hint">No text evidence files to preview.</p>');
       box.querySelectorAll('[data-redact]').forEach(b => b.addEventListener('click', async () => {
         const out = box.querySelector('[data-role="redact-out"]');
+        const save = box.querySelector('[data-role="redact-copy"]');
+        save.hidden = true;
         try {
           const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files/' + encodeURIComponent(b.dataset.redact) + '/redaction-preview');
           out.textContent = redactionText(d);
+          if ((d.redactions || []).length) { save.dataset.file = b.dataset.redact; save.hidden = false; }
         } catch (e) { out.textContent = e.message; }
       }));
+      const save = box.querySelector('[data-role="redact-copy"]');
+      if (save) save.addEventListener('click', async () => {
+        const out = box.querySelector('[data-role="redact-out"]');
+        save.disabled = true;
+        try {
+          const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files/' + encodeURIComponent(save.dataset.file) + '/redacted-copy', {method: 'POST'});
+          out.textContent = redactedCopyText(d);
+          save.hidden = true;
+        } catch (e) { out.textContent = e.message; } finally { save.disabled = false; }
+      });
     } catch (e) { box.innerHTML = ''; }
   }
 
@@ -1354,7 +1374,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, receiptHtml, receiptCandidatesHtml, receiptPrefill, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, triageHtml, triageBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText};
+  globalThis.caseMembersUi = {queueHtml, url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, lossHtml, lossBody, lossVerificationHtml, receiptHtml, receiptCandidatesHtml, receiptPrefill, recoveryHtml, recoveryBody, exhibitHtml, exhibitBody, preservationHtml, preservationBody, packetFileName, authorityHtml, authorityBody, authorityUpdateBody, counselHtml, counselBody, counselUpdateBody, intakeHtml, intakeBody, triageHtml, triageBody, scopeHtml, scopeBody, referralDocHtml, referralDocBody, referralDocFileName, qualityHtml, exportsHtml, redactionText, redactedCopyText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

@@ -100,3 +100,16 @@ test('redaction preview leads with sharing restrictions and keeps review guidanc
   assert.match(render({...preview, shareable: false}), /^Do not share this preview/);
   assert.equal(render({...preview, shareable: true}), 'Review before sharing.\nRedacted: 2 emails\n\n[masked]');
 });
+
+test('redacted copy result names both hashes, keeps the original unchanged and asks for a read before sharing', () => {
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const text = ctx.caseMembersUi.redactedCopyText({original_filename: 'chat.redacted.txt', sha256: 'b'.repeat(64),
+    source_file_id: 'f-1', source_sha256: 'a'.repeat(64), redactions: [{count: 1, kind: 'e-mail'}], note: 'Read the copy before sharing it.'});
+  assert.match(text, /^Saved chat\.redacted\.txt \(SHA-256 b{64}\)/);
+  assert.match(text, /Source file f-1, SHA-256 a{64}, unchanged/);
+  assert.match(text, /Redacted: 1 e-mail\nRead the copy before sharing it\.$/);
+  const src = fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8');
+  assert.match(src, /\/redacted-copy', \{method: 'POST'\}/);
+  assert.match(src, /data-role="redact-copy" hidden/);
+});
