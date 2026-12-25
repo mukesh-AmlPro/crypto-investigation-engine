@@ -97,12 +97,14 @@ def _cursor_encode(params: dict | None) -> str | None:
 
 def _cursor_decode(cursor: str | None) -> dict:
     state = decode_json_cursor(cursor)
-    if set(state) - {"src", "provider", "c", "rpc"}:
+    if set(state) - {"src", "provider", "c", "rpc", "before"}:
         raise InvalidCursor("EVM history cursor contains unsupported fields")
     if "src" in state and (not isinstance(state["src"], int) or isinstance(state["src"], bool) or state["src"] < 0):
         raise InvalidCursor("EVM history cursor source index is invalid")
     if "rpc" in state and (not isinstance(state["rpc"], int) or isinstance(state["rpc"], bool) or state["rpc"] < 0):
         raise InvalidCursor("EVM history cursor block position is invalid")
+    if "before" in state and (set(state) != {"before"} or type(state["before"]) is not int or state["before"] < 0):
+        raise InvalidCursor("EVM history cursor start block is invalid")
     if "c" in state and not isinstance(state["c"], (str, int, dict)):
         raise InvalidCursor("EVM explorer cursor has an invalid type")
     if "provider" in state:
@@ -152,14 +154,27 @@ def _blockscout_cursor_decode(cursor: str | None) -> dict:
 
 
 def _etherscan_page(cursor) -> int:
+    return _etherscan_position(cursor)[0]
+
+
+def _etherscan_position(cursor) -> tuple[int, int | None]:
+    """A page number, or "page@block" for a history that starts at an older block (every page then needs the same end block)."""
     if cursor in (None, ""):
-        return 1
-    if isinstance(cursor, bool) or not isinstance(cursor, (int, str)) or not str(cursor).isdigit():
+        return 1, None
+    if isinstance(cursor, bool) or not isinstance(cursor, (int, str)) or not (m := re.fullmatch(r"([0-9]{1,9})(?:@([0-9]{1,12}))?", str(cursor))):
         raise InvalidCursor("Explorer history cursor must be a page number")
-    page = int(cursor)
+    page = int(m[1])
     if not 1 <= page <= ETHERSCAN_MAX_PAGE:
         raise InvalidCursor("Explorer history cursor page is out of range")
-    return page
+    return page, int(m[2]) if m[2] else None
+
+
+def _starting_at(kind: str, block: int) -> str:
+    """The provider's own cursor for "this block and older", as if the page before had ended just above it."""
+    if kind != "blockscout":
+        return f"1@{block}"
+    above = {"block_number": block + 1, "index": 0, "items_count": 50}
+    return _cursor_encode({"tx": above, "tok": above, "int": {**above, "transaction_index": 0}})
 
 
 def _abi_string(hex_data: str) -> str | None:
@@ -722,6 +737,11 @@ class EVMChain(ChainAdapter):
             out.append(("etherscan", self.history_url))
         return out
 
+    @staticmethod
+    def cursor_before(block: int) -> str:
+        """The cursor of a history that starts at this block instead of the newest one."""
+        return _cursor_encode({"before": int(block)})
+
     async def history(self, address, limit=50, cursor=None):
         result = await self._history(address, limit, cursor)
         if isinstance(result, dict):
@@ -736,7 +756,7 @@ class EVMChain(ChainAdapter):
         state = _cursor_decode(cursor)
         if "rpc" in state:  # block 0 is a valid position, not "start again at the head"
             return await self._rpc_history(a, limit, state, ["(continuing)"])
-        candidates = self.history_candidates()
+        candidates, before = self.history_candidates(), state.get("before")
         continuing = "provider" in state or "src" in state
         if "provider" in state:
             candidates = [
@@ -748,13 +768,14 @@ class EVMChain(ChainAdapter):
             candidates = candidates[index:index + 1]
         if continuing and not candidates:
             raise InvalidCursor("EVM history cursor references an unavailable provider")
+        from_block = {} if before is None else {"rpc": before}
         if not candidates:
-            return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
+            return await self._rpc_history(a, limit, from_block, ["no explorer API configured"])
         errors = []
         for kind, url in candidates:
             try:
                 fetch = self._blockscout_history if kind == "blockscout" else self._etherscan_history
-                request = fetch(a, limit, state.get("c"), url)
+                request = fetch(a, limit, state.get("c") if before is None else _starting_at(kind, before), url)
                 # Keep time for the next source and the nodes inside the 60s live check, even after retries.
                 result = await (request if continuing else in_time(request, f"{self.name} explorer history"))
                 if result.get("next_cursor"):
@@ -773,7 +794,7 @@ class EVMChain(ChainAdapter):
                                             f"{url.split('/')[2]} ({exc}). Retry this page; the cursor is still valid.") from exc
                 errors.append(f"{url.split('/')[2]}: {exc}")
         try:
-            return await self._rpc_history(a, limit, {}, errors)
+            return await self._rpc_history(a, limit, from_block, errors)
         except ChainError as exc:
             if not errors:
                 raise
@@ -979,10 +1000,10 @@ class EVMChain(ChainAdapter):
         if needs_key and not self.etherscan_key:
             raise NotConfigured(f"{self.name} address history needs a free Etherscan API key "
                                 "(set AMLPRO_ETHERSCAN_API_KEY). Balance and transaction lookup still work.")
-        page = _etherscan_page(cursor)
+        page, end_block = _etherscan_position(cursor)
         offset = min(max(limit, 1), 100)
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
-                "page": page, "offset": offset, "sort": "desc", "module": "account"}
+                "page": page, "offset": offset, "sort": "desc", "module": "account", **({} if end_block is None else {"endblock": end_block})}
         src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
         items, full_pages, sent, started = [], False, 0, time.monotonic()
         internal_error, fees, read_from = None, [], {"native": 0, "token": 0, "internal": 0}
@@ -1047,7 +1068,7 @@ class EVMChain(ChainAdapter):
         # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
         # is bounded, not complete: say so instead of requesting a page the API would refuse.
         bounded = full_pages and (page + 1) * offset > 10000
-        result = self.history_result(a, items, next_cursor=str(page + 1) if full_pages and not bounded else None,
+        result = self.history_result(a, items, next_cursor=str(page + 1) + ("" if end_block is None else f"@{end_block}") if full_pages and not bounded else None,
                                      complete=not full_pages and not internal_error, url=api_url,
                                      note=(f"Bounded history: {src} returns at most 10,000 records per query; older activity "
                                            "is not listed here.") if bounded else INTERNAL_MISSING if internal_error else None)

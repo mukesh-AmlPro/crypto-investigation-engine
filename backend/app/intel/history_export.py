@@ -31,7 +31,7 @@ from app.chains.base import now_iso
 from app.chains.registry import ORDER, UnknownNetwork, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import profile
+from app.intel import history_window, profile
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/intel/history", tags=["Wallet history download"])
@@ -234,15 +234,15 @@ def to_row(network: str, wallet: str, t: dict) -> dict:
 
 async def retrieve(req: HistoryRequest, adapter, addresses: list[str], pages: int) -> list[dict]:
     assets = {a.strip().lower() for a in req.assets if a.strip()}
-    wallets = []
+    wallets, window = [], await history_window.start(adapter, req.date_to.isoformat() if req.date_to else None)
     for address in addresses:
-        items, coverage = await profile.collect_history(adapter, address, pages)
+        items, coverage = await profile.collect_history(adapter, address, pages, window["cursor"])
         rows = [to_row(req.network, address, t) for t in items
                 if (req.direction == "all" or t.get("direction") == req.direction)
                 and (not assets or (t.get("asset") or "").lower() in assets or (t.get("contract") or "").lower() in assets)
                 and _in_range(t.get("timestamp"), req.date_from, req.date_to)]
         rows.sort(key=lambda r: r["timestamp"] or "", reverse=True)
-        limitations = [coverage.get("coverage_note")]
+        limitations = [coverage.get("coverage_note"), window["note"]]
         if coverage.get("history_error"):
             limitations.append("Retrieval error: " + coverage["history_error"])
         if coverage.get("more_available"):

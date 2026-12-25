@@ -26,9 +26,9 @@ def _d(v):
 HISTORY_SECONDS = 60  # a slow source gives what it has; the page must not wait without end
 
 
-async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
+async def collect_history(adapter, address: str, pages: int, start: str | None = None) -> tuple[list, dict]:
     deadline = time.monotonic() + HISTORY_SECONDS
-    items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
+    items, cursor, fetched, complete, note, error = [], start, 0, None, adapter.history_note, None
     sources = set()
     source_retrievals = []
     seen_cursors = set()

@@ -104,17 +104,25 @@ class Tron(ChainAdapter):
         return self.balance_result(a, scaled(acct.get("balance", 0), 6), tokens=tokens, url=url,
                                    extra={"created": ts_iso(acct.get("create_time"))})
 
+    @staticmethod
+    def cursor_until(moment) -> str:
+        """The cursor of a history that starts at this moment instead of now."""
+        return _enc({"until": int(moment.timestamp() * 1000)})
+
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
-        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+        until = state.pop("until", None) if isinstance(state, dict) else None
+        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()) or \
+                (until is not None and (type(until) is not int or until < 0)):
             raise InvalidCursor("TRON history cursor has an invalid shape")
+        window = {} if until is None else {"max_timestamp": until}
         lim = min(max(limit, 1), 200)
         items, nxt, approvals = [], {}, 0
         src = self.source_name()
         url = f"{self.base_url}/v1/accounts/{a}/transactions"
         if state.get("n") is not False:
-            params = {"limit": lim, "only_confirmed": "true"}
+            params = {"limit": lim, "only_confirmed": "true", **window}
             if state.get("n"):
                 params["fingerprint"] = state["n"]
             d = await self.request("GET", url, params=params)
@@ -132,7 +140,7 @@ class Tron(ChainAdapter):
                                           source=src, address=a))
             nxt["n"] = (d.get("meta") or {}).get("fingerprint") or False
         if state.get("t") is not False:
-            params = {"limit": lim, "only_confirmed": "true"}
+            params = {"limit": lim, "only_confirmed": "true", **window}
             if state.get("t"):
                 params["fingerprint"] = state["t"]
             d = await self.request("GET", f"{url}/trc20", params=params)
@@ -150,7 +158,7 @@ class Tron(ChainAdapter):
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
-        result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result = self.history_result(a, items, next_cursor=_enc({**nxt, **({} if until is None else {"until": until})}) if more else None, complete=not more, url=url)
         result["approvals_left_out"] = approvals
         result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
         result["provider_endpoints"] = [

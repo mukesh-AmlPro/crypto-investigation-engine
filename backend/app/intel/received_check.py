@@ -54,8 +54,9 @@ class _Refused(SourceUnavailable):
     """The node answered, and the answer is an error."""
 
 
-def digest(address: str, collected: dict) -> dict | None:
-    """What one wallet's history had, in a small form that the trace returns and the check gets back. None where the source does not say how far it read."""
+def digest(address: str, collected: dict, until=None) -> dict | None:
+    """What one wallet's history had, in a small form that the trace returns and the check gets back. None where the source does not say how far it read.
+    until: the moment at which the reading began, when that was not now."""
     reads = collected.get("read_from") or []
     if not reads or any(not isinstance(r, dict) for r in reads) or reads[-1]["token"] is None:
         return None
@@ -78,7 +79,7 @@ def digest(address: str, collected: dict) -> dict | None:
         native = False
     if len(rows) > 1000 or len(changes) > 2000:  # more than the check takes back
         return None
-    return {"address": address, "source": collected["source"], "source_url": collected["source_url"], "read_at": collected["pages"][0]["retrieved_at"],
+    return {"address": address, "source": collected["source"], "source_url": collected["source_url"], "read_at": until.isoformat() if until else collected["pages"][0]["retrieved_at"],
             "tokens_after": last["token"], "tokens": rows,
             "native_after": max(last["native"], last["internal"]) if native else None,
             "native": [[b, str(v)] for b, v in sorted(changes.items()) if v] if native else []}
