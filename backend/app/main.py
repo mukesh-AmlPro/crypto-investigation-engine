@@ -61,6 +61,13 @@ from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
+from app.intel.execution_evidence import router as execution_evidence_router
+from app.intel.historical_balance import router as historical_balance_router
+from app.intel.lending import router as lending_router
+from app.intel.one_click import router as one_click_router
+from app.intel.real_world_assets import router as real_world_assets_router
+from app.intel.reconstruction import router as reconstruction_router
+from app.intel.wallet_compare import router as wallet_compare_router
 from app.intel.cluster_corrections import router as cluster_corrections_router
 from app.intel.oracle_check import router as oracle_check_router
 from app.intel.liquidity import router as liquidity_router
@@ -334,8 +341,10 @@ app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+for bounded_router in (one_click_router, wallet_compare_router, historical_balance_router, execution_evidence_router, reconstruction_router):
+    app.include_router(bounded_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 for protocol_router in (oracle_check_router, liquidity_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
-                        staking_router, vesting_router):
+                        staking_router, vesting_router, lending_router, real_world_assets_router):
     app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
