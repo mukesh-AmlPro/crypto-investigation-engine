@@ -147,10 +147,12 @@ def report_html(r: dict) -> bytes:
     parts.append(_section(f'Case timeline ({len(r["timeline"])})', _table(["When", "Event", "By"], [[_e(x["created_at"]), _e(str(x["event_type"]).replace("_", " ")), _e(x["actor"])] for x in r["timeline"]],
                                                                          "No events."), False))
     parts.append(_section("Confidence and limitations", "".join(f"<p>{_e(x)}</p>" for x in r["limitations"])))
+    # Fixed, so that it stays on the screen and is repeated on every printed page (S12.17.06).
+    sample = f'<p role="note" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:6px;text-align:center;font-weight:700;color:#fff;background:#b00020;z-index:9">{_e(r["sample"])}</p>' if r.get("sample") else ""
     digest = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; '
             f'script-src \'sha256-{digest}\'; base-uri \'none\'; form-action \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-            f'<title>AMLPro case report {_e(r["report_id"])}</title><style>{STYLE}</style></head><body><header><h1>AMLPro case report</h1>'
+            f'<title>AMLPro case report {_e(r["report_id"])}</title><style>{STYLE}</style></head><body>{sample}<header><h1>AMLPro case report</h1>'
             '<p class="muted">This file works without the internet and sends nothing. Only the explorer links open other websites, and those sites then see which transaction you look at.</p></header>'
             '<div id="tools"><div><input id="q" type="search" placeholder="Search address, transaction, name or text" aria-label="Search this report"><button type="button" id="clear">Clear</button>'
             '<button type="button" id="all">Open or close all</button><span id="n" class="muted" role="status"></span></div></div><main>' + "".join(parts) +

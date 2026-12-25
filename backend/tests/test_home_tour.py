@@ -10,7 +10,7 @@ from app.main import PRODUCT_PAGES, app
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 HOME = (FRONTEND / "home.html").read_text(encoding="utf-8")
 PUBLIC = ["home", "products", "solutions", "about", "trust", "coverage", "help", "legal", "plans", "guides", "quality", "developers", "status", "report",
-          "correction", "verify-report", "submit", "public-safety", "bybit-case-study-2025", "methodology", "data-sources", "limitations"]
+          "correction", "verify-report", "submit", "public-safety", "bybit-case-study-2025", "sample-reports", "demo", "scam-patterns", "recovery-scams", "methodology", "data-sources", "limitations"]
 
 
 def words(html):
