@@ -176,6 +176,7 @@
         (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
+        '<details class="ds-more"><summary>More</summary><div class="formrow">' +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
@@ -183,8 +184,9 @@
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.address ? `<button class="btn secondary" type="button" data-handoff-pick="${e(a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? a.tx_hash : a.address)}" data-kind="${a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? 'transaction' : 'wallet'}" data-net="${e(a.network)}">Use on other pages</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
+        (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button>`) + '</div></details>' +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button><button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
     ];
   }
 

@@ -110,7 +110,7 @@ async function setCaseReviewer(email){
 $('caseReviewerForm').addEventListener('submit',e=>{e.preventDefault();const email=$('caseReviewerEmail').value.trim();if(email)setCaseReviewer(email);});
 $('removeCaseReviewer').addEventListener('click',()=>setCaseReviewer(''));
 async function openCase(id){
- try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
+ try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;globalThis.openCaseRecord=x;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
  if(x.can_edit===false)$('selectedCaseMeta').textContent+=' · Read-only review';
  $('caseReviewerForm').classList.toggle('hidden',signedInUser?.role!=='super_admin');
  $('caseReviewerEmail').value=x.reviewer_email||'';

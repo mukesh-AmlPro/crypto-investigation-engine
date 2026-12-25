@@ -74,6 +74,14 @@ body:not(.light) #nodePanel{background:var(--tone-blue-9-a97);border-color:var(-
 .ds-tabs [role="tab"],.ds-tabs a,.ds-tabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;margin-bottom:-1px}
 .ds-tabs [aria-selected="true"],.ds-tabs .active{color:var(--gold-strong,var(--accent));border-bottom-color:var(--gold,var(--accent))}
 .ds-tabs [role="tab"]:hover{color:var(--text)}
+/* S12.21: the parts of a long page (pagetabs.js) */
+.pt-off{display:none!important}
+.pt-tabs{margin:14px 0 14px}.pt-tabs button{min-height:44px;margin-bottom:-1px}.pt-tabs button:hover{color:var(--text)}
+.ds-strip .link{text-align:left}
+.ds-count{display:inline-block;min-width:20px;padding:1px 6px;margin-left:4px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+/* Further actions of a row or card, folded behind "More" */
+.ds-more{display:inline-block;order:9}.ds-more>summary{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}.ds-more[open]{display:block;flex-basis:100%}.ds-more>.formrow{margin-top:8px}
+.main>details:not([open]),.main>#wsTabs{display:inline-flex;vertical-align:top;margin:0 8px 12px 0}
 .ds-strip{display:flex;flex-wrap:wrap;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg,14px);margin-bottom:16px}
 .ds-strip>div{padding:12px 18px;border-right:1px solid var(--line-soft,var(--line));min-width:120px;flex:1 1 auto}
 .ds-strip>div:last-child{border-right:0}
