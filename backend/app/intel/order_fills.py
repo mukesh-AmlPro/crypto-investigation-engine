@@ -1,9 +1,11 @@
-"""Orders that others carried out for a user (UniswapX, CoW Protocol, Across): who filled them, what was asked and what arrived (roadmap S5.10). Read only.
+"""Orders that others carried out for a user (UniswapX, CoW Protocol, Across, ERC-7683): who filled them, what was asked and what arrived (roadmap S5.10, S2.14). Read only.
 
 Only what one receipt proves is stated:
 
 * What was asked is read from the order itself, and only when it is proven to be the order that was filled. For UniswapX and CoW Protocol the order's hash is worked out again
   (EIP-712) from the terms in the transaction and must equal the hash in the event. For Across the deposit event states the terms.
+* An ERC-7683 order states its terms in the standard "Open" event. The operators seen on chain use the standard's two amount lists in opposite ways, so an amount counts as given or as
+  asked by the network it stands for, not by the list's name. The fill is the one transaction on the receiving network in which the contract that the order names shows the same order ID.
 * What arrived is read from the token transfers to the receiver. A payment in the network's own coin leaves no event, so it stays "not visible in the receipt".
 
 Any contract can write an event of the same shape. The contracts below are the ones that were seen on chain on 2026-12-25 with the event and, for UniswapX, with the shared Permit2
@@ -23,14 +25,17 @@ from app.intel.execution_evidence import TX
 from app.intel.governance import NET, plain
 from app.intel.invariants import token
 from app.intel.labels import labels_for
+from app.intel.sponsored import Words as _Words
 
 router = APIRouter(prefix="/intel", tags=["Execution forensics"])
-MAX_ORDERS, MAX_INPUT = 20, 400_000
+MAX_ORDERS, MAX_OPENED, MAX_INPUT = 20, 3, 400_000
 FILL, TRADE, SETTLEMENT = topic("Fill(bytes32,address,address,uint256)"), topic("Trade(address,address,address,uint256,uint256,uint256,bytes)"), topic("Settlement(address)")
 COW = "0x9008d19f58aabd9ed0d60971565aa8510560ab41"  # the same address on every network it is on
 REACTORS = {"ethereum": ("0x00000011f84b9aa48e5f8aa8b9897600006289be", "0x6000da47483062a0d734ba3dc7576ce6a0b645c4", "0x26a1aedaa26affc4fd9f910acfca754a31bc43c6"), "arbitrum-one": ("0xb274d5f4b833b61b340b654d600a864fb604a87c",)}
 OWN_COIN = ("0x" + "e" * 40, "0x" + "0" * 40)
 SETTLE = "13d79a0b"
+_PART = "(bytes32,uint256,bytes32,uint256)[]"
+OPEN = {topic(f"Open(bytes32,(address,uint256,uint32,uint32,bytes32,{_PART},{_PART},({n},bytes32,bytes)[]))") for n in ("uint64", "uint256")}  # both are in use
 NOTES = (
     "The filler is a business or program that carries out orders for a fee or a margin. Its address is no counterparty of the user in the usual sense.",
     "\"Better than asked\" compares amounts of the same token only. It does not say whether the price was good.",
@@ -55,29 +60,6 @@ def _address(word: bytes) -> str:
     if any(word[:12]):
         raise ValueError("not an address")
     return "0x" + word[12:].hex()
-
-
-class _Words:
-    """The words of ABI-encoded data. ValueError outside of it."""
-    def __init__(self, data: bytes):
-        self.data = data
-
-    def __call__(self, at: int) -> bytes:
-        if at < 0 or at + 32 > len(self.data):
-            raise ValueError("outside of the data")
-        return self.data[at:at + 32]
-
-    def number(self, at: int, most: int = 1 << 256) -> int:
-        n = _int(self(at))
-        if n >= most:
-            raise ValueError("too large")
-        return n
-
-    def dynamic(self, at: int) -> bytes:
-        size = self.number(at, len(self.data) + 1)
-        if at + 32 + size > len(self.data):
-            raise ValueError("outside of the data")
-        return self.data[at + 32:at + 32 + size]
 
 
 # ---------------------------------------------------------------- UniswapX
@@ -231,6 +213,87 @@ async def _across(network: str, tx_hash: str, receipt: dict, moment: int | None)
     return rows
 
 
+# ---------------------------------------------------------------- ERC-7683
+def opened(log: dict) -> dict | None:
+    """The standard order in an Open event; None when the data is not one."""
+    try:
+        w = _Words(bytes.fromhex(str(log["data"])[2:]))
+        at = w.number(0, 1 << 32)
+        lists = {}
+        for name, k in (("at most", 5), ("at least", 6)):  # maxSpent and minReceived
+            start = at + w.number(at + 32 * k, 1 << 32)
+            lists[name] = [{"means": name, "token": w(start + 32 + 128 * i), "raw": w.number(start + 64 + 128 * i), "receiver": w(start + 96 + 128 * i), "chain": w.number(start + 128 + 128 * i)} for i in range(w.number(start, 21))]
+        start = at + w.number(at + 32 * 7, 1 << 32)
+        fills = [start + 32 + w.number(start + 32 + 32 * i, 1 << 32) for i in range(w.number(start, 21))]
+        order = "0x" + w(at + 128).hex()
+        if order != str(log["topics"][1]).lower():
+            return None
+        return {"order": order, "user": w.address(at), "chain": w.number(at + 32), "deadline": w.number(at + 96, 1 << 32), "parts": lists["at most"] + lists["at least"], "fills": [{"chain": w.number(f), "contract": w(f + 32)} for f in fills]}
+    except (ValueError, IndexError):
+        return None
+
+
+def _plain(word: bytes) -> str:
+    return "0x" + (word[12:] if not any(word[:12]) else word).hex()
+
+
+async def _open(network: str, log: dict, tx: dict, moves: list[dict], moment: int | None, alone: bool) -> dict:
+    emitter, order = str(log["address"]).lower(), opened(log)
+    row = {"protocol": "ERC-7683 order", "contract": emitter, "recognised": False, "order": str(log["topics"][1]).lower(), "user": None, "filler": None, "asked": None, "left": None, "arrived": [], "why": None, "buy_network": None}
+    if order is None or order["chain"] != EVM_CONFIG[network][2]:
+        return {**row, "why": "The event does not hold a standard order of this network, so nothing in it is used."}
+    here, targets = order["chain"], {f["chain"] for f in order["fills"]}
+    row["user"] = order["user"]
+    give, get = [p for p in order["parts"] if p["chain"] == here and here not in targets], [p for p in order["parts"] if p["chain"] in targets]
+    rest, why = [p for p in order["parts"] if p not in give and p not in get], []
+    shape = lambda p: {"token": _plain(p["token"]), "raw": p["raw"], "means": p["means"], "receiver": _plain(p["receiver"]) if any(p["receiver"]) else None}
+    if len(targets) == 1 and get:
+        target = targets.pop()
+        far = bridge_exposure.NETWORK_OF.get(target)
+        row.update(buy_network=far or f"chain {target}", asked={"sell": shape(give[0]) if len(give) == 1 else None, "buy": [shape(p) for p in get], "deadline": order["deadline"]})
+        if rest:
+            why.append("The order also names " + ", ".join(f"{p['raw']} (raw) of {_plain(p['token'])} on chain {p['chain']}" for p in rest[:3]) + ". That is usually what the filler gets back.")
+    else:
+        far, target = None, None
+        why.append("The order goes to several networks or names no amount for the receiving one, so what was asked is not read.")
+    if alone:  # with one order in the transaction, what left the user's address belongs to it
+        out = {}
+        for m in moves:
+            if m["from"] == order["user"] != m["to"]:
+                out[m["token"]] = out.get(m["token"], 0) + m["raw"]
+        if (sent := _number(tx.get("value"))) and str(tx.get("from")).lower() == order["user"]:
+            out[OWN_COIN[1]] = sent
+        if len(out) == 1:
+            row["left"] = {"token": next(iter(out)), "raw": next(iter(out.values())), "state": "left the user's address in this transaction"}
+    contract = order["fills"][0]["contract"] if len(order["fills"]) == 1 else None
+    found, problem = None, None
+    if target and contract and not any(contract[:12]) and moment:
+        try:
+            found = await bridge_exposure._find({"network": far, "address": _plain(contract), "topics": [None, order["order"]], "back": False}, moment) if far else None
+            if found:
+                node = bridge_exposure.get_adapter(far)
+                receipt, sent_by = await node.rpc("eth_getTransactionReceipt", [found]), None
+                if isinstance(receipt, dict) and receipt.get("status") == "0x1":
+                    sent_by = str(receipt.get("from") or "").lower() or None
+                    there = _transfers([x for x in receipt.get("logs") or [] if isinstance(x, dict) and x.get("topics")])
+                    for b in row["asked"]["buy"]:
+                        if b["receiver"] is None:
+                            continue
+                        seen = None if b["token"] in OWN_COIN else _sum(there, b["token"], to=b["receiver"])
+                        state = "unknown" if seen is None else "at most what was named" if b["means"] == "at most" and seen <= b["raw"] else _state(b["raw"], seen)
+                        row["arrived"].append({"token": b["token"], "receiver": b["receiver"], "raw": seen, "state": state, "note": "paid in the network's own coin, which is not visible in the receipt" if seen is None else None})
+                    row.update(filler=sent_by, fill_tx=found)
+                    why.append("\"Filled by\" is the address that sent the fill.")
+        except (ChainError, bridge_exposure.UnknownNetwork) as exc:
+            problem = f"{far} is a network that AMLPro does not read" if isinstance(exc, bridge_exposure.UnknownNetwork) else plain(str(exc), 120)
+        if not far:
+            problem = f"chain {target} is a network that AMLPro does not read"
+    if "fill_tx" not in row:
+        why.append(f"No fill was found{f': {problem}' if problem else ' in the blocks that were read'}. That is not proof that there was none.")
+    row["why"] = " ".join(why) or None
+    return row
+
+
 def ids_network(event: dict, network: str) -> str | None:
     """The network at the other end of an Across event."""
     return bridge_exposure.NETWORK_OF.get(event["to_chain"] if event["kind"] == "sent" else int(event["id"].split()[2]))
@@ -258,12 +321,17 @@ async def read(network: str, tx_hash: str, tenant_id: str = "default", adapter=N
         rows += [r for x, end in zip(trades, ends) if (r := cow(network, x, terms, moves, solver, ends.count(end) > 1))]
     if network in ids.ACROSS_SPOKE and receipt.get("status") == "0x1":
         rows += await _across(network, tx_hash, receipt, header["time"] if header else None)
-    total, rows = len(rows), rows[:MAX_ORDERS]
+    orders = [x for x in logs if len(x["topics"]) == 2 and str(x["topics"][0]).lower() in OPEN]
+    for x in orders[:MAX_OPENED]:
+        rows.append(await _open(network, x, tx, moves, header["time"] if header else None, len(orders) == 1))
+    total, rows = len(rows) + max(0, len(orders) - MAX_OPENED), rows[:MAX_ORDERS]
     units = {}
 
     async def shown(part, net):
         if part["token"] in OWN_COIN:
-            unit = {"symbol": adapter.symbol if net == network else "own coin", "decimals": 18}
+            unit = {"symbol": EVM_CONFIG[net][1] if net in EVM_CONFIG else "own coin", "decimals": 18 if net in EVM_CONFIG else None}
+        elif len(part["token"]) != 42:
+            unit = {"symbol": None, "decimals": None}
         else:
             key = (net, part["token"])
             if key not in units:
