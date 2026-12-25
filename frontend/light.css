@@ -120,5 +120,6 @@ body.light .ci-bar i,body.light .ci-meter i{background:linear-gradient(90deg,#f0
 body.light .ci-pill.ok{color:#056440}body.light .ci-pill.bad{color:#a4182f}
 body.light .statnote{color:#5d6779;opacity:1}
 /* Selected chart tab and main buttons: text at least 4.5:1. */
-body.light [data-tv][aria-selected="true"]{background:#9a3412;color:#fff}
+body.light [data-tv][aria-selected="true"],body.light .pt-tabs .active{background:#9a3412;color:#fff}
+body.light .pt-tabs a{color:var(--muted)}
 body.light .btn:not(.secondary):not(.ghost):not(.danger):not(.link){background:linear-gradient(135deg,#c8480f,#a83a0a);color:#fff}

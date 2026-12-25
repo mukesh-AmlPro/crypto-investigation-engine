@@ -360,11 +360,11 @@ function fcRender() {
   const shownTx = fcVisibleTx().length;
   $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${shownTx} transfers` + (FC.tx.size > shownTx ? ` (${FC.tx.size - shownTx} hidden by filters or collapsed branches)` : '') + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
 }
-function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); if (typeof fcMinimap === 'function') fcMinimap(); }
+function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); if (typeof fcMinimap === 'function') fcMinimap(); if ($('fcZoomPct')) $('fcZoomPct').textContent = Math.round(FC.view.k * 100) + '%'; }
 function fcFit() {
   if (!FC.nodes.size) return; const ns = [...FC.nodes.values()], w = $('fcWrap').clientWidth, h = $('fcWrap').clientHeight;
   const minx = Math.min(...ns.map(n => n.x)) - FC_W, maxx = Math.max(...ns.map(n => n.x)) + FC_W, miny = Math.min(...ns.map(n => n.y)) - FC_H * 1.5, maxy = Math.max(...ns.map(n => n.y)) + FC_H * 1.5;
-  const k = Math.min(1.25, w / (maxx - minx), h / (maxy - miny)); FC.view = {k, x: w / 2 - k * (minx + maxx) / 2, y: h / 2 - k * (miny + maxy) / 2}; fcApplyView();
+  const k = Math.min(1.25, w / (maxx - minx), h / (maxy - miny)); FC.view = {k, x: w / 2 - k * (minx + maxx) / 2, y: h / 2 - k * (miny + maxy) / 2}; FC.fitted = {...FC.view}; fcApplyView();
 }
 function fcLayout() {
   if (!FC.seed) return; fcPush();

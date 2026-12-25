@@ -14,7 +14,7 @@ function load(responses, admin = false) {
     signedInUser: admin ? {role: 'super_admin'} : {role: 'investigator'},
     api: async u => { calls.push(u); const k = Object.keys(responses).find(p => u.startsWith(p)); if (!k) throw new Error('no ' + u); return responses[k]; }};
   vm.runInNewContext(fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), ctx);
-  return {D: ctx.window.__dashboards.D, calls};
+  return {D: ctx.window.__dashboards.D, calls, ctx};
 }
 const now = new Date().toISOString();
 test('overview distinguishes failed home requests from empty results and keeps network coverage', async () => {
@@ -59,6 +59,18 @@ test('monitor: severity mix, urgent queue and freshness from alerts and status',
   assert.match(h, /Monitored wallets.*?>2</s); assert.match(h, /Mixer/); assert.match(h, /every 5 min/); assert.match(h, /1 open \+ in review|open \+ in review/);
   assert.doesNotMatch(h, /href="#alertsCard"/);
 });
+test('the change against the week before is said only when the list reaches back far enough', async () => {
+  const at = d => new Date(Date.now() - d * 864e5).toISOString(), a = (d, id = '"><img src=x>') => ({id, severity: 'high', status: 'open', title: 'x', created_at: at(d)});
+  const run = async (items, has_more) => (await load({'/api/v1/monitoring/alerts': {items, has_more, counts: {open: items.length}}, '/api/v1/monitoring/status': {}, '/api/v1/workspace/watchlist': {items: []}}).D.watchlist());
+  let h = await run([a(1), a(2), a(3), a(9)], false);
+  assert.match(h, /3 new in 7 days, <span class="ds-delta-down">▲ 2<\/span> more than in the 7 before/); assert.match(h, /<button type="button" class="dash-q" data-dash-alert="&quot;/); assert.doesNotMatch(h, /<img/);
+  assert.match(await run([a(1), a(9)], true), /as many as|^(?!.*new in 7 days)/s); assert.doesNotMatch(await run([a(1)], true), /new in 7 days/);
+});
+test('the board filter needs every word, and a filtered board says so', () => {
+  const {caseMatches: m, boardHtml} = load({}).ctx.window.__dashboards, r = {id: 'AML-1', title: 'Fake Exchange', subject_address: '0xAbC', network: 'ethereum', priority: 'high', assigned_to: 'Me@x.test', status: 'open'}, f = {text: '', priority: '', mine: false};
+  assert.ok(m(r, {...f, text: ' exchange 0xabc '}, '')); assert.ok(!m(r, {...f, text: 'exchange tron'}, '')); assert.ok(!m(r, {...f, priority: 'low'}, '')); assert.ok(m(r, {...f, mine: true}, 'me@x.test')); assert.ok(!m(r, {...f, mine: true}, '')); assert.ok(!m({...r, assigned_to: ''}, {...f, mine: true}, ''));
+  assert.match(boardHtml([r], 3), /1 of 3 loaded cases fit the filter/); assert.doesNotMatch(boardHtml([r], 1), /fit the filter/); assert.doesNotMatch(boardHtml([{...r, title: '<img src=x>'}], 1), /<img/);
+});
 test('cases board groups by status and opens real cases', async () => {
   const {D} = load({'/api/v1/cases': {items: [{id: 'a1', title: 'T', status: 'open', priority: 'medium', updated_at: now}, {id: 'b2', title: 'U', status: 'closed', priority: 'low', updated_at: now}]}});
   const h = await D.cases();
@@ -73,6 +85,13 @@ test('risk, defi, osint and assistant render from their APIs with empty states',
   assert.match(await D.safe(), /Monitored Safes.*?>0</s);
   assert.match(await D.osint(), /No watched domains yet/);
   const a = await D.assistant(); assert.match(a, /href="#wallet"/); assert.match(a, /AI case summaries are off/); assert.match(a, /Human approval/);
+});
+test('changes of watched domains are shown with before and after, and a timeline that failed is said', async () => {
+  const watch = {id: 'w1', domain: 'a.example', created_at: now, last_checked_at: now}, bad = '"><img src=x>';
+  const routes = events => ({'/api/v1/osint/domain-watches/w1/timeline': events && {domain: 'a.example', events}, '/api/v1/osint/domain-watches': {items: [watch, {id: 'w2', domain: bad, created_at: now, last_checked_at: null}], check_hours: 24}});
+  const h = await load(routes([{at: now, kind: 'changed', changes: [{field: 'dns', before: {A: ['192.0.2.1'], MX: []}, after: {A: [bad]}}]}, {at: now, kind: 'baseline', changes: [{field: 'registrar', before: null, after: 'x'}]}])).D.osint();
+  assert.match(h, /DNS: A 192\.0\.2\.1; MX none → A /); assert.match(h, /first record: registrar/); assert.match(h, /added, first check pending/); assert.doesNotMatch(h, /<img|could not be loaded/);
+  assert.match(await load(routes(null)).D.osint(), /changes of 1 domain\(s\) could not be loaded/);
 });
 test('assistant page, nav link and scripts are wired', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');

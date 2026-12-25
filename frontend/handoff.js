@@ -80,9 +80,11 @@
         el.value = value;
         if (el.value !== value) { notify(`${label} does not offer the network ${s.network}. Nothing was handed over.`, 'error'); return; }   // never another network in silence
       }
+      globalThis.pageTabs?.reveal(Object.entries(p.fields).filter(([, v]) => v === s.ref).map(([id]) => $(id)).find(Boolean));   // the part that holds the filled form
       shown = '';
       if (page() === p.page) show(s); else { subject = s; location.hash = '#' + p.page; }
     }
+    globalThis.handoffUi.go = go;
     document.addEventListener('click', ev => {
       const step = ev.target.closest('[data-handoff]'), open = ev.target.closest('[data-handoff-case]'), pick = ev.target.closest('[data-handoff-pick]');
       if (step && subject) go(subject, step.dataset.handoff);

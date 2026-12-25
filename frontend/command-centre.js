@@ -3,7 +3,7 @@
 (function () {
   const e = s => escapeHtml(s);
   const value = v => v === null || v === undefined || v === '' ? 'none' : /^\d{4}-\d\d-\d\dT/.test(String(v)) ? fmtTime(v) : typeof v === 'number' ? v.toLocaleString('en-US') : v;
-  globalThis.commandCentreHtml = d => `<p>${d.attention_count ? `<b>${e(d.attention_count)} point${d.attention_count === 1 ? '' : 's'} need attention.</b>` : 'No point needs attention in the parts below.'}</p>` +
+  globalThis.commandCentreHtml = d => `<p>${d.attention_count ? `<b>${e(d.attention_count)} ${d.attention_count === 1 ? 'point needs' : 'points need'} attention.</b>` : 'No point needs attention in the parts below.'}</p>` +
     `<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))">${d.areas.map(a => `<section class="card" aria-label="${e(a.title)}"><h3 style="margin-top:0">${e(a.title)}</h3>` +
       (a.available ? `<dl style="margin:0">${a.figures.map(f => `<div class="formrow" style="justify-content:space-between"><dt class="hint">${e(f.name)}</dt><dd style="margin:0"><b>${e(value(f.value))}</b></dd></div>`).join('')}</dl>` : '') +
       a.attention.map(x => `<p style="margin:8px 0 0"><span class="badge ${a.available ? 'b-warn' : 'b-bad'}">${a.available ? 'Check' : 'Unknown'}</span> ${e(x)}</p>`).join('') +

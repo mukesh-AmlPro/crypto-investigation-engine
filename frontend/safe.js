@@ -13,6 +13,18 @@
       `<br><span class="hint">${e(f.explanation)}</span></div>`).join('');
   }
 
+  // Who has signed, in time order, and how many signatures are still missing. A signature of a former owner does not count.
+  function approvalsHtml(t, c) {
+    const owners = (c.owners || []).map(o => String(o).toLowerCase()), pending = ['proposed', 'awaiting_execution'].includes(t.state);
+    const need = pending ? c.threshold ?? t.confirmations_required : t.confirmations_required, seen = new Set();
+    const signed = t.confirmations.slice().sort((a, b) => String(a.submitted_at || '').localeCompare(String(b.submitted_at || ''))).map(x => { const key = String(x.owner).toLowerCase(), counts = !seen.has(key) && (!pending || !owners.length || owners.includes(key)); seen.add(key); return {...x, counts}; });
+    const valid = signed.filter(x => x.counts).length, open = need == null ? null : Math.max(0, need - valid), waiting = pending && open ? owners.filter(o => !seen.has(o)) : [];
+    const dots = need == null ? '' : `<span class="ds-steps" aria-hidden="true">${Array.from({length: Math.min(need, 12)}, (_, i) => `<i${i < valid ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    return `<b>${e(valid)} of ${e(need ?? 'unknown')}</b> ${dots}<details><summary class="hint">Who signed</summary><div class="ds-timeline mt">${signed.map(x => `<div><time>${x.submitted_at ? e(fmtTime(x.submitted_at)) : 'time not given'}</time><br><span class="mono" title="${e(x.owner)}">${e(short(x.owner))}</span>${x.counts ? '' : ' <span class="hint">does not count</span>'}</div>`).join('')}` +
+      (pending && open ? `<div class="pending"><b>${e(open)} more needed</b>${waiting.length ? `<br><span class="hint">not signed yet: ${waiting.map(o => e(short(o))).join(', ')}</span>` : ''}</div>` : '') + (signed.length || (pending && open) ? '' : '<div class="pending">No signature is recorded.</div>') + '</div></details>';
+  }
+  globalThis.safeApprovalsHtml = approvalsHtml;
+
   function callHtml(c, depth = 0) {
     const head = `${e(c.operation)} → ${c.to ? `<span class="mono" title="${e(c.to)}">${e(short(c.to))}</span>` : '—'} · ` +
       `<strong>${e(c.method || c.kind.replace(/_/g, ' '))}</strong>` + (c.value_wei !== '0' ? ` · value ${e(c.value_wei)} wei` : '');
@@ -30,7 +42,7 @@
       const d = await api(`/api/v1/intel/safe/${net}/${encodeURIComponent(addr)}`);
       const c = d.config;
       const rows = d.transactions.map(t => [e(t.nonce ?? '—'), `<span class="tag">${e(STATE[t.state] || t.state)}</span>`,
-        callHtml(t.decoded), e(`${t.confirmations.length}/${t.confirmations_required ?? '?'}`) +
+        callHtml(t.decoded), approvalsHtml(t, c) +
           (t.threshold_note ? `<br><small class="hint">${e(t.threshold_note)}</small>` : ''),
         findingsHtml(t.findings), t.execution_tx_hash ? txLink(net, t.execution_tx_hash) : '—']);
       out.innerHTML = `<div class="kv"><div><span class="hint">Threshold</span><br><strong>${e(c.threshold)} of ${e(c.owners.length)}</strong></div>` +
