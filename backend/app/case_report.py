@@ -475,6 +475,9 @@ def build_report(db, case_id: str, user: dict) -> dict:
         "sanctions_dataset": (sanctions.status().get("last_successful_update") or {}).get("retrieved_at") if dataset else None,
         "limitations": LIMITATIONS,
     }
+    from app.case_summary import latest as latest_summary
+    if summary := latest_summary(db, case_id):  # absent when nobody wrote one, so that older reports of an unchanged case keep their hash
+        report["executive_summary"] = summary
     # Generating a report records a "report_generated" event; leaving those events out of the hash keeps the hash of
     # an unchanged case identical across exports, so two downloads can be compared.
     # The same rule is used by the public authenticity checker (report_signing.content_hash_input, S8.19.14).
@@ -534,6 +537,9 @@ def report_pdf(r: dict) -> bytes:
                 [60 * mm, W - 60 * mm], styles), Spacer(1, 6)]
     if c.get("description"):
         s += [_p("Case description", h2), _p(c["description"], body)]
+    if es := r.get("executive_summary"):
+        s += [_p("Summary by the investigator", h2), *[_p(line, body) for line in es["text"].split("\n") if line.strip()],
+              _p(f"Written by {es['written_by']} at {es['written_at']} (version {es['version']}). The sections below list the records.", body)]
     s.append(_p("1. Wallets, sanctions screening and labels", h2))
     s.append(_p(list_line(r.get("sanctions_list")), body))
     s.append(_table([["Network", "Address", "Sanctions", "Labels (classification · source)"]] +
@@ -624,7 +630,18 @@ def report_pdf(r: dict) -> bytes:
     s.append(_p("9. Confidence and limitations", h2))
     for l in r["limitations"]:
         s.append(_p("• " + l, body))
-    doc.build(s)
+    if not r.get("sample"):
+        doc.build(s)
+        return buf.getvalue()
+
+    def mark(canvas, _doc):  # S12.17.06: every page of a sample says that it is one
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor("#b00020"))
+        canvas.setFont("Helvetica-Bold", 11)
+        for y in (A4[1] - 9 * mm, 6 * mm):
+            canvas.drawCentredString(A4[0] / 2, y, r["sample"])
+        canvas.restoreState()
+    doc.build(s, onFirstPage=mark, onLaterPages=mark)
     return buf.getvalue()
 
 

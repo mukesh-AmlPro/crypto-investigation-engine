@@ -1,0 +1,27 @@
+SAMPLE, NOT A REAL CASE
+
+Summary of case SAMPLE-CASE-2: Investment scam with missing records (invented sample).
+The case was opened on 2026-12-25.
+
+What is confirmed
+- Two payments of 4,000 and 6,500 USDT went to the same wallet.
+- Loss of 10500 USDT on ethereum. An investigator checked it against the recorded transactions.
+
+What is estimated or reported, but not confirmed
+- Estimated loss of 3000 USDT. No transaction in the case proves this amount.
+- Found by an automatic check, not confirmed by a person: Four wallets sent money to this wallet in one day.
+- Reported by a source, not confirmed by us: The client reports a third payment and has no transaction for it.
+- The investigator's opinion: The records are not complete enough to say where all the money went.
+
+What we do not know
+- The amount of 1 reported loss in USDT.
+- Whether the address 0x53414d504c452d57414c4c45542d303031320000 (ethereum) is on a sanctions list. It could not be checked.
+- The whole path of the money. 1 saved payment trail may not cover the full history.
+- Who controls the addresses, unless it is stated above as confirmed.
+
+How to read this
+- A blockchain address is like an account number. It does not show who controls it.
+- A payment trail shows where money moved. It does not prove that somebody did something wrong.
+- This summary can change when new information arrives. It does not promise that money can be recovered.
+
+SAMPLE, NOT A REAL CASE

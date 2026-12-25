@@ -120,6 +120,9 @@ def report_html(r: dict) -> bytes:
              if signature.get("status") == "signed" else "Not signed; the content hash can be compared."]] + [[_e(a), _e(b)] for a, b in revision_rows(r.get("revision"))]
     parts = ['<section><div class="w"><table><tbody class="head">' + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in head) + "</tbody></table></div>"
              + (f'<p>{_e(c["description"])}</p>' if c.get("description") else "") + "</section>"]
+    if es := r.get("executive_summary"):
+        parts.append(_section("Summary by the investigator", "".join(f"<p>{_e(line)}</p>" for line in es["text"].split("\n") if line.strip())
+                              + f'<p class="muted">Written by {_e(es["written_by"])} at {_e(es["written_at"])} (version {_e(es["version"])}). The sections below list the records.</p>'))
     parts.append(_section("Final analyst decision", _table(["Decision", "Rationale", "By", "When"], [[_e(d["decision"] or "Not recorded"), _e(d["rationale"]), _e(d["by"]), _e(d["at"])]], "")))
     parts.append(_section(f'Wallets ({len(r["wallets"])})', f'<p>{_e(list_line(r.get("sanctions_list")))}</p>' + _table(
         ["Network", "Address", "Sanctions", "Labels (classification · source)"],
@@ -147,10 +150,12 @@ def report_html(r: dict) -> bytes:
     parts.append(_section(f'Case timeline ({len(r["timeline"])})', _table(["When", "Event", "By"], [[_e(x["created_at"]), _e(str(x["event_type"]).replace("_", " ")), _e(x["actor"])] for x in r["timeline"]],
                                                                          "No events."), False))
     parts.append(_section("Confidence and limitations", "".join(f"<p>{_e(x)}</p>" for x in r["limitations"])))
+    # Fixed, so that it stays on the screen and is repeated on every printed page (S12.17.06).
+    sample = f'<p role="note" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:6px;text-align:center;font-weight:700;color:#fff;background:#b00020;z-index:9">{_e(r["sample"])}</p>' if r.get("sample") else ""
     digest = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; '
             f'script-src \'sha256-{digest}\'; base-uri \'none\'; form-action \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-            f'<title>AMLPro case report {_e(r["report_id"])}</title><style>{STYLE}</style></head><body><header><h1>AMLPro case report</h1>'
+            f'<title>AMLPro case report {_e(r["report_id"])}</title><style>{STYLE}</style></head><body>{sample}<header><h1>AMLPro case report</h1>'
             '<p class="muted">This file works without the internet and sends nothing. Only the explorer links open other websites, and those sites then see which transaction you look at.</p></header>'
             '<div id="tools"><div><input id="q" type="search" placeholder="Search address, transaction, name or text" aria-label="Search this report"><button type="button" id="clear">Clear</button>'
             '<button type="button" id="all">Open or close all</button><span id="n" class="muted" role="status"></span></div></div><main>' + "".join(parts) +

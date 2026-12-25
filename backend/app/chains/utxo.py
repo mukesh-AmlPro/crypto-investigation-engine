@@ -12,6 +12,13 @@ UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the trans
 MAX_ROWS_PER_PAGE = 1000
 
 
+def _form(address: str) -> str | None:
+    """The form of a Bitcoin address: legacy, script, SegWit key, SegWit script or Taproot."""
+    if address.startswith("bc1q"):
+        return "segwit-key" if len(address) == 42 else "segwit-script"
+    return "taproot" if address.startswith("bc1p") else {"1": "legacy", "3": "script"}.get(address[:1])
+
+
 def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: list, address: str | None,
                    *, timestamp=None, block=None, fee=None, status=None, asset=None) -> list:
     """inputs/outputs: lists of (address|None, raw_value). Values are in base units."""
@@ -57,6 +64,11 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
             returned = [a for a, _ in outputs if a in in_addrs]
             if len(returned) == 1:
                 signals["possible_change"] = returned[0]
+            elif not returned:  # weaker, for reading only: of two new outputs, the only one in the same address form as every input
+                forms = {_form(a) for a in in_addrs}
+                same = [a for a, _ in outputs if forms == {_form(a)}]
+                if len(same) == 1 and None not in forms:
+                    signals["same_form_output"] = same[0]
     for item in items:
         item.update(signals)
         item["input_addresses"] = sorted(set(in_addrs))[:25]

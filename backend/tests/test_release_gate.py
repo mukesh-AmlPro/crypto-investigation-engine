@@ -49,6 +49,7 @@ def paths(ids):
         "graph": ("evidence_graph", "GET", c + "/evidence-graph?format=graphml", None), "manifest": ("evidence_manifest", "POST", c + "/evidence/manifest", {"file_ids": [ids["fid"]]}),
         "file": ("evidence_file", "GET", f"{c}/evidence/files/{ids['fid']}/download", None), "investigation": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export", None),
         "investigation-json": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export?format=json", None),
+        "investigation-html": ("investigation", "GET", f"/api/v1/workspace/investigations/{ids['iid']}/export?format=html", None),
         "share": ("share", "POST", "/api/v1/shares", {"investigation_id": ids["iid"]}), "client": ("client_update", "POST", c + "/client-updates", {"body": "News for you"}),
         "stix": ("sharing_bundle", "POST", "/api/v1/intel/sharing/export", {"group_id": ids["group"], "tlp": "clear"})}
 
@@ -215,7 +216,7 @@ NOT_CASE_CONTENT = {"GET /api/v1/intel/wallet/{network}/{address}/transfers.csv"
                     "GET /api/v1/intel/screen/report/{kind}/{screening_id}", "GET /api/v1/breach-report/export", "GET /api/v1/intel/defi/{network}/treasury/{address}/reconciliation/export",
                     "POST /api/v1/intel/canvas/pdf", "POST /api/v1/intel/canvas/graphml", "GET /api/v1/admin/backups/{name}/download", "GET /api/v1/account/export"}
 # Lists, registers and drafts shown on a screen of the platform.
-SCREENS = {"GET /api/v1/cases/{case_id}/exports", "GET /api/v1/cases/{case_id}/report/revisions", "GET /api/v1/intel/history/downloads", "GET /api/v1/shares", "DELETE /api/v1/shares/{share_id}",
+SCREENS = {"GET /api/v1/cases/{case_id}/report-summary", "POST /api/v1/cases/{case_id}/report-summary", "GET /api/v1/cases/{case_id}/exports", "GET /api/v1/cases/{case_id}/report/revisions", "GET /api/v1/intel/history/downloads", "GET /api/v1/shares", "DELETE /api/v1/shares/{share_id}",
            "GET /api/v1/breach-report", "POST /api/v1/reports/compare", "POST /api/v1/admin/report-signing/rotate"}
 
 

@@ -20,7 +20,7 @@ from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
 from app.intel import tx_replacement
-from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, trace_cost, wallet_snapshot, workspace
+from app.intel import account_clustering, assistant, cluster_corrections, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, trace_cost, wallet_snapshot, workspace
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -1035,11 +1035,16 @@ async def evm_account_cluster(
 
 
 # ------------------------------------------------------------------ UTXO co-spend clustering
-async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int) -> dict:
+async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int, tenant_id: str | None = None, version: int | None = None) -> dict:
     adapter = get_adapter(network)
     if adapter.family != "UTXO":
         raise HTTPException(status_code=501, detail="Co-spend clustering is supported only for UTXO networks")
     validated = adapter.validate(address)
+    saved = cluster_corrections.load(tenant_id, network, validated) if tenant_id else []
+    if version is not None and version > len(saved):
+        raise HTTPException(status_code=422, detail=f"This profile has {len(saved)} correction(s)")
+    used = saved if version is None else saved[:version]
+    rejected = cluster_corrections.excluded(used)
     histories = {}
     queue = [(validated, 0)]
     queued = {validated}
@@ -1061,7 +1066,7 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
         peers = set()
         excluded = clustering.bitcoin_exclusions(network, page.get("items", []))
         for item in page.get("items", []):
-            if str(item.get("tx_hash") or "").strip() in excluded:
+            if str(item.get("tx_hash") or "").strip() in excluded or str(item.get("tx_hash") or "").strip() in rejected:
                 continue
             inputs = item.get("input_addresses")
             if item.get("status") not in account_clustering.CONFIRMED_STATUSES or not isinstance(inputs, list) or current not in inputs:
@@ -1080,7 +1085,9 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
                 queued.add(peer)
                 queue.append((peer, depth + 1))
     result = clustering.build_utxo_cluster_graph(
-        network, validated, histories, max_hops=hops, max_addresses=max_addresses)
+        network, validated, histories, max_hops=hops, max_addresses=max_addresses, corrections=used)
+    if tenant_id and network == "bitcoin":
+        cluster_corrections.describe(result, saved, tenant_id)
     result["errors"] = errors
     result["invalid_peer_addresses"] = invalid_peer_addresses
     result["truncated"] = bool(queue) or address_limit_reached
@@ -1097,12 +1104,13 @@ async def utxo_address_cluster(
     limit: int = Query(default=50, ge=1, le=50),
     hops: int = Query(default=1, ge=1, le=3),
     max_addresses: int = Query(default=10, ge=2, le=25),
+    version: int | None = Query(default=None, ge=0, le=1000),
     user=Depends(get_current_user),
 ):
-    """Return bounded, evidence-backed UTXO co-spend links; never infer ownership."""
+    """Return bounded, evidence-backed UTXO co-spend links; never infer ownership. ``version`` shows the group as it was after that many corrections."""
     reservation = reserve_search(user, "wallet_searches")
     try:
-        result = await _guard(_utxo_cluster(network, address, limit, hops, max_addresses))
+        result = await _guard(_utxo_cluster(network, address, limit, hops, max_addresses, user.get("tenant_id", "default"), version))
     except BaseException:
         finish_search(reservation, False)
         raise

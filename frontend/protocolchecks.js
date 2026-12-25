@@ -113,7 +113,7 @@
     buttons.forEach(b => { b.disabled = true; });
     out.innerHTML = `<div class="message">${e(card.wait)}</div>`;
     try {
-      const d = await api(`/api/v1/intel/defi/${encodeURIComponent(net)}/${kind}/${encodeURIComponent(address)}${query}`);
+      const d = await api((card.url ? card.url(net, address) : `/api/v1/intel/defi/${encodeURIComponent(net)}/${kind}/${encodeURIComponent(address)}`) + query);
       if (mine === seq[kind]) { shown[kind] = d; out.innerHTML = `<div class="message" style="overflow-wrap:anywhere">${card.html(d)}</div>`; }
     } catch (err) { if (mine === seq[kind]) fail(err.message); }
     finally { if (mine === seq[kind]) buttons.forEach(b => { b.disabled = false; }); }
@@ -141,5 +141,5 @@
       $('oracleCard').scrollIntoView({block: 'start'}); run('oracle');
     });
   });
-  globalThis.protocolChecksUi = {oracleHtml, liquidityHtml, dependenciesHtml, run};
+  globalThis.protocolChecksUi = {oracleHtml, liquidityHtml, dependenciesHtml, run, CARDS, kit: {e, who, row, hints, table, when, foot, labels, span, field}};  // protocolfacts.js adds its cards before the page is ready
 })();

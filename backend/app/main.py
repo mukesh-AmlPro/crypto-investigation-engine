@@ -61,9 +61,15 @@ from app.intel.portfolio import router as portfolio_router
 from app.intel.breach_report import router as breach_report_router
 from app.intel.governance import router as governance_router
 from app.intel.treasury import router as treasury_router
+from app.intel.cluster_corrections import router as cluster_corrections_router
 from app.intel.oracle_check import router as oracle_check_router
 from app.intel.liquidity import router as liquidity_router
 from app.intel.dependencies import router as dependencies_router
+from app.intel.bridge_reserves import router as bridge_reserves_router
+from app.intel.invariants import router as invariants_router
+from app.intel.protocol_profile import router as protocol_profile_router
+from app.intel.staking import router as staking_router
+from app.intel.vesting import router as vesting_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -84,8 +90,13 @@ from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_bundle import router as case_bundle_router
 from app.case_campaign import router as case_campaign_router
+from app.case_custody import router as case_custody_router
+from app.case_summary import router as case_summary_router
 from app.case_client_explanation import router as case_client_explanation_router
 from app.release_gate import router as release_gate_router
+from app.command_centre import router as command_centre_router
+from app.seats import router as seats_router
+from app.subject_context import router as subject_context_router
 from app.case_quota import router as case_quota_router
 from app.case_throughput import router as case_throughput_router
 from app.team_playbooks import router as team_playbooks_router, case_router as case_playbooks_router
@@ -130,6 +141,7 @@ from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
 from app.evidence_manifest import router as evidence_manifest_router
 from app.interop_export import router as interop_export_router
+from app.intel.graph_analytics import router as graph_analytics_router
 from app.evidence_graph import router as evidence_graph_router
 from app.case_exports import router as case_exports_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
@@ -147,6 +159,9 @@ from app.policy_templates import router as policy_router
 from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
+from app.intel.rule_draft import router as rule_draft_router
+from app.public_scam_lists import router as public_scam_lists_router
+from app.support_desk import router as support_router, admin_router as support_admin_router
 from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
@@ -318,7 +333,9 @@ app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(governance_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(treasury_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
-for protocol_router in (oracle_check_router, liquidity_router, dependencies_router):
+app.include_router(cluster_corrections_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+for protocol_router in (oracle_check_router, liquidity_router, dependencies_router, bridge_reserves_router, invariants_router, protocol_profile_router,
+                        staking_router, vesting_router):
     app.include_router(protocol_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -334,9 +351,14 @@ app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_bundle_router)
 app.include_router(case_campaign_router)
+app.include_router(case_custody_router)
+app.include_router(case_summary_router)
 app.include_router(case_client_explanation_router)
 app.include_router(case_quota_router)
 app.include_router(release_gate_router)
+app.include_router(command_centre_router)
+app.include_router(seats_router)
+app.include_router(subject_context_router)
 app.include_router(case_throughput_router)
 app.include_router(activity_statement_router)
 app.include_router(designation_admin_router)
@@ -388,6 +410,7 @@ app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
 app.include_router(evidence_manifest_router)
 app.include_router(interop_export_router)
+app.include_router(graph_analytics_router)
 app.include_router(evidence_graph_router)
 app.include_router(case_exports_router)
 app.include_router(sanctions_asof_router)
@@ -407,6 +430,10 @@ app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
 app.include_router(trace_cost_router)
+app.include_router(rule_draft_router)
+app.include_router(public_scam_lists_router)
+app.include_router(support_router)
+app.include_router(support_admin_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
 app.include_router(score_drift_router)
@@ -493,6 +520,26 @@ def guides_page(request: Request):
 @app.get("/plans", include_in_schema=False)
 def plans_page(request: Request):
     return _page(request, "plans.html")
+
+
+@app.get("/sample-reports", include_in_schema=False)
+def sample_reports_page(request: Request):
+    return _page(request, "sample-reports.html")
+
+
+@app.get("/demo", include_in_schema=False)
+def demo_page(request: Request):
+    return _page(request, "demo.html")
+
+
+@app.get("/scam-patterns", include_in_schema=False)
+def scam_patterns_page(request: Request):
+    return _page(request, "scam-patterns.html")
+
+
+@app.get("/recovery-scams", include_in_schema=False)
+def recovery_scams_page(request: Request):
+    return _page(request, "recovery-scams.html")
 
 
 @app.get("/quality", include_in_schema=False)

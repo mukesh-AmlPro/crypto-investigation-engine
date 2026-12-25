@@ -4,12 +4,13 @@ Free access is the default until billing is enabled. Quotas are enforced by the
 API, not by the browser. Reservations are atomic so concurrent requests cannot
 overspend a monthly allowance; unsuccessful provider requests release them.
 """
+import json
 import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app import audit
@@ -225,6 +226,48 @@ def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
     return {"plans":plans,"assignments":assignments,"billing_enabled":False,
             "visibility_note": "Investigators never browse the imported datasets; they see dataset labels only for an address they "
                                "look up. Downloads and reports need the Pro plan. The Super Admin sees and downloads everything."}
+
+
+# What happens when a plan changes (roadmap S1.18.04). There is no payment: the Super Admin changes it and it holds at once.
+LIFECYCLE = {"limits": "The limits of the new plan hold from the next search. Searches of this month stay counted, so nothing is left until next month when more were used than the new plan allows.",
+             "running": "A search that is already running is finished and counted. It is not stopped.",
+             "downloads": "Downloads and reports follow the new plan at once.",
+             "kept": "Cases, evidence, watches, share links that are already open and saved work stay. Nothing is deleted."}
+
+
+def _member(db, user_id: str, admin: dict):
+    row = db.execute("SELECT id, email, tenant_id, role FROM users WHERE id=? AND tenant_id=? AND role='investigator'", (user_id, admin.get("tenant_id", "default"))).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return dict(row)
+
+
+def plan_history(db, user_id: str) -> list[dict]:
+    """Every change of one person's plan, newest first, from the audit trail, which is never edited."""
+    audit.ensure_audit_schema(db)
+    rows = db.execute("SELECT created_at, actor_email, details_json FROM audit_log WHERE action='entitlements.user_plan_assigned' AND target_id=? AND outcome='success' ORDER BY seq DESC LIMIT 100", (user_id,))
+    return [{"at": r["created_at"], "from": d.get("from"), "to": d.get("to"), "by": r["actor_email"] or "system", "reason": d.get("reason")} for r in rows for d in (json.loads(r["details_json"] or "{}"),)]
+
+
+@router.get("/me/history")
+def my_plan_history(user=Depends(get_current_user)):
+    with connect() as db:
+        return {"items": [{k: i[k] for k in ("at", "from", "to")} for i in plan_history(db, user["id"])], "what_happens": LIFECYCLE}
+
+
+@admin_router.get("/users/{user_id}/change")
+def preview_plan_change(user_id: str, plan: str = Query(pattern="^(free|pro)$"), user=Depends(require_roles(SUPER_ADMIN))):
+    """What a change to this plan would mean for this person today. Nothing is changed."""
+    with connect() as db:
+        ensure_schema(db)
+        member = _member(db, user_id, user)
+        now_plan, limits = _assigned_plan(db, user_id), db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
+        history = plan_history(db, user_id)
+    usage = snapshot(member)["usage"]
+    after = {m: {"used": usage[m]["used"], "running": usage[m]["reserved"], "left_now": usage[m]["remaining"], "limit_after": limits[m],
+                 "left_after": max(0, limits[m] - usage[m]["used"] - usage[m]["reserved"])} for m in METRICS}
+    return {"email": member["email"], "from": now_plan, "to": plan, "change": "none" if plan == now_plan else "upgrade" if PLANS.index(plan) > PLANS.index(now_plan) else "downgrade", "usage": after,
+            "downloads_now": CAPABILITIES[now_plan]["downloads_and_reports"], "downloads_after": CAPABILITIES[plan]["downloads_and_reports"], "what_happens": LIFECYCLE, "history": history}
 
 
 @admin_router.put("/{plan}")

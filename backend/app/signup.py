@@ -246,6 +246,8 @@ def approve(user_id: str, current=Depends(require_roles(SUPER_ADMIN)), _step_up=
         row = _target(db, user_id, current)
         if row["signup_status"] not in (PENDING, REJECTED):
             raise HTTPException(status_code=409, detail="Only verified sign-up requests can be approved")
+        from app import seats
+        seats.take(db, row["tenant_id"])
         db.execute("UPDATE users SET is_active=1, signup_status=NULL, role=?, updated_at=? WHERE id=?",
                    (INVESTIGATOR, now().isoformat(), user_id))
         audit.record(db, "user.signup_approved", actor=current, target_type="user", target_id=user_id,

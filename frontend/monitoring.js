@@ -177,6 +177,7 @@
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
         (a.status !== 'resolved' && (a.escalation || {}).kind !== 'manual' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="escalate">Escalate</button>` : '') +
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
+        (a.address ? `<button class="btn secondary" type="button" data-handoff-pick="${e(a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? a.tx_hash : a.address)}" data-kind="${a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? 'transaction' : 'wallet'}" data-net="${e(a.network)}">Use on other pages</button>` : '') +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="group">Add to existing case</button><button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
@@ -510,7 +511,7 @@
     if (!box) return;
     if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    box.innerHTML = '<p class="hint">Loading comments…</p>';
+    box.innerHTML = globalThis.loadingHtml?.('the comments', 2) ?? '<p class=\"hint\">Loading…</p>';
     try { box.innerHTML = commentsHtml(id, (await api(`/api/v1/monitoring/alerts/${id}/comments`)).items || []); }
     catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }

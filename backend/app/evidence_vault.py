@@ -377,6 +377,10 @@ def _custody_label(action: str, outcome: str, details: dict[str, Any]) -> str:
         return "Download refused: integrity check failed"
     if action == "evidence.verified":
         return "Integrity verified" if outcome == "success" else "Integrity check did not pass"
+    if action == "evidence.text_read":
+        return "Text searched for wallets and websites after integrity check"
+    if action == "evidence.media_described":
+        return "Entries inside the picture read after integrity check"
     return action
 
 

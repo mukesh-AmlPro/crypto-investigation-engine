@@ -1,0 +1,68 @@
+{
+ "notice": "SAMPLE, NOT A REAL CASE",
+ "built_on": "2026-12-25",
+ "samples": [
+  {
+   "name": "approval-phishing",
+   "title": "Approval phishing (invented sample)",
+   "summary": "A person signs a token approval on a false website and loses 2.50 ETH.",
+   "files": [
+    {
+     "file": "approval-phishing.pdf",
+     "kind": "pdf",
+     "bytes": 8878,
+     "sha256": "2d010f7de51782a2b1a9ee2155e6420a5d128ff83058f5877b58cdd57d55072b"
+    },
+    {
+     "file": "approval-phishing.html",
+     "kind": "html",
+     "bytes": 22803,
+     "sha256": "91d198453968e5b69457e4413308e07a2451d9b5ccb7116c08ffb1ae226b154b"
+    },
+    {
+     "file": "approval-phishing.json",
+     "kind": "json",
+     "bytes": 10038,
+     "sha256": "bcae4ec57c1002f8548d7c6250e129dec99e814869d721df2b9ca8f52652af08"
+    },
+    {
+     "file": "approval-phishing.txt",
+     "kind": "txt",
+     "bytes": 1588,
+     "sha256": "e46d38dd0a12f1c974eedfac600bab9b34ac76767d5fe77814d8b667fdef3b21"
+    }
+   ]
+  },
+  {
+   "name": "investment-scam",
+   "title": "Investment scam with missing records (invented sample)",
+   "summary": "Payments over several weeks. Some amounts are estimated or unknown, and the report says so.",
+   "files": [
+    {
+     "file": "investment-scam.pdf",
+     "kind": "pdf",
+     "bytes": 7949,
+     "sha256": "0677d712d7de4822936316ddf72e78e8504469ff2d6b084af70535af8f0c815f"
+    },
+    {
+     "file": "investment-scam.html",
+     "kind": "html",
+     "bytes": 19492,
+     "sha256": "9062f2fd165668024b82f2e16f72049b883aa0546986312b89640765832037b9"
+    },
+    {
+     "file": "investment-scam.json",
+     "kind": "json",
+     "bytes": 8671,
+     "sha256": "ab70ecac399ae7dd06ee9ad2b35ceece22392360ff0d05b8efe91eacb3735db3"
+    },
+    {
+     "file": "investment-scam.txt",
+     "kind": "txt",
+     "bytes": 1443,
+     "sha256": "66b28e68e3292bf2c000b7d8aaf1ef19de518c4b1d03b773f29f2a8bedc56348"
+    }
+   ]
+  }
+ ]
+}
