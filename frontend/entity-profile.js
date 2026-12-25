@@ -33,19 +33,23 @@
   const secCases = d => '<div class="card mt"><h3>SEC court cases naming this company</h3>' + (d.cases.length ?
       table(['Date', 'Release', 'Company in the release'], d.cases.map(c => [e(c.published), link(c.url, c.number), e(c.companies.join('; '))])) +
       (d.matched > d.cases.length ? none(`${num(d.matched)} releases match; the newest ${d.cases.length} are shown.`) : '') +
-      none('A different company can have a similar name. A case may later have been settled, dismissed or won by the company: read the release and what followed.')
+      none('The stage is not stored: a release can report a charge, a settlement or a judgment. A different company can have a similar name. A case may later have been settled, dismissed or won by the company: read the release and what followed.')
       : none('No stored release names a company like this. Releases that name only people, or an organisation without Inc, LLC, Ltd or similar, are not in this list.')) +
     `<p class="hint">Source: ${link(d.url, 'SEC litigation releases')}, stored in AMLPro. ${num(d.releases)} releases naming a company, ${e(d.since)} to ${e(d.updated)}.</p></div>`;
-  const news = d => d.articles.length ? '<ul>' + d.articles.map(a => `<li>${link(a.url, a.title)} <span class="hint">${e(a.site)} · ${e(a.seen)}${a.language && a.language !== 'English' ? ' · ' + e(a.language) : ''}</span></li>`).join('') + '</ul>' +
-    none('Links found automatically in the last 3 months. A headline that mentions the name is not a finding against it.') : none('No crime-related news links in the last 3 months.');
+  // S10.6: allegation, charge, settlement and conviction are never put in one list.
+  const STAGE_ORDER = ['conviction', 'settlement', 'charge', 'allegation', 'cleared', 'unclear'];
+  const byStage = (items, stages, row) => STAGE_ORDER.map(k => [k, items.filter(a => (STAGE_ORDER.includes(a.stage) ? a.stage : 'unclear') === k)]).filter(([, list]) => list.length)
+    .map(([k, list]) => `<h4 class="mt">${e((stages || {})[k] || 'Unclear: the text does not say which stage was reached. Read the source.')}</h4><ul>${list.map(row).join('')}</ul>`).join('');
+  const news = (d, stages, rule) => d.articles.length ? byStage(d.articles, stages, a => `<li>${link(a.url, a.title)} <span class="hint">${e(a.site)} · ${e(a.seen)}${a.language && a.language !== 'English' ? ' · ' + e(a.language) : ''}</span></li>`) +
+    none('Links found automatically in the last 3 months. A headline that mentions the name is not a finding against it. ' + (rule || '')) : none('No crime-related news links in the last 3 months.');
 
-  function filings(d) {
+  function filings(d, stages) {
     const c = d.company, r = d.releases;
     return (c ? `<p><b>${link(c.url, c.name)}</b>${c.industry ? ' · ' + e(c.industry) : ''}${c.state ? ' · ' + e(c.state) : ''}${c.tickers.length ? ' · ' + c.tickers.map(e).join(', ') : ''}</p>` +
         (c.former_names.length ? `<p>Earlier names: ${c.former_names.map(e).join('; ')}</p>` : '') +
         (c.filings.length ? table(['Filed', 'Form', ''], c.filings.map(f => [e(f.filed), e(f.form), link(f.url, 'Open filing')])) : none('No recent company filings.'))
       : none(d.company_failed ? 'The company filings did not load. Try again later.' : d.company_known ? 'The recorded SEC number has no company page.' : 'No SEC number is recorded for this name. Most companies outside US markets have none.')) +
-      '<h4>Court-action releases</h4>' + (!r ? none('The release list did not load. Try again later.') : r.matches.length ? '<ul>' + r.matches.map(m => `<li>${link(m.url, m.number)} <span class="hint">${e(m.published)}</span></li>`).join('') + '</ul>' +
+      '<h4>Court-action releases</h4>' + (!r ? none('The release list did not load. Try again later.') : r.matches.length ? byStage(r.matches, stages, m => `<li>${link(m.url, m.number)} <span class="hint">${e(m.published)}</span></li>`) +
         none('These releases mention the name. The organisation may be the defendant, a victim or only mentioned: read the release.')
         : none(`None of the ${num(r.checked)} most recent releases mentions this name. Older releases are not covered here.`)) + `<p>${link(d.releases_url, 'All SEC litigation releases')}</p>`;
   }
@@ -60,14 +64,14 @@
       (p.count ? `<div class="ind on">⚠ ${num(p.count)} reported phishing domains contain this name, for example ${p.examples.slice(0, 5).map(e).join(', ')}</div><p class="hint">${e(p.note)} List date ${e(p.list_date)}.</p>` : '') + '</div>';
   }
 
-  const newsHtml = sec => section('Crime-related news', sec, news);
+  const newsHtml = (sec, r) => section('Crime-related news', sec, d => news(d, r && r.stages, r && r.stage_rule));
   // The profile is shown first; the news links follow when their slow source answers.
   async function loadNews(r) {
     let found;
     try { found = await api('/api/v1/osint/entity-profile/news?q=' + encodeURIComponent(r.name)); }
     catch (err) { found = {...r.news, status: 'unavailable'}; }
     r.news = found;                                   // a later "Save to case" includes it
-    if (shown === r && el('epNews')) el('epNews').innerHTML = newsHtml(found);
+    if (shown === r && el('epNews')) el('epNews').innerHTML = newsHtml(found, r);
   }
   let shown = null;
 
@@ -75,7 +79,7 @@
     return `<h2>${e(r.name)}</h2>` + (r.connections.length ? '<div class="card mt"><h3>Links between sources</h3>' +
       r.connections.map(c => `<p><span class="badge ${c.kind === 'same_lei' || c.kind === 'same_cik' || c.kind === 'known_name' ? 'b-ok' : 'b-warn'}">${e(c.confidence)} confidence</span> ${e(c.text)}${c.url ? ' ' + link(c.url, 'Open source') : ''}</p>`).join('') + '</div>' : '') +
       own(r.amlpro) + section('Company register', r.registry, registry) + section('Public facts', r.facts, facts) +
-      section('US regulator (SEC)', r.filings, filings) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + '<div id="epNews">' + newsHtml(r.news) + `</div><p class="hint mt">${e(r.note)}</p>`;
+      section('US regulator (SEC)', r.filings, d => filings(d, r.stages)) + secCases(r.sec_cases) + section('US consumer complaints', r.complaints, complaints) + cryptoComplaints(r.crypto_complaints) + '<div id="epNews">' + newsHtml(r.news, r) + `</div><p class="hint mt">${e(r.note)}</p>`;
   }
 
   // Plain-text record of one search for a case. The full answer is not stored anywhere else.
@@ -89,9 +93,9 @@
     lines.push(`US complaints about crypto (stored, ${cc.updated}): ` + (cc.companies.map(c => `${c.company}: ${c.total}, ${c.issues['Fraud or scam'] || 0} filed as fraud or scam`).join('; ') || 'no match'));
     const s = r.filings.data;
     lines.push('US SEC: ' + (state(r.filings) || (s.company ? `${s.company.name} (CIK ${s.company.cik}, ${s.company.url})` : s.company_failed ? 'company filings did not load' : 'no SEC company recorded') + '; ' +
-      (s.releases ? (s.releases.matches.map(m => `${m.number} ${m.published || ''} ${m.url}`).join(', ') || `no mention in the ${s.releases.checked} most recent court-action releases`) : 'release list did not load')));
+      (s.releases ? (s.releases.matches.map(m => `${m.stage ? `[${m.stage}] ` : ''}${m.number} ${m.published || ''} ${m.url}`).join(', ') || `no mention in the ${s.releases.checked} most recent court-action releases`) : 'release list did not load')));
     lines.push(`SEC court cases naming the company (stored, ${r.sec_cases.updated}): ` + (r.sec_cases.cases.map(c => `${c.number} ${c.published} ${c.companies.join('; ')} ${c.url}`).join(', ') || 'no match'));
-    lines.push('News links: ' + (state(r.news) || r.news.data.articles.map(a => `${a.title} (${a.url}, ${a.seen})`).join('; ') || 'none'));
+    lines.push('News links: ' + (state(r.news) || r.news.data.articles.map(a => `[${a.stage || 'unclear'}] ${a.title} (${a.url}, ${a.seen})`).join('; ') || 'none'));
     const p = r.amlpro.phishing_domains;
     lines.push(`AMLPro records: ${r.amlpro.sanctions.length} sanctions entries; ${r.amlpro.wallets.map(w => `${w.wallets} ${w.category} wallets on ${w.network} (${w.source})`).join('; ') || 'no attributed wallets'}; ${p.count} reported phishing domains contain the name.`);
     r.connections.forEach(c => lines.push(`Link (${c.confidence} confidence): ${c.text}`));

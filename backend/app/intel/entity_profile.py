@@ -30,7 +30,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
-from app.intel import open_lists, osint
+from app.intel import legal_stage, open_lists, osint
 from app.intel.labels import CURRENT_LABEL, ensure_schema as ensure_label_schema
 from app.intel.sanctions import ensure_schema as ensure_sanctions_schema
 
@@ -142,7 +142,7 @@ def parse_gdelt(body: dict) -> list[dict]:
         seen.add(title.lower())
         d = str(a.get("seendate") or "")
         out.append({"title": title[:300], "url": url, "site": a.get("domain"), "language": a.get("language"),
-                    "seen": f"{d[:4]}-{d[4:6]}-{d[6:8]}" if re.match(r"\d{8}", d) else None})
+                    "seen": f"{d[:4]}-{d[4:6]}-{d[6:8]}" if re.match(r"\d{8}", d) else None, "stage": legal_stage.stage(title)})
     return out
 
 
@@ -228,7 +228,9 @@ def parse_releases(xml: bytes, name: str) -> dict:
                 day = parsedate_to_datetime(text["pubDate"]).date().isoformat()
             except (TypeError, ValueError):
                 day = None
-            found.append({"number": f"LR-{number.group(1)}" if number else "Release", "published": day, "url": text["link"]})
+            found.append({"number": f"LR-{number.group(1)}" if number else "Release", "published": day, "url": text["link"],
+                          # the title names people, so only the stage that it reports is kept
+                          "stage": legal_stage.stage(re.sub(r"<[^>]+>", " ", text["description"]) or text["title"])})
     return {"checked": len(items), "matches": found[:10]}
 
 
@@ -374,7 +376,7 @@ async def build(name: str, tenant_id: str, client: httpx.AsyncClient | None = No
     finally:
         if own:
             await client.aclose()
-    result = {"name": name, "retrieved_at": osint.now(), **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
+    result = {"name": name, "retrieved_at": osint.now(), "stages": legal_stage.STAGES, "stage_rule": legal_stage.RULE, **found, "amlpro": await asyncio.to_thread(own_records, name, tenant_id), "note": NOTE}
     legal = (open_lists.known_names(name) or {}).get("legal", ())
     # The regulator may know the company under its legal name, so that name is looked up as well.
     result["crypto_complaints"] = open_lists.crypto_complaints(name, (result["complaints"].get("data") or {}).get("company"), *legal)
