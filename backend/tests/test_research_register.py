@@ -48,3 +48,30 @@ def test_every_competitor_row_has_a_source_or_says_that_it_is_not_confirmed():
                 assert sourced or (cells[2] == "not read" and cells[3].startswith("Not confirmed")), cells
     assert len(rows["Specialist tools"]) == 17
     assert not re.search(r"\bbetter than\b|\bcheaper than\b|\bbest\b|\bleading\b", text)
+
+
+def test_every_named_candidate_has_a_row_and_the_coverage_count_is_true():
+    """S13.6: each of the 50 names in V2_MISSION.md has its own row, and the stated read / not confirmed counts match the rows."""
+    mission = (ROOT / "docs/roadmap/V2_MISSION.md").read_text(encoding="utf-8")
+    line = next(l for l in mission.splitlines() if l.startswith("Chainalysis, TRM Labs"))
+    names = [n.strip().rstrip(".") for n in re.split(r"[;,]", line) if n.strip()]
+    assert len(names) == 50 == len(set(names))
+    text = (ROOT / "docs/COMPETITOR_REGISTER.md").read_text(encoding="utf-8")
+    rows = {}
+    for section in text.split("\n## ")[1:]:
+        title = section.split("\n")[0]
+        if title in ("Published prices", "Licences") or title.startswith("What others"):
+            continue
+        for line in section.split("\n"):
+            if line.startswith("| ") and not line.startswith("| Tool ") and not line.startswith("| Provider "):
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                rows[cells[0]] = cells
+    unread = []
+    for name in names:
+        match = [cells for tool, cells in rows.items() if tool == name or tool.startswith(name + " ") or tool.endswith("(" + name + ")")]
+        assert len(match) == 1, name
+        if match[0][2] == "not read":
+            unread.append(name)
+    coverage = text.split("## Candidate coverage")[1]
+    assert f"{50 - len(unread)} were read" in coverage and f"{len(unread)} are not confirmed" in coverage
+    assert all(name in coverage for name in unread)
