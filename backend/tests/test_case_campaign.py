@@ -112,3 +112,32 @@ def test_facts_in_common_and_different(client, monkeypatch):  # noqa: F811
     _as(monkeypatch, MATE)
     theirs = case(client, "Theirs", wallets=[ADDR])
     assert get(client, theirs)["facts"] is None                      # nothing of the owner's cases is read
+
+
+def test_filings_and_phishing_sites_link_the_group(client, monkeypatch):  # noqa: F811
+    """S10.15: TEST FIXTURE filing and phishing list, no real address or site."""
+    url = "https://example.test/TEST-filing.pdf"
+    monkeypatch.setattr(case_campaign, "filing_index", lambda: {("bitcoin", OTHER): ({"url": url, "where": "TEST paragraph 3", "label": "TEST label"},)})
+    monkeypatch.setattr(case_campaign, "_documents", lambda: {url: {"title": "TEST complaint", "authority": "TEST court", "date": "2026-01-02", "url": url, "stage": "TEST allegation", "wallet_count": 5}})
+    monkeypatch.setattr(case_campaign, "listed_site", lambda host: {"listed": host.endswith("bad-wallet.example"), "matched": "bad-wallet.example"})
+    a = case(client, "Victim A", wallets=[ADDR], sites=["https://login.bad-wallet.example/x", "https://t.me/x"])
+    b = case(client, "Victim B", wallets=[ADDR, OTHER], sites=["clean.example"])
+    c = case(client, "Victim C", wallets=[OTHER])                       # connected to A through B
+    outside = case(client, "Outside", wallets=["1Ez69SnzzmePmZX3WpEzMKTrcBF2gpNQ55"], sites=["bad-wallet.example"])
+    r = get(client, a)["public_records"]
+    assert r["checked"] == {"wallets": 2, "websites": 3} and r["filing_count"] == 1
+    f = r["filings"][0]
+    assert (f["title"], f["date"], f["stage"], f["wallets_in_filing"]) == ("TEST complaint", "2026-01-02", "TEST allegation", 5)
+    assert f["wallets"] == [{"network": "bitcoin", "address": OTHER, "where": "TEST paragraph 3", "label": "TEST label", "cases": sorted([{"id": b, "recorded_as": ["linked wallet"]}, {"id": c, "recorded_as": ["linked wallet"]}], key=lambda x: x["id"])}]
+    assert outside not in str(r)                                       # a case outside the group is not read
+    assert r["phishing_sites"] == [{"host": "login.bad-wallet.example", "matched": "bad-wallet.example", "cases": [{"id": a, "recorded_as": ["evidence reference"]}]}]
+    assert "not a finding of guilt" in r["note"] and "not shown to be safe" in r["note"]
+    none = get(client, case(client, "Nothing", wallets=["1CounterpartyXXXXXXXXXXXXXXXUWLpVr"]))["public_records"]
+    assert none["filings"] == [] and none["phishing_sites"] == [] and none["checked"] == {"wallets": 1, "websites": 0}
+
+
+def test_bundled_filings_index_every_official_wallet():
+    """The real bundled packs: every wallet is found under its normalised address and points at a known document."""
+    index, docs = case_campaign.filing_index(), case_campaign._documents()
+    assert len(index) >= 100 and all(hit["url"] in docs for hits in index.values() for hit in hits)
+    assert all(d["stage"] and d["wallet_count"] > 0 for d in docs.values())
