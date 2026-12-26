@@ -1,0 +1,1289 @@
+{
+ "network": "bitcoin",
+ "run_at": "2026-12-26T07:21:37.081574+00:00",
+ "block_height": 980482,
+ "listed_addresses": 535,
+ "block_addresses": 803,
+ "minimum_transfers": 10,
+ "percent_of_wallets": {
+  "zero_value": {
+   "sanctioned": 4.0,
+   "ordinary": 2.0
+  },
+  "lookalike_address": {
+   "sanctioned": 0.0,
+   "ordinary": 2.0
+  },
+  "lookalike_token": {
+   "sanctioned": 0.0,
+   "ordinary": 0.0
+  },
+  "dust_token": {
+   "sanctioned": 0.0,
+   "ordinary": 0.0
+  },
+  "unlisted_token_contract": {
+   "sanctioned": 0.0,
+   "ordinary": 0.0
+  },
+  "advert_token": {
+   "sanctioned": 0.0,
+   "ordinary": 0.0
+  },
+  "value_to_lookalike": {
+   "sanctioned": 0.0,
+   "ordinary": 0.0
+  }
+ },
+ "groups": {
+  "sanctioned": {
+   "wallets": 100,
+   "too_few_transfers": 156,
+   "no_answer": 0,
+   "wallets_with": {
+    "zero_value": 4
+   },
+   "rows_with": {
+    "zero_value": 28
+   },
+   "rows_read": 11514,
+   "none_flagged": 96,
+   "details": [
+    {
+     "address": "19D8PHBjZH29uS1uPZ4m3sVyqqfF8UFG9o",
+     "rows": 366,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "175BUqf8JCU1uoG1iTRKTacDa4uvJDUCw2",
+     "rows": 75,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Sf6e4xQv8muMZqYPTdRFf3e5o5eWcg9F",
+     "rows": 31,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3NPognMSbzyA2JYW2fpkVKWyBMi2XTq2Zt",
+     "rows": 203,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Hhe61Bwxs8Hd2WxzWY9FQyZicBiZGeSNW",
+     "rows": 69,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1D6gG9iKEhPitTcWRJiniuj1jYM2hNeAfJ",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1LAh7PQwpd1uGiLHae5C5Xz9QXse3y2phq",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Js6goCey2NaqPQptiLANLQGuk4d6mowjP",
+     "rows": 54,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1AjZPMsnmpdK2Rv9KQNfMurTXinscVro9V",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q4ktvxxhhvf8qhs9qkdsm9arcxfmmeex6rl7n50",
+     "rows": 12,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3HqA7i3ttECLvgqvq69HNxxUP5BL7Z5YgA",
+     "rows": 462,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "148LKmyZT3FGE4x1GjsFN6RsAwcjzk5iuE",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "13LQJQ1oJ9K7PsqsGfjNhoVv6UeU6hgzQz",
+     "rows": 15,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
+     "rows": 398,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3K26aMKmnrv97Pj6YiFcqiXk2LxeHfhnG3",
+     "rows": 80,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1EtMuBPQnPCa3cecerdSH1SzydxnhbTmw",
+     "rows": 64,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "134r8iHv69xdT6p5qVKTsHrcUEuBVZAYak",
+     "rows": 536,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3HRExd8GKFskZC5inmVcpiyy9UWG7FVa6o",
+     "rows": 312,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1EfMVkxQQuZfBdocpJu6RUsCJvenQWbQyE",
+     "rows": 444,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1ql7dlyh8xz6tpqk92vztrhqh88dmjvcwrmsemrm",
+     "rows": 14,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "17ezuJoT3XBbdcwFZbkTnrXbup11F4uhiy",
+     "rows": 129,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "32pTjxTNi7snk8sodrgfmdKao3DEn1nVJM",
+     "rows": 77,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1QJUiNsNfji6mR1FjAwf6Eg9NxxHPoxpWL",
+     "rows": 379,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1AXUTu9y3H8w4wYx4BjyFWgRhZKDhmcMrn",
+     "rows": 238,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GnFTy5F9qi5MfaRZfgdg2jkyT5xtAHvd8",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q4yzd2rjmshm8ucrwy6dzj5rna20j0zlf8hf8vz",
+     "rows": 65,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3GXdtA6kbb4M5aqzZm5qqxcFDFRMW8LqdJ",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "13mnk8SvDGqsQTHbiGiHBXqtaQCUKfcsnP",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GqChmWqGtsaLrGbHfgdrV5Nkvahtjjuxr",
+     "rows": 68,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Kys8fqDen8NGFUJ6AFcXfFW5qquuTH4eh",
+     "rows": 37,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3H3rh85qPaGLy2w6618yZNaH7i8asHv46B",
+     "rows": 54,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3Kp8Qc5z7yevDeoQxhS5RSSKnEi5x7AQ43",
+     "rows": 58,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1EuUMPBCZtSd5pVVFEqmRqUSfU1qy6ASuL",
+     "rows": 62,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3K4rjdh8A5yi6LWvft2rbmyZvqEbPSSSX4",
+     "rows": 90,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qsmqpalp3gtgkltag4x3ygevmhh9y2hzk73t2ug",
+     "rows": 27,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "18gaXypKj9M23S2zT9qZfL9iPbLFM372Q5",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qrskwdw9unhlkt87ltcqq2d5pn9s6w2f35gz3z6",
+     "rows": 53,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1ECeZBxCVJ8Wm2JSN3Cyc6rge2gnvD3W5K",
+     "rows": 69,
+     "flags": {
+      "zero_value": 1
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1H939dom7i4WDLCKyGbXUp3fs9CSTNRzgL",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Ljk8RNNabkZ9bfDYQBn98XfFozJhTjqcZ",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "12aNKp2iDKuhEde2YfPdd4DFGenRUTKupL",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "37fKFZQGMqdBkjSUub1jCDWGgSHwv9VxfZ",
+     "rows": 51,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3K7PMJyMNVnxqsfpmK9r9nJDtzDw9wNwNV",
+     "rows": 119,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q237mvl0heyw0r38wd3xz8h5mar96rrwpams8pp",
+     "rows": 19,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "12HQDsicffSBaYdJ6BhnE22sfjTESmmzKx",
+     "rows": 75,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3N9YcPBDky9UsMx1RTk33tL4jDkZfSnsPk",
+     "rows": 101,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1LiNmTUPSJEd92ZgVJjAV3RT9BzUjvUCkx",
+     "rows": 358,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3MvQ4gThF4mmuo49p4dBNchcmFHBRZnYfx",
+     "rows": 13,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3MP7yBGSW2gkXVRE8S84T2j4KVgPh3rEzv",
+     "rows": 117,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qjzk63wwatq2f638psymq3qapn00aqgksyx56l3t8eg7zuuccwasq498khf",
+     "rows": 67,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1G9A8WRjGXdnYY4TNEVRrcaHsMtana4ncF",
+     "rows": 71,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qr4ankqmvmrhce3ydvzse86dfx5s3zhehfr9tg9",
+     "rows": 64,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qpaly5nm7pfka9v92d6qvl4fc2l9xzee8a6ys3s",
+     "rows": 23,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1HmqvgSXUVES1jn4TQPzk9dxo1NE8wim2T",
+     "rows": 32,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3ES6pqCueDPCnC4hCqhhYuey6gyiRJZw6E",
+     "rows": 235,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1N6XqSf3ULpNjko9LrJmHudRoLitjwkETN",
+     "rows": 75,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1DKGRGJXGNLAtTeFb9SNPNHtrkZ87q7qKi",
+     "rows": 54,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Kuf2Rd8mDyAViwBozGTNYnvWL8uYFrkVo",
+     "rows": 61,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "15UdZbmGPa2LatD3abtGpphgkHLFWftV4R",
+     "rows": 56,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "18Qj1THHuETfYhuRDZycXJbWwDMGw73Poa",
+     "rows": 115,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1FE2cuvkq8n5VGwj5hi8YYQxskwJpovPyV",
+     "rows": 60,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1H8sDTTgJPBKw83EBZDLhXvetCbxZUMMZM",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Kc6egXevyLEaeTxLFA1Zyw7GuhCN8jQtt",
+     "rows": 12,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1BUXxhcwzFukm9CUxnhag85sSXDkMRbXse",
+     "rows": 66,
+     "flags": {
+      "zero_value": 16
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qv7k70u2zynvem59u88ctdlaw7hc735d8xep9rq",
+     "rows": 37,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1MLPqwaFFUBZePTjpR3nxRoK19Cv9mPCc7",
+     "rows": 32,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1NbGwQwt4uEhg2srAKppLf8QaF6fbp3PZG",
+     "rows": 51,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GkLN7DbA9mAtHNzQWNPANcdWbefaz4Gzm",
+     "rows": 66,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1PfwHNxUnkpfkK9MKjMqzR3Xq3KCtq9u17",
+     "rows": 543,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "15Zt2mKuQ5Qy6DEXfDcbtsEVneoGQQXrS4",
+     "rows": 68,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1HuYfoEwsfHgZiRhbhJrCd5ST3iksa8KEx",
+     "rows": 12,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "347QFbejDBdMZFTxpmn6evvvqyXiqZTCd7",
+     "rows": 143,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "18Ke1QWE9nQfXuhJijHggZuPJ5ZYxapoBK",
+     "rows": 72,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GcKLUUXodTQcLcPD7VLMgvCc4hs5Q775",
+     "rows": 14,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "13f59kUM5FU8MfTG7DCEugYarDhSD7XCoC",
+     "rows": 22,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1NayLEVF3bEEbDtdF2Cwso1VdEtvVNh2qX",
+     "rows": 61,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qdt3gml5z5n50y5hm04u2yjdphefkm0fl2zdj68",
+     "rows": 61,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q202ajnhxgg9d9jjczmg0g4usp6haqldyy2eakl",
+     "rows": 74,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3EQoMXw6Xi8zNzY8tLfJbkWjV5EXsQP4Es",
+     "rows": 23,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Df883c96LVauVsx9FEgnsourD8DELwCUQ",
+     "rows": 87,
+     "flags": {
+      "zero_value": 3
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1G64TFMFVJTjhJXra6x74BBhsfSyiWaFtT",
+     "rows": 71,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1DJoEMvp95yJYWyxAZy8DDBzuvjnrTVrsN",
+     "rows": 14,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3KvBX3jo69Qn8jHy44M33RYoeYcf8DdRBD",
+     "rows": 432,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GYuu9d5HPikafbys3k5Q3DRJq6debGsoB",
+     "rows": 15,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1KUUJPkyDhamZXgpsyXqNGc3x1QPXtdhgz",
+     "rows": 58,
+     "flags": {
+      "zero_value": 8
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "158treVZBGMBThoaympxccPdZPtqUfYrT9",
+     "rows": 27,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1NpHuti9NSM9fVTXLkvSDU4AnhqGQ5N53d",
+     "rows": 66,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "32VgTk8kGvBsqkHhkvtNooGdtqZm46jTVo",
+     "rows": 158,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1MtsQsw6n2jvJCWhpCw7jifTfD9Q3rBBVg",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1NvJm3jfZxENNyqws5BKQvhkLxg9chLJdo",
+     "rows": 64,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3AFcE2mbSSndcpYFgHoExSmjUc26ef2gQh",
+     "rows": 299,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "16EKTes8ahD8xvwisqjc2xSNLiG3fDHatW",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1M5N4sJ1NHb4fviLVZA5MZLKhLZqU4CPZz",
+     "rows": 60,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3FgaJMgxCfU3qqQ3Yiqv3Xw8rmLDDkByeo",
+     "rows": 14,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1DGsY4ww3BJnWXTsnmTgWa6UWdoRXgA1pX",
+     "rows": 53,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qs9u6j78e3utj08mwvqkkmqm9de5xk3g4yh8qtq",
+     "rows": 74,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qq7p0es3dv5hcynjjf40f2xjjr6qp5py47d2f6n847vduuq9gvnyq7y9ecd",
+     "rows": 1268,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3DLGfN7hgsWXXSp9euXcnmWXLpFQuswW2t",
+     "rows": 67,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3NNcbBcMZokPB2JC2dxYuZrpgcetvyGeJn",
+     "rows": 155,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1LKE3XA9bf5JFqtGtCHzWj5QGxKGwMfXZw",
+     "rows": 76,
+     "flags": {},
+     "value_to_lookalike": []
+    }
+   ]
+  },
+  "ordinary": {
+   "wallets": 100,
+   "too_few_transfers": 134,
+   "no_answer": 0,
+   "wallets_with": {
+    "zero_value": 2,
+    "lookalike_address": 2
+   },
+   "rows_with": {
+    "zero_value": 74,
+    "lookalike_address": 2
+   },
+   "rows_read": 5552,
+   "none_flagged": 96,
+   "details": [
+    {
+     "address": "3KMmeqPeQcngyTehdfSwsGqvxfU7J7qtc8",
+     "rows": 116,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q4mtl389vl766pccyj3md3et7fha6elu3dcka0k",
+     "rows": 67,
+     "flags": {
+      "zero_value": 17
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q5ay0dujhraycgl7tfnsaxhg8guafxyzja2ac3z",
+     "rows": 56,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qrt7rkpswpgmcag7txzf6ps9mvepwgndshqdx6d",
+     "rows": 76,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3482MPLVU9JGhM9fvtNghiNJvCkqTKNyAx",
+     "rows": 13,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qd5puuvmf2ht76k6uy9jdwag3cq5gqrw7ycqyp4",
+     "rows": 69,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GJQSGvhxfp9pzTwNds2FnTGurGCGDnD9L",
+     "rows": 17,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q7f55wsj99gjaaeq5l7fqfk7fzs677tz4jmmsmv",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qsf64rfmnumf5rg9hrs4x3e5t9fzcgw6qst88r7",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Bp6ypfrfFjzPXfbDD4pHJdJaYHNmU588v",
+     "rows": 18,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q0p4jyhxpx4q3h255faf39xpxlhnzhtt79pm0sa",
+     "rows": 38,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q7u6jpheszasfa56ve3n8hlcf9pdr76a47ek83k",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qg5dp2v67gq5kf0pahq97dsd98fp89fz45crg92",
+     "rows": 63,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qha3qkdadk49uvpxvvfuqmqsa239qwdxwe9sq9w",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "35C2L1pCgwzBHNcDcVL1a5RuoefeWqyjAR",
+     "rows": 85,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "39xdgABT2zYzfHMfN15b4E7DzrxCvkWt8K",
+     "rows": 44,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3Jgsj1e7NGCzMwxsEnspQTieh3Lns4VHSX",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3952YeZVjR8teXg1tpZR2PvSN7cAJQEG1Z",
+     "rows": 87,
+     "flags": {
+      "lookalike_address": 1
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qnss6g92k2ghv5rnd7js7cvfx4tmyfmxfcu40ap",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1J54wrjBK8u4gLXMo1CR4uGQggm37QHDjU",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qmml4lpx7myx8e5n7y6kx4lxgnmqzl47sj9tkf7",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1BM1sAcrfV6d4zPKytzziu4McLQDsFC2Qc",
+     "rows": 148,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qkvzqvk8aelf0ykruvtxz74qzld93yjcdetrpq8g3axrehapkflxs6tjy86",
+     "rows": 177,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q8e88dugy03d4ev537vxyy2qv86486kej6my9mw",
+     "rows": 54,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qc6ps8sg3mzpylflemraxcv9fc0xdpfnlwrvv75",
+     "rows": 58,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1Ev8UcH5tdqqkZVxUEAg6DNbGzFkenT63M",
+     "rows": 59,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qzy2sz5e8jsqlcl6amwk97m6hwyjhrg8m0yypkm",
+     "rows": 11,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1pmrsvpcv8k5m5ts5js4jl0z30wndv2j90f3gm08et0xueftpwhxesjzfyea",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qhwgnwj7gylrgx2sg7q40ssm3c0yzvjqcspr22k",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qqmpxjps5llpdeaaj6znkyxjw0y80435fsaynl8",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q35um9vltgppq2kp4jx30rgkla8w4n33uwkr6wl",
+     "rows": 53,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1pnczcskm7zwdp9du3pwk9v55j2r2p6nshwsncyp4v52lsw7305jxspmxlkq",
+     "rows": 77,
+     "flags": {
+      "lookalike_address": 1
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qkw6w2ewsmrtwrsmyh32ftnkj6qnxr7qql90ty7wd8r3655g4gpwshtezwx",
+     "rows": 54,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qnqznyvagrqpwxxt23qtpae6udwqm2ayqysecq4",
+     "rows": 61,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qq2mvrp4g3ugd424dw4xv53rgsf8szkrv853jrc",
+     "rows": 121,
+     "flags": {
+      "zero_value": 57
+     },
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qx9m495czq8zq88charp33srvmqwt5j5hdzw8qt",
+     "rows": 33,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3CQpavmFds1yZUG3ho9mYGJGhnncYmUwUJ",
+     "rows": 24,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qxa95l8ykf4xqgs9hadvmfx45jr4srxvazfl5de",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q5gp0hkqh4zezav2434rmnwcrsxqyd67y4xg9fv",
+     "rows": 45,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qfguskqqrcec27fchr8h8ea3eyw6y06falk497q",
+     "rows": 62,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1p3dd49au04dre4lyykxcedmkg9cxnyeddclajxj2ruvfh7cwrlkpsaw3wxf",
+     "rows": 11,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qd4hy0q2n92qfxkcu6rvjmdt5ky903fgq4c0cuj",
+     "rows": 57,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1pr4ujag7hswhprpll7mgams9ry7305jhtena9a3mmry5c39gjdjrss7sv5n",
+     "rows": 10,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej",
+     "rows": 52,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q4ava0e29zfcd2ecgqvrw7v9euejph6jet25mjn",
+     "rows": 14,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qk0mu3g87yrduha0r6g3535lsqay88hvqvjfrf2",
+     "rows": 22,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "12J2XGEzdmtvURmzBsbxUjwQsyJoHYZucq",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "197ni5fwdpfgxuLwnKeMQ6Ykiesmd3HHq",
+     "rows": 12,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q557d5gwqehscz380rraz9q86n7z4rqda2x6xms",
+     "rows": 17,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q55hahnwxsvsvlfgp8hnvz9mmw3mhlkd0mhz666",
+     "rows": 18,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qtpaxt52flzh7quwldlv7qhrk86kytewe5mu787",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qkr0q733dwxkcp0j69xc8gz3tyjnz0n0dhgtw59",
+     "rows": 15,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qwszj3dpg35445lp0d3wpwxm5luccx3ltdrvtzg",
+     "rows": 76,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qfx03u3egggaq2z0vz4sv9nyu48yt9g33gjef9u",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q5fflcqjk9yvpf5tnsmyup5g2epealkpe9ycmmh",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qjmj9d5ky8extz86hqz2mc7xmy4n2vynfd8rw7r",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1KTwHc9MpWM8bjFa4ci5M4WqdjVvGbKeYJ",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "19tmicFiFtdVDZYcwn8PUT1ZVoHVi2EHLL",
+     "rows": 46,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qtnetjaltunaxd3j70tfhezz0luen5hgharq4ep",
+     "rows": 48,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qlk4xq7e2kxt7xp0eh6ugqf504wagv5v04aat5e",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1GrwDkr33gT6LuumniYjKEGjTLhsL5kmqC",
+     "rows": 104,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qjw2yqud2l4a9zp2386tl284waygxq60qkp7sx2",
+     "rows": 35,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1pfrhutfp5lgwqqhfc0sxt26ysy0h446t2dpzggqq9pxq23l9ggj9szdkdcv",
+     "rows": 31,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qdxz5vhd5zlv3zxd7sh09vafy62j6dv80yjx7rg",
+     "rows": 60,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qj0ugt5lew43pvnjgy9kssjdwel7v3xkyj9epyv",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qvpvugy7052fm09zwk28p2qmzq09a5dnuald6zx",
+     "rows": 20,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "18XDz9L7bSb6yHZGnpfnTK2MKpAS8QNDq2",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q504juzwa2ent7fjg4k3vwk9dt7tv0qxeje20qk",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1MDKqVoGJTnXdM4WLRyhowortCWysYwCMR",
+     "rows": 68,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qfpqy8skqcdvl26hc3umkj5aewmwmdh0w9xuygs",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q6esfwlup5xmkdqlxzzpmv5xw8ls950pfqx5rfk",
+     "rows": 60,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qkwz0gg738excmxnytu3z8nulrey67fdgzavhug",
+     "rows": 32,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qkrgl6xqtyjz3cspvnykkjxx3w0xpfpu486a8h0",
+     "rows": 73,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qk943c0wvfsarqz2e8qz6mafqmqrh45sjjndl54",
+     "rows": 68,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qds6kfvw3y60r58t5kpa8u9hqtpfyfkqdefmnsn",
+     "rows": 69,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qfmlk4680sy2pwujcpz6fys7dqnnasdlvzu9ht2",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qwg0pm9pee952ppv0qkc6ts4gemms7a67r6z7qa",
+     "rows": 145,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qu2lzfu88slmnhhhl23zesyfs286p897dqfk75d",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qr3hhwdcht6cna7e9fe752ktsqtfzrvcmyttfkc",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qndfrjgcpvrk4v3d464n4gxz0af8qp06xptpyax",
+     "rows": 78,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q58uwmrnhd05drt9dxl7hv36w6kl73p9gk9c2z2",
+     "rows": 76,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3F2zg1GePertd5Woij8dB55rtPfQSzTRKT",
+     "rows": 147,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q9wvygkq7h9xgcp59mc6ghzczrqlgrj9k3ey9tz",
+     "rows": 117,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qr35hws365juz5rtlsjtvmulu97957kqvr3zpw3",
+     "rows": 188,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "158cVuj3yoDXVPLeLEZc9FAgywnVuWFaX1",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qk40y5j2h90z900glfrw6k700yyuhqt50mz26xg",
+     "rows": 51,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q969qae36qhctgj6pkgl2dwz0kqw8x32lw78nhx",
+     "rows": 10,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qjqthnptfl70snwkm3fndsq5m55za2yuq35uu0h",
+     "rows": 15,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qplasqva3ssejgdk58y9t94pqr8qjgpf7gpzsde",
+     "rows": 25,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q5w6jupqtfentp7wmucqsrvg40jzhz5c0g2a5cw",
+     "rows": 72,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qwhefsrqd0vj3kn0ekkxxe9lnvzl4tnrsdlhpde",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q7zvkha7tc3emv0kj0pec5jn6lgrhav256ry32x",
+     "rows": 56,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1q6t842cyz7lpza0zj4qcehk8kmrfuzcfa5qnt8q",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "3JJERwCekDA449G7Asn5o33zexn5VB14iN",
+     "rows": 38,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qwnv620ne98zvpmf373skwr9v6dlv0jnwdj9s4f",
+     "rows": 50,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qgv5fuheq50ghnju8lafqvps7h96ztfjtcvmsnd",
+     "rows": 69,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "12GiTfYjuq876RmUvMwgTyy8LRMtEySPDq",
+     "rows": 10,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "bc1qt9nvg8mwuqmjlruc8z9m4kns2hd3gk2ylsdryp",
+     "rows": 69,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1G1scdoKkUFyNQfEhFwTgTpC1dmdCm1cLf",
+     "rows": 18,
+     "flags": {},
+     "value_to_lookalike": []
+    },
+    {
+     "address": "1EWjLTJrXC7cTKPxJyZ9qVeqhADwR8ZB3k",
+     "rows": 41,
+     "flags": {},
+     "value_to_lookalike": []
+    }
+   ]
+  }
+ },
+ "note": "Shares of wallets with at least one row carrying each warning. Not accuracy: nobody checked the ordinary wallets or the pairs."
+}
