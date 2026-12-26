@@ -226,6 +226,8 @@ def evidence(monkeypatch, chain, fail=False):
 def test_evidence_holds_every_part_or_says_why_not(monkeypatch):
     d = evidence(monkeypatch, tx_chain())
     assert d["not_read"] == [] and [c["result"] for c in d["checks"]] == ["agrees", "agrees"] and d["parts"]["receipt"]["data"]["logs"] and d["parts"]["balance_changes"]["data"]["accounts"]
+    versions = d["parts"]["contract_versions"]["data"]
+    assert d["report_version"] == "execution-evidence-2" and versions["read_at_block"] == 89_999 and versions["contracts"][0]["address"] == X and versions["contracts"][0]["roles"] == ["called"]
     d = evidence(monkeypatch, tx_chain(), fail=True)
     assert [x.split(":")[0] for x in d["not_read"]] == ["calls", "state changes"] and d["parts"]["calls"]["data"] is None
     chain = tx_chain()

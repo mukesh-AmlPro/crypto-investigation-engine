@@ -35,3 +35,39 @@ def test_figures_shown_on_the_wallet_page_are_the_measured_ones():
         assert group["wallets"] == 100 == len(group["details"]) and f"{100 - group['none_fired']} showed at least one" in ordinary(network)[1]
         assert "Only Bitcoin" not in ordinary(network)[1]
     assert ordinary("ethereum")[0] == ORDINARY["bitcoin"] and "Only Bitcoin and TRON were measured" in ordinary("ethereum")[1]
+
+
+def test_history_warning_count_names_payments_to_an_imitator_with_the_address_it_imitates():
+    """S13.8.02: the history warnings measurement (scripts/flag_benchmark.py) on invented rows."""
+    from app.intel.poisoning import annotate
+    from scripts.flag_benchmark import summarise
+    me, real = "0x" + "1" * 40, "0xabcd" + "2" * 32 + "ef01"
+    fake = "0xabcd" + "3" * 32 + "ef01"
+    items = [{"tx_hash": "a", "direction": "out", "to_address": real, "amount": "100", "asset": "USDT", "kind": "token", "timestamp": "2026-01-01T00:00:00Z"},
+             {"tx_hash": "b", "direction": "in", "from_address": fake, "amount": "0", "asset": "USDT", "kind": "token", "timestamp": "2026-01-02T00:00:00Z"},
+             {"tx_hash": "c", "direction": "out", "to_address": fake, "amount": "0", "asset": "USDT", "kind": "token", "timestamp": "2026-01-03T00:00:00Z"},
+             {"tx_hash": "d", "direction": "out", "to_address": fake, "amount": "250", "asset": "USDT", "kind": "token", "timestamp": "2026-01-04T00:00:00Z"}]
+    annotate(me, items)
+    s = summarise(me, items)
+    assert s["rows"] == 4 and s["flags"]["zero_value"] == 2 and s["flags"]["lookalike_address"] == 3
+    assert [(p["tx_hash"], p["to"], p["looks_like"]) for p in s["value_to_lookalike"]] == [("d", fake, [real])]  # the empty payment c is not counted
+    clean = [{"tx_hash": "e", "direction": "out", "to_address": real, "amount": "5", "asset": "USDT", "kind": "token"}]
+    annotate(me, clean)
+    assert summarise(me, clean) == {"rows": 1, "flags": {}, "value_to_lookalike": []}
+
+
+def test_published_history_warning_shares_follow_from_the_wallets_listed():
+    import json
+    from pathlib import Path
+    from app.intel.poisoning import FLAGS
+    from scripts.flag_benchmark import shares
+    docs = Path(__file__).resolve().parents[2] / "docs/benchmarks"
+    for name in ("flags.json", "flags_tron.json"):
+        measured = json.loads((docs / name).read_text())
+        groups = measured["groups"]
+        for g in groups.values():
+            assert g["wallets"] == len(g["details"]) > 0 and g["none_flagged"] == sum(not d["flags"] for d in g["details"])
+            for flag in FLAGS:
+                assert g["wallets_with"].get(flag, 0) == sum(flag in d["flags"] for d in g["details"])
+            assert g["wallets_with"].get("value_to_lookalike", 0) == sum(bool(d["value_to_lookalike"]) for d in g["details"])
+        assert measured["percent_of_wallets"] == shares(groups)
