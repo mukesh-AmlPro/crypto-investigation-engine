@@ -10174,12 +10174,12 @@
         {
           "id": "S13.6",
           "title": "Global 50-candidate competitor and academic register",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Read the remaining 27 candidates.",
+          "next": "Review by a person; read Dune's pricing in a browser; read prices again before quoting them.",
           "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates.",
-          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 15 of the 50 named candidates were read; 35 are listed as not read. 2026-12-25: 8 more read from the makers' own pages (Scorechain, Merkle Science, Revoke.cash, GoPlus Security, Forta, Bubblemaps, Chainabuse, ThreatFox), with licence notes for Revoke.cash and ThreatFox data; 23 of 50 read, 27 listed as not read."
+          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 15 of the 50 named candidates were read; 35 are listed as not read. 2026-12-25: 8 more read from the makers' own pages (Scorechain, Merkle Science, Revoke.cash, GoPlus Security, Forta, Bubblemaps, Chainabuse, ThreatFox), with licence notes for Revoke.cash and ThreatFox data; 23 of 50 read, 27 listed as not read. 2026-12-26: the other 27 read (24 from makers' own pages or, where those could not be read, a named listing, index or news report) plus BlockSec Phalcon, which had no row; licence notes for Heimdall-rs, OpenCTI, SpiderFoot, Orbit (GPL-3.0, not to be copied), CryptoScamDB, URLhaus and DefiLlama data. All 50 names now have a row: 47 read, 3 not confirmed (Dune pages could not be read from here; no product page found for ChainGraph or Evidencly). Test: backend/tests/test_research_register.py checks that each of the 50 names in V2_MISSION.md has exactly one row and that the stated counts match the rows."
         },
         {
           "id": "S13.7",
@@ -10434,15 +10434,15 @@
     "updated": "2026-12-26",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 69.15,
+    "parent_weighted_completion_pct": 69.3,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 57.34,
+    "v2_parent_weighted_completion_pct": 57.53,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 59.03,
     "parent_status_counts": {
       "ACCEPTED": 61,
-      "CODE COMPLETE": 135,
-      "IN PROGRESS": 15,
+      "CODE COMPLETE": 136,
+      "IN PROGRESS": 14,
       "TESTING": 1,
       "NOT STARTED": 1
     },
