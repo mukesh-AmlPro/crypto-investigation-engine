@@ -76,6 +76,38 @@ read as payments, and the zero address is nobody. Before them every share was wi
 on Bitcoin. Three rules fired more often on ordinary TRON wallets. The peel-chain rule reads Bitcoin-style change outputs, so it says nothing on TRON.
 90 of the 100 ordinary wallets showed at least one pattern.
 
+# How often history warnings fire on ordinary wallets (S13.8.02)
+
+`cd backend && PYTHONPATH=. python scripts/flag_benchmark.py --sdn sdn.xml --wallets 100 --height 980482 --out ../docs/benchmarks/flags.json`
+(and `--network tron --height 89163479 --out ../docs/benchmarks/flags_tron.json`)
+
+The behaviour rules above describe a whole wallet. A wallet page also warns on single history rows: possible address poisoning and spam tokens.
+2026-12-26, the same blocks and the same way of choosing wallets as above (100 and 100 on each network, SHA-256 order, at least ten real dated transfers
+in the first two pages). The first two pages were read again on this day, so they are not the same rows as on 2026-12-25. Share of wallets with at least one such row:
+
+| Warning | Bitcoin, sanctioned | Bitcoin, ordinary | TRON, sanctioned | TRON, ordinary |
+|---|---|---|---|---|
+| Zero-value transfer | 4% | 2% | 42% | 1% |
+| Address imitates another counterparty | 0% | 2% | 26% | 8% |
+| Token name with look-alike letters | 0% | 0% | 9% | 1% |
+| Token dust | 0% | 0% | 1% | 2% |
+| Known token symbol from another contract | 0% | 0% | 2% | 0% |
+| Token name is a web address or an offer | 0% | 0% | 3% | 1% |
+| **Real value sent to an address marked as an imitator** | 0% | 0% | 2% | 0% |
+| No warning at all | 96% | 96% | 43% | 88% |
+
+**What it means:** on ordinary wallets the warnings are rare: 4 of 100 on Bitcoin and 12 of 100 on TRON. No ordinary wallet had a real payment
+marked as going to an imitator, which is the warning that would hurt most if it were wrong. The two Bitcoin cases were incoming dust (546 and 330 satoshi)
+from addresses that copy the first six and the last five or six characters of another counterparty, so they look like real poisoning. Sanctioned TRON wallets
+receive far more spam, mostly zero-value rows and imitating addresses.
+
+**For a person to look at:** two sanctioned TRON wallets sent real value to an address marked as an imitator (four payments in April to June 2023,
+1,200 and 2,700 USDT and two of a token named WRAP). Each address paid shares its first and last four characters with two or three other counterparties of the wallet.
+Either the wallet was deceived, or the rule marked real counterparties. The pairs are in `flags_tron.json`; nobody has checked them.
+
+**Limits:** nobody checked the ordinary wallets. A Bitcoin address of one type starts with the same characters (`bc1q`, and every TRON address with
+`T`), so the rule compares fewer free characters there than on Ethereum. Ethereum-type networks were not measured (see below: the source limited requests).
+
 # Can signals tell theft wallets from ordinary ones? (S7.18.03, S13.8.05, S13.8.02)
 
 **Not measured yet.** On 2026-12-25 the only history source that is open to the measuring machine without a key (Routescan) answered every history
