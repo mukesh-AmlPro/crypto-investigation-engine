@@ -1,5 +1,8 @@
 """Cases that record the same wallet, transaction or website, so that victims of one campaign can be handled together (roadmap S8.11.01, S7.15.03, S7.15.07).
 
+The campaign view also says which official filings that ship with AMLPro name a wallet of these cases, and which of their websites are on the
+bundled phishing list (S10.15): filings, websites and wallets on one page. A filing is an allegation or a statement, not a finding of guilt.
+
 Only cases that the person may open are read; nothing says that other cases exist. Two cases are connected when both hold the same reference.
 Addresses labelled as services, and burn addresses, are listed apart and never connect cases, because strangers use them. A connection is a
 record in common. It does not show one offender.
@@ -8,6 +11,7 @@ import json
 import re
 from collections import defaultdict, deque
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
@@ -15,6 +19,7 @@ from fastapi import APIRouter, Depends
 from app.auth import SUPER_ADMIN, get_current_user
 from app.case_management import ensure_case
 from app.db import connect
+from app.intel import directory, open_lists
 from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for, norm
 from app.intel.risk import SERVICE_CATEGORIES
@@ -172,6 +177,62 @@ def _platform(host: str) -> bool:
     return host in PLATFORMS or any(host.endswith("." + p) for p in PLATFORMS if p not in OWN_PAGES)
 
 
+FILING_PACKS = ("official_us_forfeiture", "official_fbi_dprk_2023", "official_fbi_bybit_2025", "official_fbi_binance_2026")
+RECORDS_NOTE = ("Official texts and one community list that ship with AMLPro, at their own dates. A filing reports what an authority alleged or stated, not a "
+                "finding of guilt, and it may not say who controls a wallet. A website on the phishing list is a lead to check. A wallet or website that is on "
+                "nothing here is not shown to be safe.")
+
+
+@lru_cache(maxsize=1)
+def filing_index() -> dict[tuple[str, str], tuple[dict, ...]]:
+    """(network, address) -> the bundled official filings that name it, with the place in the filing."""
+    found = defaultdict(list)
+    for name in FILING_PACKS:
+        pack = directory._pack(name)
+        for e in pack["entries"]:
+            url = e.get("source_url") or pack["source_url"]
+            found[(e["network"], norm(e["network"], e["address"]))].append({"url": url, "where": e.get("evidence_reference") or "", "label": e.get("label") or ""})
+    return {k: tuple(v) for k, v in found.items()}
+
+
+def _documents() -> dict[str, dict]:
+    return {d["url"]: d for d in directory.official()}
+
+
+def listed_site(host: str) -> dict:
+    return open_lists.check(host)
+
+
+def public_records(refs: dict, ids: list[str]) -> dict:
+    """Filings that name a wallet of these cases and websites of these cases on the phishing list. Lookups in bundled files only."""
+    index, docs = filing_index(), _documents()
+    holders: dict[tuple, dict[str, set]] = defaultdict(dict)
+    for cid in ids:
+        for key, how in refs.get(cid, {}).items():
+            if key[0] in ("wallet", "website"):
+                holders[key][cid] = how
+    filings, sites = {}, []
+    wallets = sorted(k for k in holders if k[0] == "wallet")
+    for key in wallets:
+        for hit in index.get((key[1], key[2]), ()):
+            doc = docs.get(hit["url"], {"title": hit["url"], "authority": "", "date": None, "url": hit["url"], "stage": "", "wallet_count": 0})
+            item = filings.setdefault(hit["url"], {k: doc.get(k) for k in ("title", "authority", "date", "url", "stage")} | {"wallets_in_filing": doc.get("wallet_count", 0), "wallets": []})
+            item["wallets"].append({"network": key[1], "address": key[2], "where": hit["where"], "label": hit["label"],
+                                    "cases": [{"id": c, "recorded_as": sorted(holders[key][c])} for c in sorted(holders[key])]})
+    websites = sorted(k for k in holders if k[0] == "website")
+    for key in websites:
+        if _platform(key[2]):
+            continue
+        hit = listed_site(key[2])
+        if hit["listed"]:
+            sites.append({"host": key[2], "matched": hit["matched"], "cases": [{"id": c, "recorded_as": sorted(holders[key][c])} for c in sorted(holders[key])]})
+    m = open_lists.meta()
+    ordered = sorted(filings.values(), key=lambda f: (-len({c["id"] for w in f["wallets"] for c in w["cases"]}), f["date"] or "", f["title"]))
+    return {"filings": ordered[:MAX_REFERENCES], "filing_count": len(ordered), "phishing_sites": sites[:MAX_REFERENCES], "phishing_site_count": len(sites),
+            "checked": {"wallets": len(wallets), "websites": len(websites)},
+            "phishing_list": {"name": m["name"], "date": m["date"], "licence": m["licence"], "url": m["url"]}, "note": RECORDS_NOTE}
+
+
 def campaign(db, case_id: str, user: dict) -> dict:
     cases = _visible(db, user)
     partial, cases = len(cases) > MAX_CASES, cases[:MAX_CASES]
@@ -218,7 +279,7 @@ def campaign(db, case_id: str, user: dict) -> dict:
             "cases": [{**{k: by_id[c][k] for k in ("id", "title", "status", "created_at")}, "steps": steps[c]} for c in group[:MAX_GROUP]], "case_count": len(group),
             "shared": listed(keys[:MAX_REFERENCES], inside), "shared_count": len(keys), "services": listed(pooled[:MAX_REFERENCES], set(by_id)), "losses": _losses(db, inside) if len(group) > 1 else [],
             "facts": compare_facts(db, [by_id[c] for c in group[:MAX_GROUP]], refs) if len(group) > 1 else None,
-            "note": NOTE}
+            "public_records": public_records(refs, group[:MAX_GROUP]), "note": NOTE}
 
 
 @router.get("/{case_id}/campaign")
