@@ -31,7 +31,7 @@ EVIDENCE = Path(__file__).with_name("risk_model_evidence.json")
 METHOD, BENCH = "docs/RISK_METHODOLOGY.md", "docs/benchmarks/README.md"
 FACTORS = {
     "sanctions": ("Sanctions lists", "Confirmed match 100, possible match 70, no longer listed 40, none 0"),
-    "exposure": ("Direct and indirect exposure", "Direct transfer with a sanctioned address 100, with a high-risk-labelled one 60; indirect only after a trace, by share of the amount"),
+    "exposure": ("Direct and indirect exposure", "Direct transfer with a sanctioned address 100, with a high-risk-labelled one 60, with a wallet frozen by Tether or Circle 30; indirect only after a trace, by share of the amount"),
     "behaviour": ("Transaction behaviour", "20 for each pattern, 30 more for possible layering, at most 100; needs five dated transfers; 0 for confirmed service wallets"),
     "attribution": ("Labels on the wallet itself", "Highest category risk times the reliability of the label"),
     "source_reliability": ("How complete the history is", "Complete 0, at least 50 transfers 30, fewer 60: more uncertainty, higher score"),
@@ -43,12 +43,15 @@ HISTORY = {
              ("risk-0.2", "2026-12-11", "Minimum scores added, because one strong signal was lost in the average"),
              ("risk-0.3", "2026-12-12", "Behaviour is not scored for confirmed service wallets, after five false positives among ten real addresses"),
              ("risk-0.4", "2026-12-12", "Indirect exposure weighted by amount, when the investigator asks for a trace"),
-             ("risk-0.5", "2026-12-25", "Behaviour sets no minimum score any more: it did not tell sanctioned from ordinary wallets (decision of the owner)")],
-    "ATRM": [("tx-risk-0.5", "2026-12-24", "Documented attack transactions, reviewed incident reports and labels of the parties added to sanctions screening")],
+             ("risk-0.5", "2026-12-25", "Behaviour sets no minimum score any more: it did not tell sanctioned from ordinary wallets (decision of the owner)"),
+             ("risk-0.6", "2026-12-25", "A wallet that Tether or Circle froze is at least High; having dealt with one raises the score a little and sets no minimum (decision of the owner)")],
+    "ATRM": [("tx-risk-0.5", "2026-12-24", "Documented attack transactions, reviewed incident reports and labels of the parties added to sanctions screening"),
+             ("tx-risk-0.6", "2026-12-25", "A payment with a wallet that Tether or Circle froze is at least Medium (30)")],
 }
 KNOWN_ERRORS = {
     "AWRM": [("A wallet with a layering pattern and no other finding is Low. Without a label, an incident record or an exposure, a thief's wallet looks like any other.", METHOD),
              ("Behaviour patterns describe a wallet and do not tell a criminal one from a busy one: 94 of 100 ordinary Bitcoin wallets showed at least one.", BENCH),
+             ("A freeze is a decision of the issuer, often after a request of an authority. It is no court finding, and some freezes are lifted again.", BENCH),
              ("The golden cases test whether the method agrees with itself. They do not validate it against real outcomes.", METHOD),
              ("Indirect exposure is a sample: it does not account for mixing, swaps, balances kept on the way or shared liquidity.", METHOD),
              ("Whether signals can tell theft wallets from ordinary ones is not known: no wallet history could be read in that test.", BENCH)],
@@ -73,7 +76,7 @@ def minimum_rules() -> list[str]:
     """The scoring code is asked with one finding at a time; its own words are the rule. So the card cannot say something that the code does not do."""
     probes = [{"sanctions": {"classification": "Confirmed sanctions address match"}}, {"exposure": {"direct_sanctioned": [{"address": "x"}], "direct_high_risk": []}},
               {"sanctions": {"classification": "Potential match"}}, {"exposure": {"direct_sanctioned": [], "direct_high_risk": [{"address": "x"}]}},
-              {"counterparty_labels": {"a": [{"category": "scam"}]}}, {"behaviour": {"sample_transfers": 80, "triggered": ["rapid_movement", "splitting", "possible_layering", "consolidation"]}}]
+              {"counterparty_labels": {"a": [{"category": "scam"}]}}, {"exposure": {"direct_sanctioned": [], "direct_high_risk": [{"address": "x", "freeze_only": True}]}}, {"behaviour": {"sample_transfers": 80, "triggered": ["rapid_movement", "splitting", "possible_layering", "consolidation"]}}]
     return [rule for probe in probes for rule in risk.wallet_risk(**{**CLEAN, **probe})["overrides"]]
 
 

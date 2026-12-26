@@ -206,7 +206,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
               for cp, s in cp_screens.items() if s["classification"] in ("Confirmed sanctions address match", "Potential match")]
     historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
-    high_risk = [{"address": cp, "labels": [l["label"] for l in ls]} for cp, ls in cp_labels.items()
+    high_risk = [{"address": cp, "labels": [l["label"] for l in ls],
+                  "freeze_only": all(l.get("category") == risk.FREEZE for l in ls if l.get("category") in HIGH_RISK)} for cp, ls in cp_labels.items()
                  if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
     for c in result["counterparties"]:
         c["labels"] = cp_labels.get(c["address"], [])

@@ -100,8 +100,8 @@
   }
  ],
  "golden": {
-  "cases": 19,
-  "in_expected_band": 19,
+  "cases": 20,
+  "in_expected_band": 20,
   "source": "backend/tests/golden/risk_cases.json"
  },
  "synthetic": {
@@ -201,6 +201,6 @@
   "wallets_read": 0,
   "wallets_without_answer": 143
  },
- "transaction_version": "tx-risk-0.5-documented-evidence",
- "wallet_version": "risk-0.5-behaviour-sets-no-minimum"
+ "transaction_version": "tx-risk-0.6-issuer-freeze",
+ "wallet_version": "risk-0.6-issuer-freeze"
 }

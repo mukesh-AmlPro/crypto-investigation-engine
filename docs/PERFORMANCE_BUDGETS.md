@@ -53,3 +53,7 @@ the largest content was the cookie notice, not the figures.
 
 **What these values are not:** no slow network, no answer time of blockchain sources (a real wallet takes seconds), no real phone, and no values from visitors.
 INP is the longest of a few scripted clicks and keys, not of a whole visit.
+
+**Again on a quiet computer, 2026-12-25 23:15 IST (fixed work 129 to 133 ms, so no extra room):** every value of the six pages was inside its budget at 1440 and 360 px except one, the
+sign-in page at 360 px, which jumped by 0.128. The box stood in the middle of the screen, so every part that arrived later moved all of it. On phones it starts at the top now: 0.002.
+Largest content at 360 px: at most 1.2 s. From click to result: at most 0.4 s, with invented chain data.

@@ -40,3 +40,5 @@
 .code-field{letter-spacing:8px;font-size:20px;text-align:center;font-variant-numeric:tabular-nums}
 .auth-help{font-size:12px;color:#a89277;margin:0}
 .consent-line{display:flex;gap:8px;align-items:flex-start;margin:6px 0 2px;line-height:1.45}.consent-line input{margin-top:3px;flex:none}
+/* S12.20: on a phone the sign-in box starts at the top. Centred, every part that arrived later moved the whole box. */
+@media(max-width:879px){.auth-screen{align-items:start}}
