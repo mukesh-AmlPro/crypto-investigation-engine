@@ -22,6 +22,7 @@ from app import audit
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.db import connect
 from app.intel import risk
+from app.intel.risk_model_decisions import model_decisions
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/risk-models", tags=["Risk models"])
@@ -126,15 +127,13 @@ def input_hash(inputs: dict) -> str:
 
 @router.get("")
 def list_models(user=Depends(get_current_user)):
-    with connect() as db:
-        ensure_schema(db)
-        acts = [dict(r) for r in db.execute("SELECT model, version, status, note, decided_by, decided_at FROM risk_model_activations ORDER BY id DESC LIMIT 50")]
-    if user.get("role") != SUPER_ADMIN:   # who decided is a role for everybody else, not an address
-        acts = [{**a, "decided_by": "Super Admin"} for a in acts]
     models = cards()
     active = {c["model"]: c["version"] for c in models}
-    for c in models:   # the newest decision on the version that runs; none stored is said, and never read as an approval
-        c["decision"] = next((a for a in acts if a["model"] == c["model"] and a["version"] == c["version"]), None)
+    with connect() as db:
+        ensure_schema(db)
+        acts, decisions = model_decisions(db, active, show_decider=user.get("role") == SUPER_ADMIN)
+    for c in models:
+        c["decision"] = decisions[c["model"]]
     return {"models": models, "running_version": active, "activations": acts,
             "note": "The running version is the one in the code. A decision here records who approved or rejected it and why; it does not switch a version on or off."}
 
