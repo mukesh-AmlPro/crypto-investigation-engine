@@ -26,6 +26,7 @@ from app.intel.poisoning import FLAGS, _is_dust_token, _is_zero, _key, is_noise
 from app.intel.profile import collect_history
 from app.intel.sanctions import networks_for, parse_sdn_xml
 from scripts.behaviour_benchmark import API, MIN_ROWS, TRIED, block_addresses, order, tron_addresses
+from scripts.flag_benchmark_validation import validate_report
 
 
 def counterparty(t: dict):
@@ -103,6 +104,7 @@ if __name__ == "__main__":
     p.add_argument("--height", type=int); p.add_argument("--network", choices=("bitcoin", "tron"), default="bitcoin"); p.add_argument("--out", type=Path)
     a = p.parse_args()
     result = asyncio.run(main(a.sdn.read_bytes(), a.wallets, a.height, a.network))
+    validate_report(result, FLAGS)
     if a.out:
         a.out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"percent_of_wallets": result["percent_of_wallets"], **{g: {k: v for k, v in x.items() if k != "details"} for g, x in result["groups"].items()}}, indent=1))
