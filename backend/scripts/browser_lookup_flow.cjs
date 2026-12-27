@@ -152,6 +152,38 @@ async function keyboardCase(browser) {
   }
 }
 
+// S12.20: a late sign-in helper must not move the already-visible fields on a single-column screen.
+// Use the real dashboard markup and CSS in a disposable browser context; no account or provider is contacted.
+async function mobileLoginStability(browser) {
+  for (const viewport of [{width: 360, height: 780}, {width: 768, height: 1024}]) {
+    const context = await browser.newContext({viewport, reducedMotion: 'reduce'});
+    try {
+      const page = await context.newPage();
+      await page.goto(base + '/dashboard/');
+      await page.locator('#loginForm:not(.hidden)').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => {
+        const wrap = document.querySelector('#authScreen .auth-wrap');
+        const card = wrap.querySelector('.auth-card');
+        const field = document.getElementById('loginEmail');
+        const before = {top: field.getBoundingClientRect().top, height: card.getBoundingClientRect().height};
+        const helper = document.createElement('p');
+        helper.textContent = 'Delayed account-access status (test fixture)';
+        helper.style.minHeight = '64px';
+        card.append(helper);
+        const after = {top: field.getBoundingClientRect().top, height: card.getBoundingClientRect().height};
+        const align = getComputedStyle(wrap).alignSelf;
+        helper.remove();
+        return {before, after, align};
+      });
+      assert.equal(m.align, 'start', viewport.width + ' px: sign-in starts at the top of its available grid cell');
+      assert.ok(m.after.height >= m.before.height + 60, 'fixture expands the card');
+      assert.ok(Math.abs(m.after.top - m.before.top) <= 1, viewport.width + ' px: late sign-in content moved an existing field');
+      console.log(viewport.width + ' px: sign-in field stays in place when the card grows');
+    } finally { await context.close(); }
+  }
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
   try {
@@ -226,6 +258,7 @@ async function keyboardCase(browser) {
       await context.close();
       console.log(at + 'wallet, transaction, case and report passed');
     }
+    await mobileLoginStability(browser);
     await keyboardOnly(browser);
     await keyboardCase(browser);
   } finally { await browser.close(); }

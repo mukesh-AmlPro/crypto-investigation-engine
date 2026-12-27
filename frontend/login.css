@@ -40,3 +40,8 @@
 .code-field{letter-spacing:8px;font-size:20px;text-align:center;font-variant-numeric:tabular-nums}
 .auth-help{font-size:12px;color:#a89277;margin:0}
 .consent-line{display:flex;gap:8px;align-items:flex-start;margin:6px 0 2px;line-height:1.45}.consent-line input{margin-top:3px;flex:none}
+
+/* S12.20: keep the mobile/tablet sign-in form anchored while capability and
+   account-access controls arrive. The card may grow and the page may scroll;
+   do not recenter the already-visible fields. Wide two-column layout stays centred. */
+@media (max-width:899px){#authScreen .auth-wrap{align-self:start}}
