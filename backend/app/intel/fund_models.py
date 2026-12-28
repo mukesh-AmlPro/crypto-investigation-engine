@@ -11,21 +11,23 @@ parts add up to the outgoing amount, and anything not covered by received funds 
 """
 from decimal import Decimal, InvalidOperation
 
-from app.chains.base import rounded
-
 UNCOVERED = "not covered by history read"
 
 
-def _d(v):
+def _amount(value) -> Decimal:
     try:
-        return max(Decimal(str(v)), Decimal(0))
-    except (InvalidOperation, TypeError, ValueError):
-        return Decimal(0)
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("Invalid transfer amount in history") from exc
+    # Bound provider exponents before expanding to integer accounting units.
+    if not amount.is_finite() or amount < 0 or amount.adjusted() > 255 or amount.as_tuple().exponent < -255:
+        raise ValueError("Invalid or unsupported transfer amount in history")
+    return amount
 
 
-def _q(x: Decimal) -> str:
-    text = format(rounded(x, 8), "f")
-    return text.rstrip("0").rstrip(".") if "." in text else text
+def _format_units(units: int, places: int) -> str:
+    digits = str(units).zfill(places + 1)
+    return (digits[:-places] + "." + digits[-places:]).rstrip("0").rstrip(".")
 
 
 def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict:
@@ -35,27 +37,43 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
     target = next((t for t in rows if t.get("direction") == "out" and str(t.get("tx_hash")) == tx_hash), None)
     if target is None:
         raise ValueError("That outgoing transfer of this asset is not in the history read")
+    rows = rows[:rows.index(target) + 1]
+    amounts = [_amount(t.get("amount")) for t in rows]
+    # Accounting precision, independent of the token's display decimals.
+    places = max(18, max(-amount.as_tuple().exponent for amount in amounts))
+    scale = 10 ** places
+    units = []
+    for amount in amounts:
+        numerator, denominator = amount.as_integer_ratio()
+        units.append(numerator * scale // denominator)
     models = {}
     for name in ("fifo", "lifo", "pro_rata"):
         lots: list[list] = []  # [source, remaining]
         result = None
-        for t in rows:
-            amt = _d(t.get("amount"))
+        for t, amt in zip(rows, units):
             if t.get("direction") == "in":
                 src = str(t.get("from_address") or "?")
                 if src.lower() != own:
                     lots.append([src, amt])
                 continue
-            take: dict[str, Decimal] = {}
+            take: dict[str, int] = {}
             need = amt
             if name == "pro_rata":
                 held = sum(l[1] for l in lots)
                 share = min(need, held)
-                for l in lots:
-                    if held and l[1]:
-                        part = share * l[1] / held
-                        take[l[0]] = take.get(l[0], Decimal(0)) + part
-                        l[1] -= part
+                # Allocate cumulative proportions in history order. The final
+                # boundary is exactly share, even for repeating fractions.
+                cumulative = assigned = 0
+                for lot in lots:
+                    if not held:
+                        break
+                    cumulative += lot[1]
+                    boundary = (share * cumulative + held // 2) // held
+                    part = boundary - assigned
+                    assigned = boundary
+                    if part:
+                        take[lot[0]] = take.get(lot[0], 0) + part
+                        lot[1] -= part
                 need -= share
             else:
                 order = lots if name == "fifo" else list(reversed(lots))
@@ -64,19 +82,19 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
                         break
                     part = min(need, l[1])
                     if part:
-                        take[l[0]] = take.get(l[0], Decimal(0)) + part
+                        take[l[0]] = take.get(l[0], 0) + part
                         l[1] -= part
                         need -= part
             if need > 0:
-                take[UNCOVERED] = take.get(UNCOVERED, Decimal(0)) + need
+                take[UNCOVERED] = take.get(UNCOVERED, 0) + need
             lots = [l for l in lots if l[1] > 0]
             if t is target:
                 result = take
                 break
-        total = sum(result.values()) or Decimal(1)
-        models[name] = [{"source": s, "amount": _q(v), "share_pct": float(round(100 * v / total, 2))}
+        total = sum(result.values()) or 1
+        models[name] = [{"source": s, "amount": _format_units(v, places), "share_pct": float(round(Decimal(100 * v) / total, 2))}
                         for s, v in sorted(result.items(), key=lambda kv: -kv[1])]
     return {"tx_hash": tx_hash, "asset": asset.upper(), "amount": target.get("amount"), "timestamp": target.get("timestamp"),
             "models": models,
             "note": "Accounting conventions over the history read, not facts about ownership. Each model's parts add up to the "
-                    "outgoing amount; funds not explained by received transfers are shown as not covered."}
+                    "outgoing amount; funds not explained by received transfers are shown as not covered. Pro-rata rounding uses cumulative shares in history order."}
