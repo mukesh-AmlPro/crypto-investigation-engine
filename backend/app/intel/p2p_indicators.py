@@ -17,7 +17,7 @@ from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel.labels import labels_for
 from app.intel.one_click import metered
-from app.intel.poisoning import _listed_contracts, is_noise
+from app.intel.poisoning import _identity, _listed_contracts, is_noise
 from app.intel.profile import collect_history
 from app.intel.risk import SERVICE_CATEGORIES
 
@@ -48,7 +48,7 @@ def _rows(network: str, items: list[dict]) -> list[dict]:
     listed = {c: s for s in COINS for c in _listed_contracts().get((network, s), ())}
     rows = []
     for t in items:
-        coin, when = listed.get(str(t.get("contract") or "").lower()), _time(t.get("timestamp"))
+        coin, when = listed.get(_identity(str(t.get("contract") or ""))), _time(t.get("timestamp"))
         if not coin or not when or t.get("direction") not in ("in", "out") or is_noise(t):
             continue
         try:

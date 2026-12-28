@@ -121,6 +121,13 @@ def move(i, way="in", amount="100", other=None, contract=USDT_TRON, hours=None, 
             "from_address": other if way == "in" else "ME", "to_address": "ME" if way == "in" else other, **extra}
 
 
+def test_p2p_uses_chain_specific_contract_identity():
+    assert len(p2p._rows("tron", [move(1)])) == 1
+    assert not p2p._rows("tron", [move(1, contract=USDT_TRON.lower())])
+    eth = next(r["identifier"] for r in issuer_asset_records() if r["network"] == ETHER and r["symbol"] == "USDT")
+    assert p2p._rows(ETHER, [move(1, contract=eth.upper())])[0]["coin"] == "USDT"
+
+
 def trader(n=30):
     return [move(i, "in" if i % 2 == 0 else "out") for i in range(n)]
 
