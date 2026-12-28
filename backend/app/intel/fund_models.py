@@ -9,6 +9,7 @@ Only the one asset is considered, in time order, using the history AMLPro read. 
 parts add up to the outgoing amount, and anything not covered by received funds in the read history is shown as
 'not covered by history read' rather than assigned to anyone. The models are conventions, not facts about ownership.
 """
+import re
 from decimal import Decimal, InvalidOperation
 
 UNCOVERED = "not covered by history read"
@@ -30,10 +31,22 @@ def _format_units(units: int, places: int) -> str:
     return (digits[:-places] + "." + digits[-places:]).rstrip("0").rstrip(".")
 
 
+def _identity(address: str) -> str:
+    value = address.strip()
+    return value.lower() if re.fullmatch(r"0[xX][0-9a-fA-F]{40}", value) else value
+
+
+def _eligible(row: dict) -> bool:
+    # Older providers omit status. Exclude explicit non-settlements from both sides.
+    return str(row.get("status") or "").strip().lower() not in {
+        "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled", "rejected",
+    }
+
+
 def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict:
-    own = address.lower()
+    own = _identity(address)
     rows = sorted((t for t in items if str(t.get("asset") or "").upper() == asset.upper() and t.get("direction") in ("in", "out")
-                   and t.get("timestamp")), key=lambda t: (str(t["timestamp"]), t.get("direction") != "in"))
+                   and _eligible(t) and t.get("timestamp")), key=lambda t: (str(t["timestamp"]), t.get("direction") != "in"))
     target = next((t for t in rows if t.get("direction") == "out" and str(t.get("tx_hash")) == tx_hash), None)
     if target is None:
         raise ValueError("That outgoing transfer of this asset is not in the history read")
@@ -53,7 +66,7 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
         for t, amt in zip(rows, units):
             if t.get("direction") == "in":
                 src = str(t.get("from_address") or "?")
-                if src.lower() != own:
+                if _identity(src) != own:
                     lots.append([src, amt])
                 continue
             take: dict[str, int] = {}
@@ -97,4 +110,4 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
     return {"tx_hash": tx_hash, "asset": asset.upper(), "amount": target.get("amount"), "timestamp": target.get("timestamp"),
             "models": models,
             "note": "Accounting conventions over the history read, not facts about ownership. Each model's parts add up to the "
-                    "outgoing amount; funds not explained by received transfers are shown as not covered. Pro-rata rounding uses cumulative shares in history order."}
+                    "outgoing amount; funds not explained by received transfers are shown as not covered. Rows without status are included. Pro-rata rounding uses cumulative shares in history order."}

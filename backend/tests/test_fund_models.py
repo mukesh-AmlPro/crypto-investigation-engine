@@ -82,3 +82,26 @@ def test_uncovered_sub_eight_decimal_remainder():
 def test_invalid_history_is_not_silently_zeroed(bad):
     with pytest.raises(ValueError):
         attribute([dict(H[0], amount=bad), H[2]], A, "o1", "USDT")
+
+
+@pytest.mark.parametrize("status", ["failed", " Reverted ", "PENDING", "dropped", "rejected", "cancelled"])
+def test_excluded_transfers_neither_fund_nor_spend_lots(status):
+    rows = [dict(H[0], status=status), H[1], dict(H[2], status=status), H[3]]
+    result = attribute(rows, A, "o2", "USDT")
+    for name in result["models"]:
+        assert _m(result, name) == {"other": "40", UNCOVERED: "30"}
+    with pytest.raises(ValueError, match="not in the history"):
+        attribute(rows, A, "o1", "USDT")
+
+
+def test_case_sensitive_sources_and_evm_self_transfers():
+    sender = "TA" + "1" * 32
+    source = "Ta" + "1" * 32
+    rows = [dict(H[0], from_address=source, status="success"), H[2]]
+    result = attribute(rows, sender, "o1", "USDT")
+    evm = "0x" + "Ab" * 20
+    self_rows = [dict(H[0], from_address=evm.lower()), H[2]]
+    same = attribute(self_rows, evm, "o1", "USDT")
+    for name in result["models"]:
+        assert _m(result, name) == {source: "50"}
+        assert _m(same, name) == {UNCOVERED: "50"}
