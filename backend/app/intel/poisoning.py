@@ -62,6 +62,22 @@ def _key(address: str) -> str | None:
     return a[:4] + "…" + a[-4:]
 
 
+def _identity(address: str) -> str:
+    return address.lower() if re.fullmatch(r"0[xX][0-9a-fA-F]{40}", address) else address
+
+
+def _positive_transfer(t: dict) -> bool:
+    if str(t.get("status") or "").strip().lower() in {
+        "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled", "rejected",
+    }:
+        return False
+    try:
+        amount = Decimal(str(t.get("amount")))
+        return amount.is_finite() and amount > 0
+    except InvalidOperation:
+        return False
+
+
 def _is_zero(amount) -> bool:
     try:
         return amount not in (None, "") and Decimal(str(amount)) == 0
@@ -76,7 +92,7 @@ def _is_dust_token(t: dict) -> bool:
         a = Decimal(str(t.get("amount")))
     except (InvalidOperation, ValueError):
         return False
-    return 0 < a < DUST
+    return a.is_finite() and 0 < a < DUST
 
 
 def _listed_contracts() -> dict[tuple[str, str], set[str]]:
@@ -106,17 +122,17 @@ def _unlisted_contract(t: dict) -> bool:
 
 def annotate(address: str, items: list[dict]) -> int:
     """Add ``flags`` to suspicious rows in place; return how many rows were flagged."""
-    own = (address or "").lower()
+    own = _identity(address or "")
     seen: dict[str, dict] = defaultdict(lambda: {"paid": 0, "bait": False, "first": "~", "rows": 0})
     for t in items:
         cp = t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
-        if not isinstance(cp, str) or cp.lower() == own:
+        if not isinstance(cp, str) or _identity(cp) == own:
             continue
-        s, zero = seen[cp], _is_zero(t.get("amount"))
+        s, zero = seen[_identity(cp)], _is_zero(t.get("amount"))
         s["rows"] += 1
         if zero:
             s["bait"] |= t.get("kind") != "native"  # a coin transfer of nothing is an ordinary contract call
-        elif not (_fake_symbol(t.get("asset")) or _is_dust_token(t)):
+        elif _positive_transfer(t) and not (_fake_symbol(t.get("asset")) or _is_dust_token(t)):
             s["paid"] += t.get("direction") == "out"
             s["first"] = min(s["first"], str(t.get("timestamp") or "~"))
     groups: dict[str, list[str]] = defaultdict(list)
@@ -130,21 +146,19 @@ def annotate(address: str, items: list[dict]) -> int:
         return (not s["paid"], s["bait"], -s["paid"], s["first"], -s["rows"])
     fakes = set()
     for members in groups.values():
-        distinct = {m.lower() for m in members}
-        if len(distinct) < 2:
+        if len(members) < 2:
             continue
         ranked = sorted(members, key=rank)
-        other = next(m for m in ranked if m.lower() != ranked[0].lower())
-        if rank(ranked[0]) == rank(other):
+        if rank(ranked[0]) == rank(ranked[1]):
             continue
-        fakes.update(m for m in ranked[1:] if m.lower() != ranked[0].lower())
+        fakes.update(ranked[1:])
     flagged = 0
     for t in items:
         cp = t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
         flags = []
         if _is_zero(t.get("amount")):
             flags.append("zero_value")
-        if cp in fakes:
+        if isinstance(cp, str) and _identity(cp) in fakes:
             flags.append("lookalike_address")
         if _fake_symbol(t.get("asset")):
             flags.append("lookalike_token")
