@@ -17,9 +17,13 @@ MAX_EVIDENCE_PER_CANDIDATE = 10
 CONFIRMED_STATUSES = ("success", "confirmed")  # EVM adapters report "success"; failed transfers moved nothing
 
 
+def _confirmed(item: dict) -> bool:
+    return isinstance(item, dict) and item.get("status") in CONFIRMED_STATUSES and not item.get("flags")
+
+
 def confirmed_payment(item: dict) -> bool:
     """A successful call alone does not establish that any funds moved."""
-    if not isinstance(item, dict) or item.get("status") not in CONFIRMED_STATUSES or item.get("flags"):
+    if not _confirmed(item):
         return False
     try:
         amount = Decimal(str(item.get("amount")))
