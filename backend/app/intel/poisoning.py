@@ -66,10 +66,15 @@ def _identity(address: str) -> str:
     return address.lower() if re.fullmatch(r"0[xX][0-9a-fA-F]{40}", address) else address
 
 
+def is_unsettled(t: dict) -> bool:
+    """Reject known non-settlements while supporting providers that omit status."""
+    return t.get("direction") == "failed" or str(t.get("status") or "").strip().lower() in {
+        "error", "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled", "rejected",
+    }
+
+
 def _positive_transfer(t: dict) -> bool:
-    if str(t.get("status") or "").strip().lower() in {
-        "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled", "rejected",
-    }:
+    if is_unsettled(t) or is_noise(t):
         return False
     try:
         amount = Decimal(str(t.get("amount")))
@@ -129,6 +134,8 @@ def annotate(address: str, items: list[dict]) -> int:
         if not isinstance(cp, str) or _identity(cp) == own:
             continue
         s, zero = seen[_identity(cp)], _is_zero(t.get("amount"))
+        if is_unsettled(t):
+            continue
         s["rows"] += 1
         if zero:
             s["bait"] |= t.get("kind") != "native"  # a coin transfer of nothing is an ordinary contract call

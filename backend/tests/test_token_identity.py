@@ -128,6 +128,11 @@ def test_p2p_uses_chain_specific_contract_identity():
     assert p2p._rows(ETHER, [move(1, contract=eth.upper())])[0]["coin"] == "USDT"
 
 
+def test_p2p_does_not_count_failed_or_pending_stablecoin_transfers():
+    items = [move(i, status=s) for i, s in enumerate(("error", " Failed ", "pending", "reverted", "success"))]
+    assert [r["other"] for r in p2p._rows("tron", items)] == ["T4"]
+
+
 def trader(n=30):
     return [move(i, "in" if i % 2 == 0 else "out") for i in range(n)]
 

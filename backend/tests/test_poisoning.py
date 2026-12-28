@@ -109,7 +109,7 @@ def test_case_sensitive_lookalikes_and_combined_hex_payment_history():
 
 
 def test_invalid_or_unsuccessful_amounts_do_not_establish_paid_recipient():
-    for amount, status in [("NaN", "success"), ("Infinity", "success"), ("3", "failed"), ("1", "pending")]:
+    for amount, status in [("NaN", "success"), ("Infinity", "success"), ("3", "failed"), ("1", "pending"), ("5", " ERROR ")]:
         items = [row("out", REAL, "5", "h1"),
                  dict(row("out", FAKE, amount, "h2"), status=status),
                  dict(row("out", FAKE, amount, "h3"), status=status),
