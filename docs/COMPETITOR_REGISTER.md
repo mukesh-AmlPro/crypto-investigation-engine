@@ -1,7 +1,7 @@
 # Competitor and research-tool register (S13.6, S13.10)
 
-Read on 2026-12-25 and 2026-12-26 from public pages. Internal working paper, not advertising. It says what a source states; AMLPro did not test these products, so nothing
-here says that AMLPro is better or worse. Prices change: read the source again before using one. No code, text, data or design is taken from any of them.
+Read on 2026-12-25, 2026-12-26 and 2026-12-28 from public pages. Internal working paper, not advertising. It says what a source states; AMLPro did not test these products, so nothing
+here says that AMLPro is better or worse. A publicly shared TRAQINTEL graph was inspected on 2026-12-28; see the separate evidence note below. Prices change: read the source again before using one. No code, text, data or design is taken from any of them.
 "Not confirmed" means that no page of the maker was found or read, so the row makes no claim.
 
 ## Specialist tools
@@ -134,6 +134,61 @@ AMLPro has two plans, Free and Pro, with monthly search limits; downloads and re
 | Browser extension | MetaSuites | Not planned in V2 | S13.10 |
 | Blocking an attack by sending a transaction first | BlockSec Phalcon, Hypernative | Left out on purpose: AMLPro never signs or sends blockchain transactions | S1.17 |
 | Decompiling unverified contracts | Heimdall-rs | AMLPro decodes call data and inspects contracts but has no decompiler | S4.2 |
+
+
+## Additional public benchmarks
+
+| Tool | Source | Read | What the source states | Closest AMLPro work |
+|---|---|---|---|---|
+| TRAQINTEL | [capabilities](https://traqintel.io/home) and [FAQ](https://traqintel.io/faq) | 2026-12-28 | Maker states 55 networks, automatic tracing, clustering, exposure, sanctions and tamper-evident cases; public graph inspected, full investigation environment not tested | S13.8 |
+
+## TRAQINTEL — public forensic benchmark (28 December 2026)
+
+Source: [capabilities](https://traqintel.io/home), [FAQ](https://traqintel.io/faq),
+[research index](https://traqintel.io/research),
+[TRON case study](https://traqintel.io/research/anatomy-of-a-tron-address-poisoning-theft-tracing-35-000-usdt-with-traqintel),
+[Ethereum case study](https://traqintel.io/research/tracing-a-flagged-ethereum-wallet-clusters-a-look-alike-and-a-path-to-kucoin).
+All read on 2026-12-28. The published TRON read-only graph was opened in a browser; its 110 wallet cards, hop lanes, historical valuation coverage, source labels, inferred labels, risk breakdown, collapsed groups, zoom, minimap and expiring sharing were observable. The authenticated workspace and internal data-source register require an invitation/sign-in. No private algorithms, code, screenshots, datasets, UI assets or confidential implementation were acquired or copied. Case articles and accuracy figures are vendor-reported; their transactions and claimed losses were not independently reconciled during this audit. No paid access was requested.
+
+### Existing AMLPro capability crosswalk and verification criteria
+
+This is research evidence for existing tasks, **not a second tracker**, not new scope, and not completion evidence. The canonical JSON governs status and priority; preserve all 554 registered entries and existing accepted evidence. Implement only missing parts of already authorised scope, reusing code, tests and open PRs. The table defines useful independent acceptance exercises, not copied competitor algorithms or thresholds.
+
+| Capability | Public evidence / limitation (28 Dec) | Existing AMLPro verification action | Canonical task |
+|---|---|---|---|
+| Network support | Vendor states 55; different capability depth and provider limits acknowledged | Exercise address, balance, history, confirmed transfer, tokens, trace, finality and monitoring on each presently enabled chain. Publish success, partial, unavailable and latency with UTC timestamps. AMLPro registry currently has 40 entries (37 enabled, 3 disabled); S2.18 remains owner-deferred. Do not expand or enable blocked networks for a marketing count. | S2.7 |
+| Provider resilience | Keyless and key-required public sources named; some full lists behind sign-in | Test timeout, 429, incomplete pages, failover, dedup, conflicting labels and quota exhaustion with existing licensed adapters. Unknown data rights remain disabled; no paid fallback. | S2.12 |
+| Financial graph correctness | Public graph displays separate hop totals, including values not priced; downstream flow may exceed a seed's amount | Reconcile distinct transfer identifiers, decimals, fees, asset and event time; expose unknown price denominator and separate gross neighbourhood flow from attributable funds. A transfer must not be counted twice through cycles or multiple graph lanes. | S2.17 |
+| Cross-chain coverage | Vendor states 57 protocols with destination resolution in its dated audit; not independently tested | Verify existing bridge messages against source and destination receipts; classify deterministic, partial, inferred, labelled only or unsupported. Reject ambiguous/time-only candidates as confirmed links. Publish per-protocol capability without inflated counts. | S3.17 |
+| Exchange hub boundary | Ethereum article describes a spurious large-value connection through an omnibus exchange | Add held-out and synthetic shared-service negatives; unrelated withdrawals through a known exchange must not be attributed to the seed. Show loss of custody continuity and any unproven downstream path. | S3.15.01 |
+| Inverse exposure | Vendor documents source-to-target taint explanation | For every nonzero exposure, show origin, transaction sequence, model, denominator, amount and gaps; reject unsupported path or double-counted value. Manual drill-down must reproduce the reported result. | S3.15.04 |
+| Clustering and lineage | Vendor details shared-funder fingerprint and service exclusions | Audit existing first-funder/temporal logic against common-service and unrelated-customer negatives, ambiguous ancestry, cycle, missing history and private-funder positives; mark all associations as inferred. Compare original AMLPro methods rather than reproducing proprietary thresholds. | S3.22.01 |
+| Peel-chain similarity | Vendor describes cadence, transfer fractions and comparison of saved traces | Evaluate independent timestamp/amount features on synthetic and labelled sequences, with unrelated relay and ordinary redistribution negatives; report sample size and uncertainty. | S3.18 |
+| Victim campaigns | Vendor describes public complaint sources and shared destinations | Use permitted, independently sourced complaint references; exclude shared services and separate observed transfer from suspected common actor; require analyst verification and no personal identity inference. | S3.10.01 |
+| Exchange attribution | Public FAQ describes primary exchange disclosures, reviewed imports, provider tags and inferred deposit relationships | Validate label source hierarchy, conflict, historical date, chain, evidence transactions and correction; reserve verified status for supported primary evidence. An exchange association is not an individual KYC identity. | S7.22.04 |
+| Receipt and flow analysis | Public FAQ describes amount/time search, outflow categories and wallet comparisons | Test date and amount match ambiguity, pagination completeness, cancellation/progress, shared counterparties and historical valuation using a bounded query; do not advertise 100,000 transfers without a measured capacity test. | S4.10 |
+| Contract/DeFi intelligence | Vendor documents transfer decoding and bridge semantics; deeper execution/simulation capabilities not established | Re-run existing read-only transaction decode, state diff, simulation, approval and protocol reconstruction on known examples; document unsupported chain/provider operations. | S4.9 |
+| Escalation monitoring | Vendor describes saved-investigation escalation, unconfirmed transfers and temporal exposure | Validate baseline vs new event, no duplicate backfill, reorg/confirmation transition, risk increase explanation, missed event reconciliation and median/p95 delay. Do not claim universal mempool or real-time support. | S6.19 |
+| Risk model | Vendor describes versioned scoring and backtest; its small sample is not a true benign ground-truth set | Use held-out labelled known cases and ordinary controls with provenance; distinguish exact sanctions from risk and freeze flags; publish confusion matrix, precision, recall, uncertainty and sample limits; no graph boost counted twice, no shared-hub guilt. | S7.23 |
+| Recipient safety | Public TRON case describes look-alike loss and dust evidence | Test genuine vs suspect counterparties with positive and negative fixtures and permitted real history; show actual transferred value separately from spoofed token/dust and preserve both full addresses in evidence. | S7.20.02 |
+| Evidence and case release | Vendor documents HMAC-SHA256, component hashes, lock and manifest; not a legal proof of factual truth | Verify signed manifests using AMLPro's own approved implementation, hash each exhibit, demonstrate tamper detection, case permissions, redaction and release checks; no evidence integrity claim without verification. | S8.14.01 |
+| Guided investigation | Automated narratives and patterns are documented; full AI scope unknown | Verify AMLPro assistant citations match evidence, correct abstention, contradiction and alternative hypotheses with no score overrides or invented labels. | S9.13 |
+| OSINT/source governance | Wallet intelligence enrichment documented; no exchange KYC internals | Validate permitted public advisory provenance, freshness, dispute/correction history and safe entity linkage; no scraping gated pages or person identifiers. | S10.14 |
+| Graph usability | Public read-only view observed: lanes, collapse, minimap, zoom levels and labelled/inferred distinctions | Preserve owner-approved black/gold/charcoal design and original layout; test keyboard accessibility, graph search, collapsed groups, evidence details, job progress/cancellation, read-only sharing and no tenant leakage at desktop/tablet/mobile sizes. No visual copying. | S12.21.01 |
+| Read-only sharing and snapshot comparison | Public time-limited graph link inspected | Exercise expired/revoked shares, disclosure scope, saved snapshot replay, evidence digest and anonymous access only to explicitly released content. | S3.19.03 |
+| Independent benchmark | Two public case studies (TRON and Ethereum); no independent verification | Build independent fixtures from permissible primary on-chain evidence, not copied graph exports, and compare with the published claims only afterward. Include negative cases and record acquisition date, source, ground-truth rationale, exclusions and limitations. | S13.8.02 |
+| Public research | Two detailed vendor case studies | Publish original evidence-backed AMLPro walkthrough only after independent reproduction and privacy review. Include methodology, quantities, unknowns, alternative hypotheses, reproducible evidence and clear distinction between allegation and observation. | S13.2 |
+| Investigator productivity | Public graph offers focused interaction tools; no comparative timing data | Conduct consented task-based sessions after functional verification; measure time to first supported finding, task completion, errors, false leads and report reproducibility. No fabricated comparative scores. | S13.11 |
+
+### Execution order within current V2 constraints
+
+1. Reuse S13.8 and S7.23 existing benchmark harnesses and existing fixtures; the first eligible validation pass should cover graph accounting, shared-exchange false linkage, poisoning negatives and known path evidence. Record exact commands, model version, sample size and checks, then address verified defects in focused PRs. Do not use the competitor's claims as ground truth.
+2. Verify S2/S3 capability limits and source permissions. Network expansion beyond 40 remains deferred; improve actual supported depth and disclose unsupported operations first. Verify terms before using any public data, especially attribution packs and providers with commercial restrictions.
+3. In S3/S4/S5/S6/S7, exercise the corresponding user-visible workflows and repair observed gaps; avoid duplicate endpoints, trackers, PRs and invented features. Independent real-data verification and zero-spend constraints remain prerequisites.
+4. In S8/S9/S10, verify chain of custody, signatures, role checks, evidence-grounded assistance and permitted-source freshness. No automatic legal filings, asset freezes, signing or transactions.
+5. Use S12.20/S12.21 and S13.11 to verify investigator usability and publish original case studies under S13.2. Release claims require exact-head CI and authorised real-production acceptance.
+
+Report progress through the canonical roadmap only; never change a status merely because an external site advertises a capability. No extra spend, no paid APIs, no ninth tool, no new repository, no competitor assets or data copied. Master programme reference: #144.
 
 ## Candidate coverage
 

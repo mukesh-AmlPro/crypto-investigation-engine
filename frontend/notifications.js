@@ -12,7 +12,23 @@
     const shell = byId('appShell');
     return shell && !shell.classList.contains('hidden');
   }
-  const isAdmin = () => !!document.querySelector('.admin-only:not(.hidden)');
+  let generation = 0, owner = null;
+
+  function clearInbox() {
+    generation++;
+    owner = seen = null;
+    clearInterval(timer);
+    if (!byId('notifBell')) return;
+    toggle(false);
+    byId('notifList').innerHTML = '';
+    byId('notifCount').textContent = '';
+    byId('notifCount').classList.add('hidden');
+    byId('notifBell').setAttribute('aria-label', 'Notifications');
+    const toast = byId('notifToast');
+    clearTimeout(toast._h);
+    toast.classList.add('hidden');
+    toast.innerHTML = '';
+  }
 
   function mount() {
     const tools = document.querySelector('.user-tools');
@@ -51,10 +67,10 @@
       `<span class="notif-body"><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.sub)}</small></span></a>`;
   }
 
-  async function collect() {
+  async function collect(current, admin) {
     const out = [];
     let alertsOpen = 0, signups = 0, corrections = 0;
-    const unavailable = {alerts: false, signups: false};
+    const unavailable = {alerts: false, signups: false, corrections: false};
     try {
       const d = await api('/api/v1/monitoring/alerts?status=open&limit=8');
       alertsOpen = (d.counts && d.counts.open) || 0;
@@ -64,6 +80,7 @@
           href: `?alert=${encodeURIComponent(a.id)}#watchlist` });
       }
     } catch (e) { unavailable.alerts = true; }
+    if (!current()) return;
     try {
       const d = await api('/api/v1/labels/notifications?limit=8');
       corrections = d.count || 0;
@@ -73,8 +90,9 @@
           sub: `A label appeared in prior AMLPro output. This does not establish analyst reliance. ${fmtTime(n.created_at)}`,
           href: '#labels' });
       }
-    } catch (e) { /* label-correction notices unavailable for this account */ }
-    if (isAdmin()) {
+    } catch (e) { unavailable.corrections = true; }
+    if (!current()) return;
+    if (admin) {
       try {
         const d = await api('/api/v1/auth/signups');
         const pending = (d.items || []).filter(u => u.signup_status === 'pending');
@@ -90,7 +108,7 @@
   }
 
   function notificationBadgeState(total, unavailable) {
-    const failed = !!(unavailable && (unavailable.alerts || unavailable.signups));
+    const failed = !!(unavailable && (unavailable.alerts || unavailable.signups || unavailable.corrections));
     const count = Number.isSafeInteger(total) && total > 0 ? total : 0;
     if (failed) return {text: '?', hidden: false, label: 'Notifications: one or more sources are unavailable; results may be incomplete'};
     return {text: count > 99 ? '99+' : String(count), hidden: count === 0,
@@ -101,6 +119,7 @@
     const failures = [];
     if (unavailable && unavailable.alerts) failures.push('Open alert notifications could not be loaded.');
     if (unavailable && unavailable.signups) failures.push('Pending sign-up requests could not be loaded.');
+    if (unavailable && unavailable.corrections) failures.push('Label correction notices could not be loaded.');
     if (out.length) return parts.join('') + out.map(item).join('') +
       (failures.length ? '<div class="notif-sum" role="status">' + failures.map(escapeHtml).join(' ') + '</div>' : '');
     if (failures.length) return '<div class="notif-empty" role="status">' + failures.map(escapeHtml).join(' ') +
@@ -116,9 +135,18 @@
   }
 
   async function refresh() {
-    if (!signedIn()) return;
+    if (!signedIn() || !signedInUser) return clearInbox();
+    if (owner !== signedInUser) {
+      clearInbox();
+      owner = signedInUser;
+      loop();
+    }
     mount();
-    const { out, total, alertsOpen, signups, corrections, unavailable } = await collect();
+    const request = ++generation;
+    const current = () => request === generation && signedIn() && owner === signedInUser;
+    const result = await collect(current, owner.role === 'super_admin');
+    if (!current()) return;
+    const { out, total, alertsOpen, signups, corrections, unavailable } = result;
     const c = byId('notifCount');
     const badge = notificationBadgeState(total, unavailable);
     c.textContent = badge.text;
@@ -146,9 +174,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     const shell = byId('appShell');
     if (!shell) return;
-    new MutationObserver(() => { if (signedIn()) { refresh(); loop(); } else { clearInterval(timer); seen = null; } })
+    new MutationObserver(() => refresh())
       .observe(shell, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
-    if (signedIn()) { refresh(); loop(); }
+    if (signedIn()) refresh();
   });
 })();
