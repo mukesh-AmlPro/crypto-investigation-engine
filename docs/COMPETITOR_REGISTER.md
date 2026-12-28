@@ -8,7 +8,6 @@ here says that AMLPro is better or worse. A publicly shared TRAQINTEL graph was 
 
 | Tool | Source | Read | What the source states | Closest AMLPro work |
 |---|---|---|---|---|
-| TRAQINTEL | [capabilities](https://traqintel.io/home) and [FAQ](https://traqintel.io/faq) | 2026-12-28 | Maker states 55 networks, automatic tracing, clustering, exposure, sanctions and tamper-evident cases; public graph inspected, full investigation environment not tested | S13.8 |
 | MetaSleuth (BlockSec) | [address tracing](https://metasleuth.io/crypto-address-tracing) | 2026-12-25 | Fund-flow map from an address, transaction or ENS name, several networks, wallet labels, monitoring | S3.13 |
 | MistTrack (SlowMist) | [pricing](https://www.misttrack.io/pricing.html) | 2026-12-25 | 19 networks, risk score, labels, counterparties, transaction graph, monitoring; suspicious-transaction snapshot in a higher plan | S8.10 |
 | Breadcrumbs | [law enforcement page](https://get.breadcrumbs.app/) | 2026-12-25 | Investigation tool, automatic path search, monitoring; the maker states over 50 million known addresses | S13.12 |
@@ -136,6 +135,12 @@ AMLPro has two plans, Free and Pro, with monthly search limits; downloads and re
 | Blocking an attack by sending a transaction first | BlockSec Phalcon, Hypernative | Left out on purpose: AMLPro never signs or sends blockchain transactions | S1.17 |
 | Decompiling unverified contracts | Heimdall-rs | AMLPro decodes call data and inspects contracts but has no decompiler | S4.2 |
 
+
+## Additional public benchmarks
+
+| Tool | Source | Read | What the source states | Closest AMLPro work |
+|---|---|---|---|---|
+| TRAQINTEL | [capabilities](https://traqintel.io/home) and [FAQ](https://traqintel.io/faq) | 2026-12-28 | Maker states 55 networks, automatic tracing, clustering, exposure, sanctions and tamper-evident cases; public graph inspected, full investigation environment not tested | S13.8 |
 
 ## TRAQINTEL — public forensic benchmark (28 December 2026)
 
