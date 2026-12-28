@@ -105,3 +105,18 @@ def test_case_sensitive_sources_and_evm_self_transfers():
     for name in result["models"]:
         assert _m(result, name) == {source: "50"}
         assert _m(same, name) == {UNCOVERED: "50"}
+
+
+def test_self_transfer_preserves_sources_for_the_next_payment():
+    owner = "0x" + "Ab" * 20
+    history = [H[0], dict(H[2], to_address=owner.lower()), H[3]]
+    inspected = attribute(history, owner, "o1", "USDT")
+    after = attribute(history, owner, "o2", "USDT")
+    for name in after["models"]:
+        assert _m(inspected, name) == {"victim": "50"}
+        assert _m(after, name) == {"victim": "60", UNCOVERED: "10"}
+    # Same letters with different case can denote a separate Base58 recipient.
+    other = [H[0], dict(H[2], to_address="Ta" + "1" * 32), H[3]]
+    paid = attribute(other, "TA" + "1" * 32, "o2", "USDT")
+    for name in paid["models"]:
+        assert _m(paid, name) == {"victim": "10", UNCOVERED: "60"}

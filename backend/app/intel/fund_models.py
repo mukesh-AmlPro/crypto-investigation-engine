@@ -69,6 +69,10 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
                 if _identity(src) != own:
                     lots.append([src, amt])
                 continue
+            # A self-transfer can be inspected as the target, but its principal
+            # remains available for subsequent payments. Fees are separate.
+            if t is not target and own and _identity(str(t.get("to_address") or "")) == own:
+                continue
             take: dict[str, int] = {}
             need = amt
             if name == "pro_rata":
