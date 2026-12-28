@@ -48,3 +48,37 @@ def test_route(client, monkeypatch):
     monkeypatch.setattr(routes, "build_profile", fake2)
     r = client.get("/api/v1/intel/fund-models/ethereum/0x" + "1" * 40, params={"tx_hash": "o1padding", "asset": "USDT"})
     assert r.status_code == 200 and r.json()["models"]["fifo"][0]["source"] == "victim"
+
+def test_thirds_and_remaining_lots_reconcile():
+    rows = [dict(H[0], tx_hash=src, from_address=src, amount="1") for src in "abc"]
+    rows += [dict(H[2], amount="1"), dict(H[3], amount="2")]
+    first = attribute(rows, A, "o1", "USDT")
+    second = attribute(rows, A, "o2", "USDT")
+    for model in ("fifo", "lifo", "pro_rata"):
+        left, right = _m(first, model), _m(second, model)
+        assert sum(map(Decimal, left.values())) == 1
+        assert sum(map(Decimal, right.values())) == 2
+        for src in "abc":
+            assert Decimal(left.get(src, "0")) + Decimal(right.get(src, "0")) == 1
+
+
+def test_one_wei_and_large_balance_are_exact():
+    tiny = "0.000000000000000001"
+    rows = [dict(H[0], asset="ETH", amount="1000000000000.000000000000000001"),
+            dict(H[2], asset="ETH", amount="1000000000000"), dict(H[3], asset="ETH", amount=tiny)]
+    result = attribute(rows, A, "o2", "ETH")
+    for name in result["models"]:
+        assert _m(result, name) == {"victim": tiny}
+
+
+def test_uncovered_sub_eight_decimal_remainder():
+    rows = [dict(H[0], amount="1"), dict(H[2], amount="1.000000001")]
+    result = attribute(rows, A, "o1", "USDT")
+    for name in result["models"]:
+        assert _m(result, name) == {"victim": "1", UNCOVERED: "0.000000001"}
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-1", "1e999999", "1e-999999", None])
+def test_invalid_history_is_not_silently_zeroed(bad):
+    with pytest.raises(ValueError):
+        attribute([dict(H[0], amount=bad), H[2]], A, "o1", "USDT")
