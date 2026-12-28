@@ -8,12 +8,15 @@ becomes Low risk: it is reported as insufficient data.
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-METHODOLOGY_VERSION = "risk-0.5-behaviour-sets-no-minimum"
+METHODOLOGY_VERSION = "risk-0.6-issuer-freeze"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
 HIGH_RISK_CATEGORIES = {"sanctioned": 100, "ransomware": 95, "darknet": 90, "mixer": 80, "scam": 85, "hack": 90,
-                        "law-enforcement-seizure": 60, "gambling": 30}
+                        "law-enforcement-seizure": 60, "issuer-freeze": 60, "gambling": 30}
+# risk-0.6 (owner decision 2026-12-25): a wallet that Tether or Circle froze is at least High. Having dealt with one only raises the score a little
+# and sets no minimum: 68 of 240 wallets that were frozen later had done so, and 1 of 240 ordinary ones (docs/benchmarks/README.md).
+FREEZE, DEALT_WITH_FROZEN = "issuer-freeze", 30
 # Wallets that reliably belong to a service (exchange, bridge, DeFi protocol, custodian) move funds in bulk by design:
 # splitting, consolidation and high frequency are their normal behaviour, not a red flag (risk-0.3, real-case review).
 SERVICE_CATEGORIES = {"exchange", "bridge", "defi", "custodian"}
@@ -58,6 +61,11 @@ def _label_floor(base: float, reliability: float) -> int:
     if base >= 60:
         return 60 if reliability >= 0.9 else 25 if reliability >= 0.4 else 0
     return 0
+
+
+def exposure_base(category: str | None) -> int:
+    """What a label counts when another wallet carries it."""
+    return DEALT_WITH_FROZEN if category == FREEZE else HIGH_RISK_CATEGORIES.get(category, 0)
 
 
 def _factor(name, score, explanation, evidence=None, available=True):
@@ -110,7 +118,7 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
         base = {"Confirmed sanctions address match": 100, "Potential match": 70,
                 "Historical exposure": 40}.get(exposure.get("sanctions"), 0)
         for label in labels:
-            category_score = HIGH_RISK_CATEGORIES.get(label.get("category"), 0)
+            category_score = exposure_base(label.get("category"))
             reliability = CLASSIFICATION_WEIGHT.get(label.get("classification"), 0)
             base = max(base, category_score * reliability)
         terminal_from = path[-2] if len(path) > 1 else None
@@ -173,16 +181,18 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     # Direct exposure is based on the wallet sample; indirect exposure is included only
     # when the caller explicitly requested a trace and the trace returned evidence.
     direct = exposure.get("direct_sanctioned", [])
-    risky = exposure.get("direct_high_risk", [])
-    direct_score = 100 if direct else (60 if risky else 0)
+    risky = [x for x in exposure.get("direct_high_risk", []) if not x.get("freeze_only")]
+    frozen = [x for x in exposure.get("direct_high_risk", []) if x.get("freeze_only")]
+    direct_score = 100 if direct else 60 if risky else DEALT_WITH_FROZEN if frozen else 0
     trace_score = trace_exposure.get("value_weighted_score") if trace_exposure else None
     e = max(direct_score, trace_score or 0)
     indirect_count = len(trace_exposure.get("findings", [])) if trace_exposure else 0
     coverage_note = trace_exposure.get("status") if trace_exposure else None
     explanation = (f"{len(direct)} direct sanctioned and {len(risky)} direct high-risk-labelled counterparties; "
+                   + (f"{len(frozen)} counterparties that Tether or Circle froze; " if frozen else "") +
                    f"{indirect_count} indirect flagged trace findings" +
                    (f" ({coverage_note} coverage)." if coverage_note else ". Indirect exposure requires an explicit trace."))
-    evidence = [d["address"] for d in direct + risky][:10]
+    evidence = [d["address"] for d in direct + risky + frozen][:10]
     if trace_exposure:
         evidence.extend({"address": item["address"], "hop": item["hop"], "path": item["path"],
                          "value_by_asset": item["value_by_asset"], "classification": item["classification"],
@@ -224,7 +234,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
                            f"Partial history ({n} transfers in sample); unseen activity may change the assessment. Higher score = more uncertainty.",
                            available=n > 0 or complete is True))
     # Relationships: labelled counterparties of any risk category
-    labelled = [(a, ls) for a, ls in counterparty_labels.items() if any(HIGH_RISK_CATEGORIES.get(x.get("category"), 0) >= 60 for x in ls)]
+    labelled = [(a, ls) for a, ls in counterparty_labels.items() if any(exposure_base(x.get("category")) >= 60 for x in ls)]
     total_cp = max(len(counterparties), 1)
     r = min(100, 100 * len(labelled) / total_cp * 3)
     factors.append(_factor("relationships", r, f"{len(labelled)} of {len(counterparties)} counterparties carry high-risk labels.",
@@ -280,7 +290,7 @@ def transfers_unknown(tx: dict) -> bool:
     return bool(tx.get("receipt_unavailable") or tx.get("transfers_truncated")) or pending_call
 
 
-TX_METHODOLOGY_VERSION = "tx-risk-0.5-documented-evidence"
+TX_METHODOLOGY_VERSION = "tx-risk-0.6-issuer-freeze"
 TX_CHECKS = {"sanctions": "Sanctions lists", "documented_incident": "Documented attack transactions",
              "incident_reports": "Reviewed incident reports", "party_labels": "Labels on senders and receivers"}
 TX_NOT_CHECKED = ("Not checked here: earlier and later movements of the funds, behaviour of the wallets, and what a contract call was meant "
@@ -324,6 +334,7 @@ def transaction_risk(transfers: list[dict], screening: dict[str, dict], particip
         best = None
         for l in (labels or {}).get(p, []):
             points = _label_floor(HIGH_RISK_CATEGORIES.get(l.get("category"), 0), CLASSIFICATION_WEIGHT.get(l.get("classification"), 0))
+            points = min(points, DEALT_WITH_FROZEN) if l.get("category") == FREEZE else points
             if points and (best is None or points > best[0]):
                 best = (points, l)
         if best:
