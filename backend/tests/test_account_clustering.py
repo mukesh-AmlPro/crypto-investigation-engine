@@ -11,7 +11,7 @@ SEED_TX, PEER_TX = "0x" + "a" * 64, "0x" + "b" * 64
 
 
 def row(tx, frm, to, *, status="success", asset="ETH", kind="native", contract=None, block=100):
-    return {"tx_hash": tx, "status": status, "from_address": frm, "to_address": to, "asset": asset,
+    return {"tx_hash": tx, "amount": "1", "status": status, "from_address": frm, "to_address": to, "asset": asset,
             "kind": kind, "contract": contract, "block": block, "timestamp": "2026-01-01T00:00:00Z"}
 
 
@@ -223,3 +223,23 @@ def test_failed_attempts_do_not_create_service_wallet():
     rows = [row(str(i), SEED, "0x" + f"{i:02x}" * 20, status="failed") for i in range(20)]
     assert ac.service_wallet_reason([], page(rows), SEED) is None
     assert ac.service_wallet_reason([], page([dict(r, status="confirmed") for r in rows]), SEED)
+
+
+def test_cluster_links_require_value_and_independent_payment_evidence():
+    sweeps = [row("0x12", DEP, HOT), row("0x13", DEP, HOT)]
+    profile = ac.deposit_profile(DEP, page(sweeps), EXCH)
+    seed, peer = row("0x10", SEED, DEP), row("0x11", PEER, DEP)
+
+    def links(a, b):
+        return ac.deposit_candidates(SEED, page([a]), {DEP: {"page": page([b]), "profile": profile}})
+
+    for amount in ("0", "-1", "NaN", "Infinity", "bad", None):
+        assert ac.deposit_profile(DEP, page([sweeps[0], dict(sweeps[1], amount=amount)]), EXCH) is None
+        assert not links(dict(seed, amount=amount), peer)
+        assert not links(seed, dict(peer, amount=amount))
+        funding = dict(row(SEED_TX, FUNDER, SEED), amount=amount)
+        assert not ac.build_evm_account_cluster("ethereum", SEED, "ETH", page([funding]),
+            {FUNDER: {"page": page([row(PEER_TX, FUNDER, PEER)])}})["candidates"]
+    assert not links(dict(seed, tx_hash=" "), peer)
+    assert not links(seed, dict(peer, tx_hash="0X10"))
+    assert links(dict(seed, amount="0.000000000000000001"), peer)
