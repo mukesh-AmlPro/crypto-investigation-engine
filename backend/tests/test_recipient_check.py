@@ -49,7 +49,7 @@ def test_token_safety_flags_fake_symbols_and_unlisted_contracts():
 
 def test_noisy_or_unsuccessful_outgoing_rows_do_not_establish_payment():
     for change in ({"amount": "0"}, {"amount": None}, {"amount": "NaN"}, {"amount": "Infinity"},
-                   {"amount": "-2"}, {"status": "failed"}, {"status": " FAILED "}, {"status": "rejected"}, {"status": "pending"}, {"status": "reverted"},
+                   {"amount": "-2"}, {"status": "failed"}, {"status": " Error "}, {"status": " FAILED "}, {"status": "rejected"}, {"status": "pending"}, {"status": "reverted"},
                    {"flags": ["lookalike_token"]}):
         profile = _profile()
         profile["transfers"].append(dict(profile["transfers"][0], to_address=FAKE, **change))
@@ -74,3 +74,14 @@ def test_real_payment_with_dust_is_not_dust_only_and_evm_case_is_ignored():
     profile["transfers"].append({"direction": "in", "from_address": REAL.upper(), "amount": "0"})
     result = assess(profile, REAL.upper(), [], None)
     assert not result["notes"] and not result["warnings"]
+
+
+def test_failed_receipts_neither_plant_an_address_nor_hide_real_dust():
+    profile = _profile()
+    dust = profile["transfers"][1]
+    dust["status"] = "error"
+    warning = "only_zero_or_dust_contact"
+    assert warning not in {w["code"] for w in assess(profile, FAKE, [], None)["warnings"]}
+    dust["status"] = "success"
+    profile["transfers"].append(dict(dust, status="pending", amount="1000", flags=[]))
+    assert warning in {w["code"] for w in assess(profile, FAKE, [], None)["warnings"]}

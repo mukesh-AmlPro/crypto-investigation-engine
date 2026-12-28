@@ -8,42 +8,23 @@ warns when the recipient:
 - matches a sanctions list or a high-risk label.
 "No known risk" never means safe. AMLPro does not sign, send or block anything.
 """
-import re
-from decimal import Decimal, InvalidOperation
-
-from app.intel.poisoning import _is_zero, _key, is_noise
-
-
-def _identity(address) -> str:
-    # Preserve case for Base58 addresses (including TRON and Solana).
-    value = str(address or "").strip()
-    return value.lower() if re.fullmatch(r"0[xX][0-9a-fA-F]{40}", value) else value
-
-
-def _past_payment(row: dict) -> bool:
-    if row.get("direction") != "out" or is_noise(row):
-        return False
-    if str(row.get("status") or "").strip().lower() in {"rejected", "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled"}:
-        return False
-    try:
-        amount = Decimal(str(row.get("amount")))
-        return amount.is_finite() and amount > 0
-    except InvalidOperation:
-        return False
+from app.intel.poisoning import _identity, _is_zero, _key, _positive_transfer, is_unsettled
 
 
 def assess(profile: dict, recipient: str, recipient_labels: list[dict], recipient_sanctions: str | None) -> dict:
     sender = str(profile.get("address") or "")
     items = profile.get("transfers") or []
-    rkey, r = _key(recipient), _identity(recipient)
-    paid = {_identity(t.get("to_address")) for t in items if _past_payment(t)}
+    rkey, r = _key(recipient), _identity(recipient.strip())
+    paid = {_identity(str(t.get("to_address") or "").strip()) for t in items
+            if t.get("direction") == "out" and _positive_transfer(t)}
     warnings, notes = [], []
     lookalikes = sorted({a for a in paid if a != r and rkey and _key(a) == rkey})
     if lookalikes:
         warnings.append({"code": "lookalike_of_past_recipient", "severity": "high",
                          "text": "This address shares its first and last 4 characters with an address you paid before but is a "
                                  "different address. Address-poisoning scams rely on exactly this.", "resembles": lookalikes[:3]})
-    seen_in = [t for t in items if t.get("direction") == "in" and _identity(t.get("from_address")) == r]
+    seen_in = [t for t in items if t.get("direction") == "in" and not is_unsettled(t)
+               and _identity(str(t.get("from_address") or "").strip()) == r]
     if r not in paid and seen_in and all(_is_zero(t.get("amount")) or "dust_token" in (t.get("flags") or []) for t in seen_in):
         warnings.append({"code": "only_zero_or_dust_contact", "severity": "high",
                          "text": "This address appears in your history only through zero-value or dust transfers sent to you, "
