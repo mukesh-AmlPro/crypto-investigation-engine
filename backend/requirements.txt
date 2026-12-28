@@ -5,7 +5,7 @@ pytest
 pytest-asyncio
 httpx
 cryptography>=51.0.1
-python-multipart>=0.0.36
+python-multipart>=0.0.37
 reportlab>=5.1.3
 openpyxl>=3.1.5
 # 1.46.0 broke FastAPI 0.165.1 telemetry. FastAPI 0.168.4 with 1.46.2 passed the backend suite (2026-12-22). Raise the cap after testing each new minor.
