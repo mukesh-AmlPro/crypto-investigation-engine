@@ -117,3 +117,17 @@ def test_invalid_or_unsuccessful_amounts_do_not_establish_paid_recipient():
         poisoning.annotate(ME, items)
         assert "flags" not in items[0]
         assert all(item["flags"] == ["lookalike_address"] for item in items[1:])
+
+
+def test_registry_comparisons_preserve_case_for_non_evm_contracts():
+    for network, symbol, contract in [
+        ("tron", "USDT", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"),
+        ("solana", "USDC", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+    ]:
+        item = {"kind": "token", "network": network, "asset": symbol, "contract": contract}
+        assert not poisoning._unlisted_contract(item)
+        assert poisoning._unlisted_contract(dict(item, contract=contract[:1] + contract[1].lower() + contract[2:]))
+    evm = {"kind": "token", "network": "ethereum", "asset": "USDT",
+           "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7"}
+    assert not poisoning._unlisted_contract(evm)
+    assert not poisoning._unlisted_contract(dict(evm, contract=evm["contract"].lower()))

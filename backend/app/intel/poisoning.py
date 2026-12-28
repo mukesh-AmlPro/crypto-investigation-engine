@@ -96,14 +96,14 @@ def _is_dust_token(t: dict) -> bool:
 
 
 def _listed_contracts() -> dict[tuple[str, str], set[str]]:
-    """(network, SYMBOL) -> issuer-listed contract identifiers, compared case-insensitively."""
+    """(network, SYMBOL) -> issuer-listed contract identifiers, preserving case outside EVM hex addresses."""
     global _LISTED
     if _LISTED is None:
         try:
             from app.intel.asset_registry import issuer_asset_records
             listed: dict[tuple[str, str], set[str]] = defaultdict(set)
             for row in issuer_asset_records():
-                listed[(row["network"], row["symbol"].upper())].add(row["identifier"].lower())
+                listed[(row["network"], row["symbol"].upper())].add(_identity(row["identifier"]))
             _LISTED = dict(listed)
         except Exception:  # a registry problem must never break history; the check is simply skipped
             return {}
@@ -117,7 +117,7 @@ def _unlisted_contract(t: dict) -> bool:
     if t.get("kind") != "token" or not isinstance(t.get("asset"), str) or not t.get("contract"):
         return False
     listed = _listed_contracts().get((t.get("network"), t["asset"].strip().upper()))
-    return bool(listed) and str(t["contract"]).lower() not in listed
+    return bool(listed) and _identity(str(t["contract"])) not in listed
 
 
 def annotate(address: str, items: list[dict]) -> int:
