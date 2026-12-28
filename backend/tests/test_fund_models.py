@@ -84,7 +84,7 @@ def test_invalid_history_is_not_silently_zeroed(bad):
         attribute([dict(H[0], amount=bad), H[2]], A, "o1", "USDT")
 
 
-@pytest.mark.parametrize("status", ["failed", " Reverted ", "PENDING", "dropped", "rejected", "cancelled"])
+@pytest.mark.parametrize("status", ["failed", " ERROR ", " Reverted ", "PENDING", "dropped", "rejected", "cancelled"])
 def test_excluded_transfers_neither_fund_nor_spend_lots(status):
     rows = [dict(H[0], status=status), H[1], dict(H[2], status=status), H[3]]
     result = attribute(rows, A, "o2", "USDT")
@@ -120,3 +120,30 @@ def test_self_transfer_preserves_sources_for_the_next_payment():
     paid = attribute(other, "TA" + "1" * 32, "o2", "USDT")
     for name in paid["models"]:
         assert _m(paid, name) == {"victim": "10", UNCOVERED: "60"}
+
+
+def test_same_symbol_cannot_mix_contracts_or_spend_another_balance():
+    real = "0x" + "ab" * 20
+    rows = [dict(H[0], contract=real.upper(), amount="20"), dict(H[1], contract="fake"),
+            dict(H[2], contract="fake"), dict(H[3], contract=real)]
+    result = attribute(rows, A, "o2", "USDT")
+    for model in result["models"]:
+        assert _m(result, model) == {"victim": "20", UNCOVERED: "50"}
+    assert result["contract"] == real
+
+
+def test_base58_contracts_and_token_ids_are_distinct():
+    target = dict(H[2], contract="TAbC", token_id="0")
+    for source in (dict(H[0], contract="TabC", token_id="0"), dict(H[0], contract="TAbC", token_id="1"),
+                   dict(H[0], contract="TAbC"), H[0]):
+        result = attribute([source, target], A, "o1", "USDT")
+        assert all(_m(result, m) == {UNCOVERED: "50"} for m in result["models"])
+
+
+def test_ambiguous_payment_and_unidentified_token_are_not_attributed():
+    with pytest.raises(ValueError, match="Multiple"):
+        attribute(H + [dict(H[2], contract="other")], A, "o1", "USDT")
+    with pytest.raises(ValueError, match="contract"):
+        attribute([H[0], dict(H[2], kind="token")], A, "o1", "USDT")
+    with pytest.raises(ValueError, match="token identifier"):
+        attribute([H[0], dict(H[2], kind="multi_token", contract="n")], A, "o1", "USDT")
