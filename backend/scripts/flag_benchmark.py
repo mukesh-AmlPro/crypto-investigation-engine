@@ -45,7 +45,9 @@ def summarise(address: str, items: list[dict]) -> dict:
         if not isinstance(fake, str) or not _key(fake):
             continue
         twins = sorted(a for a in seen if a != _identity(fake) and _key(a) == _key(fake))
-        paid.append({"tx_hash": t.get("tx_hash"), "to": fake, "looks_like": twins, "amount": t.get("amount"), "asset": t.get("asset"), "timestamp": t.get("timestamp")})
+        paid.append({"tx_hash": t.get("tx_hash"), "to": fake, "looks_like": twins,
+                     "amount": t.get("amount"), "asset": t.get("asset"), "timestamp": t.get("timestamp"),
+                     "contract": t.get("contract"), "token_id": t.get("token_id"), "status": t.get("status")})
     return {"rows": len(items), "flags": dict(per_flag), "value_to_lookalike": paid}
 
 
