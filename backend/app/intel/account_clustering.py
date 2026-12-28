@@ -187,7 +187,7 @@ def service_wallet_reason(labels: list, page: dict | None, address: str = "") ->
             return f"labelled {l.get('category')}: {l.get('label')}"
     if page:
         own = address.lower()
-        rows = [i for i in page.get("items", []) if not i.get("flags")]  # address-poisoning spam inflates the count
+        rows = [i for i in page.get("items", []) if _confirmed(i)]  # Only settled, unflagged interactions count.
         cps = {str(p or "").lower() for i in rows for p in (i.get("from_address"), i.get("to_address"))}
         cps -= {"", own, *EVM_BURN}
         if len(cps) >= HOT_WALLET_COUNTERPARTIES:
@@ -206,16 +206,25 @@ def deposit_profile(address: str, page: dict, exchange_labels: dict[str, list]) 
     key = address.lower()
     outs = [i for i in page.get("items", []) if _confirmed(i) and str(i.get("from_address") or "").lower() == key
             and i.get("to_address")]
-    if len(outs) < DEPOSIT_MIN_SWEEPS:
-        return None
-    counts: dict[str, int] = defaultdict(int)
+    # A page can repeat a transaction or include multiple logs from a batch.
+    # Only distinct transactions with one destination can evidence a sweep.
+    destinations = defaultdict(set)
     for i in outs:
-        counts[str(i["to_address"]).lower()] += 1
+        tx = str(i.get("tx_hash") or "").strip().lower()
+        if not tx:
+            return None  # cannot verify independence or the denominator
+        destinations[tx].add(str(i["to_address"]).lower())
+    counts: dict[str, int] = defaultdict(int)
+    for targets in destinations.values():
+        if len(targets) == 1:
+            counts[next(iter(targets))] += 1
+    if not counts:
+        return None
     target, n = max(counts.items(), key=lambda kv: kv[1])
     labels = exchange_labels.get(target) or []
-    if n / len(outs) < DEPOSIT_SHARE or not labels:
+    if n < DEPOSIT_MIN_SWEEPS or n / len(destinations) < DEPOSIT_SHARE or not labels:
         return None
-    return {"sweeps_to": target, "label": labels[0].get("label") or "exchange", "share": round(n / len(outs), 2), "sweeps": n}
+    return {"sweeps_to": target, "label": labels[0].get("label") or "exchange", "share": round(n / len(destinations), 2), "sweeps": n}
 
 
 def deposit_candidates(address: str, seed_page: dict, deposit_pages: dict[str, dict]) -> list[dict]:
@@ -227,13 +236,20 @@ def deposit_candidates(address: str, seed_page: dict, deposit_pages: dict[str, d
             seed_pays[str(i["to_address"]).lower()].append(i)
     evidence: dict[str, list] = defaultdict(list)
     for dep, details in deposit_pages.items():
+        if not seed_pays.get(dep):
+            continue
+        seen_payments = set()
         prof, page = details["profile"], details.get("page") or {}
         for i in page.get("items", []):
             peer = str(i.get("from_address") or "").lower()
             if (not _confirmed(i) or str(i.get("to_address") or "").lower() != dep or not i.get("tx_hash")
                     or peer in ("", seed_key, dep, prof["sweeps_to"], "0x" + "0" * 40)):
                 continue
-            seed_row = seed_pays[dep][0] if seed_pays.get(dep) else {}
+            payment = (peer, str(i["tx_hash"]).strip().lower())
+            if not payment[1] or payment in seen_payments:
+                continue
+            seen_payments.add(payment)
+            seed_row = seed_pays[dep][0]
             evidence[peer].append({"deposit_address": dep, "exchange_wallet": prof["sweeps_to"], "exchange_label": prof["label"],
                                    "sweep_share": prof["share"], "seed_deposit_tx_hash": seed_row.get("tx_hash"),
                                    "peer_deposit_tx_hash": i["tx_hash"], "peer_deposit_timestamp": i.get("timestamp"),
