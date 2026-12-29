@@ -33,7 +33,7 @@ def test_zero_value_poisoning_pattern():
     assert {"zero_value_transfers", "address_poisoning"} <= ids(r)
     poison = next(f for f in r["findings"] if f["id"] == "address_poisoning")
     assert poison["confidence"] == "High"
-    assert poison["evidence"][0]["resembles"] == FRIEND and poison["supporting_transactions"] == ["poison"]
+    assert poison["evidence"][0]["resembles"] == FRIEND and poison["supporting_transactions"] == ["poison", "pay"]
     assert poison["alternative_explanations"] and poison["data_gaps"]  # small sample is reported
 
 
@@ -95,3 +95,50 @@ def test_partial_history_is_reported_as_a_data_gap():
     rows = [tx("pay", ME, FRIEND, "500", "USDT", "token", USDT), tx("poison", ME, LOOKALIKE, "0", "USDT", "token", USDT)]
     r = assistant.analyse(rows, ME, "ethereum", {}, {"more_available": True})
     assert any("Only part" in g for g in r["findings"][0]["data_gaps"])
+
+
+def test_lookalike_links_both_tron_transfers_and_respects_contract_case():
+    real, other = ("TAbC" + c * 26 + "xYzQ" for c in ("D", "d"))
+    contract = next(iter(assistant.OFFICIAL_TOKENS["tron"]["USDT"]))
+    rows = [dict(tx("pay", ME, real, "50", "USDT", "token", contract), network="tron"),
+            dict(tx("bait", other, ME, "0", "USDT", "token", contract.swapcase()), network="tron")]
+    result = assistant.analyse(rows, ME, "tron")
+    assert {"address_poisoning", "token_spoofing"} <= ids(result)
+    finding = next(f for f in result["findings"] if f["id"] == "address_poisoning")
+    assert finding["evidence"][0]["resembles"] == real
+    register = {e["id"]: e["tx_hash"] for e in result["evidence"]}
+    assert {register[k] for k in finding["evidence_ids"]} == {"pay", "bait"}
+
+
+def test_invalid_payments_cannot_support_lookalike_or_exchange_claims():
+    labels = {FRIEND: [{"label": "Fixture", "category": "exchange"}]}
+    for changes in ({"status": " pending "}, {"status": "error"}, {"amount": "NaN"},
+                    {"amount": "-1"}, {"amount": "Infinity"}, {"amount": "0"}, {"flags": ["lookalike_token"]}):
+        rows = [dict(tx("pay", ME, FRIEND, "100"), **changes), tx("bait", LOOKALIKE, ME, "0")]
+        assert not {"address_poisoning", "exchange_deposits"} & ids(assistant.analyse(rows, ME, "ethereum", labels))
+
+
+def test_evm_case_aliases_and_repeated_records_are_not_independent_payments():
+    rows = [tx("pay", ME, FRIEND, "20")] * 3
+    rows += [dict(tx("other", ME, FRIEND, "1"), to_address=FRIEND.upper())]
+    assert not {"address_poisoning", "repeated_transfers"} & ids(assistant.analyse(rows, ME, "ethereum"))
+
+
+def test_mixer_receipt_alone_does_not_show_outbound_layering():
+    labels = {FRIEND: [{"label": "Mixer", "category": "mixer"}]}
+    result = assistant.analyse([tx("in", FRIEND, ME, "1")], ME, "ethereum", labels, {}, {"triggered": ["possible_layering"]})
+    assert "mixer_interaction" in ids(result)
+    assert "possible_laundering_path" not in ids(result)
+
+
+def test_repeated_amounts_and_split_pairs_must_reference_the_same_instrument():
+    rows = []
+    for i in range(3):
+        stamp = f"2026-01-0{i + 1}T00:00:00+00:00"
+        rows.extend([tx(str(i), ME, FRIEND, "8", "ABC", "token", f"one{i}", stamp),
+                     tx(str(i), ME, LOOKALIKE, "2", "ABC", "token", f"two{i}", stamp)])
+    assert not {"repeated_transfers", "repeated_payout_ratio"} & ids(assistant.analyse(rows, ME, "ethereum"))
+
+
+def test_repeated_dust_needs_distinct_transactions():
+    assert "dust_transfers" not in ids(assistant.analyse([tx("tiny", FRIEND, ME, "0.000001")] * 3, ME, "ethereum"))

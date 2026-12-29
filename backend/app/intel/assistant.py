@@ -6,11 +6,13 @@ transactions, the evidence, a confidence level with its basis, data gaps and
 alternative explanations. Findings support the investigator; they never
 declare criminality, ownership or theft.
 """
-from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
-METHODOLOGY = "assistant-0.2"
+from app.intel.poisoning import _identity, _key, _positive_transfer, is_unsettled
+
+METHODOLOGY = "assistant-0.3"
 NOTICE = ("Automated indicators to guide the investigation. They are not findings of fact: review the supporting "
           "transactions, consider the alternative explanations and record your own conclusion.")
 ENGINE = {"type": "rules", "generative_ai": False,
@@ -164,27 +166,23 @@ OFFICIAL_TOKENS = {
 
 def _amt(v):
     try:
-        return Decimal(str(v)) if v not in (None, "") else None
+        amount = Decimal(str(v))
+        return amount if amount.is_finite() and amount >= 0 and -255 <= amount.adjusted() <= 255 else None
     except InvalidOperation:
         return None
 
 
 def _dt(v):
     try:
-        return datetime.fromisoformat(v) if v else None
-    except ValueError:
+        dt = datetime.fromisoformat(v)
+        return dt.astimezone(timezone.utc) if dt.tzinfo is not None else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
-def _key(address: str | None) -> str:
-    a = (address or "").lower()
-    return a[2:] if a.startswith("0x") else a
-
-
-def _lookalike(a: str, b: str) -> bool:
-    """Same first 4 and last 4 characters but a different address: the address-poisoning pattern."""
-    ka, kb = _key(a), _key(b)
-    return bool(ka and kb) and ka != kb and len(ka) >= 12 and ka[:4] == kb[:4] and ka[-4:] == kb[-4:]
+def _instrument(t):
+    token_id = t.get("token_id")
+    return t.get("asset"), _identity(t.get("contract") or ""), str(token_id) if token_id is not None else ""
 
 
 def _cp(t):
@@ -211,7 +209,7 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
     labels = counterparty_labels or {}
     coverage = coverage or {}
     rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")
-            and (t.get("network") or network) == network and t.get("tx_hash")]
+            and (t.get("network") or network) == network and t.get("tx_hash") and not is_unsettled(t)]
     gaps = []
     if _history_complete(coverage) is False and rows:
         gaps.append("Only part of the wallet's history was retrieved; earlier or later activity may change this finding.")
@@ -238,27 +236,32 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
                      ["Some contracts emit zero-value transfer events during normal operation (e.g. approvals or claims)."], gaps))
 
     checked.append("address_poisoning")
-    paid_to = {t.get("to_address") for t in rows if t.get("direction") == "out" and (_amt(t.get("amount")) or 0) > 0}
-    paid_to.discard(None)
+    out = [t for t in rows if t.get("direction") == "out" and _positive_transfer(t) and _amt(t.get("amount"))]
+    paid_to = {_identity(t["to_address"]) for t in out if t.get("to_address")}
+    examples = {}
+    for t in out:
+        real = t.get("to_address")
+        if real and (key := _key(real)):
+            examples.setdefault(key, t)
     poison = []
     for t in rows:
         cp = _cp(t)
-        if not cp or cp in paid_to:
+        if not cp or _identity(cp) in paid_to:
             continue
-        for real in paid_to:
-            if _lookalike(cp, real):
-                poison.append({"tx": t["tx_hash"], "lookalike": cp, "resembles": real, "amount": t.get("amount"),
-                               "asset": t.get("asset"), "direction": t.get("direction"), "time": t.get("timestamp")})
-                break
+        payment = examples.get(_key(cp))
+        if payment:
+            poison.append({"tx": t["tx_hash"], "payment_tx": payment["tx_hash"], "lookalike": cp,
+                           "resembles": payment["to_address"], "amount": t.get("amount"),
+                           "asset": t.get("asset"), "direction": t.get("direction"), "time": t.get("timestamp")})
     if poison:
-        small = any((_amt(p["amount"]) or 0) == 0 or p["direction"] == "in" for p in poison)
+        small = any(_amt(p["amount"]) == 0 for p in poison)
         add(_finding("address_poisoning", "Look-alike (poisoning) addresses", "token_phishing",
                      f"{len({p['lookalike'] for p in poison})} counterparty address(es) share the first and last 4 characters "
-                     "with an address this wallet genuinely paid, but are different addresses.",
-                     "Counterparty with the same first 4 and last 4 characters as a previous payment recipient, but a different address.",
+                     "with another recipient of a positive outgoing transfer in this sample.",
+                     "Counterparty with the same first 4 and last 4 characters as a different payment recipient in the retrieved sample.",
                      [p["tx"] for p in poison], poison, "High" if small else "Medium",
-                     "Exact character comparison; strongest when the look-alike sent zero or tiny amounts.",
-                     ["A coincidental prefix/suffix match is possible but unlikely (about 1 in 4 billion per pair for hex addresses)."],
+                     "Character similarity is observable. Payment order, motive and control are unproven.",
+                     ["A shared address prefix or suffix may occur by chance or reflect a network format."],
                      gaps))
 
     checked.append("dust_transfers")
@@ -269,6 +272,7 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
         if t.get("direction") == "in" and limit is not None and amount is not None and 0 < amount <= limit:
             dust.append({"tx": t["tx_hash"], "from": t.get("from_address"), "amount": t.get("amount"),
                          "asset": t.get("asset"), "time": t.get("timestamp")})
+    dust = list({d["tx"]: d for d in dust}.values())
     if len(dust) >= 3:
         add(_finding("dust_transfers", "Repeated dust deposits", "token_phishing",
                      f"{len(dust)} incoming transfers at or below the dust threshold for their asset.",
@@ -285,7 +289,7 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
         sym = (t.get("asset") or "").upper()
         contract = t.get("contract") or ""
         known = official.get(sym)
-        if t.get("kind") == "token" and known and contract and contract.lower() not in {k.lower() for k in known}:
+        if t.get("kind") == "token" and known and contract and _identity(contract) not in {_identity(k) for k in known}:
             spoof.append({"tx": t["tx_hash"], "symbol": sym, "contract": contract, "official_contract": sorted(known)[0],
                           "direction": t.get("direction"), "amount": t.get("amount")})
     if spoof:
@@ -298,11 +302,11 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
                      ["Bridged or legacy versions of a token can legitimately use the same symbol with another contract."], gaps))
 
     checked.append("unsolicited_tokens")
-    sent_contracts = {(t.get("contract") or "").lower() for t in rows if t.get("direction") == "out" and t.get("kind") == "token"}
-    official_all = {c.lower() for cs in official.values() for c in cs}
+    sent_contracts = {_identity(t.get("contract") or "") for t in rows if t.get("direction") == "out" and t.get("kind") == "token"}
+    official_all = {_identity(c) for cs in official.values() for c in cs}
     unsolicited = defaultdict(list)
     for t in rows:
-        c = (t.get("contract") or "").lower()
+        c = _identity(t.get("contract") or "")
         if t.get("kind") == "token" and t.get("direction") == "in" and c and c not in sent_contracts and c not in official_all:
             unsolicited[c].append(t)
     if len(unsolicited) >= 3:
@@ -316,7 +320,6 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
                      ["Airdrops, rewards and promotional tokens are common and often harmless."], gaps))
 
     # ---------------------------------------------------------------- section 21: investigation assistant
-    out = [t for t in rows if t.get("direction") == "out"]
 
     checked.append("exchange_deposits")
     ex = [{"tx": t["tx_hash"], "exchange_address": t.get("to_address"), "labels": [l["label"] for l in labels.get(t.get("to_address"), [])],
@@ -333,7 +336,7 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
     checked.append("mixer_interaction")
     mix = [{"tx": t["tx_hash"], "counterparty": _cp(t), "direction": t.get("direction"),
             "labels": [l["label"] for l in labels.get(_cp(t), [])], "amount": t.get("amount"), "asset": t.get("asset")}
-           for t in rows if any(l.get("category") == "mixer" for l in labels.get(_cp(t), []))]
+           for t in rows if _positive_transfer(t) and any(l.get("category") == "mixer" for l in labels.get(_cp(t), []))]
     if mix:
         add(_finding("mixer_interaction", "Interaction with labelled mixer addresses", "assistant",
                      f"{len(mix)} transfer(s) with addresses labelled as mixers.", "Counterparty with a 'mixer' label.",
@@ -342,10 +345,14 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
                      ["Privacy use without illicit purpose.", "Mislabelled or shared contract address."], gaps))
 
     checked.append("repeated_transfers")
-    rep = Counter((t.get("to_address"), t.get("asset"), t.get("amount")) for t in out if t.get("to_address") and t.get("amount"))
-    repeated = [{"to": to, "asset": asset, "amount": amount, "times": n,
-                 "txs": [t["tx_hash"] for t in out if (t.get("to_address"), t.get("asset"), t.get("amount")) == (to, asset, amount)][:10]}
-                for (to, asset, amount), n in rep.most_common(10) if n >= 3]
+    rep = defaultdict(dict)
+    for t in out:
+        if t.get("to_address") and t.get("asset"):
+            rep[(_identity(t["to_address"]), _instrument(t), _amt(t["amount"]))][t["tx_hash"]] = None
+    repeated = [{"to": to, "asset": asset, "contract": contract or None, "token_id": token_id or None,
+                 "amount": str(amount), "times": len(hashes), "txs": list(hashes)[:10]}
+                for (to, (asset, contract, token_id), amount), hashes in
+                sorted(rep.items(), key=lambda pair: -len(pair[1]))[:10] if len(hashes) >= 3]
     if repeated:
         add(_finding("repeated_transfers", "Identical amounts sent repeatedly to the same address", "assistant",
                      f"{len(repeated)} recipient(s) received the same amount at least 3 times.",
@@ -360,11 +367,11 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
         if _amt(t.get("amount")):
             groups[t["tx_hash"]].append(t)
     # Also group single-recipient transfers sent within 10 minutes of each other.
-    dated = sorted([t for t in out if _dt(t.get("timestamp")) and _amt(t.get("amount"))], key=lambda t: t["timestamp"])
+    dated = sorted((t for t in out if _dt(t.get("timestamp"))), key=lambda t: _dt(t["timestamp"]))
     window, start = [], None
     for t in dated + [None]:
         ts = _dt(t["timestamp"]) if t else None
-        if t and start and ts - start <= timedelta(minutes=10) and t["asset"] == window[0]["asset"]:
+        if t and start and ts - start <= timedelta(minutes=10) and _instrument(t) == _instrument(window[0]):
             window.append(t)
             continue
         if len(window) == 2 and window[0]["tx_hash"] != window[1]["tx_hash"]:
@@ -372,14 +379,16 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
         window, start = ([t], ts) if t else ([], None)
     ratios = defaultdict(list)
     for key, g in groups.items():
-        if len(g) != 2 or g[0].get("asset") != g[1].get("asset") or g[0].get("to_address") == g[1].get("to_address"):
+        if len(g) != 2 or not all(t.get("asset") and t.get("to_address") for t in g):
+            continue
+        if _instrument(g[0]) != _instrument(g[1]) or _identity(g[0]["to_address"]) == _identity(g[1]["to_address"]):
             continue
         a, b = sorted(g, key=lambda t: -_amt(t["amount"]))
         total = _amt(a["amount"]) + _amt(b["amount"])
         share = round(_amt(a["amount"]) / total * 100)
-        ratios[share].append({"txs": [a["tx_hash"], b["tx_hash"]], "larger_to": a.get("to_address"),
+        ratios[share, _instrument(a)].append({"txs": [a["tx_hash"], b["tx_hash"]], "larger_to": a.get("to_address"),
                               "smaller_to": b.get("to_address"), "split": f"{share}/{100 - share}", "asset": a.get("asset")})
-    payout = [x for share, xs in ratios.items() if len(xs) >= 3 and share < 100 for x in xs]
+    payout = [x for (share, _), xs in ratios.items() if len(xs) >= 3 and share < 100 for x in xs]
     if payout:
         splits = sorted({p["split"] for p in payout})
         add(_finding("repeated_payout_ratio", "Repeated payout split ratio", "assistant",
@@ -392,11 +401,12 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
 
     checked.append("possible_laundering_path")
     triggered = set((behaviour or {}).get("triggered", []))
-    if "possible_layering" in triggered and (ex or mix):
+    outward_mix = [m for m in mix if m["direction"] == "out"]
+    if "possible_layering" in triggered and (ex or outward_mix):
         add(_finding("possible_laundering_path", "Possible laundering path", "assistant",
                      "Rapid movement and splitting were both observed, and funds reached labelled exchange or mixer addresses.",
-                     "Behaviour indicator 'possible_layering' triggered AND at least one exchange or mixer counterparty.",
-                     [e["tx"] for e in ex][:10] + [m["tx"] for m in mix][:10], (ex[:10] + mix[:10]), "Low",
+                     "Behaviour indicator 'possible_layering' triggered AND an outgoing payment to an exchange or mixer counterparty.",
+                     [e["tx"] for e in ex][:10] + [m["tx"] for m in outward_mix][:10], (ex[:10] + outward_mix[:10]), "Low",
                      "Combination of patterns; each can have a legitimate explanation.",
                      ["Active trading, market making or treasury management."], gaps))
 
@@ -491,7 +501,7 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
     for f in result["findings"]:
         references = dict.fromkeys(f.get("supporting_transactions", []))
         for item in f.get("evidence", []):
-            for field in ("tx", "first_tx"):
+            for field in ("tx", "first_tx", "payment_tx"):
                 if field in item:
                     references[item[field]] = None
             references.update(dict.fromkeys(item.get("txs", [])))
