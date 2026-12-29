@@ -562,7 +562,9 @@ function renderTxRows() {
     return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}${t.block_unconfirmed ? ' <span class="badge b-warn" title="The source lists this transaction with two different blocks or times. It may be counted twice.">block not confirmed</span>' : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
-  $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
+  const byId = $('fText').value.trim().startsWith('#');
+  const filterNote = byId ? (rows.length ? 'Token ID #' + tokenIdText(rows[0].token_id) + ' \u00b7 ' : 'No token ID matches \u00b7 ') : '';
+  $('wTxCaption').textContent = filterNote + (W.cursor ? 'More history is available from the source' : 'Showing retrieved history');
 }
 ['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText', 'fSpam'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });

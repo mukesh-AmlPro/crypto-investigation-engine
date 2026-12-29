@@ -70,3 +70,25 @@ test('wallet search can isolate exact token ID zero despite every EVM hash conta
   assert.deepEqual(search(), rows);
   assert.match(html, /id="fText"[^>]+aria-label="[^"]*#.*"/);
 });
+
+test('a filtered ID stays visible above the scrolling table and does not survive a changed query', () => {
+  const field = {value: '#0'};
+  const nodes = {fText: field, wTxRows: {}, wTxCaption: {}, wPageInfo: {}};
+  const wallet = {profile:{network:'ethereum'}, rows:[{token_id:0}], page:0, cursor:'more'};
+  const code = source.match(/function renderTxRows\(\) \{[\s\S]*?\n\}/)[0];
+  const render = runInNewContext(code + '; renderTxRows', {
+    $: id => nodes[id], PAGE_SIZE: 50, W:wallet, filteredRows:()=>wallet.rows, tokenIdText,
+    nftIdentityLabel:format, esc:String, amountCell:()=>0, fmtTime:()=>'', addrLink:()=>'', txLink:()=>''
+  });
+  render();
+  assert.match(nodes.wTxCaption.textContent, /Token ID #0 .*More history/);
+  field.value = '#other';
+  wallet.rows = [];
+  render();
+  assert.match(nodes.wTxCaption.textContent, /^No token ID matches/);
+  field.value = '';
+  wallet.cursor = null;
+  render();
+  assert.equal(nodes.wTxCaption.textContent, 'Showing retrieved history');
+  assert.match(html, /id="wTxCaption" role="status"/);
+});
