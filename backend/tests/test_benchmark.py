@@ -71,3 +71,15 @@ def test_published_history_warning_shares_follow_from_the_wallets_listed():
                 assert g["wallets_with"].get(flag, 0) == sum(flag in d["flags"] for d in g["details"])
             assert g["wallets_with"].get("value_to_lookalike", 0) == sum(bool(d["value_to_lookalike"]) for d in g["details"])
         assert measured["percent_of_wallets"] == shares(groups)
+
+
+def test_warning_benchmark_keeps_base58_twins_and_excludes_non_payments():
+    from scripts.flag_benchmark import summarise
+    real, other = ("TAbC" + c * 26 + "xYzQ" for c in ("D", "d"))
+    paid = {"direction": "out", "to_address": other, "flags": ["lookalike_address"], "amount": "1", "tx_hash": "ok"}
+    rows = [{"direction": "out", "to_address": real, "amount": "10"}, paid,
+            dict(paid, status="pending"), dict(paid, status="error"), dict(paid, amount="NaN"),
+            dict(paid, amount="-1"), dict(paid, flags=["lookalike_address", "lookalike_token"])]
+    report = summarise("sender", rows)
+    assert report["flags"]["lookalike_address"] == 6
+    assert [(p["to"], p["looks_like"]) for p in report["value_to_lookalike"]] == [(other, [real])]

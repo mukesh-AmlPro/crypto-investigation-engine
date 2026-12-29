@@ -22,7 +22,7 @@ from pathlib import Path
 
 from app.chains.base import ChainError
 from app.chains.registry import get_adapter
-from app.intel.poisoning import FLAGS, _is_dust_token, _is_zero, _key, is_noise
+from app.intel.poisoning import FLAGS, _identity, _key, _positive_transfer
 from app.intel.profile import collect_history
 from app.intel.sanctions import networks_for, parse_sdn_xml
 from scripts.behaviour_benchmark import API, MIN_ROWS, TRIED, block_addresses, order, tron_addresses
@@ -36,14 +36,18 @@ def counterparty(t: dict):
 def summarise(address: str, items: list[dict]) -> dict:
     """Warnings of one wallet's rows: rows per flag, and real payments to addresses marked as imitators, each with the address it imitates."""
     per_flag = Counter(f for t in items for f in t.get("flags") or ())
-    seen = {counterparty(t) for t in items if isinstance(counterparty(t), str)}
+    seen = {_identity(cp) for t in items if isinstance(cp := counterparty(t), str) and _key(cp)}
     paid = []
     for t in items:
-        if t.get("direction") != "out" or "lookalike_address" not in (t.get("flags") or ()) or _is_zero(t.get("amount")) or _is_dust_token(t):
+        if t.get("direction") != "out" or "lookalike_address" not in (t.get("flags") or ()) or not _positive_transfer(t):
             continue
         fake = counterparty(t)
-        twins = sorted(a for a in seen if a != fake and _key(a) == _key(fake) and a.lower() != fake.lower())
-        paid.append({"tx_hash": t.get("tx_hash"), "to": fake, "looks_like": twins, "amount": t.get("amount"), "asset": t.get("asset"), "timestamp": t.get("timestamp")})
+        if not isinstance(fake, str) or not _key(fake):
+            continue
+        twins = sorted(a for a in seen if a != _identity(fake) and _key(a) == _key(fake))
+        paid.append({"tx_hash": t.get("tx_hash"), "to": fake, "looks_like": twins,
+                     "amount": t.get("amount"), "asset": t.get("asset"), "timestamp": t.get("timestamp"),
+                     "contract": t.get("contract"), "token_id": t.get("token_id"), "status": t.get("status")})
     return {"rows": len(items), "flags": dict(per_flag), "value_to_lookalike": paid}
 
 
@@ -56,7 +60,7 @@ async def group(adapter, name: str, addresses: list[str], wanted: int, skip: set
             items, coverage = await collect_history(adapter, address, 2)
         except ChainError:
             items, coverage = [], {"history_error": "failed"}
-        real = [t for t in items if t.get("timestamp") and t.get("direction") in ("in", "out") and not is_noise(t)]
+        real = [t for t in items if t.get("timestamp") and t.get("direction") in ("in", "out") and _positive_transfer(t)]
         if coverage.get("history_error") and len(real) < MIN_ROWS:
             failed += 1
             continue
