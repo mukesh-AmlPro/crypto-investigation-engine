@@ -101,7 +101,7 @@ class Chain:
 @pytest.fixture(autouse=True)
 def prices(monkeypatch):
     async def quote(keys, when):
-        return {k: {"price": 2, "timestamp": NOW, "confidence": 0.99} for k in keys if k.endswith(TOKEN)}
+        return {k: {"price": 2, "timestamp": int(datetime.now(timezone.utc).timestamp()), "confidence": 0.99} for k in keys if k.endswith(TOKEN)}
     monkeypatch.setattr(wallet_snapshot.usd_value, "fetch_prices", quote)
 
 
