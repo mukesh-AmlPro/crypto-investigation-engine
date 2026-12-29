@@ -10,7 +10,8 @@ const source = fs.readFileSync(path.join(root, 'frontend/intel.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'frontend/index.html'), 'utf8');
 const helper = source.match(/function nftIdentityLabel\(transfer\) \{[\s\S]*?\n\}/);
 assert.ok(helper, 'NFT identifier formatter exists');
-const format = runInNewContext(helper[0] + '; nftIdentityLabel');
+const tokenIdText = runInNewContext(source.match(/function tokenIdText\(value\) \{[\s\S]*?\n\}/)[0] + '; tokenIdText');
+const format = runInNewContext(helper[0] + '; nftIdentityLabel', {tokenIdText});
 
 // SYNTHETIC TEST FIXTURE values are fabricated for these formatter regressions only.
 test('ERC-721 and ERC-1155 evidence preserves the returned token standard and ID', () => {
@@ -29,7 +30,7 @@ test('wallet and transaction tables display and search the returned NFT identifi
   assert.match(html, /<th>Token standard \/ ID<\/th>/);
   assert.match(source, /colspan="9" class="empty"/);
   assert.match(source, /nftIdentityLabel\(t\)/);
-  assert.match(source, /t\.token_id, t\.token_standard/);
+  assert.match(source, /tokenIdText\(t\.token_id\), t\.token_standard/);
   assert.match(source, /'Type', 'Token standard \/ ID'/);
   assert.match(source, /nftIdentityLabel\(x\)/);
 });
@@ -46,4 +47,26 @@ test('token IDs preserve zero and exact large strings but reject lossy numbers',
   for (const id of [Number.MAX_SAFE_INTEGER + 1, -1, 1.5, false, {}, [], '  ']) {
     assert.equal(label(id), 'NFT token ID unavailable');
   }
+});
+
+test('wallet search can isolate exact token ID zero despite every EVM hash containing 0', () => {
+  const query = {value: '#0'};
+  const rows = [0, '10', '100', null, '9007199254740993', Number.MAX_SAFE_INTEGER + 1].map(token_id =>
+    ({token_id, token_standard: 'ERC-1155', tx_hash: '0xabc', from_address: '0xdef'}));
+  const code = source.match(/function filteredRows\(\) \{[\s\S]*?\n\}/)[0];
+  const search = runInNewContext(code + '; filteredRows', {
+    tokenIdText, W: {rows}, $: id => id === 'fText' ? query : {value: '', checked: false}
+  });
+  assert.deepEqual(search(), [rows[0]]);
+  query.value = ' #9007199254740993 ';
+  assert.deepEqual(search(), [rows[4]]);
+  query.value = '#9007199254740992';
+  assert.deepEqual(search(), []);
+  query.value = '#';
+  assert.deepEqual(search(), []);
+  query.value = 'erc-1155';
+  assert.deepEqual(search(), rows);
+  query.value = '0xDeF';
+  assert.deepEqual(search(), rows);
+  assert.match(html, /id="fText"[^>]+aria-label="[^"]*#.*"/);
 });
