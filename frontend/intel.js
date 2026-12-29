@@ -398,9 +398,13 @@ function renderWallet(p) {
     const b = $('wFmBtn'), h = $('wFmTx').value.trim(), a = $('wFmAsset').value.trim();
     if (!h || !a) return notify('Give the outgoing transaction hash and the asset.', 'error');
     b.disabled = true;
+    const output = $('wFmOut');
+    output.textContent = '';
     try { const r = await api(`/api/v1/intel/fund-models/${encodeURIComponent(p.network)}/${encodeURIComponent(p.address)}?tx_hash=${encodeURIComponent(h)}&asset=${encodeURIComponent(a)}`);
       const NAME = {fifo: 'FIFO (oldest first)', lifo: 'LIFO (newest first)', pro_rata: 'Pro rata (haircut)'};
-      $('wFmOut').innerHTML = `<p class="hint">${esc(r.amount)} ${esc(r.asset)} sent ${esc(fmtTime(r.timestamp))}</p>` +
+      const identity = r.contract ? '<p class="hint">Contract <code>' + esc(r.contract) + '</code>' +
+        (r.token_id != null && r.token_id !== '' ? ' / Token ID ' + esc(String(r.token_id)) : '') + '</p>' : '';
+      output.innerHTML = `<p class="hint">${esc(r.amount)} ${esc(r.asset)} sent ${esc(fmtTime(r.timestamp))}</p>` + identity +
         table(['Model', 'Source', 'Amount', 'Share'], Object.entries(r.models).flatMap(([m, parts]) => parts.map((x, i) => [i ? '' : esc(NAME[m] || m),
           x.source.startsWith('not covered') ? `<i>${esc(x.source)}</i>` : addrLink(p.network, x.source), esc(x.amount), esc(x.share_pct) + '%']))) +
         `<p class="hint">${esc(r.note)}</p>`; }
