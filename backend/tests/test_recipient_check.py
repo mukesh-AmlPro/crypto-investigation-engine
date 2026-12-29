@@ -49,7 +49,7 @@ def test_token_safety_flags_fake_symbols_and_unlisted_contracts():
 
 def test_noisy_or_unsuccessful_outgoing_rows_do_not_establish_payment():
     for change in ({"amount": "0"}, {"amount": None}, {"amount": "NaN"}, {"amount": "Infinity"},
-                   {"amount": "-2"}, {"status": "failed"}, {"status": " FAILED "}, {"status": "rejected"}, {"status": "pending"}, {"status": "reverted"},
+                   {"amount": "-2"}, {"status": " Error "}, {"status": "failed"}, {"status": " FAILED "}, {"status": "rejected"}, {"status": "pending"}, {"status": "reverted"},
                    {"flags": ["lookalike_token"]}):
         profile = _profile()
         profile["transfers"].append(dict(profile["transfers"][0], to_address=FAKE, **change))
