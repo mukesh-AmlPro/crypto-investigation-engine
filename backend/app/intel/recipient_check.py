@@ -8,27 +8,29 @@ warns when the recipient:
 - matches a sanctions list or a high-risk label.
 "No known risk" never means safe. AMLPro does not sign, send or block anything.
 """
-from app.intel.poisoning import _is_zero, _key
+from app.intel.poisoning import _identity, _is_zero, _key, _positive_transfer, is_unsettled
 
 
 def assess(profile: dict, recipient: str, recipient_labels: list[dict], recipient_sanctions: str | None) -> dict:
     sender = str(profile.get("address") or "")
     items = profile.get("transfers") or []
-    rkey, r = _key(recipient), recipient.lower()
-    paid = {str(t.get("to_address") or "").lower() for t in items if t.get("direction") == "out"}
+    rkey, r = _key(recipient), _identity(recipient.strip())
+    paid = {_identity(str(t.get("to_address") or "").strip()) for t in items
+            if t.get("direction") == "out" and _positive_transfer(t)}
     warnings, notes = [], []
     lookalikes = sorted({a for a in paid if a != r and rkey and _key(a) == rkey})
     if lookalikes:
         warnings.append({"code": "lookalike_of_past_recipient", "severity": "high",
                          "text": "This address shares its first and last 4 characters with an address you paid before but is a "
                                  "different address. Address-poisoning scams rely on exactly this.", "resembles": lookalikes[:3]})
-    seen_in = [t for t in items if t.get("direction") == "in" and str(t.get("from_address") or "").lower() == r]
-    if seen_in and all(_is_zero(t.get("amount")) or "dust_token" in (t.get("flags") or []) for t in seen_in):
+    seen_in = [t for t in items if t.get("direction") == "in" and not is_unsettled(t)
+               and _identity(str(t.get("from_address") or "").strip()) == r]
+    if r not in paid and seen_in and all(_is_zero(t.get("amount")) or "dust_token" in (t.get("flags") or []) for t in seen_in):
         warnings.append({"code": "only_zero_or_dust_contact", "severity": "high",
                          "text": "This address appears in your history only through zero-value or dust transfers sent to you, "
                                  "the way poisoned addresses are planted. Copy the address from a trusted source instead."})
     if r not in paid:
-        notes.append("You have not paid this address in the history AMLPro read. Check it character by character with the recipient.")
+        notes.append("AMLPro found no prior positive payment to this address in the history it read. Check it character by character with the recipient.")
     if recipient_sanctions in ("Confirmed sanctions address match", "Potential match"):
         warnings.append({"code": "sanctions", "severity": "critical", "text": f"Sanctions screening: {recipient_sanctions}."})
     risky = sorted({str(l.get("category")) for l in recipient_labels if str(l.get("category")) in
