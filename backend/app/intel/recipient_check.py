@@ -23,7 +23,7 @@ def _identity(address) -> str:
 def _past_payment(row: dict) -> bool:
     if row.get("direction") != "out" or is_noise(row):
         return False
-    if str(row.get("status") or "").strip().lower() in {"rejected", "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled"}:
+    if str(row.get("status") or "").strip().lower() in {"error", "rejected", "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled"}:
         return False
     try:
         amount = Decimal(str(row.get("amount")))
