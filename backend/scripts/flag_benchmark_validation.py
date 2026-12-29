@@ -5,6 +5,8 @@ not establish whether a warning is true or a wallet is illicit.
 """
 from collections import Counter
 
+from app.intel.poisoning import _identity, _key, _positive_transfer
+
 
 def validate_report(report: dict, flags) -> None:
     """Reject duplicate samples or inconsistent aggregates before publishing."""
@@ -41,6 +43,13 @@ def validate_report(report: dict, flags) -> None:
             payments = wallet["value_to_lookalike"]
             require(isinstance(payments, list) and len(payments) <= counts.get("lookalike_address", 0),
                     "payment count exceeds lookalike warnings")
+            for payment in payments:
+                require(isinstance(payment, dict) and _positive_transfer(payment), "invalid payment amount or status")
+                tx, to, twins = (payment.get(k) for k in ("tx_hash", "to", "looks_like"))
+                require(isinstance(tx, str) and bool(tx.strip()), "missing payment hash")
+                require(isinstance(to, str) and _key(to) and isinstance(twins, list) and twins
+                        and all(isinstance(a, str) and _key(a) == _key(to) and _identity(a) != _identity(to)
+                                for a in twins), "invalid lookalike evidence")
             wallet_counts.update(counts.keys())
             row_counts.update(counts)
             if payments:
