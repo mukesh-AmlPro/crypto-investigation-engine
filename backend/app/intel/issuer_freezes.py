@@ -6,7 +6,8 @@ explorer interfaces that AMLPro already uses, the first time whole and then only
 part stays empty and the status says so.
 
 What a freeze means: the issuer decided to block the address, often after a request of an authority. It is no court finding and no sanctions
-listing. It is shown as a label with its date and transaction, and it does not count in a risk score. An address that is not in the list is not
+listing. It is shown as a label with its date and transaction. Since risk-0.6 (owner decision 2026-12-25) a frozen wallet is at least High, and having dealt
+with one raises a score a little. An address that is not in the list is not
 shown to be clean: other networks and other coins are not in it. Whether an address is blocked at this moment is asked from the contract
 itself (stablecoin_freeze.py).
 """
@@ -275,7 +276,7 @@ def as_label(row: dict) -> dict:
             "evidence_reference": f"Transaction {row['frozen_tx']}" + (f"; released in {row['released_tx']}" if released else ""), "confidence": "high",
             "last_reviewed": frozen, "created_by": "system:issuer_freezes", "tenant_id": None, "origin": ORIGIN, "active": 1, "review_status": "approved",
             "entity": "", "first_identified": frozen, "effective_date": frozen, "relationship": "direct",
-            "analyst_notes": "The issuer decided to block this address. That is no court finding and no sanctions listing, and it does not count in the risk score.",
+            "analyst_notes": "The issuer decided to block this address. That is no court finding and no sanctions listing.",
             "reviewed_by": None, "source_last_verified": None, "expires_at": None}
 
 
