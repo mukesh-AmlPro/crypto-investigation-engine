@@ -313,7 +313,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Licence review by a person of the SBOM findings; review commercial SaaS, cache, redistribution and AI terms",
+          "next": "Licence review by a person of the SBOM findings; review commercial SaaS, cache, redistribution and AI terms\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact-version software/model/data license and redistribution gates; SBOM; reject unlicensed datasets and paid dependencies.",
           "evidence": "Partial direct-dependency and vendored-asset inventory. PR #452 exact current head `df75570827d6c47808072cb48f4d4a2c03b525af`; all six exact-head hosted workflows passed (frontend 49075889944, commercial 49075889894, security 49075889974, browser 49075889976, live 49075889918, backend 49075890007). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; status IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #452; CI and full backend/UI suites green",
           "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM. Gate backup destinations, dataset storage, caching, display, export and retention by documented source-specific permissions. Unknown rights remain blocked; repository code licences do not grant data rights.",
           "subtasks": [
@@ -342,7 +342,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Owner: confirm a 429 after AMLPRO_API_RATE_LIMIT_PER_MINUTE requests (or accept the CI evidence) to move S1.16 to ACCEPTED",
+          "next": "Owner: confirm a 429 after AMLPRO_API_RATE_LIMIT_PER_MINUTE requests (or accept the CI evidence) to move S1.16 to ACCEPTED\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Per-tenant fair use, workload isolation, quotas and zero-spend enforcement; no unlimited free RPC claims.",
           "evidence": "Bounded direct block-lookup quota implemented. PR #454 exact current head `aec773c3a2b53e79bd71dcc5f11f5a6e70b807cc`; all six exact-head hosted workflows passed (live 49096568766, frontend 49096568771, commercial 49096568762, security 49096568767, browser 49096568783, backend 49096568764). Zero-spend behavior across remaining provider/admin surfaces and exhaustion, scraping, and upload-abuse acceptance remain unverified; status IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #454; CI and full backend/UI suites green; 2026-12-17: zero-spend register (backend/app/zero_spend.py) classifies all 169 external hosts named in backend code; CI test fails on any unclassified host; hosted AI refused before any request unless on the free-tier list (backend/tests/test_zero_spend.py); 2026-12-17: sanctions list upload now refuses files over 200 MB (413) and empty files (400) instead of truncating them into the live dataset (backend/tests/test_upload_limits.py); 2026-12-17: per-request provider-call ceiling (AMLPRO_PROVIDER_CALL_BUDGET_PER_REQUEST, default 1000, max 20000) counts every outbound attempt including retries across parallel tasks, stops with 503 provider_budget_exhausted without charging the host circuit breaker, and reports usage in the X-AMLPro-Provider-Calls header (backend/tests/test_provider_call_budget.py); 2026-12-17: evidence storage ceiling per organisation (AMLPRO_EVIDENCE_TENANT_MAX_BYTES, default 1 GiB) refuses uploads with 413 before writing, audits the refusal and frees space on deletion (backend/tests/test_evidence_vault.py); 2026-12-17: backup space ceiling (AMLPRO_BACKUP_MAX_TOTAL_BYTES, default 2 GiB) prunes oldest backups to fit, never the newest, and refuses a new backup before writing when it cannot fit (507, audited) (backend/tests/test_backup_ops.py); 2026-12-17: API rate limit shared across worker processes (backend/app/shared_rate_limit.py, backend/tests/test_shared_rate_limit.py). All S1.16 code slices merged: zero-spend host register (#498), upload limits (#499), provider-call ceiling (#500), evidence storage ceiling (#502), backup space ceiling (#503), shared scraping limit; Production check 2026-12-17 ~17:40 UTC (deployment 8673f1c, owner signed in as Super Admin): /api responses carry X-AMLPro-Provider-Calls 0/1000; GET /api/v1/admin/backups reports space used 46,403,526 of 2,147,483,648 bytes with 7 backups and the last restore drill passed; plans list is free,pro. Not yet observed on production: a 429 from the shared rate limit (not triggered, to avoid blocking the owner's IP)",
           "acceptance_expansion_2026_12_13": "Hard metering for searches, trace expansions, monitoring, evidence, reports and AI with user-visible limits; zero-spend caps. Enforce a zero-spend ceiling for backup jobs, storage, egress and retries; no paid plan, storage, API, fallback or automatic upgrade. Fail closed before any provider action when cost cannot be bounded.",
           "evidence_history": [
@@ -355,7 +355,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "One check with a real free model before AI is switched on. Look-alike letters of other alphabets are not recognised.",
+          "next": "One check with a real free model before AI is switched on. Look-alike letters of other alphabets are not recognised.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Read-only agent/MCP scopes, prompt injection defenses, human approval for sensitive actions, audit tool calls.",
           "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #455 (d4cfb58f0ef0d99668595bad68ddf0464c1998aa): backend success (run 49061738076), live network success (run 49061737989), frontend success (run 49061737988), commercial success (run 49061737984), security success (run 49061738011), browser success (run 49061737998).; Merged to main 2026-12-17 via integration #492/#493: #455; CI and full backend/UI suites green 2026-12-25: orders hidden in titles, notes, labels, token names and saved graphs were tried; three gaps closed (orders over several lines or in wide letters; an address or link that the evidence does not hold; a risk score taken from a hostile title). One text-only request leaves the server and only the audit trail changes. The rules are on /trust#ai and beside the draft button. Tests: backend/tests/test_ai_permissions.py. Model answers were simulated.",
           "subtasks": [
             {
@@ -466,7 +466,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capability matrix for target 50 networks: distinguish bounded history, finality, token/internal transfers, tracing, monitoring and freshness; no unsupported coverage claims.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -771,7 +771,7 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "EVM and TRON indexers handle reorgs; Merged to main 2026-12-17 via integration #492/#493: #399, #430; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reorg-aware evidence, finality indicators, replay and checkpoint reconciliation.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -962,7 +962,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.",
+          "next": "Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Cache-first permitted data, request coalescing, failover, circuit breakers, bounded retries, queues and provider capacity forecasting; test 429/403/timeouts and explicit partial results.",
           "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask). 2026-12-21 local feature branch `codex-resume-amlpro-20261221`, commit `7df25028`: malformed non-object JSON-RPC error responses are classified as malformed provider responses and trigger configured endpoint failover; regression verifies succeeding fallback. `tests/test_chains.py`: 81 passed, 2 warnings (Starlette/httpx deprecation and an existing unawaited AsyncMock warning). Not merged; hosted CI and live provider behavior not verified. 2026-12-21 0863cee1 supplies a concrete mock balance for partial health checks. Rerun including test_chains.py passed without the coroutine warning (see S2.9). Live provider and caching validation remain open. 2026-12-25: the shared Etherscan-style history reader settles a transaction listed in two blocks with a node's receipt, drops the rows of the replaced block and says how many; without an answer the rows stay and are marked. Fixture tests only (backend/tests/test_replaced_blocks.py); Routescan refused with HTTP 429, so the live cases and their frequency are not measured. 2026-12-25 production after #786: production read this history from another source and found no replaced block; Routescan still refused the development machine. 2026-12-25: a refusing or slow source hands over within 18 s where a second one exists; a cached answer shows the time of the real read and its age; the list of sources in docs/NETWORK_SOURCE_HEALTH.md is compared with the code by a test. TRON spending permissions are no longer read as payments; NEAR history works again after its source changed; Sui fees, Stellar and XRP asset changes, closed Algorand accounts and Solana owners are shown as what they are. 2026-12-25: a trace or download with an end date starts reading there on EVM networks and TRON instead of at the newest transfer; a production trace of the Bybit thieves' wallet for February 2025 had found nothing because of later spam. Read on TRON from this machine.",
           "subtasks": [
             {
@@ -1037,7 +1037,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Production check of the bridge registry. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.",
+          "next": "Production check of the bridge registry. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Versioned stablecoin, token, issuer, bridge, exchange and protocol registries; verified contract identities and provenance.",
           "evidence": "Draft [PR #446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446), exact head ee5cb26b8248809fad8bea289df3266100fb5a5e, validates curated bridge metadata and preserves 12 issuer-listed USDC/USDT identifiers. Linux and Windows each passed 1,140 tests/1 warning (runs https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011); frontend, security, browser, commercial, configured-source, Tier-1 and all-registered network workflows all passed on this head. Circle and Tether source references are in the PR. This verifies the curated registry and smoke checks, not current on-chain state or comprehensive asset coverage. PR remains open/unmerged; S2.13 remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #446 (ee5cb26b8248809fad8bea289df3266100fb5a5e): frontend success (run 49083173996), commercial success (run 49083174016), security success (run 49083174020), browser success (run 49083174035), live network success (run 49083174015).; Merged to main 2026-12-17 via integration #492/#493: #446; CI and full backend/UI suites green 2026-12-25: the issuer list holds 23 contracts (USDC, EURC, USDT; the eleven new ones from Circle's own page, each read on its network); the issuer's freeze question is asked on 12 networks instead of 2; bridges and messages keep their own review date. Tests: test_asset_registry.py, test_stablecoin_freeze.py. 2026-12-25, production after #794: the freeze question answers on Arbitrum. 2026-12-25: wallets frozen by Tether (USDT) and Circle (USDC, EURC) on Ethereum are read from the contracts' own events through the explorer that is already in use; ten of ten sampled rows agreed with what the contract answers now. The Sanctions data page shows how many, since when and when each list was last read. 2026-12-25, production after #796: the app read all freezes on Ethereum itself in five seconds: USDT 3,315 (348 released), USDC 928 (199), EURC 589 (94), beside 9,753 (1,010) on TRON.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -1161,7 +1161,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check. Aggregated bundles and contracts that pack signatures in their own format stay \"not proven\".",
+          "next": "Production check. Aggregated bundles and contracts that pack signatures in their own format stay \"not proven\".\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Unified normalized transaction/event schema across chain families; preserve raw evidence and settlement semantics.",
           "evidence": "Draft [PR #476](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/476), exact head ed9c76d117ade7ba90d6c1b09628aec33410a6b8, includes the selected ERC-4337 receipt-event normalizations and source-verified UniswapX-compatible Fill ABI observation. The PR ref now matches this branch head. Exact-head Linux and Windows each passed 1,147 tests/1 warning; frontend, security, browser, commercial and live-network workflows also passed (backend run https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045309). Arbitrary contracts may emit the same signature; attribution stays signature-only. No generic ERC-7683 settlement, deployment identity, paymaster service, or current-chain support is established. Open/unmerged; protocol-specific and real-data acceptance remain. 2026-12-16 exact-head CI refresh for PR #476 (ed9c76d117ade7ba90d6c1b09628aec33410a6b8): frontend success (run 49084045358), commercial success (run 49084045357), security success (run 49084045330), browser success (run 49084045328), live network success (run 49084045339).; Merged to main 2026-12-17 via integration #492/#493: #476; CI and full backend/UI suites green 2026-12-25: EntryPoint v0.6 to v0.9, who paid the gas and token repayment, calls proven by hash (86 of 86 real user operations), EIP-3009 and ERC-2771 signers, ERC-7683 orders with their fill (5 of 5). Tests: test_sponsored.py and others.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -1283,7 +1283,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check. A second price source is S2.15.03 (blocked by licences).",
+          "next": "Production check. A second price source is S2.15.03 (blocked by licences).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical USD/INR valuation, wallet balance/portfolio reconstruction with quote timestamps and missing-price handling.",
           "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column). 2026-12-25: dated prices with source and confidence, balance at any block for coin and issuer-listed tokens, and valuation at the day of the transfer are built.",
           "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed.",
           "subtasks": [
@@ -2049,7 +2049,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING. PR #489 exact head 65c406eb59781e5f16827146ceab56cf9d0f987a adds synthetic unreachable-target and hop-budget boundary regressions. Exact-head local focused test passed 1/1 (31 deselected) and full tests/test_intel.py passed 32/32, each with one existing Starlette/httpx deprecation warning; diff check passed. All six exact-head workflows passed. PR remains open/unmerged. Production validation with an independently documented public case remains outstanding; S3.7 stays TESTING. 2026-12-25, production after #794: with the public Bybit theft the search from 0x1Db9…FCF4 to 0xBCA0…4A39 (an address the FBI published) found the path in 27 s: 401,346.768858404671846374 ETH at 14:16 UTC on 21 February 2025 to 0x4766…86E2, then 10,000 ETH at 15:54; six receivers of 10,000 ETH were found and all six carry the FBI label.",
-          "next": "Review by a person outside the project. The history of the wallets was read in part, as the page says.",
+          "next": "Review by a person outside the project. The history of the wallets was read in part, as the page says.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multi-route and time-aware pathfinding, intelligent bounded auto-expansion and alternative hypotheses.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S3.7-65c406e-local",
@@ -2419,7 +2419,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): FIFO/proportional attribution comparison, mixer exposure uncertainty, fund conservation, no double counting, exit-point detection and automated graph consistency audit.",
           "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation.",
           "subtasks": [
             {
@@ -2468,7 +2468,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "More issuer lists; bridges without a readable message ID stay a correlation.",
+          "next": "More issuer lists; bridges without a readable message ID stay a correlation.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Bridge event reconciliation and cross-chain asset continuity; explicit unmatched events and confidence.",
           "subtasks": [
             {
               "id": "S3.17.01",
@@ -2500,7 +2500,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "No real similar pair seen yet; limits are not calibrated. Production check.",
+          "next": "No real similar pair seen yet; limits are not calibrated. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Transaction fingerprints, wallet-pair relationships, temporal clusters, hidden intermediary candidates and cross-case path comparison.",
           "subtasks": [
             {
               "id": "S3.18.01",
@@ -2518,7 +2518,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Measure on a real phone (S12.20.04).",
+          "next": "Measure on a real phone (S12.20.04).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical fund replay, noise reduction, progressive rendering, Sankey and token-holder cluster visualization; evidence on every edge.",
           "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports.",
           "subtasks": [
             {
@@ -3563,7 +3563,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner check on production.",
+          "next": "Owner check on production.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Universal search, wallet comparisons, counterparty concentration, activity heatmaps and transaction receipt/status verification.",
           "subtasks": [
             {
               "id": "S4.10.01",
@@ -3595,7 +3595,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.",
+          "next": "Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Asset-level risk dashboard, token holder concentration and historical distribution replay, token-specific wallet profiles, genuine/fake contract indicators.",
           "subtasks": [
             {
               "id": "S4.11.01",
@@ -3641,7 +3641,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check.",
+          "next": "Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Pre-signing safety simulation and recipient advisory checks; no transaction execution.",
           "subtasks": [
             {
               "id": "S4.12.01",
@@ -3719,7 +3719,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check. Old states depend on free nodes; past values in US dollars are not given.",
+          "next": "Production check. Old states depend on free nodes; past values in US dollars are not given.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical portfolio changes, behavioural snapshots and contract metadata version history.",
           "subtasks": [
             {
               "id": "S4.14.01",
@@ -3815,7 +3815,7 @@
           "title": "Safe multisig monitor",
           "status": "ACCEPTED",
           "evidence": "Production 2026-12-12: Safe monitor read Bybit's cold-wallet Safe (20 transactions)",
-          "next": ""
+          "next": "2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multisig owner/threshold changes and approval lifecycle monitoring."
         },
         {
           "id": "S5.4",
@@ -3890,7 +3890,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check with a signed-in owner",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): DEX swaps, internal calls, state differences, flash loans and plain-language evidence-backed decoding.",
           "evidence": "Merged to main 2026-12-17 via integration #492/#493: #442; CI and full backend/UI suites green",
           "evidence_history": [
             "2026-12-16 refresh: detected #442 base drift from #440 7cf2b68 to current #440 head a9a348; no hosted CI on dependent head; status unchanged.",
@@ -4029,7 +4029,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Related transactions are chosen by the investigator, one network per run.",
+          "next": "Related transactions are chosen by the investigator, one network per run.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Liquidity anomalies, rug-pull indicators, exploit incident timelines and protocol exposure maps.",
           "subtasks": [
             {
               "id": "S5.9.01",
@@ -4100,7 +4100,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production checks of the parts.",
+          "next": "Production checks of the parts.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Stablecoin mint/burn, freeze events, depeg, tokenized assets and issuer upgrade monitoring.",
           "subtasks": [
             {
               "id": "S5.11.01",
@@ -4783,7 +4783,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check on an active watched wallet; tune thresholds from analyst feedback",
+          "next": "Owner production check on an active watched wallet; tune thresholds from analyst feedback\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Dormancy, velocity, fan-in/out, circular patterns, gas funding, streaming anomaly detection, behavioural drift and multi-signal correlation; indicators not proof.",
           "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts.",
           "subtasks": [
             {
@@ -4879,7 +4879,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check: run summary shows deferred counts once quiet watches exist",
+          "next": "Owner production check: run summary shows deferred counts once quiet watches exist\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk-prioritized polling, network checkpoints, backfill/replay, blind-spot reporting and continuous risk recalculation.",
           "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation.",
           "subtasks": [
             {
@@ -4898,7 +4898,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions",
+          "next": "Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): No-code rule builder, reusable threat templates, versioning and historical backtesting.",
           "subtasks": [
             {
               "id": "S6.16.01",
@@ -4962,7 +4962,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check with a real Slack, Discord, Telegram or webhook channel",
+          "next": "Owner production check with a real Slack, Discord, Telegram or webhook channel\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deduplication, escalation, signed delivery retries and alert latency measurement.",
           "subtasks": [
             {
               "id": "S6.18.01",
@@ -5094,7 +5094,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Separate sanctions card exists; exact address match; Merged to main 2026-12-17 via integration #492/#493: #406; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact sanctions versus indirect exposure, official source dates and source-change reconciliation.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -5939,7 +5939,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.",
+          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Unknown-wallet behaviour, evidence-weighted confidence, uncertainty, historical backtesting and analyst override analytics; retain four risk bands, missing data never implies low risk.",
           "subtasks": [
             {
               "id": "S7.18.01",
@@ -6010,7 +6010,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Address poisoning, withdrawal destination checks, unconfirmed transaction warnings, payment history and QR lookup with validation.",
           "subtasks": [
             {
               "id": "S7.20.01",
@@ -6197,7 +6197,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Calibration on real labelled cases; owner decision record for the running version.",
+          "next": "Calibration on real labelled cases; owner decision record for the running version.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk policy simulation, model versioning, false-positive feedback and historical risk snapshots.",
           "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions. 2026-12-25: model cards for the wallet and the transaction risk model on the Risk page: inputs, weights, bands, minimum scores from the scoring code, stored measurements, known errors, versions, and a person's decision or that there is none. 2026-12-25: risk-0.6 and tx-risk-0.6 (decision of the owner): a wallet that Tether or Circle froze is at least High; having dealt with one raises the score a little and sets no minimum; one payment with a frozen wallet is Medium. Tests: backend/tests/test_issuer_freezes.py, golden case G20."
         }
       ]
@@ -6401,7 +6401,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reproducible investigation replay, SHA-256 manifests, digital signature verification and evidence dependency graph.",
           "subtasks": [
             {
               "id": "S8.13.01",
@@ -6482,7 +6482,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production checks of the S8.17 panels",
+          "next": "Owner production checks of the S8.17 panels\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Maker-checker, collaborative annotations, case-level permissions, quality checklist and redacted exports.",
           "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
           "subtasks": [
             {
@@ -6556,7 +6556,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Compliance owner review of the jurisdiction notes against current official guidance",
+          "next": "Compliance owner review of the jurisdiction notes against current official guidance\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Jurisdiction-aware STR/SAR drafts and authorized exchange request templates; no automatic submission.",
           "evidence": "2026-12-18: STR facts draft gains jurisdiction notes (India FIU-IND, US FinCEN, UK NCA, EU national FIU): authority, report type, reporting currency, who approves and files, jurisdiction-specific items to complete, and the statement that AMLPro never files or decides whether a report is required; jurisdiction selector next to the STR draft download. Tests: backend/tests/test_report_jurisdiction.py"
         },
         {
@@ -6752,7 +6752,7 @@
           "title": "LLM provider abstraction (off by default; local Ollama or hosted key)",
           "status": "ACCEPTED",
           "evidence": "backend/app/intel/llm.py; docs/LLM.md; tests/test_llm.py; Production check 2026-12-12: owner saved a Google AI Studio key, base URL and model (gemini-3.8-flash) in Control centre; provider switched on as OpenAI-compatible",
-          "next": ""
+          "next": "2026-12-30 global research follow-up (owner approved; verify existing implementation first): Local Ollama/llama.cpp provider abstraction; benchmark small commercially permitted Qwen models on existing hardware; no paid APIs."
         },
         {
           "id": "S9.3",
@@ -7704,7 +7704,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Graph-aware bounded investigation planning, natural-language tool calls, specialized parallel agents, case memory and read-only MCP functions for wallet/tx/trace/risk/OSINT/evidence/monitor; tenant isolation.",
           "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings.",
           "subtasks": [
             {
@@ -7757,7 +7757,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)",
+          "next": "Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deterministic graph and evidence verification, contradiction checks, calibrated confidence, prompt/model versions, tool audit, human approval and hallucination tests.",
           "subtasks": [
             {
               "id": "S9.13.01",
@@ -7796,7 +7796,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Next-step recommendations, alternative hypotheses, case summaries, typology reasoning and cited report drafts.",
           "evidence": "2026-12-18: app/report_quality.py fixed (no AI) checklist per case: subject, linked evidence, file integrity, conclusions backed by verified-fact notes, decision and reviewer sign-off, open hypotheses, sanctions list freshness, secrets/personal identifiers in notes, overdue deadlines; pass/warn/fail with next actions; never blocks export; 'Report quality review' panel at the top of the case view. Tests: backend/tests/test_report_quality.py",
           "subtasks": [
             {
@@ -7926,7 +7926,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner production check",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multilingual extraction, probabilistic entity/alias resolution, temporal relationships and conflicting evidence review.",
           "evidence": "2026-12-18: app/entity_links.py case entity-resolution workbench: analysts record possible links between wallet, domain, company, e-mail, username, phone and website identifiers with a basis and confidence; only people mark them supported or rejected with a reason; append-only versions (database triggers) and case events; nothing automatic, 'supported' is not proven identity; 'Possible entity links' panel in the case view. Tests: backend/tests/test_entity_links.py"
         },
         {
@@ -7971,7 +7971,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Check on production labels.",
+          "next": "Check on production labels.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evidence-linked wallet/entity/domain/company/incident knowledge graph with historical snapshots, source grading and freshness.",
           "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims.",
           "subtasks": [
             {
@@ -8040,7 +8040,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner production check; aggregate crime trends stay in Analytics",
+          "next": "Owner production check; aggregate crime trends stay in Analytics\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): STIX/TAXII-compatible permitted intelligence exchange; no private chats, leaked data or unauthorized scraping.",
           "acceptance_expansion_2026_12_13": "Permission-checked STIX/CSV sharing and case redaction before any export.",
           "subtasks": [
             {
@@ -8098,7 +8098,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "More US court filings; S10.15.04 passive infrastructure intelligence (needs a source with commercial terms); owner production check",
+          "next": "More US court filings; S10.15.04 passive infrastructure intelligence (needs a source with commercial terms); owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Public scam reports, official court/advisory records, permitted corporate/news/domain intelligence, document extraction and moderated attribution corrections.",
           "evidence": "2026-12-26: scam campaign view: 'Connected cases' now also lists the official filings shipped with AMLPro (US forfeiture complaints, FBI releases) that name a wallet of the connected cases, with the place in the filing and which case records it, and the cases' websites that are on the bundled phishing list (parent domains count; sites with pages of many people are skipped). Bundled files only, no request to another service; only cases the user may open are read; a filing is described as an allegation or statement, not a finding of guilt. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs; 2026-12-23: licence classes A/B/C (app/intel/licence_policy.py) with a repository test; Central Intelligence shows class, shipped lists and the source register; 2026-12-23: 46 addresses from seven US forfeiture complaints and 6 from the FBI 2023 release as sourced label packs; Ransomwhere (CC BY 4.0) importer app/intel/ransomwhere.py. Tests: backend/tests/test_official_offchain_sources.py; 2026-12-23: app/intel/open_lists: 54,023 crypto phishing domains (polkadot-js, Apache-2.0) checked offline in OSINT domain lookups; 443 community-reported Ethereum scam addresses (MyEtherWallet, MIT) as low-confidence labels; off-chain source register with terms (GET /api/v1/osint/source-register); Safe Browsing and abuse.ch withheld when AMLPRO_COMMERCIAL_USE=1 until rights are recorded. Tests: backend/tests/test_open_lists.py, scripts/tests/test_open_lists_ui.cjs; 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
           "subtasks": [
             {
@@ -8272,7 +8272,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner production check of the Control centre quality tables once real alerts have outcomes",
+          "next": "Owner production check of the Control centre quality tables once real alerts have outcomes\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Measure 50/100/250/500 concurrent users in isolated load tests, p95 latency, cache hit, queue depth, provider errors, alert lag and per-tenant workload; no live provider abuse.",
           "subtasks": [
             {
               "id": "S11.6.01",
@@ -8303,7 +8303,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Owner review.",
+          "next": "Owner review.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capacity forecasting, storage tiers, provider quotas and license dashboard; zero additional spending.",
           "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified.",
           "subtasks": [
             {
@@ -9972,7 +9972,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner priority 2026-12-19 15:09: first the primary dashboard workspace for all 10 reference pages (Command Centre, eight tools, Central Intelligence), verified on production against docs/design/references; then the remaining feature-level visual enhancements and tests per docs/roadmap/UI_FEATURE_MATRIX.md (update ui_visual_progress.json with screenshot evidence; complete only when every applicable row is 100%).",
+          "next": "Owner priority 2026-12-19 15:09: first the primary dashboard workspace for all 10 reference pages (Command Centre, eight tools, Central Intelligence), verified on production against docs/design/references; then the remaining feature-level visual enhancements and tests per docs/roadmap/UI_FEATURE_MATRIX.md (update ui_visual_progress.json with screenshot evidence; complete only when every applicable row is 100%).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Accessible progressive graph rendering, heatmaps, Sankey, token distribution replay, asset dashboard, mobile charts and cross-tool UX; original assets.",
           "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions. 2026-12-19 12:07: feature-level tracker generated from every S3-S10 item and subtask (existing and planned) by scripts/ui_feature_matrix.py into docs/roadmap/UI_FEATURE_MATRIX.md and ui_feature_matrix.json: tool, workspace sub-tab, feature, functional status, visualisation, interactive controls, backend data source, visual completion %, functional and visual acceptance; per-page subtasks replaced by tool-wise subtasks so nothing is tracked twice. 2026-12-19 12:58: owner supplied 'AMLPro Complete Visual Design References' (11 pages) as the primary design inspiration; stored as docs/design/references/*.jpg with per-page component lists in docs/design/README.md; every matrix row now names its reference page and visual acceptance requires a production screenshot compared with it (same or better quality, live data only, no example values or rights badges copied).",
           "subtasks": [
             {
@@ -10177,7 +10177,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review by a person; read Dune's pricing in a browser; read prices again before quoting them.",
+          "next": "Review by a person; read Dune's pricing in a browser; read prices again before quoting them.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Benchmark Chainalysis, TRM, Elliptic, Crystal, Merkle Science, Scorechain, BlockSec, MistTrack, Forta, Hypernative, CertiK, GoPlus, Scam Sniffer, SEAL, Nansen, Arkham, Bubblemaps, Breadcrumbs, MetaSuites, DeFiLlama, DEX Screener, Etherscan, Blockscout, Solscan, mempool.space, Cloudburst, ChainArgos, Chainabuse, AMLBot, TraqIntel, Chain Trace Labs, GraphSense, Maltego, SpiderFoot, OpenCTI and MISP; distinguish public evidence from inferred future direction.",
           "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates.",
           "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 15 of the 50 named candidates were read; 35 are listed as not read. 2026-12-25: 8 more read from the makers' own pages (Scorechain, Merkle Science, Revoke.cash, GoPlus Security, Forta, Bubblemaps, Chainabuse, ThreatFox), with licence notes for Revoke.cash and ThreatFox data; 23 of 50 read, 27 listed as not read. 2026-12-26: the other 27 read (24 from makers' own pages or, where those could not be read, a named listing, index or news report) plus BlockSec Phalcon, which had no row; licence notes for Heimdall-rs, OpenCTI, SpiderFoot, Orbit (GPL-3.0, not to be copied), CryptoScamDB, URLhaus and DefiLlama data. All 50 names now have a row: 47 read, 3 not confirmed (Dune pages could not be read from here; no product page found for ChainGraph or Evidencly). Test: backend/tests/test_research_register.py checks that each of the 50 names in V2_MISSION.md has exactly one row and that the stated counts match the rows."
         },
@@ -10187,7 +10187,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import.",
+          "next": "Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evaluate reusable free components: GraphSense, Cryo, Ethereum ETL, Blockscout, NetworkX, rustworkx, Cytoscape, Sigma, ECharts, DuckDB, Polars, Arrow/Parquet, PostgreSQL/pgvector, Valkey, RQ, Foundry, Slither, Reth, electrs, Bitcoin Core, Sourcify, Alloy, web3.py, Viem, Ollama, llama.cpp, Qwen, MCP SDK, FAISS, sentence-transformers, LangGraph, PydanticAI, ONNX, Transformers, scikit-learn, PyOD, River, PyG, DGL, LightGBM, XGBoost, SHAP, OpenCTI, MISP, STIX/TAXII, Tika, Tesseract, spaCy, RapidFuzz, Splink, Trafilatura, OpenTelemetry, Prometheus, Grafana, Locust/k6, Hypothesis, Playwright, Schemathesis, ZAP, Trivy, Gitleaks, Sigstore. Verify exact licenses, terms, maintenance, resource costs and overlap before adoption; reuse existing dependencies.",
           "subtasks": [
             {
               "id": "S13.7.01",
@@ -10220,7 +10220,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Held-out real trace set and AI grounding checks need labelled real cases (owner/partner data)",
+          "next": "Held-out real trace set and AI grounding checks need labelled real cases (owner/partner data)\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Independent ground-truth benchmarks: fund-path precision target 95%+, official sanctions fixtures 100%, provenance 100%, zero cross-tenant leakage/silent failures/unsupported AI claims in acceptance fixtures, false-positive reduction target 30% versus baseline, cached lookup p95 under 2s, 500 concurrent users tested; targets not claims. Time/cluster-disjoint ML evaluation.",
           "acceptance_expansion_2026_12_13": "Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases.",
           "subtasks": [
             {
@@ -10267,7 +10267,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Quarterly gap audit and yearly accuracy review have to be carried out when they are due; nothing can stand in for them now.",
+          "next": "Quarterly gap audit and yearly accuracy review have to be carried out when they are due; nothing can stand in for them now.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): 2027–2030 review of AI agents, stablecoins, RWA, unhosted wallets, DeFi, privacy protocols, regulatory fragmentation and predictive intelligence; no private roadmap claims.",
           "subtasks": [
             {
               "id": "S13.9.01",
@@ -10356,7 +10356,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Size target met: 11,351,825 consolidated unique addresses (Central intelligence recount 2026-12-19). Remaining before COMPLETE: Padua/Princeton permission replies and MBAL commercial-rights verification (commercial use withheld until then).",
+          "next": "Size target met: 11,351,825 consolidated unique addresses (Central intelligence recount 2026-12-19). Remaining before COMPLETE: Padua/Princeton permission replies and MBAL commercial-rights verification (commercial use withheld until then).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Verified deduplicated address intelligence target 50 lakh minimum/1 crore aspirational; separate raw rows, unique addresses, labels and confidence; verify dataset commercial rights.",
           "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md; 2026-12-18: BitcoinHeist importer (app/intel/bitcoinheist.py): server downloads the UCI zip, keeps only ransomware-labelled rows, deduplicates per address, separates studies by label prefix (Montreal default; Padua and Princeton only by explicit owner choice, with licence status in each label), never stores 'white' rows; Super Admin import/status routes; tests backend/tests/test_bitcoinheist.py. Note: the 2.9M rows are mostly 'white' (unlabelled); only the ransomware-labelled subset becomes intelligence; 2026-12-18 production import (owner session): 2,916,697 rows read, 2,875,284 'white' rows not stored, 20,849 unique ransomware-labelled Bitcoin addresses stored as PUBLICLY REPORTED research labels (Montreal 3,182 CC BY 4.0; Padua 1,906 and Princeton 15,761 by owner decision pending permission), 0 invalid; 2026-12-18 GraphSense TagPacks importer (app/intel/graphsense.py, owner approved): pinned commit 85339326, MIT, source link and pack kept per label; local measurement on the real packs: 525,175 tags, 524,917 valid on supported networks, 500,417 unique addresses (bitcoin 499,851; ethereum 24,582; tron 370), 79,830 scam / 14,635 ransomware / 1,209 hack labels; full import 384 MB database growth in 20 s, so production import is staged with max_tags (default 1 lakh). Tests: backend/tests/test_graphsense.py; 2026-12-18 production GraphSense stage 1 (max_tags 100,000): 524,917 tags read, 100,000 labels stored on 92,278 unique addresses (80,674 abuse labels: 71,210 scam, 7,585 ransomware, 1,209 hack), database 26.7 MB -> 93.0 MB (+66 MB per 1 lakh labels). Combined with BitcoinHeist (20,849) the 1 lakh milestone of labelled addresses is passed; 2026-12-18: volume enlarged to 5 GB (Hobby plan, owner approved); GraphSense full import in production: 508,863 labels; BitcoinHeist observed addresses (all ~26 lakh unique addresses with aggregated daily features, no label column, not used for risk) via POST /api/v1/admin/datasets/bitcoinheist/import-observed, shown on bitcoin wallet profiles as 'Research dataset' context. Tests: test_observed_addresses_aggregate_and_never_label; 2026-12-19: MBAL staging (app/intel/mbal.py): Super Admin chunked zip upload from the Control centre or server download with the owner's Kaggle token (Railway variables; token not sent to the file host), preview of files, licence/readme, columns, row count, networks and categories without importing, delete staged file; www.kaggle.com and storage.googleapis.com added to the egress register. Tests: backend/tests/test_mbal.py, scripts/tests/test_mbal_ui.cjs; 2026-12-19 owner order: full MBAL import engine (app/intel/mbal_import.py): all rows and categories, interned strings, EVM addresses as 20-byte keys in a WITHOUT ROWID table, exact-duplicate counting, overlap with existing labels counted without merging, per-row quarantine with reasons (lowercased Base58 Bitcoin), 'sanctioned' kept as unverified intelligence outside sanctions screening and risk, rights notice and commercial-use withholding, checkpoints every 100,000 rows with resume after restart, verification recount, zip deleted only after verification and a passed backup restore drill; figures on the Data transparency page; MBAL labels shown on wallet profiles for exact lookups. Tests: backend/tests/test_mbal_import.py; 2026-12-19: Database intelligence (Super Admin, Data transparency page; app/db_intelligence.py, GET /api/v1/admin/database-intelligence): live SQL counts per label dataset (labels, unique addresses, duplicates, networks, categories, licence), sanctions lists, BitcoinHeist observations, MBAL records/unique/duplicates/quarantine/network/category and import progress, storage (database, volume, backups, staged file, size by table); cached 5 minutes with Recount now. Tests: backend/tests/test_db_intelligence.py, scripts/tests/test_dbintel_ui.cjs; 2026-12-19 08:12 UTC production finalize: verification (6 checks) passed at 05:19 UTC; backup amlpro-backup-20261219T072138631517Z written with the new AMLPRO_BACKUP_ENCRYPTION_KEY (fingerprint f07cb9ad30eb, generated in Railway, never seen in chat) and restore-drilled again before use: integrity ok, audit chain valid, mbal_labels 8,239,797 rows = verified stored records; 993 MB zip deleted (#636 reuses a fresh drilled backup when the volume has no room for a second full copy). Final figures: 10,000,000 rows read, 8,239,773 unique valid addresses (ETH 6,345,326; BNB 1,605,794; Polygon 194,783; BTC 49,320; Avalanche 44,550), 7 duplicates, 1,760,196 quarantined, 62 categories"
         },
         {
@@ -10365,7 +10365,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner review.",
+          "next": "Owner review.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Shared intelligence factory: permitted collection, normalization, deduplication, temporal labels, entity resolution, analyst review, source freshness, conflicts, versioning and hot/warm/cold storage. Evaluate OFAC, GraphSense TagPacks, Wikidata, GLEIF, SEC EDGAR, GDELT, CFPB, CISA KEV, RDAP and permitted official records; no bulk import without rights and capacity checks.",
           "evidence": "2026-12-19 (owner order 11:15): app/central_intel.py layered lookup over existing tables only (no copied database): official sanctions, attributed labels with confidence, unverified MBAL intelligence (never a sanctions match), research observations, workspace tiers/groups; EVM case-folded network-aware dedup; per-dataset policy (investigator exact-address search only, export allowed or not, commercial-use status, licence); consolidated unique counts by recount over UNION of labels, MBAL and observations, stored as snapshots; shared endpoints /api/v1/intel/central/{network}/{address} and /summaries/{network}; Super Admin workspace #central with tabs Database overview, Master address search, Entity intelligence, Risk categories, Official sanctions, Network coverage, Data sources, Imports, Quarantine, Data quality, Backup and recovery (app/central_intel_routes.py, frontend/central.js, central.css). Network health and provider monitoring stay in Network centre. Tests: backend/tests/test_central_intel.py 2026-12-22 draft PR #659 at 1c7a921f adds shared lookup across eight tools. Five UI and two backend tests passed locally. Hosted backend run 51057570414 passed. Security audit and owner acceptance remain open. Production 2026-12-25: the shared lookup is on the tool pages and the Super Admin pages open."
         }
       ]
@@ -10435,7 +10435,7 @@
     "total_entries": 554,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 69.3,
-    "v1_parent_weighted_completion_pct": 100.0,
+    "v1_parent_weighted_completion_pct": 100,
     "v2_parent_weighted_completion_pct": 57.53,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 59.03,
