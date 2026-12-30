@@ -47,7 +47,7 @@
   function weekChange(items, more) {
     const age = a => (Date.now() - Date.parse(a.created_at)) / 864e5, oldest = Math.max(0, ...items.map(age).filter(Number.isFinite));
     if (more && oldest < 14) return '';
-    const now = items.filter(a => age(a) < 7).length, before = items.filter(a => age(a) >= 7 && age(a) < 14).length;
+    const now = items.filter(a => age(a) >= 0 && age(a) < 7).length, before = items.filter(a => age(a) >= 7 && age(a) < 14).length;
     return `${num(now)} new in 7 days, ${now === before ? 'as many as' : `<span class="${now > before ? 'ds-delta-down' : 'ds-delta-up'}">${now > before ? '▲' : '▼'} ${num(Math.abs(now - before))}</span> ${now > before ? 'more' : 'fewer'} than`} in the 7 before`;
   }
   const isAdmin = () => typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
@@ -59,13 +59,30 @@
     const today = new Date(); const keys = [];
     for (let i = days - 1; i >= 0; i--) { const d = new Date(today); d.setUTCDate(d.getUTCDate() - i); keys.push(d.toISOString().slice(0, 10)); }
     const m = Object.fromEntries(keys.map(k => [k, {critical: 0, high: 0, medium: 0, low: 0}]));
-    for (const a of items) { const k = (a.created_at || '').slice(0, 10); if (m[k] && m[k][a.severity] !== undefined) m[k][a.severity]++; }
-    const mx = Math.max(1, ...keys.map(k => Object.values(m[k]).reduce((s, v) => s + v, 0)));
+    let omitted = 0;
+    for (const a of items) {
+      const when = typeof a.created_at === "string" ? Date.parse(a.created_at) : NaN;
+      if (!Number.isFinite(when) || when > today.getTime()) { omitted++; continue; }
+      const k = new Date(when).toISOString().slice(0, 10);
+      if (!m[k]) continue;
+      if (!Object.hasOwn(m[k], a.severity)) { omitted++; continue; }
+      m[k][a.severity]++;
+    }
+    const total = k => Object.values(m[k]).reduce((s, v) => s + v, 0);
+    const peak = Math.max(0, ...keys.map(total)), mx = Math.max(1, peak);
     const W = 560, H = 180, step = (W - 40) / keys.length, bw = Math.min(26, step - 6);
     const g = keys.map((k, i) => { let y = H - 24; return SEV.slice().reverse().map(([s, l, c]) => { const h = m[k][s] / mx * (H - 44); y -= h; return h ? `<rect x="${32 + i * step}" y="${y}" width="${bw}" height="${h}" fill="${c}"><title>${k} ${l}: ${m[k][s]}</title></rect>` : ''; }).join(''); }).join('');
-    const ticks = keys.map((k, i) => i % Math.ceil(keys.length / 7) ? '' : `<text x="${32 + i * step}" y="${H - 6}" class="xv-ax">${e(k.slice(5))}</text>`).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" class="xv-chart" role="img" aria-label="Alerts created per day by severity, last ${days} days"><line x1="28" x2="${W}" y1="${H - 24}" y2="${H - 24}" class="xv-base"></line>${g}${ticks}<text x="0" y="14" class="xv-ax">${mx} max</text></svg>` +
-      `<div class="ds-legend">${SEV.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>UTC days</span></div>`;
+    const rows = keys.slice().reverse().map(k => {
+      const breakdown = SEV.filter(([s]) => m[k][s]).map(([s, label]) => label + ' ' + m[k][s]).join(', ');
+      return `<tr><th scope="row"><time datetime="${k}">${k}</time></th><td>${total(k)}</td><td>${breakdown || 'None'}</td></tr>`;
+    }).join('');
+    const times = [keys[0], keys[Math.floor(days / 2)], keys[days - 1]];
+    return `<div class="ds-day-axis"><span>UTC days</span><span>Daily peak ${peak}</span></div>` +
+      `<svg viewBox="0 0 ${W} ${H}" class="xv-chart" role="img" aria-label="Alerts created per day by severity, last ${days} days. Daily peak ${peak}. Counts follow the chart."><line x1="28" x2="${W}" y1="${H - 24}" y2="${H - 24}" class="xv-base"></line>${g}</svg>` +
+      `<div class="ds-day-axis">${times.map(k => `<time datetime="${k}">${k.slice(5)}</time>`).join('')}</div>` +
+      `<div class="ds-legend">${SEV.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` +
+      (omitted ? `<p class="hint">${omitted} alert(s) omitted due to missing or invalid dates or severity.</p>` : '') +
+      `<details class="ds-day-counts"><summary>Daily counts by severity</summary><table aria-label="Retrieved alerts by UTC date"><thead><tr><th scope="col">UTC date</th><th scope="col">Total</th><th scope="col">Severity</th></tr></thead><tbody>${rows}</tbody></table></details>`;
   }
 
   const D = {};

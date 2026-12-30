@@ -108,3 +108,19 @@ test('a page that starts with a form keeps the form above the figures', () => {
     assert.match(card.slice(0, 2500), /<(input|select|textarea)/, page);
   }
 });
+
+test('Monitor offers exact daily counts in UTC, including zero days and data gaps', () => {
+  const chart = load({}).ctx.window.__dashboards.stackedDays;
+  const day = new Date(Date.now() - 864e5).toISOString().slice(0,10);
+  const previous = new Date(Date.now() - 2*864e5).toISOString().slice(0,10);
+  const html = chart([{created_at: day+'T01:00:00+03:00', severity:'high'},
+    {created_at: previous+'T12:00:00Z', severity:'low'}, {created_at:'bad', severity:'high'},
+    {created_at: previous, severity:'<img>'}], 14);
+  assert.match(html, /Daily peak 2/);
+  assert.ok(html.includes(previous+'</time></th><td>2</td><td>High 1, Low 1'));
+  assert.match(html, /2 alert\(s\) omitted/);
+  assert.doesNotMatch(html, /<img>/);
+  assert.equal((html.match(/scope="row"/g)||[]).length,14);
+  assert.match(chart([],14), /Daily peak 0/);
+  assert.equal(chart([],14).split("<td>None</td>").length-1,14);
+});

@@ -45,3 +45,43 @@ def test_token_safety_flags_fake_symbols_and_unlisted_contracts():
     assert [w["code"] for w in r["warnings"]] == ["unlisted_contract_for_known_symbol", "lookalike_symbol"]
     assert r["warnings"][0]["issuer_listed"] == ["0xdac17f958d2ee523a2206206994597c13d831ec7"]
     assert token_safety("ethereum", [real])["warnings"] == []
+
+
+def test_noisy_or_unsuccessful_outgoing_rows_do_not_establish_payment():
+    for change in ({"amount": "0"}, {"amount": None}, {"amount": "NaN"}, {"amount": "Infinity"},
+                   {"amount": "-2"}, {"status": " Error "}, {"status": "failed"}, {"status": " FAILED "}, {"status": "rejected"}, {"status": "pending"}, {"status": "reverted"},
+                   {"flags": ["lookalike_token"]}):
+        profile = _profile()
+        profile["transfers"].append(dict(profile["transfers"][0], to_address=FAKE, **change))
+        assert assess(profile, FAKE, [], None)["notes"], change
+        assert not assess(profile, REAL, [], None)["warnings"], change
+
+
+def test_base58_identity_and_lookalike_preserve_case():
+    original = "TAbC" + "D" * 26 + "xYzQ"
+    other = "TAbC" + "d" * 26 + "xYzQ"
+    profile = {"transfers": [{"direction": "out", "to_address": original, "amount": "1"},
+                             {"direction": "in", "from_address": other, "amount": "0"}]}
+    result = assess(profile, other, [], None)
+    assert result["notes"]
+    assert result["warnings"][0]["resembles"] == [original]
+    assert result["warnings"][1]["code"] == "only_zero_or_dust_contact"
+    assert not assess(profile, original, [], None)["warnings"]
+
+
+def test_real_payment_with_dust_is_not_dust_only_and_evm_case_is_ignored():
+    profile = _profile()
+    profile["transfers"].append({"direction": "in", "from_address": REAL.upper(), "amount": "0"})
+    result = assess(profile, REAL.upper(), [], None)
+    assert not result["notes"] and not result["warnings"]
+
+
+def test_failed_receipts_neither_plant_an_address_nor_hide_real_dust():
+    profile = _profile()
+    dust = profile["transfers"][1]
+    dust["status"] = "error"
+    warning = "only_zero_or_dust_contact"
+    assert warning not in {w["code"] for w in assess(profile, FAKE, [], None)["warnings"]}
+    dust["status"] = "success"
+    profile["transfers"].append(dict(dust, status="pending", amount="1000", flags=[]))
+    assert warning in {w["code"] for w in assess(profile, FAKE, [], None)["warnings"]}

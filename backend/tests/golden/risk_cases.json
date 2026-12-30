@@ -42,6 +42,8 @@
      "behaviour": ["rapid_movement", "splitting", "peel_chain_like", "dormant_activation"], "transfers": 80, "complete": false, "counterparties": 40, "days_since": 2},
     {"id": "G19", "name": "Exchange wallet with a direct sanctioned counterparty", "expect": ["High", "Critical"],
      "labels": [["exchange", "OFFICIALLY CONFIRMED"]], "direct_sanctioned": 1, "behaviour": ["splitting", "consolidation"],
-     "transfers": 100, "complete": false, "counterparties": 60, "days_since": 0}
+     "transfers": 100, "complete": false, "counterparties": 60, "days_since": 0},
+    {"id": "G20", "name": "Wallet that the issuer of a stablecoin froze", "expect": ["High"],
+     "labels": [["issuer-freeze", "INDEPENDENTLY VERIFIED"]], "transfers": 40, "complete": true, "counterparties": 12, "days_since": 15}
 ]
 }

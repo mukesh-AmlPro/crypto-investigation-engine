@@ -62,6 +62,27 @@ def _key(address: str) -> str | None:
     return a[:4] + "…" + a[-4:]
 
 
+def _identity(address: str) -> str:
+    return address.lower() if re.fullmatch(r"0[xX][0-9a-fA-F]{40}", address) else address
+
+
+def is_unsettled(t: dict) -> bool:
+    """Reject known non-settlements while supporting providers that omit status."""
+    return t.get("direction") == "failed" or str(t.get("status") or "").strip().lower() in {
+        "error", "failed", "failure", "reverted", "pending", "dropped", "cancelled", "canceled", "rejected",
+    }
+
+
+def _positive_transfer(t: dict) -> bool:
+    if is_unsettled(t) or is_noise(t):
+        return False
+    try:
+        amount = Decimal(str(t.get("amount")))
+        return amount.is_finite() and amount > 0
+    except InvalidOperation:
+        return False
+
+
 def _is_zero(amount) -> bool:
     try:
         return amount not in (None, "") and Decimal(str(amount)) == 0
@@ -76,18 +97,18 @@ def _is_dust_token(t: dict) -> bool:
         a = Decimal(str(t.get("amount")))
     except (InvalidOperation, ValueError):
         return False
-    return 0 < a < DUST
+    return a.is_finite() and 0 < a < DUST
 
 
 def _listed_contracts() -> dict[tuple[str, str], set[str]]:
-    """(network, SYMBOL) -> issuer-listed contract identifiers, compared case-insensitively."""
+    """(network, SYMBOL) -> issuer-listed contract identifiers, preserving case outside EVM hex addresses."""
     global _LISTED
     if _LISTED is None:
         try:
             from app.intel.asset_registry import issuer_asset_records
             listed: dict[tuple[str, str], set[str]] = defaultdict(set)
             for row in issuer_asset_records():
-                listed[(row["network"], row["symbol"].upper())].add(row["identifier"].lower())
+                listed[(row["network"], row["symbol"].upper())].add(_identity(row["identifier"]))
             _LISTED = dict(listed)
         except Exception:  # a registry problem must never break history; the check is simply skipped
             return {}
@@ -101,22 +122,24 @@ def _unlisted_contract(t: dict) -> bool:
     if t.get("kind") != "token" or not isinstance(t.get("asset"), str) or not t.get("contract"):
         return False
     listed = _listed_contracts().get((t.get("network"), t["asset"].strip().upper()))
-    return bool(listed) and str(t["contract"]).lower() not in listed
+    return bool(listed) and _identity(str(t["contract"])) not in listed
 
 
 def annotate(address: str, items: list[dict]) -> int:
     """Add ``flags`` to suspicious rows in place; return how many rows were flagged."""
-    own = (address or "").lower()
+    own = _identity(address or "")
     seen: dict[str, dict] = defaultdict(lambda: {"paid": 0, "bait": False, "first": "~", "rows": 0})
     for t in items:
         cp = t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
-        if not isinstance(cp, str) or cp.lower() == own:
+        if not isinstance(cp, str) or _identity(cp) == own:
             continue
-        s, zero = seen[cp], _is_zero(t.get("amount"))
+        s, zero = seen[_identity(cp)], _is_zero(t.get("amount"))
+        if is_unsettled(t):
+            continue
         s["rows"] += 1
         if zero:
             s["bait"] |= t.get("kind") != "native"  # a coin transfer of nothing is an ordinary contract call
-        elif not (_fake_symbol(t.get("asset")) or _is_dust_token(t)):
+        elif _positive_transfer(t) and not (_fake_symbol(t.get("asset")) or _is_dust_token(t)):
             s["paid"] += t.get("direction") == "out"
             s["first"] = min(s["first"], str(t.get("timestamp") or "~"))
     groups: dict[str, list[str]] = defaultdict(list)
@@ -130,21 +153,19 @@ def annotate(address: str, items: list[dict]) -> int:
         return (not s["paid"], s["bait"], -s["paid"], s["first"], -s["rows"])
     fakes = set()
     for members in groups.values():
-        distinct = {m.lower() for m in members}
-        if len(distinct) < 2:
+        if len(members) < 2:
             continue
         ranked = sorted(members, key=rank)
-        other = next(m for m in ranked if m.lower() != ranked[0].lower())
-        if rank(ranked[0]) == rank(other):
+        if rank(ranked[0]) == rank(ranked[1]):
             continue
-        fakes.update(m for m in ranked[1:] if m.lower() != ranked[0].lower())
+        fakes.update(ranked[1:])
     flagged = 0
     for t in items:
         cp = t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
         flags = []
         if _is_zero(t.get("amount")):
             flags.append("zero_value")
-        if cp in fakes:
+        if isinstance(cp, str) and _identity(cp) in fakes:
             flags.append("lookalike_address")
         if _fake_symbol(t.get("asset")):
             flags.append("lookalike_token")
