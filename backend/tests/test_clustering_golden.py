@@ -11,7 +11,7 @@ FIXTURES = json.loads((Path(__file__).parent / "golden" / "clustering_cases.json
 
 def _row(item):
     return {
-        "tx_hash": item["tx"], "from_address": item["from"], "to_address": item["to"],
+        "tx_hash": item["tx"], "amount": item.get("amount", "1"), "from_address": item["from"], "to_address": item["to"],
         "status": item.get("status", "success"), "asset": item.get("asset", "ETH"),
         "kind": item.get("kind", "native"), "contract": item.get("contract"),
         "block": 100, "timestamp": "2026-01-01T00:00:00Z",

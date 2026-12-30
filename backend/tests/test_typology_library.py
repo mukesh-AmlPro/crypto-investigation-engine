@@ -93,10 +93,15 @@ def test_assistant_and_history_flag_thresholds_match_code():
         assert re.search(rf"\b{asset} {re.escape(limit)}[,)]", BY_RULE["assistant:dust_transfers"]["rule"]), asset
     _says("assistant:dust_transfers", f"at least {_one(r'len\(dust\) >= (\d+)', code)} incoming")
     _says("history_flag:dust_token", f"below {poisoning.DUST:f}")
-    chars = _one(r"ka\[:(\d+)\] == kb", code)
-    _says("assistant:address_poisoning", f"first {chars} and last {_one(r'ka\[-(\d+):\]', code)} characters")
+    # Both detectors use the same address comparison key.
+    assert assistant._key is poisoning._key
+    key_code = _source("poisoning.py")
+    first = _one(r'return a\[:(\d+)\] \+', key_code)
+    last = _one(r'\+ a\[-(\d+):\]', key_code)
+    _says("assistant:address_poisoning", f"first {first} and last {last} characters",
+          "Both transaction references", "payment count", "A tie at the top flags none")
     _says("assistant:unsolicited_tokens", f"At least {_one(r'len\(unsolicited\) >= (\d+)', code)} distinct")
-    _says("assistant:repeated_transfers", f"at least {_one(r'for \(to, asset, amount\).*if n >= (\d+)\]', code)} outgoing")
+    _says("assistant:repeated_transfers", f"at least {_one(r'if len\(hashes\) >= (\d+)\]', code)} outgoing")
     _says("assistant:repeated_payout_ratio", f"within {_one(r'ts - start <= timedelta\(minutes=(\d+)\)', code)} minutes",
           f"at least {_one(r'if len\(xs\) >= (\d+)', code)} times")
 

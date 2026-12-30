@@ -70,6 +70,14 @@ async function check() {
         await section.getByRole('button', {name: 'Addresses', exact: true}).click();
       }
       if (route === 'assistant') assert.equal(await panel.locator('.dash-task').count(), 5);
+      if (route === 'watchlist') {
+        const counts = panel.locator('.ds-day-counts summary');
+        await counts.focus();
+        await counts.press('Enter');
+        const table = panel.getByRole('table', {name: 'Retrieved alerts by UTC date'});
+        await table.waitFor();
+        assert.equal(await table.locator('tbody tr').count(), 14);
+      }
       for (const width of [360, 768, 1440]) {
         await page.setViewportSize({width, height: 920});
         await page.evaluate(() => document.fonts.ready.then(() => true));

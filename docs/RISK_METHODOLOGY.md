@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.5-behaviour-sets-no-minimum)
+# Risk Methodology (risk-0.6-issuer-freeze)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -14,7 +14,7 @@
 | Wallet relationships | 10% | Share of counterparties with high-risk labels × 3, max 100 |
 | Recency | 5% | Recent activity amplifies only when another risk factor is present |
 
-Label category risk: sanctioned 100, ransomware 95, darknet/hack 90, scam 85, mixer 80, law-enforcement seizure 60, gambling 30. Classification reliability: OFFICIALLY CONFIRMED 1.0, INDEPENDENTLY VERIFIED 0.9, PUBLICLY REPORTED 0.7, COMMUNITY LABEL 0.5, HEURISTIC 0.4, UNVERIFIED 0.25, USER-ADDED NOTE 0.
+Label category risk: sanctioned 100, ransomware 95, darknet/hack 90, scam 85, mixer 80, law-enforcement seizure 60, frozen by Tether or Circle 60 on the wallet itself (30 when it is a counterparty), gambling 30. Classification reliability: OFFICIALLY CONFIRMED 1.0, INDEPENDENTLY VERIFIED 0.9, PUBLICLY REPORTED 0.7, COMMUNITY LABEL 0.5, HEURISTIC 0.4, UNVERIFIED 0.25, USER-ADDED NOTE 0.
 
 Score = Σ(factor score × weight) rescaled over the factors that have data.
 
@@ -35,9 +35,9 @@ In risk-0.1, one strong signal was diluted by the weighted average of the other 
   - publicly reported → 60 (High);
   - community or heuristic → 30 (Medium);
   - user notes → none.
-- Own label, category 60–79 (law-enforcement seizure): official → 60; community or heuristic → 25.
+- Own label, category 60–79 (law-enforcement seizure, frozen by Tether or Circle): official or verified → 60; community or heuristic → 25.
 - Possible (unconfirmed) sanctions match → 40 (Medium) until reviewed.
-- Direct transfer with a high-risk-labelled counterparty → 30 (Medium).
+- Direct transfer with a high-risk-labelled counterparty → 30 (Medium). Not for a counterparty whose only high-risk label is a freeze by Tether or Circle: that counts 30 of 100 in the exposure factor and sets no minimum (risk-0.6).
 - Behavioural indicators: none since risk-0.5. See "Behaviour measured on ordinary wallets" below.
 - High-risk-labelled counterparties (relationship score ≥ 60) → 30 (Medium).
 
@@ -52,7 +52,7 @@ A wallet with an officially confirmed or independently verified label in the cat
 0–24 Low · 25–59 Medium · 60–89 High · 90–100 Critical.
 
 ## Transaction risk
-Version `tx-risk-0.5-documented-evidence`. The strongest single finding sets the score; findings are not averaged, and each is listed with its source.
+Version `tx-risk-0.6-issuer-freeze`. The strongest single finding sets the score; findings are not averaged, and each is listed with its source.
 
 | Finding | Score |
 |---|---|
@@ -142,3 +142,11 @@ The synthetic scoring contract fixtures are documented in [Risk calibration case
 
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.
+
+## Wallets frozen by Tether or Circle (2026-12-25, risk-0.5 → risk-0.6)
+Decision of the owner. The issuers write every freeze into the events of their own contracts, so the fact, its date and its transaction can be checked. What a freeze means is less certain: it is a decision
+of the issuer, often after a request of an authority, it is no court finding, and about one in ten freezes by Tether on TRON was lifted again (1,024 of 9,792). A wallet that was released is not counted.
+- The wallet itself is frozen → at least 60 (High).
+- It dealt with a frozen wallet → 30 of 100 in the exposure factor, no minimum. In the measurement of the same day 68 of 240 wallets that were frozen later had done so before, and 1 of 240 ordinary ones.
+- One transaction with a frozen wallet → 30 (Medium).
+- Screening: a frozen wallet is "High-Risk Exposure" with the reason in words, not "Verified Illicit Attribution"; dealing with one is "Suspicious / Under Review".

@@ -627,7 +627,8 @@ async def check_watch(watch_id: str) -> dict:
                 hop_candidates.append((t, cp, info))
             risky = [l for l in labels.get(cp, []) if HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60]
             if rules["alert_high_risk"] and risky:
-                raised += _raise_alert(db, watch, "high_risk_counterparty", "Transfer with a high-risk labelled address",
+                only_frozen = all(l["category"] == "issuer-freeze" for l in risky)
+                raised += _raise_alert(db, watch, "high_risk_counterparty", "Transfer with an address that Tether or Circle froze" if only_frozen else "Transfer with a high-risk labelled address",
                                        {**info, "labels": [{"label": l["label"], "category": l["category"],
                                                             "classification": l["classification"], "source": l.get("source")}
                                                            for l in risky]}, t["tx_hash"])
