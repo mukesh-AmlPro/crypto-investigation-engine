@@ -101,9 +101,11 @@ marked as going to an imitator, which is the warning that would hurt most if it 
 from addresses that copy the first six and the last five or six characters of another counterparty, so they look like real poisoning. Sanctioned TRON wallets
 receive far more spam, mostly zero-value rows and imitating addresses.
 
-**For a person to look at:** two sanctioned TRON wallets sent real value to an address marked as an imitator (four payments in April to June 2023,
-1,200 and 2,700 USDT and two of a token named WRAP). Each address paid shares its first and last four characters with two or three other counterparties of the wallet.
-Either the wallet was deceived, or the rule marked real counterparties. The pairs are in `flags_tron.json`; nobody has checked them.
+**Evidence review on 28 December 2026.** The saved TRON sample contains four distinct outgoing transaction hashes across two sanctioned wallets.
+Two rows show the symbol USDT (1,200 and 2,700) and two show WRAP (4,500 and 10,530). Each destination shares the first and last four characters
+with two or three distinct counterparties. These are reported token amounts. The saved sample omits contract identifiers and settlement status,
+so it cannot establish token authenticity, market value, loss or intent. The pairs in `flags_tron.json` still need independent investigator review.
+New runs record contract, token ID and status when available and exclude known failed or pending payments. The table above retains its original sample.
 
 **Limits:** nobody checked the ordinary wallets. A Bitcoin address of one type starts with the same characters (`bc1q`, and every TRON address with
 `T`), so the rule compares fewer free characters there than on Ethereum. Ethereum-type networks were not measured (see below: the source limited requests).
