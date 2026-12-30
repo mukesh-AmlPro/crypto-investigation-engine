@@ -97,13 +97,13 @@ def test_spam_and_fake_tokens_are_listed_apart_and_never_priced(chain):
     assert out["volume"]["rows"] == [] and out["volume"]["spam_rows"][0]["contract"] == FAKE
 
 
-@pytest.mark.parametrize("answer,reason", [(None, "price unavailable"), (quote(1, age=7 * 3600), "price too old"),
-                                           (quote(1, confidence=0.2), "price source reports low confidence"),
-                                           (quote(-1), "invalid price quote")])
+@pytest.mark.parametrize("answer,reason", [(None, "price unavailable"), (dict(price=1, age=7 * 3600), "price too old"),
+                                           (dict(price=1, confidence=0.2), "price source reports low confidence"),
+                                           (dict(price=-1), "invalid price quote")])
 def test_missing_or_unusable_price_is_not_zero(chain, answer, reason):
     chain["balance"]["tokens"] = [token("ABC", TOKEN, "10")]
     if answer:
-        chain["prices"][f"ethereum:{TOKEN}"] = answer
+        chain["prices"][f"ethereum:{TOKEN}"] = quote(**answer)
     out = build()
     row = out["assets"][1]
     assert row["usd_value"] is None and row["not_priced_reason"] == reason

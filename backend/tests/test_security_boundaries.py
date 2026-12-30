@@ -15,14 +15,14 @@ HOST_RE = re.compile(r"https?://([A-Za-z0-9.-]+)")
 
 
 def _listed_hosts() -> set[str]:
-    lines = (ROOT / "docs" / "EGRESS_HOSTS.txt").read_text().splitlines()
+    lines = (ROOT / "docs" / "EGRESS_HOSTS.txt").read_text(encoding="utf-8").splitlines()
     return {line.strip().lower() for line in lines if line.strip() and not line.startswith("#")}
 
 
 def _source_hosts() -> dict[str, str]:
     found = {}
     for path in sorted((ROOT / "backend" / "app").rglob("*.py")):
-        for host in HOST_RE.findall(path.read_text()):
+        for host in HOST_RE.findall(path.read_text(encoding="utf-8")):
             host = host.strip(".").lower()
             if "." in host:
                 found.setdefault(host, str(path.relative_to(ROOT)))
@@ -42,7 +42,7 @@ def test_reviewed_list_has_no_stale_entries():
 
 
 def test_policy_record_documents_each_boundary():
-    text = (ROOT / "docs" / "SECURITY_BOUNDARIES.md").read_text()
+    text = (ROOT / "docs" / "SECURITY_BOUNDARIES.md").read_text(encoding="utf-8")
     for heading in ("## Outbound requests (egress)", "## User-supplied URLs", "## Tenancy", "## Roles and sessions",
                     "## Rate limiting across workers", "## Alert deduplication", "## Enterprise identity"):
         assert heading in text, heading

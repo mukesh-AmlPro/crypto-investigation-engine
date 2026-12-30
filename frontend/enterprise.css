@@ -113,6 +113,12 @@ summary,.page li{overflow-wrap:anywhere}
 body.light .ds-bar-track{background:var(--tone-blue-94-b)}
 .ds-bar-fill{height:100%;background:var(--gold,var(--accent));border-radius:3px;min-width:2px}
 .ds-bar-value{font-variant-numeric:tabular-nums;text-align:right;min-width:70px}
+.ds-day-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ds-day-counts{margin-top:12px;border-top:1px solid var(--line);font-size:13px}
+.ds-day-counts summary{cursor:pointer;padding:12px 0;font-weight:600}
+.ds-day-counts table{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.ds-day-counts th,.ds-day-counts td{padding:7px 4px;font-size:12px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.ds-day-counts time{white-space:nowrap}
 .ds-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted)}
 .ds-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .ds-timeline{display:grid;gap:0;position:relative;padding-left:22px}

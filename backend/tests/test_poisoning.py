@@ -93,3 +93,41 @@ def test_the_address_that_was_paid_is_not_the_imitation():
 
 def test_full_width_letters_are_a_fake_symbol_and_the_dong_sign_is_not():
     assert poisoning._fake_symbol("\uff35\uff33\uff24\uff34") and not poisoning._fake_symbol("USD\u20ae0") and not poisoning._fake_symbol("\u6cf0\u8fbe\u5e01")
+
+
+def test_case_sensitive_lookalikes_and_combined_hex_payment_history():
+    real = "TXYZ" + "A" * 26 + "1234"
+    fake = real[:6] + "a" + real[7:]
+    items = [row("out", real, "1", "h1"), row("in", fake, "0", "h2")]
+    poisoning.annotate(ME, items)
+    assert "flags" not in items[0]
+    assert set(items[1]["flags"]) == {"lookalike_address", "zero_value"}
+    rows = [row("out", REAL, "1", "h1"), row("out", REAL.upper(), "1", "h2"), row("out", FAKE, "1", "h3")]
+    poisoning.annotate(ME, rows)
+    assert all("flags" not in item for item in rows[:2])
+    assert rows[2]["flags"] == ["lookalike_address"]
+
+
+def test_invalid_or_unsuccessful_amounts_do_not_establish_paid_recipient():
+    for amount, status in [("NaN", "success"), ("Infinity", "success"), ("3", "failed"), ("1", "pending"), ("5", " ERROR ")]:
+        items = [row("out", REAL, "5", "h1"),
+                 dict(row("out", FAKE, amount, "h2"), status=status),
+                 dict(row("out", FAKE, amount, "h3"), status=status),
+                 dict(row("in", FAKE, "NaN", "h4"), kind="token")]
+        poisoning.annotate(ME, items)
+        assert "flags" not in items[0]
+        assert all(item["flags"] == ["lookalike_address"] for item in items[1:])
+
+
+def test_registry_comparisons_preserve_case_for_non_evm_contracts():
+    for network, symbol, contract in [
+        ("tron", "USDT", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"),
+        ("solana", "USDC", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+    ]:
+        item = {"kind": "token", "network": network, "asset": symbol, "contract": contract}
+        assert not poisoning._unlisted_contract(item)
+        assert poisoning._unlisted_contract(dict(item, contract=contract[:1] + contract[1].lower() + contract[2:]))
+    evm = {"kind": "token", "network": "ethereum", "asset": "USDT",
+           "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7"}
+    assert not poisoning._unlisted_contract(evm)
+    assert not poisoning._unlisted_contract(dict(evm, contract=evm["contract"].lower()))

@@ -122,7 +122,7 @@
     },
     {
       "name": "webauthn",
-      "requirement": "webauthn==3.0.1",
+      "requirement": "webauthn==3.1.0",
       "version_status": "PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",
@@ -140,7 +140,7 @@
     },
     {
       "name": "pillow",
-      "requirement": "pillow>=12",
+      "requirement": "pillow>=13.0.0",
       "version_status": "NOT_PINNED",
       "license_expression": "MIT-CMU",
       "review_status": "PARTIAL",

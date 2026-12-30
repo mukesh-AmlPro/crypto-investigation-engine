@@ -55,6 +55,19 @@ class FlagBenchmarkValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid warning row count"):
             validate_report(self.report, FLAGS)
 
+    def test_false_payment_details_fail_even_when_counts_reconcile(self):
+        report = json.loads((DOCS / "flags_tron.json").read_text(encoding="utf-8"))
+        first = next(p for w in report["groups"]["sanctioned"]["details"] for p in w["value_to_lookalike"])
+        for change in ({"tx_hash": " "}, {"amount": "0"}, {"amount": "NaN"}, {"status": "failed"},
+                       {"looks_like": []}, {"looks_like": [first["to"]]}, {"looks_like": ["another"]}):
+            with self.subTest(change=change):
+                original = first.copy()
+                first.update(change)
+                with self.assertRaises(ValueError):
+                    validate_report(report, FLAGS)
+                first.clear()
+                first.update(original)
+
     def test_wrong_percentage_fails(self):
         self.report["percent_of_wallets"]["zero_value"]["ordinary"] = 99.9
         with self.assertRaisesRegex(ValueError, "percent_of_wallets mismatch"):

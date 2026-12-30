@@ -346,7 +346,7 @@
   "title": "Look-alike address (poisoning)",
   "scope": "Exact character comparison. It does not identify who made the address.",
   "looksLike": "A second address that starts and ends like one the wallet really uses.",
-  "rule": "Assistant: a counterparty has the same first 4 and last 4 characters as an address this wallet paid an amount above 0, is a different address, and was never itself paid. History flag: in one page of history, addresses share first 4 and last 4 characters; the one with the most transfers is treated as real and the others are flagged. A tie flags none.",
+  "rule": "Assistant: a counterparty has the same first 4 and last 4 characters as an address this wallet paid an amount above 0, is a different address, and has no positive payment in the retrieved sample. Both transaction references are included. History flag: in one page of history, addresses share first 4 and last 4 characters; the comparison ranks addresses by evidence of payment, absence of empty token transfers, payment count, earliest positive transfer and finally transfer count. Lower-ranked addresses are flagged only when there is a unique top match. A tie at the top flags none.",
   "example": "Invented example (synthetic / illustrative only): a wallet paid 0x12ab…(middle)…89ef 500 USDT. Later 0x12ab…(another middle)…89ef sends it 0 USDT.",
   "counterexample": "Two addresses share the first 4 characters but not the last 4. They do not match.",
   "ordinary": [
@@ -377,7 +377,7 @@
   "title": "Dust deposits",
   "scope": "Tiny amounts alone are weak evidence.",
   "looksLike": "Very small incoming amounts, often several of them.",
-  "rule": "Assistant: at least 3 incoming transfers above 0 and at or below the dust limit of the asset (AVAX 0.0001, BCH 0.00001, BNB 0.00001, BTC 0.00001, DAI 0.01, DOGE 1, ETH 0.00001, LTC 0.0001, MATIC 0.001, POL 0.001, S 0.001, SOL 0.0001, TRX 1, USDC 0.01, USDT 0.01). History flag: an incoming token amount above 0 and below 0.000001.",
+  "rule": "Assistant: at least 3 incoming transactions with transfers above 0 and at or below the dust limit of the asset (AVAX 0.0001, BCH 0.00001, BNB 0.00001, BTC 0.00001, DAI 0.01, DOGE 1, ETH 0.00001, LTC 0.0001, MATIC 0.001, POL 0.001, S 0.001, SOL 0.0001, TRX 1, USDC 0.01, USDT 0.01). History flag: an incoming token amount above 0 and below 0.000001.",
   "example": "Invented example (synthetic / illustrative only): a wallet receives 0.005 USDT, 0.002 USDT and 0.001 USDT from unknown addresses.",
   "counterexample": "Only 2 small deposits arrive. The assistant lead does not appear.",
   "ordinary": [
@@ -498,7 +498,7 @@
   "title": "Funds sent to a labelled exchange",
   "scope": "Depends on the label and its source.",
   "looksLike": "The wallet sends funds to an address labelled as an exchange.",
-  "rule": "Assistant: an outgoing transfer to a counterparty with an 'exchange' label. Watch alert: the same, when the label is officially confirmed, independently verified, publicly reported or a community label.",
+  "rule": "Assistant: a positive outgoing payment to a counterparty with an 'exchange' label. Watch alert: the same, when the label is officially confirmed, independently verified, publicly reported or a community label.",
   "example": "Invented example (synthetic / illustrative only): a wallet sends 3 ETH to an address labelled as an exchange deposit.",
   "counterexample": "The address has no exchange label. The lead does not appear, even if an exchange controls it.",
   "ordinary": [
@@ -557,7 +557,7 @@
   "title": "Contact with a labelled mixer",
   "scope": "Depends on the label and its source.",
   "looksLike": "A transfer to or from an address labelled as a mixing service.",
-  "rule": "Any incoming or outgoing transfer with a counterparty that has a 'mixer' label.",
+  "rule": "A positive incoming or outgoing transfer with a counterparty that has a 'mixer' label.",
   "example": "Invented example (synthetic / illustrative only): a wallet sends 1 ETH to an address labelled as a mixer.",
   "counterexample": "The counterparty's own counterparty is a mixer. This lead covers direct transfers only.",
   "ordinary": [
@@ -588,7 +588,7 @@
   "title": "Same amount sent again and again",
   "scope": "Exact amount matching.",
   "looksLike": "One recipient gets the identical amount several times.",
-  "rule": "Same recipient, asset and exact amount in at least 3 outgoing transfers.",
+  "rule": "Same recipient, asset, contract, token ID and exact amount in at least 3 outgoing transactions. Each transaction counts once.",
   "example": "Invented example (synthetic / illustrative only): a wallet sends 250 USDT to one address on 3 different days.",
   "counterexample": "The amounts are 250, 250 and 249. Only 2 are identical, so there is no lead.",
   "ordinary": [
@@ -618,7 +618,7 @@
   "title": "Repeated two-way payout split",
   "scope": "Shows a fixed proportion, not who receives the money.",
   "looksLike": "Funds are split between two addresses in the same proportion each time.",
-  "rule": "Two-recipient splits (same transaction, or two transfers of one asset within 10 minutes) with the same whole-number percentage share, at least 3 times.",
+  "rule": "Two-recipient splits of one instrument (same transaction, or two transfers within 10 minutes using timestamps with offsets) with the same whole-number percentage share, at least 3 times.",
   "example": "Invented example (synthetic / illustrative only): 3 times a wallet pays two addresses 80 and 20, then 160 and 40, then 40 and 10 USDT. Each is 80/20.",
   "counterexample": "Only 2 splits show the same share. There is no lead.",
   "ordinary": [
@@ -649,7 +649,7 @@
   "title": "Possible laundering path",
   "scope": "A combination lead. It is not a finding of laundering.",
   "looksLike": "The layering-like pattern appears and the wallet also touches an exchange or mixer.",
-  "rule": "The behaviour indicator 'possible_layering' triggered AND at least one outgoing transfer to a labelled exchange or any transfer with a labelled mixer.",
+  "rule": "The behaviour indicator 'possible_layering' triggered AND at least one outgoing transfer to a labelled exchange or a labelled mixer.",
   "example": "Invented example (synthetic / illustrative only): a wallet matches possible layering and also sends 2 ETH to an address labelled as an exchange.",
   "counterexample": "Possible layering triggers but no exchange or mixer is labelled among the counterparties. There is no lead.",
   "ordinary": [
