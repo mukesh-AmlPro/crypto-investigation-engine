@@ -122,7 +122,7 @@
     },
     {
       "name": "webauthn",
-      "requirement": "webauthn==3.0.1",
+      "requirement": "webauthn==3.1.0",
       "version_status": "PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",

@@ -10435,7 +10435,7 @@
     "total_entries": 554,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 69.3,
-    "v1_parent_weighted_completion_pct": 100,
+    "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 57.53,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 59.03,
