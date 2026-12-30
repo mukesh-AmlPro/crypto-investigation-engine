@@ -40,5 +40,5 @@ def test_the_whole_way_of_the_evidence_is_listed(client, monkeypatch):  # noqa: 
 
 def test_every_listed_action_is_really_written_somewhere():
     from pathlib import Path
-    code = "\n".join(p.read_text() for p in Path(case_custody.__file__).parent.rglob("*.py") if p.name != "case_custody.py")
+    code = "\n".join(p.read_text(encoding="utf-8") for p in Path(case_custody.__file__).parent.rglob("*.py") if p.name != "case_custody.py")
     assert [a for a in case_custody.ACTIONS if f'"{a}"' not in code and f'"{a.removeprefix("case.")}"' not in code and f"'{a.removeprefix('case.')}'" not in code] == []
