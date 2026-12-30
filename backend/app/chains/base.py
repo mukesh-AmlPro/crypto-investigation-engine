@@ -258,9 +258,11 @@ def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address
     from_address, to_address, contract = one_form(from_address), one_form(to_address), one_form(contract)
     direction = None
     if address:
-        a = address.lower()
-        f = (from_address or "").lower()
-        t = (to_address or "").lower()
+        # Only hex addresses compare without case. Base58 case changes identify a different wallet.
+        def comparable(value):
+            return value.lower() if value and value[:2].lower() == "0x" else value
+
+        a, f, t = map(comparable, (address, from_address, to_address))
         direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
         if str(status or "").lower() in FAILED_STATUSES:
             direction = "failed"  # listed, but nothing moved: sums, counterparties and traces only use "in" and "out"

@@ -5,8 +5,18 @@
   const id = i => document.getElementById(i);
   const usd = v => v == null ? null : '$' + String(v).replace(/\B(?=(\d{3})+(?!\d))(?=[^.]*(\.|$))/g, ',');
   const when = t => t ? String(t).replace('T', ' ').replace(/(\.\d+)?(Z|\+00:00)$/, ' UTC') : 'time unknown';
-  const name = r => `<span style="display:inline-block;max-width:11em;overflow-wrap:anywhere">${e(r.asset)}</span>` + (r.contract ? `<br><span class="hint mono" title="${e(r.contract)}">${e(short(r.contract))}</span>` : '');
+  const name = r => `<span style="display:inline-block;max-width:11em;overflow-wrap:anywhere">${e(r.asset)}${r.token_id != null && r.token_id !== '' ? ' #' + e(String(r.token_id)) : ''}</span>` + (r.contract ? `<br><span class="hint mono" title="${e(r.contract)}">${e(short(r.contract))}</span>` : '');
   let shown = null, request = 0;
+
+  function volumeExclusionsHtml(v) {
+    const omissions = v.volume_exclusions || {};
+    const excludedRows = [
+      omissions.unsettled && e(omissions.unsettled) + ' unsettled',
+      omissions.invalid_amount && e(omissions.invalid_amount) + ' invalid or non-positive amounts',
+      omissions.missing_identity && e(omissions.missing_identity) + ' without a complete asset identifier'
+    ].filter(Boolean);
+    return (excludedRows.length ? ' Excluded from totals: ' + excludedRows.join(', ') + '.' : '');
+  }
 
   function html(d) {
     const v = d.volume, p = d.prices;
@@ -23,7 +33,8 @@
         table(['Token', 'Held', 'Why'], d.spam.map(r => [name(r), e(r.amount ?? 'unknown'), e(r.reason)])) + '</details>' : '') +
       `<h3 style="font-size:14px" class="mt">Volume in and out</h3>` +
       (v.available ? `<p class="hint">${v.transfers ? `${e(v.transfers)} transfer(s) from ${e(when(v.first_seen))} to ${e(when(v.last_seen))}` : 'No transfers returned'}; ${complete}.` +
-          (v.noise_left_out ? ` ${e(v.noise_left_out)} zero-value, dust or fake-name row(s) left out.` : '') + (v.error ? ` ${e(v.error)}` : '') + '</p>' +
+          (v.noise_left_out ? ` ${e(v.noise_left_out)} zero-value, dust or fake-name row(s) left out.` : '') + volumeExclusionsHtml(v) +
+          (v.error ? ` ${e(v.error)}` : '') + '</p>' +
           table(['Asset', 'In', 'Out'], v.rows.map(r => [name(r), `${e(r.incoming)}<br><span class="hint">${e(r.in_count)} transfer(s)</span>`, `${e(r.outgoing)}<br><span class="hint">${e(r.out_count)} transfer(s)</span>`])) +
           (v.spam_rows.length || v.rows_omitted ? `<p class="hint">Not shown: ${e(v.spam_rows.length)} suspected spam token(s), ${e(v.rows_omitted)} further asset(s).</p>` : '')
         : `<p class="hint">Volume unavailable: ${e(v.error || 'no history source answered')}</p>`) +
@@ -87,6 +98,7 @@
     finally { b.disabled = false; }
   }
 
+  globalThis.volumeExclusionsHtml = volumeExclusionsHtml;
   globalThis.balanceVolumeHtml = html;
   globalThis.balanceCompareHtml = compareHtml;
   document.addEventListener('DOMContentLoaded', () => { id('bvLoad').addEventListener('click', load); id('bvSave').addEventListener('click', save); });
