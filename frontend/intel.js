@@ -1192,7 +1192,7 @@ if ($('trTemplate')) {
     $('trSeed').placeholder = t.seed_hint; $('trTarget').required = t.needs_target;
     $('trTemplateHint').textContent = 'Read first: ' + t.read_first;
   });
-  setTimeout(loadTraceTemplates, 2000);
+  document.addEventListener('amlpro:workspace-ready', loadTraceTemplates);
 }
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();

@@ -43,8 +43,8 @@ test('refresh replaces the prior summary and ignores a late response from anothe
   };
   const context = {
     signedInUser: {id: 'first'},
-    setTimeout() {},
     document: {
+      addEventListener() {},
       readyState: 'complete',
       getElementById: () => card,
       createElement() {

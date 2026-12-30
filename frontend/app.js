@@ -28,16 +28,34 @@ function errorText(data,status){const d=data&&data.detail;
  return (data&&data.message)||STATUS_TEXT[status]||('Unexpected response from the server (HTTP '+status+').');}
 // A request that never ends would leave "Loading" on the page for good. Long checks stay well below these limits.
 const API_LIMIT_MS = {read: 120000, write: 300000};
+// A slow panel can finish after sign-out. Cancel our own reads, and check the
+// original account again before using a response or retrying a protected action.
+const workspaceReads = new Set();
+function cancelWorkspaceReads() {
+  for (const controller of workspaceReads) controller.abort();
+  workspaceReads.clear();
+}
+function assertCurrentSession(account) {
+  if (account && account !== signedInUser) throw new Error('The session changed. Refresh the workspace to see the current account.');
+}
 async function api(path, options={}, retried=false) {
+  const account = signedInUser;
+  if (!account && path.startsWith('/api/v1/') && !path.startsWith('/api/v1/auth/') && !path.startsWith('/api/v1/public/')) {
+    throw new Error('Please sign in to load this panel.');
+  }
   let response, text, late=false;
   const reads=!options.method||options.method==='GET', stop=typeof AbortController==='function'&&!options.signal?new AbortController():null;
+  if (account && reads && stop) workspaceReads.add(stop);
   const timer=stop?setTimeout(()=>{late=true;stop.abort();},reads?API_LIMIT_MS.read:API_LIMIT_MS.write):null;
   try { response = await apiRaw(path, stop?{...options,signal:stop.signal}:options); text = await response.text(); }
-  catch (e) { const err=new Error(late?(reads?'AMLPro did not answer in time, so nothing was loaded. Try again.':'AMLPro did not answer in time. The action may still have been carried out: reload and check before you repeat it.'):navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
-  finally { if (timer) clearTimeout(timer); }
+  catch (e) { assertCurrentSession(account); const err=new Error(late?(reads?'AMLPro did not answer in time, so nothing was loaded. Try again.':'AMLPro did not answer in time. The action may still have been carried out: reload and check before you repeat it.'):navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
+  finally { if (timer) clearTimeout(timer); if (stop) workspaceReads.delete(stop); }
+  assertCurrentSession(account);
   let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
   if (response.status===403 && data.detail && data.detail.code==='step_up_required' && !retried) {
-    if (await requestStepUp()) return api(path, options, true);
+    const confirmed = await requestStepUp();
+    assertCurrentSession(account);
+    if (confirmed) return api(path, options, true);
   }
   if (response.status===401 && signedInUser && !path.startsWith('/api/v1/auth/')) { signedInUser=null; msg($('loginMessage'),errorText(data,401)+'. Please sign in again.','error'); showAuth('login'); }
   if (!response.ok) { const err=new Error(errorText(data,response.status)); err.status=response.status; throw err; }
@@ -235,7 +253,9 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
- document.querySelector('[data-role="home-summary"]')?.remove();document.documentElement?.classList.remove('opening');
+ if (!signedInUser) cancelWorkspaceReads();
+ document.dispatchEvent(new Event('amlpro:workspace-hidden'));
+ document.documentElement?.classList.remove('opening');
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
  $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
  if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
@@ -260,10 +280,11 @@ async function bootAuthenticatedWorkspace(){
  try{data=await readSession();}
  catch(e){showAuth('login');if(!e.status||e.status>=500)msg($('loginMessage'),e.message,'error');return;}
  try{
-  signedInUser=data.user;
   $('planUsage').textContent='Loading your monthly usage…';
-  if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
+  if(data.mfa_enrollment_required){signedInUser=null;enrollReturnsToApp=false;showAuth('enroll');return;}
   await pageAssembled;
+  // A session pending enrollment cannot open protected panels.
+  signedInUser=data.user;
   document.documentElement?.classList.remove('opening');$('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
    (signedInUser.email_verified_at?' · Email verified':'');$('currentUser').title=$('currentUser').textContent;
@@ -273,7 +294,7 @@ async function bootAuthenticatedWorkspace(){
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdminCard').style.display=isAdmin?'block':'none';$('auditAdminCard').style.display=isAdmin?'block':'none';
-  globalThis.workspaceSearchUi?.refreshHome();
+  document.dispatchEvent(new Event('amlpro:workspace-ready'));
   const panels=[initIntel,refreshCases,refreshMfaStatus,refreshSessions,refreshEntitlements,...(isAdmin?[refreshUsers,refreshAudit]:[])];
   const loaded=await Promise.allSettled(panels.map(async load=>load()));
   if(signedInUser&&loaded.some(r=>r.status==='rejected'))msg($('toast'),'Part of the workspace could not be loaded. You are still signed in; refresh the page to try again.','error');
@@ -307,7 +328,18 @@ $('enrollConfirm').addEventListener('click',async()=>{
 });
 $('enrollDone').addEventListener('click',async()=>{$('recoveryCodes').textContent='';await bootAuthenticatedWorkspace();});
 $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWorkspace();});
-$('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
+$('logoutButton').addEventListener('click',async()=>{
+ $('logoutButton').disabled=true;
+ signedInUser=null;
+ cancelWorkspaceReads();
+ $('loginPassword').value='';
+ $('loginMessage').classList.add('hidden');
+ // Hide sensitive contents while the server invalidates the session.
+ $('appShell').classList.add('hidden');
+ try{await api('/api/v1/auth/logout',{method:'POST'});}
+ catch{msg($('loginMessage'),'Sign-out could not be confirmed. Close this browser and check your sessions when reconnected.','error');}
+ finally{$('logoutButton').disabled=false;showAuth('login');}
+});
 // Owner decision 2026-12-19: downloads need the Pro plan. The server enforces it; this only labels the buttons so
 // Free users know before they click.
 const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson','crHtml'];

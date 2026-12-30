@@ -8,10 +8,13 @@ const code = source.slice(source.indexOf('async function readSession'), source.i
 function setup({me, panel = async () => {}}) {
   const nodes = {}, log = [];
   const $ = id => nodes[id] ||= {id, style: {}, classList: {add: c => log.push(`${id}+${c}`), remove: c => log.push(`${id}-${c}`)}};
-  const ctx = {$, document: {readyState: 'complete'}, api: me, showAuth: m => log.push('auth:' + m), msg: (n, t) => log.push(`${n.id}:${t}`), setTimeout: fn => fn(), signedInUser: null, enrollReturnsToApp: false,
+  const doc = new EventTarget();
+  doc.readyState = 'complete';
+  doc.addEventListener('amlpro:workspace-ready', () => log.push('ready'));
+  const ctx = {$, Event, document: doc, api: me, showAuth: m => log.push('auth:' + m), msg: (n, t) => log.push(`${n.id}:${t}`), setTimeout: fn => fn(), signedInUser: null, enrollReturnsToApp: false,
     initIntel: panel, refreshCases: async () => {}, refreshMfaStatus: async () => {}, refreshSessions: async () => {}, refreshEntitlements: async () => {}, refreshUsers: async () => {}, refreshAudit: async () => {}};
   vm.runInNewContext(code, ctx);
-  return {boot: ctx.bootAuthenticatedWorkspace, log};
+  return {boot: ctx.bootAuthenticatedWorkspace, log, ctx};
 }
 const user = {user: {email: 'a@b.test', role: 'super_admin', display_name: 'A'}};
 const fail = status => Object.assign(new Error('failed ' + status), {status});
@@ -46,4 +49,30 @@ test('an ended session goes to sign-in at once, an outage says why', async () =>
   const down = setup({me: async () => { throw fail(503); }});
   await down.boot();
   assert.deepEqual(down.log, ['auth:login', 'loginMessage:failed 503']);
+});
+
+test('an enrollment-only session starts no panels until MFA finishes', async () => {
+  let pending = true;
+  const {boot, log, ctx} = setup({
+    me: async () => ({...user, mfa_enrollment_required: pending}),
+    panel: async () => log.push('panel')
+  });
+  await boot();
+  assert.equal(ctx.signedInUser, null);
+  assert.deepEqual(log, ['auth:enroll']);
+  pending = false;
+  await boot();
+  assert.equal(ctx.signedInUser, user.user);
+  assert.deepEqual(log, ['auth:enroll', 'authScreen+hidden', 'appShell-hidden', 'ready', 'panel']);
+});
+
+test('a slow session check leaves protected panels idle', async () => {
+  let answer;
+  const {boot, ctx, log} = setup({me: () => new Promise(resolve => { answer = resolve; })});
+  const task = boot();
+  assert.deepEqual(log, []);
+  assert.equal(ctx.signedInUser, null);
+  answer(user);
+  await task;
+  assert.deepEqual(log, ['authScreen+hidden', 'appShell-hidden', 'ready']);
 });
