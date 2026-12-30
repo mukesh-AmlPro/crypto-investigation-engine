@@ -2049,7 +2049,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING. PR #489 exact head 65c406eb59781e5f16827146ceab56cf9d0f987a adds synthetic unreachable-target and hop-budget boundary regressions. Exact-head local focused test passed 1/1 (31 deselected) and full tests/test_intel.py passed 32/32, each with one existing Starlette/httpx deprecation warning; diff check passed. All six exact-head workflows passed. PR remains open/unmerged. Production validation with an independently documented public case remains outstanding; S3.7 stays TESTING. 2026-12-25, production after #794: with the public Bybit theft the search from 0x1Db9…FCF4 to 0xBCA0…4A39 (an address the FBI published) found the path in 27 s: 401,346.768858404671846374 ETH at 14:16 UTC on 21 February 2025 to 0x4766…86E2, then 10,000 ETH at 15:54; six receivers of 10,000 ETH were found and all six carry the FBI label.",
-          "next": "Review by a person outside the project. The history of the wallets was read in part, as the page says.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multi-route and time-aware pathfinding, intelligent bounded auto-expansion and alternative hypotheses.",
+          "next": "Review by a person outside the project. The history of the wallets was read in part, as the page says.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multi-route and time-aware pathfinding, intelligent bounded auto-expansion and alternative hypotheses.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Multi-wallet pathfinding and alternative path comparison.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S3.7-65c406e-local",
@@ -2419,7 +2419,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): FIFO/proportional attribution comparison, mixer exposure uncertainty, fund conservation, no double counting, exit-point detection and automated graph consistency audit.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): FIFO/proportional attribution comparison, mixer exposure uncertainty, fund conservation, no double counting, exit-point detection and automated graph consistency audit.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Time-aware tracing, fund conservation, privacy-chain limitation indicators and potential recovery points.",
           "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation.",
           "subtasks": [
             {
@@ -2468,7 +2468,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "More issuer lists; bridges without a readable message ID stay a correlation.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Bridge event reconciliation and cross-chain asset continuity; explicit unmatched events and confidence.",
+          "next": "More issuer lists; bridges without a readable message ID stay a correlation.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Bridge event reconciliation and cross-chain asset continuity; explicit unmatched events and confidence.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Bridge reconciliation.",
           "subtasks": [
             {
               "id": "S3.17.01",
@@ -2518,7 +2518,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Measure on a real phone (S12.20.04).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical fund replay, noise reduction, progressive rendering, Sankey and token-holder cluster visualization; evidence on every edge.",
+          "next": "Measure on a real phone (S12.20.04).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical fund replay, noise reduction, progressive rendering, Sankey and token-holder cluster visualization; evidence on every edge.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Adaptive graph expansion, timeline playback and case-to-case fund correlation.",
           "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports.",
           "subtasks": [
             {
@@ -3563,7 +3563,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner check on production.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Universal search, wallet comparisons, counterparty concentration, activity heatmaps and transaction receipt/status verification.",
+          "next": "Owner check on production.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Universal search, wallet comparisons, counterparty concentration, activity heatmaps and transaction receipt/status verification.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Universal search, transaction action classification, counterparty concentration and wallet comparison.",
           "subtasks": [
             {
               "id": "S4.10.01",
@@ -3595,7 +3595,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Asset-level risk dashboard, token holder concentration and historical distribution replay, token-specific wallet profiles, genuine/fake contract indicators.",
+          "next": "Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Asset-level risk dashboard, token holder concentration and historical distribution replay, token-specific wallet profiles, genuine/fake contract indicators.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Token holder intelligence.",
           "subtasks": [
             {
               "id": "S4.11.01",
@@ -3641,7 +3641,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Pre-signing safety simulation and recipient advisory checks; no transaction execution.",
+          "next": "Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Pre-signing safety simulation and recipient advisory checks; no transaction execution.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Verify scope for authorized exchange CSV import, trade blotter and fiat-crypto reconciliation; use DuckDB/Polars where justified, no private data acquisition.",
           "subtasks": [
             {
               "id": "S4.12.01",
@@ -3719,7 +3719,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check. Old states depend on free nodes; past values in US dollars are not given.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical portfolio changes, behavioural snapshots and contract metadata version history.",
+          "next": "Production check. Old states depend on free nodes; past values in US dollars are not given.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical portfolio changes, behavioural snapshots and contract metadata version history.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Historical portfolio, velocity profile and behavioural fingerprint.",
           "subtasks": [
             {
               "id": "S4.14.01",
@@ -3890,7 +3890,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): DEX swaps, internal calls, state differences, flash loans and plain-language evidence-backed decoding.",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): DEX swaps, internal calls, state differences, flash loans and plain-language evidence-backed decoding.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Contract privilege analysis, proxy history, TRON permissions and TON Jetton decoding.",
           "evidence": "Merged to main 2026-12-17 via integration #492/#493: #442; CI and full backend/UI suites green",
           "evidence_history": [
             "2026-12-16 refresh: detected #442 base drift from #440 7cf2b68 to current #440 head a9a348; no hosted CI on dependent head; status unchanged.",
@@ -4029,7 +4029,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Related transactions are chosen by the investigator, one network per run.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Liquidity anomalies, rug-pull indicators, exploit incident timelines and protocol exposure maps.",
+          "next": "Related transactions are chosen by the investigator, one network per run.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Liquidity anomalies, rug-pull indicators, exploit incident timelines and protocol exposure maps.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Honeypot simulation, MEV and NFT wash-trading indicators, protocol incident timeline.",
           "subtasks": [
             {
               "id": "S5.9.01",
@@ -4100,7 +4100,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production checks of the parts.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Stablecoin mint/burn, freeze events, depeg, tokenized assets and issuer upgrade monitoring.",
+          "next": "Production checks of the parts.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Stablecoin mint/burn, freeze events, depeg, tokenized assets and issuer upgrade monitoring.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): RWA intelligence and stablecoin freeze detection.",
           "subtasks": [
             {
               "id": "S5.11.01",
@@ -4783,7 +4783,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check on an active watched wallet; tune thresholds from analyst feedback\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Dormancy, velocity, fan-in/out, circular patterns, gas funding, streaming anomaly detection, behavioural drift and multi-signal correlation; indicators not proof.",
+          "next": "Owner production check on an active watched wallet; tune thresholds from analyst feedback\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Dormancy, velocity, fan-in/out, circular patterns, gas funding, streaming anomaly detection, behavioural drift and multi-signal correlation; indicators not proof.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Cluster, exchange deposit, new counterparty and risk-change alerts.",
           "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts.",
           "subtasks": [
             {
@@ -4879,7 +4879,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check: run summary shows deferred counts once quiet watches exist\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk-prioritized polling, network checkpoints, backfill/replay, blind-spot reporting and continuous risk recalculation.",
+          "next": "Owner production check: run summary shows deferred counts once quiet watches exist\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk-prioritized polling, network checkpoints, backfill/replay, blind-spot reporting and continuous risk recalculation.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Adaptive polling, watchlist health and missed-event backfill.",
           "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation.",
           "subtasks": [
             {
@@ -4962,7 +4962,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check with a real Slack, Discord, Telegram or webhook channel\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deduplication, escalation, signed delivery retries and alert latency measurement.",
+          "next": "Owner production check with a real Slack, Discord, Telegram or webhook channel\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deduplication, escalation, signed delivery retries and alert latency measurement.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Daily digest, duplicate suppression and alert-to-case automation.",
           "subtasks": [
             {
               "id": "S6.18.01",
@@ -5094,7 +5094,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Separate sanctions card exists; exact address match; Merged to main 2026-12-17 via integration #492/#493: #406; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact sanctions versus indirect exposure, official source dates and source-change reconciliation.",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact sanctions versus indirect exposure, official source dates and source-change reconciliation.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Sanctions source versioning.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -5939,7 +5939,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Unknown-wallet behaviour, evidence-weighted confidence, uncertainty, historical backtesting and analyst override analytics; retain four risk bands, missing data never implies low risk.",
+          "next": "Production check. Measure again when the practice of the issuer changes; other networks are not measured.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Unknown-wallet behaviour, evidence-weighted confidence, uncertainty, historical backtesting and analyst override analytics; retain four risk bands, missing data never implies low risk.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Historical risk replay, evidence confidence, unknown-wallet behaviour and exposure breakdown.",
           "subtasks": [
             {
               "id": "S7.18.01",
@@ -6010,7 +6010,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Address poisoning, withdrawal destination checks, unconfirmed transaction warnings, payment history and QR lookup with validation.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Address poisoning, withdrawal destination checks, unconfirmed transaction warnings, payment history and QR lookup with validation.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Recipient verification and bulk screening.",
           "subtasks": [
             {
               "id": "S7.20.01",
@@ -6197,7 +6197,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Calibration on real labelled cases; owner decision record for the running version.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk policy simulation, model versioning, false-positive feedback and historical risk snapshots.",
+          "next": "Calibration on real labelled cases; owner decision record for the running version.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Risk policy simulation, model versioning, false-positive feedback and historical risk snapshots.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Configurable rules, false-positive feedback and risk-policy simulation; retain four risk levels.",
           "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py 2026-12-24 (#764, live): transaction model tx-risk-0.5 adds documented attack transactions, reviewed incident reports and party labels to sanctions screening; the strongest finding sets the score and the page lists every check. Weights stay design assumptions. 2026-12-25: model cards for the wallet and the transaction risk model on the Risk page: inputs, weights, bands, minimum scores from the scoring code, stored measurements, known errors, versions, and a person's decision or that there is none. 2026-12-25: risk-0.6 and tx-risk-0.6 (decision of the owner): a wallet that Tether or Circle froze is at least High; having dealt with one raises the score a little and sets no minimum; one payment with a frozen wallet is Medium. Tests: backend/tests/test_issuer_freezes.py, golden case G20."
         }
       ]
@@ -6401,7 +6401,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reproducible investigation replay, SHA-256 manifests, digital signature verification and evidence dependency graph.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reproducible investigation replay, SHA-256 manifests, digital signature verification and evidence dependency graph.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Evidence chain of custody, authorized forensic file import and offline case export.",
           "subtasks": [
             {
               "id": "S8.13.01",
@@ -6482,7 +6482,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production checks of the S8.17 panels\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Maker-checker, collaborative annotations, case-level permissions, quality checklist and redacted exports.",
+          "next": "Owner production checks of the S8.17 panels\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Maker-checker, collaborative annotations, case-level permissions, quality checklist and redacted exports.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Case deadlines, collaborative graph editing and evaluate self-hosted option within existing scope.",
           "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
           "subtasks": [
             {
@@ -6556,7 +6556,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Compliance owner review of the jurisdiction notes against current official guidance\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Jurisdiction-aware STR/SAR drafts and authorized exchange request templates; no automatic submission.",
+          "next": "Compliance owner review of the jurisdiction notes against current official guidance\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Jurisdiction-aware STR/SAR drafts and authorized exchange request templates; no automatic submission.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Legal action centre, exchange request packs, India investigation mode and white-label reports; authorized records only, legal review required.",
           "evidence": "2026-12-18: STR facts draft gains jurisdiction notes (India FIU-IND, US FinCEN, UK NCA, EU national FIU): authority, report type, reporting currency, who approves and files, jurisdiction-specific items to complete, and the statement that AMLPro never files or decides whether a report is required; jurisdiction selector next to the STR draft download. Tests: backend/tests/test_report_jurisdiction.py"
         },
         {
@@ -6752,7 +6752,7 @@
           "title": "LLM provider abstraction (off by default; local Ollama or hosted key)",
           "status": "ACCEPTED",
           "evidence": "backend/app/intel/llm.py; docs/LLM.md; tests/test_llm.py; Production check 2026-12-12: owner saved a Google AI Studio key, base URL and model (gemini-3.8-flash) in Control centre; provider switched on as OpenAI-compatible",
-          "next": "2026-12-30 global research follow-up (owner approved; verify existing implementation first): Local Ollama/llama.cpp provider abstraction; benchmark small commercially permitted Qwen models on existing hardware; no paid APIs."
+          "next": "2026-12-30 global research follow-up (owner approved; verify existing implementation first): Local Ollama/llama.cpp provider abstraction; benchmark small commercially permitted Qwen models on existing hardware; no paid APIs.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Local model support."
         },
         {
           "id": "S9.3",
@@ -7704,7 +7704,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Graph-aware bounded investigation planning, natural-language tool calls, specialized parallel agents, case memory and read-only MCP functions for wallet/tx/trace/risk/OSINT/evidence/monitor; tenant isolation.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Graph-aware bounded investigation planning, natural-language tool calls, specialized parallel agents, case memory and read-only MCP functions for wallet/tx/trace/risk/OSINT/evidence/monitor; tenant isolation.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): One-click investigation, reusable agent skills, read-only MCP and progress streaming.",
           "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings.",
           "subtasks": [
             {
@@ -7757,7 +7757,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deterministic graph and evidence verification, contradiction checks, calibrated confidence, prompt/model versions, tool audit, human approval and hallucination tests.",
+          "next": "Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Deterministic graph and evidence verification, contradiction checks, calibrated confidence, prompt/model versions, tool audit, human approval and hallucination tests.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Evidence-linked answers, alternative hypotheses, deterministic verification and human approval.",
           "subtasks": [
             {
               "id": "S9.13.01",
@@ -7796,7 +7796,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Next-step recommendations, alternative hypotheses, case summaries, typology reasoning and cited report drafts.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Next-step recommendations, alternative hypotheses, case summaries, typology reasoning and cited report drafts.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Report drafting.",
           "evidence": "2026-12-18: app/report_quality.py fixed (no AI) checklist per case: subject, linked evidence, file integrity, conclusions backed by verified-fact notes, decision and reviewer sign-off, open hypotheses, sanctions list freshness, secrets/personal identifiers in notes, overdue deadlines; pass/warn/fail with next actions; never blocks export; 'Report quality review' panel at the top of the case view. Tests: backend/tests/test_report_quality.py",
           "subtasks": [
             {
@@ -7926,7 +7926,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multilingual extraction, probabilistic entity/alias resolution, temporal relationships and conflicting evidence review.",
+          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Multilingual extraction, probabilistic entity/alias resolution, temporal relationships and conflicting evidence review.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Corporate correlation, VASP directory and attribution conflict review.",
           "evidence": "2026-12-18: app/entity_links.py case entity-resolution workbench: analysts record possible links between wallet, domain, company, e-mail, username, phone and website identifiers with a basis and confidence; only people mark them supported or rejected with a reason; append-only versions (database triggers) and case events; nothing automatic, 'supported' is not proven identity; 'Possible entity links' panel in the case view. Tests: backend/tests/test_entity_links.py"
         },
         {
@@ -7971,7 +7971,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Check on production labels.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evidence-linked wallet/entity/domain/company/incident knowledge graph with historical snapshots, source grading and freshness.",
+          "next": "Check on production labels.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evidence-linked wallet/entity/domain/company/incident knowledge graph with historical snapshots, source grading and freshness.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Temporal knowledge graph and source reliability.",
           "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims.",
           "subtasks": [
             {
@@ -8098,7 +8098,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "More US court filings; S10.15.04 passive infrastructure intelligence (needs a source with commercial terms); owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Public scam reports, official court/advisory records, permitted corporate/news/domain intelligence, document extraction and moderated attribution corrections.",
+          "next": "More US court filings; S10.15.04 passive infrastructure intelligence (needs a source with commercial terms); owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Public scam reports, official court/advisory records, permitted corporate/news/domain intelligence, document extraction and moderated attribution corrections.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Domain, DNS/RDAP, public threat intelligence, scam correlation and authorized image metadata.",
           "evidence": "2026-12-26: scam campaign view: 'Connected cases' now also lists the official filings shipped with AMLPro (US forfeiture complaints, FBI releases) that name a wallet of the connected cases, with the place in the filing and which case records it, and the cases' websites that are on the bundled phishing list (parent domains count; sites with pages of many people are skipped). Bundled files only, no request to another service; only cases the user may open are read; a filing is described as an allegation or statement, not a finding of guilt. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs; 2026-12-23: licence classes A/B/C (app/intel/licence_policy.py) with a repository test; Central Intelligence shows class, shipped lists and the source register; 2026-12-23: 46 addresses from seven US forfeiture complaints and 6 from the FBI 2023 release as sourced label packs; Ransomwhere (CC BY 4.0) importer app/intel/ransomwhere.py. Tests: backend/tests/test_official_offchain_sources.py; 2026-12-23: app/intel/open_lists: 54,023 crypto phishing domains (polkadot-js, Apache-2.0) checked offline in OSINT domain lookups; 443 community-reported Ethereum scam addresses (MyEtherWallet, MIT) as low-confidence labels; off-chain source register with terms (GET /api/v1/osint/source-register); Safe Browsing and abuse.ch withheld when AMLPRO_COMMERCIAL_USE=1 until rights are recorded. Tests: backend/tests/test_open_lists.py, scripts/tests/test_open_lists_ui.cjs; 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
           "subtasks": [
             {
@@ -9972,7 +9972,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner priority 2026-12-19 15:09: first the primary dashboard workspace for all 10 reference pages (Command Centre, eight tools, Central Intelligence), verified on production against docs/design/references; then the remaining feature-level visual enhancements and tests per docs/roadmap/UI_FEATURE_MATRIX.md (update ui_visual_progress.json with screenshot evidence; complete only when every applicable row is 100%).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Accessible progressive graph rendering, heatmaps, Sankey, token distribution replay, asset dashboard, mobile charts and cross-tool UX; original assets.",
+          "next": "Owner priority 2026-12-19 15:09: first the primary dashboard workspace for all 10 reference pages (Command Centre, eight tools, Central Intelligence), verified on production against docs/design/references; then the remaining feature-level visual enhancements and tests per docs/roadmap/UI_FEATURE_MATRIX.md (update ui_visual_progress.json with screenshot evidence; complete only when every applicable row is 100%).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Accessible progressive graph rendering, heatmaps, Sankey, token distribution replay, asset dashboard, mobile charts and cross-tool UX; original assets.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Verify consolidated eight-tool tab plan against existing navigation; add contextual panels, timeline, Sankey, cluster, evidence views without duplicate standalone tools.",
           "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions. 2026-12-19 12:07: feature-level tracker generated from every S3-S10 item and subtask (existing and planned) by scripts/ui_feature_matrix.py into docs/roadmap/UI_FEATURE_MATRIX.md and ui_feature_matrix.json: tool, workspace sub-tab, feature, functional status, visualisation, interactive controls, backend data source, visual completion %, functional and visual acceptance; per-page subtasks replaced by tool-wise subtasks so nothing is tracked twice. 2026-12-19 12:58: owner supplied 'AMLPro Complete Visual Design References' (11 pages) as the primary design inspiration; stored as docs/design/references/*.jpg with per-page component lists in docs/design/README.md; every matrix row now names its reference page and visual acceptance requires a production screenshot compared with it (same or better quality, live data only, no example values or rights badges copied).",
           "subtasks": [
             {
@@ -10177,7 +10177,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review by a person; read Dune's pricing in a browser; read prices again before quoting them.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Benchmark Chainalysis, TRM, Elliptic, Crystal, Merkle Science, Scorechain, BlockSec, MistTrack, Forta, Hypernative, CertiK, GoPlus, Scam Sniffer, SEAL, Nansen, Arkham, Bubblemaps, Breadcrumbs, MetaSuites, DeFiLlama, DEX Screener, Etherscan, Blockscout, Solscan, mempool.space, Cloudburst, ChainArgos, Chainabuse, AMLBot, TraqIntel, Chain Trace Labs, GraphSense, Maltego, SpiderFoot, OpenCTI and MISP; distinguish public evidence from inferred future direction.",
+          "next": "Review by a person; read Dune's pricing in a browser; read prices again before quoting them.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Benchmark Chainalysis, TRM, Elliptic, Crystal, Merkle Science, Scorechain, BlockSec, MistTrack, Forta, Hypernative, CertiK, GoPlus, Scam Sniffer, SEAL, Nansen, Arkham, Bubblemaps, Breadcrumbs, MetaSuites, DeFiLlama, DEX Screener, Etherscan, Blockscout, Solscan, mempool.space, Cloudburst, ChainArgos, Chainabuse, AMLBot, TraqIntel, Chain Trace Labs, GraphSense, Maltego, SpiderFoot, OpenCTI and MISP; distinguish public evidence from inferred future direction.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Benchmark Cali, Sleuther, Chain Trace Labs, OnChainRisk, ChainwatchCrypto, ChainGraph, Evidencly, GraphSense, CryptoFlow, MistTrack, MetaSleuth, CoinForensics, Chainsphere; distinguish public claims from tested results.",
           "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates.",
           "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 15 of the 50 named candidates were read; 35 are listed as not read. 2026-12-25: 8 more read from the makers' own pages (Scorechain, Merkle Science, Revoke.cash, GoPlus Security, Forta, Bubblemaps, Chainabuse, ThreatFox), with licence notes for Revoke.cash and ThreatFox data; 23 of 50 read, 27 listed as not read. 2026-12-26: the other 27 read (24 from makers' own pages or, where those could not be read, a named listing, index or news report) plus BlockSec Phalcon, which had no row; licence notes for Heimdall-rs, OpenCTI, SpiderFoot, Orbit (GPL-3.0, not to be copied), CryptoScamDB, URLhaus and DefiLlama data. All 50 names now have a row: 47 read, 3 not confirmed (Dune pages could not be read from here; no product page found for ChainGraph or Evidencly). Test: backend/tests/test_research_register.py checks that each of the 50 names in V2_MISSION.md has exactly one row and that the stated counts match the rows."
         },
@@ -10187,7 +10187,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evaluate reusable free components: GraphSense, Cryo, Ethereum ETL, Blockscout, NetworkX, rustworkx, Cytoscape, Sigma, ECharts, DuckDB, Polars, Arrow/Parquet, PostgreSQL/pgvector, Valkey, RQ, Foundry, Slither, Reth, electrs, Bitcoin Core, Sourcify, Alloy, web3.py, Viem, Ollama, llama.cpp, Qwen, MCP SDK, FAISS, sentence-transformers, LangGraph, PydanticAI, ONNX, Transformers, scikit-learn, PyOD, River, PyG, DGL, LightGBM, XGBoost, SHAP, OpenCTI, MISP, STIX/TAXII, Tika, Tesseract, spaCy, RapidFuzz, Splink, Trafilatura, OpenTelemetry, Prometheus, Grafana, Locust/k6, Hypothesis, Playwright, Schemathesis, ZAP, Trivy, Gitleaks, Sigstore. Verify exact licenses, terms, maintenance, resource costs and overlap before adoption; reuse existing dependencies.",
+          "next": "Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evaluate reusable free components: GraphSense, Cryo, Ethereum ETL, Blockscout, NetworkX, rustworkx, Cytoscape, Sigma, ECharts, DuckDB, Polars, Arrow/Parquet, PostgreSQL/pgvector, Valkey, RQ, Foundry, Slither, Reth, electrs, Bitcoin Core, Sourcify, Alloy, web3.py, Viem, Ollama, llama.cpp, Qwen, MCP SDK, FAISS, sentence-transformers, LangGraph, PydanticAI, ONNX, Transformers, scikit-learn, PyOD, River, PyG, DGL, LightGBM, XGBoost, SHAP, OpenCTI, MISP, STIX/TAXII, Tika, Tesseract, spaCy, RapidFuzz, Splink, Trafilatura, OpenTelemetry, Prometheus, Grafana, Locust/k6, Hypothesis, Playwright, Schemathesis, ZAP, Trivy, Gitleaks, Sigstore. Verify exact licenses, terms, maintenance, resource costs and overlap before adoption; reuse existing dependencies.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Evaluate browser-side graph processing, DuckDB, Polars, Arrow, Graphology, Foundry, Slither, local LLM, STIX and document tooling; exact licenses and dependency review, reuse existing stack.",
           "subtasks": [
             {
               "id": "S13.7.01",
