@@ -69,7 +69,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Permission, licence or outside source**
 
-- [ ] S2.15 Historical prices and balance reconstruction: 2026-12-31 licence: DefiLlama's terms (defillama.com/terms, effective 24 June 2025) license personal, non-commercial use and bar commercial use without prior written consent (clauses 7, 8(10)). Owner action: ask DefiLlama for written consent, or decide another source. Production check. A second price source is S2.15.03 (blocked by licences).
+- [ ] S2.15 Historical prices and balance reconstruction: 2026-12-31 licence: DefiLlama's terms (defillama.com/terms, effective 24 June 2025) license personal, non-commercial use and bar commercial use without prior written consent (clauses 7, 8(10)). Owner asked DefiLlama for written consent on 2027-01-01; record the reply and its date when it comes. If refused, decide another source. Production check. A second price source is S2.15.03 (blocked by licences).
 
 **Independent person or investigator review**
 
