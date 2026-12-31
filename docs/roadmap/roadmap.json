@@ -4168,8 +4168,8 @@
               "id": "S5.12.04",
               "title": "Timelock execution",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts. Production 2026-12-25 (#781): a real transaction showed its five steps in 1 s.",
-              "next": "A list of all waiting operations of one timelock."
+              "evidence": "2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts. Production 2026-12-25 (#781): a real transaction showed its five steps in 1 s. 2026-12-31: all waiting operations of one timelock. The planned, carried-out and cancelled events of one OpenZeppelin TimelockController or Compound Timelock are replayed (explorer full history, else bounded node windows); operations still planned are listed newest first with their calls, and each is checked with the contract (state now, when it can run, minimum wait). A partial read, unreadable events, more than 30 waiting operations or a contract that disagrees with its events are said; nothing read is an error, not an empty list. On the DAO governance card. Tests: backend/tests/test_timelock_pending.py (6), scripts/tests/test_timelock_pending_ui.cjs (2). Fixture data.",
+              "next": "Read a real timelock with waiting operations on production."
             },
             {
               "id": "S5.12.05",
