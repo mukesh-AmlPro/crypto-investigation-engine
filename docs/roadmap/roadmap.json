@@ -4826,8 +4826,8 @@
               "id": "S6.14.06",
               "title": "Privileged role alerts",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: opt-in watch for a contract: an alert when its owner, code, proxy admin or beacon changes, when it is paused, or when a role is granted or revoked; the first check is silent, block ranges that were not read are named. Tests: backend/tests/test_contract_control.py. No real change was observed yet. Production 2026-12-25 (#780): the watch option is shown; no real alert has been seen yet.",
-              "next": "Fast networks can need more than the 10 windows read per check."
+              "evidence": "2026-12-25: opt-in watch for a contract: an alert when its owner, code, proxy admin or beacon changes, when it is paused, or when a role is granted or revoked; the first check is silent, block ranges that were not read are named. Tests: backend/tests/test_contract_control.py. No real change was observed yet. Production 2026-12-25 (#780): the watch option is shown; no real alert has been seen yet. 2026-12-31: blocks a check could not read are no longer lost. They are kept with the watch (at most 3 ranges) and the next checks spend their spare windows on them, newest first; control events found there alert like any other. A range the node still refuses after 3 checks is given up and said in the note. Tests: backend/tests/test_contract_control_backlog.py (2). Fixture chain only.",
+              "next": "Nodes that refuse archive ranges still leave older blocks unread; watch a real fast-network contract on production."
             },
             {
               "id": "S6.14.07",
