@@ -587,7 +587,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 
 | ID | Status | Title | Next | Gaps |
 |---|---|---|---|---|
-| S1.17 | CODE COMPLETE | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters of other alphabets are not recognised. | no production observation written down |
+| S1.17 | CODE COMPLETE | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic and Greek (for example Armenian or Cherokee) are not recognised. | no production observation written down |
 | S2.17 | CODE COMPLETE | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
 | S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
 | S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
