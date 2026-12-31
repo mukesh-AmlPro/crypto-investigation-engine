@@ -1,7 +1,7 @@
 // S12.18.04: a colour that only one rule of a page stylesheet uses has a shared name; the same name is the same colour everywhere.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const dir = path.join(__dirname, '../../frontend'), read = f => fs.readFileSync(path.join(dir, f), 'utf8');
-const FILES = ['enterprise', 'home', 'site', 'workspace', 'overview', 'ffdemo', 'login', 'hero3d', 'central', 'methodology'].map(f => f + '.css');
+const FILES = ['enterprise', 'home', 'site', 'workspace', 'overview', 'ffdemo', 'login', 'hero3d', 'central', 'methodology', 'light'].map(f => f + '.css');
 const COLOUR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?:rgb|hsl)a?\([^()]*\)/gi;
 // values of declarations; selectors such as #add, custom properties, comments, strings and url() are left out
 const values = css => css.replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'|url\([^)]*\)/g, '').split(/([{;}])/).reduce((out, part, i, all) => { const m = i % 2 === 0 && all[i + 1] !== '{' && part.match(/^\s*([a-z-]+)\s*:([\s\S]*)$/i); if (m && !m[1].startsWith('--')) out.push(m[2]); return out; }, []);
