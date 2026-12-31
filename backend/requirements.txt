@@ -5,7 +5,7 @@ pytest
 pytest-asyncio
 httpx
 cryptography>=51.0.1
-python-multipart>=0.0.36
+python-multipart>=0.0.37
 reportlab>=5.1.3
 openpyxl>=3.1.5
 # 1.46.0 broke FastAPI 0.165.1 telemetry. FastAPI 0.168.4 with 1.46.2 passed the backend suite (2026-12-22). Raise the cap after testing each new minor.
@@ -14,4 +14,4 @@ websockets>=17.4,<18
 defusedxml>=0.7.1  # PSF-2.0; safe parsing of the OFAC XML
 webauthn==3.1.0  # BSD-3-Clause; Python >=3.10
 PyYAML>=6.0.5
-pillow>=12  # MIT-CMU; also needed by reportlab. Reads the description inside evidence pictures
+pillow>=13.0.0  # MIT-CMU; also needed by reportlab. Reads the description inside evidence pictures

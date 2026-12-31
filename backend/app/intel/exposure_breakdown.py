@@ -9,6 +9,7 @@ the risk score; it is shown as its own category only. Direct (1-hop) only; indir
 """
 from datetime import datetime, timedelta, timezone
 
+from app.intel.poisoning import _identity
 from app.intel.risk import HIGH_RISK_CATEGORIES, SERVICE_CATEGORIES
 
 METHODOLOGY = "exposure-breakdown-2 (2026-12-18)"
@@ -37,7 +38,7 @@ def category(labels: list[dict], sanction: str | None) -> str:
 
 def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None = None,
               now: datetime | None = None) -> dict:
-    own = address.lower()
+    own = _identity(address)
     out = {"source_of_funds": {}, "use_of_funds": {}}
     times, tagged = [], []
     for t in items:
@@ -45,7 +46,7 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
         if d not in ("in", "out"):
             continue
         cp = t.get("from_address") if d == "in" else t.get("to_address")
-        if not cp or str(cp).lower() == own:
+        if not cp or _identity(str(cp)) == own:
             continue
         cat = category(cp_labels.get(cp, []), (cp_screens.get(cp) or {}).get("classification"))
         if tiers and cp in tiers and cat in ("service", "other-labelled", "unknown"):  # S7.16.04: workspace tiers only raise

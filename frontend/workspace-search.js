@@ -152,7 +152,7 @@
   }
   globalThis.workspaceSearchUi = {resultsHtml, kanbanHtml, homeHtml, refreshHome};
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 1200), {once: true});
-    else setTimeout(install, 1200);
+    document.addEventListener('amlpro:workspace-ready', install);
+    document.addEventListener('amlpro:workspace-hidden', () => document.getElementById('workspaceSearch')?.remove());
   }
 })();
