@@ -252,8 +252,8 @@ def deliveries_for(db, alert_id: str) -> list[dict]:
              "delivered_at": r["delivered_at"]} for r in rows]
 
 
-def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = None) -> int:
-    """Send an alert to every enabled channel of its owner at or above the channel's severity."""
+def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = None, kinds: tuple | None = None) -> int:
+    """Send an alert to every enabled channel of its owner at or above the channel's severity (only channels of `kinds` if given)."""
     ensure_schema(db)
     from app.features import is_enabled  # switched off by the Super Admin → in-app alerts only
     if not is_enabled(db, alert.get("tenant_id") or "default", "alert_channels"):
@@ -261,7 +261,7 @@ def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = N
     rows = db.execute("SELECT * FROM alert_channels WHERE user_id=? AND enabled=1", (owner_user_id,)).fetchall()
     sent = 0
     for row in rows:
-        if SEVERITY.get(alert.get("severity"), 0) < SEVERITY.get(row["min_severity"], 3):
+        if SEVERITY.get(alert.get("severity"), 0) < SEVERITY.get(row["min_severity"], 3) or (kinds and row["kind"] not in kinds):
             continue
         try:
             status = send(row["kind"], json.loads(decrypt_text(row["config_enc"])), alert, client)

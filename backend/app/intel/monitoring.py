@@ -388,12 +388,15 @@ def dashboard_url() -> str:
     return f"{reset.scheme}://{reset.netloc}/dashboard/" if reset.scheme == "https" and reset.netloc else ""
 
 
-def _notify(db, owner_user_id: str, alert: dict):
+def _notify(db, owner_user_id: str, alert: dict, repeat: dict | None = None):
+    """Send the alert to its owner's channels and email. A repeat of an open campaign (S6.17.02) goes to machine webhooks only."""
     try:  # Slack / Discord / Telegram / webhook channels, each with its own severity threshold
         from app.intel.alert_channels import deliver
-        deliver(db, owner_user_id, alert)
+        deliver(db, owner_user_id, alert, kinds=("webhook",) if repeat else None)
     except Exception as exc:
         log.warning("alert channel delivery failed: %s", type(exc).__name__)
+    if repeat:
+        return
     prefs = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (owner_user_id,)).fetchone()
     if not prefs or not prefs["email_enabled"] or SEVERITY[alert["severity"]] < SEVERITY[prefs["min_severity"]]:
         return
@@ -447,7 +450,17 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
         if mute:
             db.execute("UPDATE monitor_alerts SET status='resolved', resolved_at=? WHERE id=?", (created_at, alert["id"]))
         else:
-            _notify(db, watch["owner_user_id"], alert)
+            repeat = None
+            try:
+                from app.intel.alert_campaigns import repeat_of
+                repeat = repeat_of(db, alert)
+            except Exception as exc:  # grouping must never stop a notification
+                log.warning("alert campaign check failed: %s", type(exc).__name__)
+            if repeat:
+                details["notification_grouped_with"] = repeat
+                alert["details_json"] = json.dumps(details, default=str)
+                db.execute("UPDATE monitor_alerts SET details_json=? WHERE id=?", (alert["details_json"], alert["id"]))
+            _notify(db, watch["owner_user_id"], alert, repeat)
     return bool(cur.rowcount)
 
 
@@ -1452,8 +1465,12 @@ def alert_deliveries(alert_id: str, user=Depends(get_current_user)):
     from app.intel.alert_channels import deliveries_for
     with connect() as db:
         ensure_schema(db)
-        _get_alert(db, alert_id, user)
+        try:
+            grouped = json.loads(_get_alert(db, alert_id, user)["details_json"] or "{}").get("notification_grouped_with")
+        except (ValueError, AttributeError):
+            grouped = None
         return {"alert_id": alert_id, "deliveries": deliveries_for(db, alert_id),
+                "grouped_with": grouped if isinstance(grouped, dict) else None,
                 "note": "In-app alerts are always kept; channels are retried up to three times (1, 5 and 30 minutes) on "
                         "network errors, rate limits and server errors."}
 
