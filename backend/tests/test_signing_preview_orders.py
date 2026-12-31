@@ -54,3 +54,14 @@ def test_a_dutch_auction_amount_is_shown_as_a_range():
 def test_an_undefined_item_type_is_not_read_as_understood():
     out = preview(typed=order([item(9, NFT, 1, 1)], [item(0, ZERO, 0, 1, recipient=ME)]))
     assert "batch_not_fully_read" in codes(out) and out["decoding"] == "partial"
+
+
+def test_an_unknown_conduit_is_named_and_opensea_or_none_is_not():
+    from app.intel.signing_preview import OPENSEA_CONDUIT_KEY
+    listing = ([item(2, NFT, 7, 1)], [item(0, ZERO, 0, 10 ** 18, recipient=ME)])
+    for key, flagged in (("0x" + "0" * 64, False), (OPENSEA_CONDUIT_KEY, False), ("0x" + "ab" * 32, True)):
+        t = order(*listing)
+        t["message"]["conduitKey"] = key
+        out = preview(typed=t, sender=ME)
+        assert ("unknown_conduit" in codes(out)) is flagged, key
+    assert one(out, "unknown_conduit")["evidence"]["conduit_key"] == "0x" + "ab" * 32
