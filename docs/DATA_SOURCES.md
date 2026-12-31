@@ -118,7 +118,7 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 
 | Source | Type | URL | Terms | Notes |
 |---|---|---|---|---|
-| DefiLlama coins API | free public price API, no key | https://coins.llama.fi | https://defillama.com/docs/api | Historical token price lookup (`/prices/historical/{time}/{coins}`, 6 h search width). Used only to estimate "USD value at the time"; the response includes the provider quote timestamp and confidence. Results outside the six-hour window are withheld and partial totals are marked. Free host is rate-limited; AMLPro does not retry aggressively. Current terms include restrictions on copying, republishing and commercial use; use in a commercial/public service requires owner legal review and any required written permission. |
+| DefiLlama coins API | free public price API, no key | https://coins.llama.fi | https://defillama.com/docs/api | Historical token price lookup (`/prices/historical/{time}/{coins}`, 6 h search width). Used only to estimate "USD value at the time"; the response includes the provider quote timestamp and confidence. Results outside the six-hour window are withheld and partial totals are marked. Free host is rate-limited; AMLPro does not retry aggressively. Current terms include restrictions on copying, republishing and commercial use; use in a commercial/public service requires owner legal review and any required written permission. 2027-01-01: the owner asked DefiLlama (support@defillama.com) for free written permission; no reply yet. Every screen that shows these prices names DefiLlama and links to https://defillama.com (a link only; AMLPro sends no request to that host). |
 
 ## Threat intelligence for domains (optional, free key)
 
