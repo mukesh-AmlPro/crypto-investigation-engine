@@ -589,6 +589,8 @@ class EVMChain(ChainAdapter):
         tx = await self.request("GET", url, params=key, not_found_ok=True, source="Blockscout")
         if not tx or not tx.get("hash"):
             raise NotFound("Transaction not found")
+        if str(tx["hash"]).lower() != h:
+            raise SourceUnavailable("Blockscout returned a different transaction hash")
         block_no = tx.get("block_number", tx.get("block"))
         status = {"ok": "success", "error": "failed"}.get(tx.get("status"))
         fee_raw = (tx.get("fee") or {}).get("value")
@@ -603,22 +605,28 @@ class EVMChain(ChainAdapter):
         rows, truncated = tx.get("token_transfers") or [], False
         if tx.get("token_transfers_overflow"):  # the transaction record holds only its first ten; the rest are on their own pages
             rows, truncated = await self._blockscout_token_transfers(url, key, rows)
+        incomplete_token = False
         for row in rows:
+            if row.get("transaction_hash") and str(row["transaction_hash"]).lower() != h:
+                raise SourceUnavailable("Blockscout transfer belongs to a different transaction")
             token, total = row.get("token") or {}, row.get("total") or {}
             contract = (token.get("address_hash") or token.get("address") or "").lower() or None
             kind_name = token.get("type") or ""
             frm, to = (row.get("from") or {}).get("hash"), (row.get("to") or {}).get("hash")
             if kind_name == "ERC-20" and total.get("value") is not None:
-                dec = total.get("decimals") or token.get("decimals")
+                dec = total.get("decimals") if total.get("decimals") not in (None, "") else token.get("decimals")
                 transfers.append(transfer(self.id, h, from_address=frm, to_address=to,
                                           amount=scaled(int(total["value"]), int(dec)) if dec is not None else str(total["value"]),
                                           asset=token.get("symbol") or "TOKEN", contract=contract, kind="token", **common))
             elif kind_name in ("ERC-721", "ERC-1155"):
+                quantity = total.get("value") if kind_name == "ERC-1155" else 1
+                token_id = total.get("token_id")
+                incomplete_token |= quantity in (None, "") or token_id in (None, "")
                 record = transfer(self.id, h, from_address=frm, to_address=to,
-                                  amount=str(total.get("value") or 1) if kind_name == "ERC-1155" else "1",
+                                  amount=str(quantity) if quantity not in (None, "") else None,
                                   asset=token.get("symbol") or kind_name, contract=contract,
                                   kind="nft" if kind_name == "ERC-721" else "multi_token", **common)
-                record["token_standard"], record["token_id"] = kind_name, str(total.get("token_id") or "")
+                record["token_standard"], record["token_id"] = kind_name, str(token_id) if token_id is not None else ""
                 transfers.append(record)
         raw_input = tx.get("raw_input") or "0x"
         result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=status, fee=fee,
@@ -631,21 +639,30 @@ class EVMChain(ChainAdapter):
         if truncated:
             result["transfers_truncated"] = True
             result["coverage_note"] = f"Only {len(rows)} token transfers of this transaction could be read from Blockscout; there are more."
+        if incomplete_token:
+            result["transfers_truncated"] = True
+            result["coverage_note"] = (result.get("coverage_note", "") + " Blockscout omitted an NFT identifier or quantity.").strip()
         return result
 
     async def _blockscout_token_transfers(self, tx_url, key, first_rows):
         """All token transfers of one transaction, and whether some are still missing."""
         from app.chains.base import ChainError
-        rows, page = [], {}
+        rows, page, cursors = [], {}, []
         for _ in range(MAX_TRANSFER_PAGES):
             try:
                 data = await self.request("GET", f"{tx_url}/token-transfers", params={**page, **(key or {})} or None, source="Blockscout") or {}
             except ChainError:
                 return (rows if len(rows) > len(first_rows) else first_rows), True
-            rows.extend(data.get("items") or [])
-            page = data.get("next_page_params")
-            if not page:
-                return rows, False
+            batch = data.get("items") if isinstance(data, dict) else None
+            following = data.get("next_page_params") if isinstance(data, dict) else None
+            if (not isinstance(batch, list) or not batch or not all(isinstance(row, dict) for row in batch)
+                    or (following and (not isinstance(following, dict) or following in cursors))):
+                return (rows if len(rows) > len(first_rows) else first_rows), True
+            rows.extend(batch)
+            if not following:
+                return (rows, False) if len(rows) >= len(first_rows) else (first_rows, True)
+            cursors.append(following)
+            page = following
         return rows, True
 
     async def _rpc_transaction(self, tx_hash):
