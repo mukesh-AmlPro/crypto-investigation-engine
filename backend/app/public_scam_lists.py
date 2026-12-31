@@ -166,6 +166,39 @@ INDONESIAN = {
     "authority": r"\b(?:polisi|polri|bareskrim|interpol|kejaksaan|siber polri)\b",
     "pressure": r"\b(?:segera|sekarang juga|dalam (?:24|48) jam|hanya hari ini|kesempatan terakhir|jangan beritahu siapa pun|rahasiakan)\b",
 }
+# Chinese, Arabic and Vietnamese (S10.15.03). Chinese and Arabic have no reliable \b here, so those are plain phrases.
+CHINESE = {
+    "fee_first": r"(?:先|预先|提前)(?:支付|缴纳|交|付)(?:一笔)?(?:手续费|保证金|税费|费用|解冻费)|(?:解冻|提现|退款|追回)(?:手续)?费",
+    "wallet_secret": r"(?:发送|提供|告诉|输入|发给)[^。\n]{0,20}(?:助记词|私钥|密码|验证码)",
+    "guarantee": r"保证(?:追回|退款|全额)|100%(?:追回|退款)|包追回",
+    "remote_access": r"远程(?:控制|协助|桌面)|屏幕共享|向日葵|AnyDesk",
+    "hacker": r"黑客|撤销交易|追回链上",
+    "authority": r"警察|公安|网警|国际刑警|反诈中心",
+    "pressure": r"立即|马上|(?:24|48)小时内|今天之内|不要告诉(?:任何人|家人|银行)|保密",
+}
+ARABIC = {
+    "fee_first": r"(?:ادفع|تدفع|دفع|حوّل|حول)\s+(?:أولا|أولاً|مقدما|مقدماً)?\s*(?:رسوم|عمولة|ضريبة|تأمين)|رسوم\s+(?:الإفراج|السحب|الاسترداد|التحرير)",
+    "wallet_secret": r"(?:أرسل|ارسل|أعطني|شارك|أدخل)[^.\n]{0,30}(?:العبارة السرية|عبارة الاسترداد|المفتاح الخاص|كلمة المرور|الرمز)",
+    "guarantee": r"(?:مضمون|نضمن|ضمان)\s*(?:استرداد|الاسترداد|100)?",
+    "remote_access": r"الوصول عن بعد|مشاركة الشاشة",
+    "hacker": r"هاكر|قراصنة أخلاقيين|إلغاء المعاملة",
+    "authority": r"الشرطة|الإنتربول|النيابة|الجرائم الإلكترونية",
+    "pressure": r"فورا|فوراً|حالا|خلال (?:24|48) ساعة|لا تخبر أحدا|لا تخبر أحداً|سرّي|سري",
+}
+VIETNAMESE = {
+    "fee_first": r"\b(?:trả|nộp|chuyển|đóng) (?:trước )?(?:một khoản )?(?:phí|thuế|tiền cọc|hoa hồng)\b|\bphí (?:giải ngân|rút tiền|khôi phục|mở khóa|xử lý)\b",
+    "wallet_secret": r"\b(?:gửi|cung cấp|cho biết|nhập|đọc)\b[^.\n]{0,30}\b(?:cụm từ khôi phục|khóa bí mật|khóa riêng|mật khẩu|mã otp|mã)\b",
+    "guarantee": r"\b(?:đảm bảo|cam kết) (?:lấy lại|hoàn tiền|100)\b|\b100 ?% (?:lấy lại|hoàn tiền)\b",
+    "remote_access": r"\b(?:truy cập từ xa|chia sẻ màn hình|ultraviewer|teamviewer)\b",
+    "hacker": r"\b(?:hacker|hủy giao dịch|đảo ngược giao dịch)\b",
+    "authority": r"\b(?:công an|cảnh sát|interpol|viện kiểm sát|bộ công an)\b",
+    "pressure": r"\b(?:ngay lập tức|ngay bây giờ|trong (?:24|48) giờ|chỉ hôm nay|không được nói với ai|giữ bí mật)\b",
+}
+_CHINESE_NOT = re.compile(r"(?:从不|从来不|绝不|不会|不要|请勿|切勿)[^。，,.]{0,8}$")
+_ARABIC_NOT = re.compile(r"(?:^|\s)(?:لا|لن|أبدا|أبداً)\s[^.،,]{0,20}$")
+_VIETNAMESE_NOT = re.compile(r"\b(?:không bao giờ|không|đừng|chẳng)\b[^.!?;,]{0,25}$", re.I)
+
+
 _GERMAN_NOT = re.compile(r"\b(?:nie|niemals|kein(?:e|en)?|nicht|ohne)\b[^.!?;,]{0,25}$", re.I)
 _TURKISH_NOT = re.compile(r"(?:asla|hiçbir zaman|istemeyiz|istemiyoruz)[^.!?;,]{0,25}$", re.I)
 _TURKISH_NOT_AFTER = re.compile(r"^[^.!?;,]{0,25}(?:istemeyiz|istemiyoruz|almayız|almıyoruz|paylaşmayın|söylemeyin)", re.I)
@@ -251,7 +284,10 @@ def check_offer(text: str) -> dict:
              or (i in FRENCH and _said_with(_FRENCH_NOT, FRENCH[i], plain))
              or (i in GERMAN and _said_german(GERMAN[i], plain))
              or (i in TURKISH and _said_turkish(TURKISH[i], plain))
-             or (i in INDONESIAN and _said_with(_INDONESIAN_NOT, INDONESIAN[i], plain))]
+             or (i in INDONESIAN and _said_with(_INDONESIAN_NOT, INDONESIAN[i], plain))
+             or (i in CHINESE and _said_with(_CHINESE_NOT, CHINESE[i], plain))
+             or (i in ARABIC and _said_with(_ARABIC_NOT, ARABIC[i], plain))
+             or (i in VIETNAMESE and _said_with(_VIETNAMESE_NOT, VIETNAMESE[i], plain))]
     hosts = list(dict.fromkeys(h.lower() for h in _HOST.findall(plain)))[:20]
     wallets = list(dict.fromkeys(_WALLET.findall(plain)))[:20]
     sites = [{"website": h, "listed": open_lists.check(h)["listed"]} for h in hosts]
