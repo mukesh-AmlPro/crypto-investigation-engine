@@ -35,11 +35,12 @@
     if (!tools || byId('notifBell')) return;
     const wrap = document.createElement('div');
     wrap.className = 'notif';
-    wrap.innerHTML = '<button class="notif-btn" id="notifBell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications">' +
+    wrap.innerHTML = '<button class="notif-btn" id="notifBell" type="button" aria-haspopup="dialog" aria-controls="notifPanel" aria-expanded="false" aria-label="Notifications">' +
       '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' +
       '<span class="notif-count hidden" id="notifCount"></span></button>' +
       '<div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b>' +
-      '<a href="#watchlist" id="notifAll">Open alert hub</a></div><div id="notifList" class="notif-list"><div class="notif-empty">Loading…</div></div></div>';
+      '<a href="#watchlist" id="notifAll">Open alert hub</a>' +
+      '<button type="button" id="notifClose" aria-label="Close notifications">&times;</button></div><div id="notifList" class="notif-list"><div class="notif-empty">Loading…</div></div></div>';
     tools.insertBefore(wrap, tools.firstChild);
     const toast = document.createElement('div');
     toast.className = 'notif-toast hidden'; toast.id = 'notifToast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
@@ -51,14 +52,20 @@
     });
     byId('notifAll').addEventListener('click', () => toggle(false));
     document.addEventListener('click', e => { if (open && !wrap.contains(e.target)) toggle(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggle(false); });
+    document.addEventListener('focusin', e => { if (open && !wrap.contains(e.target)) toggle(false); });
+    const dismiss = () => { toggle(false); byId('notifBell').focus(); };
+    byId('notifClose').addEventListener('click', dismiss);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) dismiss(); });
   }
 
   function toggle(state) {
     open = state;
     byId('notifPanel').classList.toggle('hidden', !open);
     byId('notifBell').setAttribute('aria-expanded', String(open));
-    if (open) refresh();
+    if (open) {
+      byId('notifAll').focus({preventScroll: true});
+      refresh();
+    }
   }
 
   function item(n) {

@@ -7,13 +7,54 @@ const { completeAdminSecondFactor } = require('./browser_admin_mfa.cjs');
 const base = 'http://localhost:8765';
 const route = base + '/api/v1/admin/development-progress';
 
+// Check both roles with the existing loopback API and MFA sessions.
+async function checkInbox(page, admin, signupRequests) {
+  const size = page.viewportSize();
+  const bell = page.locator('#notifBell');
+  const panel = page.getByRole('dialog', {name: 'Notifications'});
+  await bell.waitFor();
+  for (const [width, height] of [[320, 320], [360, 740], [768, 900], [1440, 900]]) {
+    await page.setViewportSize({width, height});
+    await bell.press('Enter');
+    await panel.waitFor();
+    if (admin) {
+      await panel.getByText(/notification-fixture/).waitFor();
+    } else {
+      await panel.getByText('Browser fixture alert allowed').waitFor();
+      assert.doesNotMatch(await panel.textContent(), /Sign-up request|notification-fixture/i);
+    }
+    assert.equal(await bell.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'notifAll');
+    const fits = await panel.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+        el.scrollWidth <= el.clientWidth + 1 && el.clientHeight > el.querySelector('.notif-head').offsetHeight;
+    });
+    assert.ok(fits, 'Notification inbox clipped at ' + width + ' x ' + height);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'notifClose');
+    await page.keyboard.press(width === 320 ? 'Enter' : 'Escape');
+    await panel.waitFor({state: 'hidden'});
+    assert.equal(await bell.getAttribute('aria-expanded'), 'false');
+    assert.ok(await bell.evaluate(el => el === document.activeElement));
+  }
+  assert.equal(signupRequests.length > 0, admin);
+  await page.setViewportSize(size);
+}
+
 async function signIn(page, email, password, enroll) {
+  const signupRequests = [];
+  const signups = base + '/api/v1/auth/signups';
+  page.on('request', request => {
+    if (request.url().split('?')[0] === signups) signupRequests.push(request.method());
+  });
   await page.goto(base + '/dashboard/');
   await page.locator('#loginEmail').fill(email);
   await page.locator('#loginPassword').fill(password);
   await page.locator('#loginButton').click();
   if (enroll) await completeAdminSecondFactor(page, password);
   await page.locator('#appShell:not(.hidden)').waitFor();
+  await checkInbox(page, enroll, signupRequests);
 }
 
 async function checkProgress() {

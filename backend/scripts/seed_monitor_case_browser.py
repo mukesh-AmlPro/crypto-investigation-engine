@@ -1,5 +1,9 @@
-"""Seed scoped case navigation fixtures for the ephemeral browser job."""
+"""Seed scoped case navigation and notification fixtures for the ephemeral browser job."""
 import os
+import secrets
+
+from app.auth import hash_password
+from app.signup import ensure_schema as ensure_signup_schema
 
 from app.case_management import initialize_case_store
 from app.db import connect
@@ -18,6 +22,15 @@ with connect() as db:
     admin = db.execute("SELECT id FROM users WHERE email=?",
                        (os.environ["AMLPRO_BOOTSTRAP_ADMIN_EMAIL"],)).fetchone()
     at = now_iso()
+    # Inactive and visible only to a super admin. No email is sent.
+    ensure_signup_schema(db)
+    salt, digest = hash_password(secrets.token_urlsafe(36))
+    db.execute(
+        "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,"
+        "created_at,updated_at,tenant_id,signup_status) VALUES (?,?,?,?,?,?,0,?,?,?,?)",
+        ("notification-fixture", "notification-fixture" + "x" * 44 + "@example.test",
+         "Mobile preview", salt, digest, "investigator", at, at, analyst["tenant_id"], "pending"),
+    )
     for suffix, owner in (("allowed", analyst["id"]), ("denied", admin["id"])):
         case = "browser-monitor-" + suffix
         db.execute("INSERT INTO cases (id,title,tenant_id,owner_user_id,created_at,updated_at) VALUES (?,?,?,?,?,?)",
