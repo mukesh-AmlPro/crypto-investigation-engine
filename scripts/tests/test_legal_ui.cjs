@@ -102,3 +102,29 @@ test('research links remain usable before operator details arrive or if unavaila
     assert.equal(children[0].textContent, info ? info.operator_name : 'Methodology');
   }
 });
+
+test('focus under the cookie notice moves the page up by the covered part (Firefox, WCAG 2.4.11)', () => {
+  const listeners = {}, scrolled = [];
+  const el = () => ({style: {}, children: [], setAttribute() {}, append(...n) { this.children.push(...n); }, appendChild(n) { this.children.push(n); }, addEventListener() {}});
+  const bar = Object.assign(el(), {offsetHeight: 60, isConnected: true, contains: n => n === bar || bar.children.includes(n), getBoundingClientRect: () => ({top: 700, bottom: 760, left: 16, right: 344})});
+  let made = 0;
+  const document = {readyState: 'complete', querySelectorAll: () => [], getElementById: () => null, createTextNode: textContent => ({textContent}),
+    createElement: () => (made++ === 0 ? bar : el()), documentElement: {style: {}}, body: Object.assign(el(), {style: {}}),
+    addEventListener: (type, fn) => { listeners[type] = fn; }};
+  vm.runInNewContext(read('sitefooter.js'), {document, window: {scrollBy: o => scrolled.push(o)}, fetch: () => new Promise(() => {}), localStorage: {getItem: () => null}});
+  assert.equal(document.documentElement.style.scrollPaddingBottom, '88px', 'room for the notice under the page');
+  const focus = rect => listeners.focusin({target: {getBoundingClientRect: () => ({left: 20, right: 340, ...rect})}});
+  focus({top: 600, bottom: 690});    // above the notice: nothing moves
+  focus({top: 650, bottom: 740});    // 40 px under the notice
+  assert.deepEqual(scrolled.map(o => o.top), [52]);
+  listeners.focusin({target: bar.children[1]});   // the OK button of the notice itself
+  bar.isConnected = false;           // notice closed
+  focus({top: 650, bottom: 740});
+  assert.equal(scrolled.length, 1);
+});
+
+test('a select keeps a visible focus outline in the light theme, because WebKit paints no box-shadow on it', () => {
+  const css = read('light.css');
+  assert.match(css, /body\.light \.field:focus\{[^}]*outline:none/);
+  assert.match(css, /body\.light select\.field:focus-visible\{outline:2px solid #c2410c/);
+});

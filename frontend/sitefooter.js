@@ -65,6 +65,14 @@
     // Keep space free under the page, so the notice never hides the control that has keyboard focus.
     const room = px => { document.documentElement.style.scrollPaddingBottom = px ? px + 'px' : ''; document.body.style.paddingBottom = px ? px + 'px' : ''; };
     room(bar.offsetHeight + 28);
+    // Firefox does not scroll a focused control that is already inside the window, even when the notice covers it
+    // (scroll-padding only counts when it has to scroll), so move the page up by the part that is covered (WCAG 2.4.11).
+    document.addEventListener('focusin', event => {
+      if (!bar.isConnected || !event.target || bar.contains(event.target) || !event.target.getBoundingClientRect) return;
+      const r = event.target.getBoundingClientRect(), n = bar.getBoundingClientRect();
+      const covered = r.bottom > n.top && r.top < n.bottom && r.right > n.left && r.left < n.right;
+      if (covered) window.scrollBy({top: Math.ceil(r.bottom - n.top) + 12, behavior: 'instant'});
+    });
   }
 
   function start() {

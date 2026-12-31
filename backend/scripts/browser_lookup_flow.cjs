@@ -2,7 +2,17 @@
 // S12.20: the main investigation path through the real forms: wallet lookup, transaction lookup, then both into a case and its report.
 // Runs against browser_fixture_server.py (invented chain data, no provider). It also fails when any part of a page still says
 // "Loading" or "Retrieving" after its answer arrived, which unit tests of single panels missed in December 2026.
-const {chromium} = require('playwright');
+const playwright = require('playwright');
+// S12.20: AMLPRO_BROWSER_ENGINE=firefox or webkit runs the same path in Gecko or WebKit (the engine of Safari, not Safari itself).
+const ENGINE = process.env.AMLPRO_BROWSER_ENGINE || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(ENGINE)) throw new Error('AMLPRO_BROWSER_ENGINE must be chromium, firefox or webkit');
+// WebKit writes a request that a reload or download cancels to its console as "cannot load ... due to access control checks", and Playwright
+// reports that line as a page error although the app caught the failed request. Only that WebKit line is left out; any other error still fails.
+const pageErrors = page => {
+  const found = [];
+  page.on('pageerror', e => { if (!(ENGINE === 'webkit' && /due to access control checks\.?$/.test(e.message))) found.push(e.message); });
+  return found;
+};
 const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766';
 const WALLET = '1FixtureWa11etxxxxxxxxxxxxxxxxxxxx', SCAM = '1FixtureScamxxxxxxxxxxxxxxxxxxxxxx', TX = 'b2'.repeat(32), UNKNOWN = '99'.repeat(32);
@@ -86,8 +96,7 @@ async function keyboardOnly(browser) {
 // S12.20.03: the work on a case without a mouse: open it, add a note, set the status, open an evidence file, export the report.
 async function keyboardCase(browser) {
   for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
-    const {at, context, page, focused, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'cases'), errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    const {at, context, page, focused, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'cases'), errors = pageErrors(page);
     const headers = {'X-CSRF-Token': (await context.cookies()).find(c => c.name === 'amlpro_csrf').value}, title = 'Keyboard case ' + viewport.width, note = 'Typed without a mouse';
     const made = await page.request.post(base + '/api/v1/cases', {headers, data: {title}});
     assert.equal(made.status(), 201);
@@ -185,14 +194,14 @@ async function mobileLoginStability(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  const browser = await playwright[ENGINE].launch(ENGINE === 'chromium' && process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  console.log('engine: ' + ENGINE + ' ' + browser.version());
   try {
     for (const viewport of [{width: 1440, height: 900}, {width: 768, height: 1024}, {width: 360, height: 780}]) {
       const at = viewport.width + ' px: ';
       const context = await browser.newContext({viewport, reducedMotion: 'reduce'}), page = await context.newPage();
       page.setDefaultTimeout(15000);
-      const errors = [];
-      page.on('pageerror', e => errors.push(e.message));
+      const errors = pageErrors(page);
       const text = sel => page.locator(sel).innerText();
       const fits = async where => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), at + where + ' is wider than the screen');
       const open = async name => { await page.evaluate(n => { location.hash = '#' + n; }, name); await page.locator(`.page.active[data-page="${name}"]`).waitFor(); };
