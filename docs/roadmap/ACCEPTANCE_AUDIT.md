@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 472 (CODE COMPLETE 55, TESTING 417), parents and subtasks.
+Audited entries: 461 (CODE COMPLETE 55, TESTING 406), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 472 |
+| Cited regression tests exist and run in hosted CI | 461 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 44 |
-| No production observation written down | 428 |
+| Production observation written down (owner to confirm) | 42 |
+| No production observation written down | 419 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 472 (CODE COMPLETE 55, TESTING 417), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 356 |
+| Owner production check | 345 |
 | Engineering (no owner step named) | 49 |
 
 ## Consolidated owner acceptance checklist
@@ -157,14 +157,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S4.6 Three views per transaction: plain-language summary, decoded technical view, raw provider response: Production check with a signed-in owner
-- [ ] S4.6.01 Human-readable transaction receipt: Read the summary of a real transaction with many transfers on production.
 - [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Read a real diamond and a real AccessControl contract on production.
-- [ ] S4.8 NFT transfers (ERC-721/1155) in transaction and wallet views: Check a real ERC-721 and ERC-1155 transfer on production.
-- [ ] S4.9 Transaction digital twin expansion: Owner production check: open an Ethereum transaction that called a proxy, press Trace execution and then Contract versions at this block
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
 - [ ] S4.10.01 Transaction replacement and cancellation history: Check a real EVM speed-up and cancellation.
-- [ ] S4.10.02 Transaction evidence comparison report: Owner production check
 - [ ] S4.10.03 Transaction preview without full screening: Owner decision: should a preview use the quota?
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
 - [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
@@ -175,15 +170,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.12.04 Intent mismatch detector: Production check after the approved merge.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
 - [ ] S4.13.01 EIP-7702 delegation history: The history covers one explorer page and says so; check it on production.
-- [ ] S4.13.02 ERC-4337 UserOperation analysis: Check a real v0.8 operation on production.
 - [ ] S4.13.03 Bundler paymaster beneficiary separation: Check a real bundler that calls through a router on production.
 - [ ] S4.14 Historical portfolio and contract similarity: Production check. Old states depend on free nodes; past values in US dollars are not given.
 - [ ] S4.15 Contract privilege and upgrade forensic workbench: Owner review of one contract.
-- [ ] S4.15.01 ABI export: Check with a verified contract in production.
-- [ ] S4.15.02 Proxy upgrade timeline: Check a full history in production.
-- [ ] S4.15.03 Privileged functions: Read a real diamond and a real AccessControl contract on production.
-- [ ] S4.15.05 Deployer funding: Only the first 100 entries of each list are read; check a real deployer on production.
-- [ ] S4.15.06 Ownership history: Check a full history in production.
 
 ### S5 AMLPro DeFi
 
