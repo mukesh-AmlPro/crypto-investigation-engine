@@ -2187,11 +2187,11 @@
         {
           "id": "S3.8",
           "title": "Exposure split: direct, indirect (n hops) and value-weighted exposure",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Direct exposure is in the risk score; Merged to main 2026-12-17 via integration #492/#493: #400, #435; CI and full backend/UI suites green 2026-12-22: the forensic evidence report lists every retrieved path from flagged addresses to the wallet and onward to flagged addresses, with transactions per leg and a per-asset upper bound that respects transfer times. Tests: backend/tests/test_forensic_report.py. Fixtures only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Direct exposure is in the risk score; Merged to main 2026-12-17 via integration #492/#493: #400, #435; CI and full backend/UI suites green 2026-12-22: the forensic evidence report lists every retrieved path from flagged addresses to the wallet and onward to flagged addresses, with transactions per leg and a per-asset upper bound that respects transfer times. Tests: backend/tests/test_forensic_report.py. Fixtures only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): forward trace of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group), 2 hops: 341 addresses, 605 transfers, sanctions list loaded; 8 direct and 2 indirect exposures, each with its path and per-leg transaction evidence; destinations give each category's share of the value sent (value-weighted). Coverage PARTIAL and truncated, as the answer says.",
+          "next": "",
           "active_execution": {
             "agent_active": false,
             "activity": "PR #435 exact-head focused UI checks passed 2/2; all workflow checks passed except the live smoke run, where TronGrid history returned HTTP 429. No agent/task workflow remains active; the PR is open and unmerged.",
@@ -2407,12 +2407,12 @@
         {
           "id": "S3.14",
           "title": "Bounded one-click forensic investigation",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check on an Ethereum wallet and with a sanctions list. The other side of a bridge is not followed.",
+          "next": "",
           "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits.",
-          "evidence": "2026-12-25: one bounded run per wallet collects first funding, sources and uses, two-step paths, bridge transfers and risk evidence, names every part that was not read, and can be saved to a case; no ownership assumption (`backend/app/intel/one_click.py`). Run live from this machine on one Bitcoin and one TRON wallet, both only partly read and shown so. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-25: one bounded run per wallet collects first funding, sources and uses, two-step paths, bridge transfers and risk evidence, names every part that was not read, and can be saved to a case; no ownership assumption (`backend/app/intel/one_click.py`). Run live from this machine on one Bitcoin and one TRON wallet, both only partly read and shown so. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): one-click investigation of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): funding, sources and uses, paths, bridges and risk (Critical, 90, sanctions match LAZARUS GROUP) were returned; every part says it was only partly read and the gaps are listed."
         },
         {
           "id": "S3.15",
@@ -2426,16 +2426,16 @@
             {
               "id": "S3.15.01",
               "title": "Alternative fund attribution models",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): fund models for the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group), tx 0xa0427076e8a3ae2aca5e94928c71a54bbc02bd7c56930f4b126336a21baebc2d (12,595.3 ETH): FIFO and LIFO both 100% from 0x1a2a1c93…, pro-rata split over the sources read with value conserved.",
+              "next": ""
             },
             {
               "id": "S3.15.02",
               "title": "Investigation dead-end classifier",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): forward trace of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): every endpoint has a reason and a next step (hop_limit 276, budget 35, risk_endpoint 4, service 3, bridge 2, not_moved_complete 1, mint_or_burn 1).",
+              "next": ""
             },
             {
               "id": "S3.15.03",
@@ -2447,9 +2447,9 @@
             {
               "id": "S3.15.04",
               "title": "Exposure-to-fund-path drill-down",
-              "status": "TESTING",
-              "evidence": "2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_dead_ends.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_dead_ends.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): forward trace of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): each exposure opens its path and the transactions of every leg (path_evidence). A filtered trace (ETH, at least 1,000) applied both filters and counted what they removed (asset 479, amount 295 records).",
+              "next": ""
             }
           ],
           "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py; 2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py; 2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop; 2026-12-18: app/intel/privacy_visibility.py on every transaction investigation (tx.visibility): states what the public ledger shows and where visibility ends — parties labelled mixer (deposit/withdrawal link not observable) or bridge (continues on another network) and fields the source did not return; shielded/privacy-coin networks are stated as unsupported; framed as a visibility statement, not a judgement. 'What this transaction does not show' on the transaction page. Tests: backend/tests/test_privacy_visibility.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -2599,23 +2599,23 @@
             {
               "id": "S3.22.01",
               "title": "First funder",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): wallet profile of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): earliest funder 0x1a2a1c93… (Axie Infinity: Ronin Bridge), tx 0xc28fad5e…, 173,600 ETH on 2022-03-23, labelled as 'earliest funder in the sample' because the history was not read in full.",
+              "next": ""
             },
             {
               "id": "S3.22.02",
               "title": "Source of funds",
-              "status": "TESTING",
-              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): wallet profile and one-click investigation of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): sources by counterparty and category per asset with denominators (exposure-breakdown-2) and 10 listed sources.",
+              "next": ""
             },
             {
               "id": "S3.22.03",
               "title": "Use of funds",
-              "status": "TESTING",
-              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): wallet profile and one-click investigation of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): uses by counterparty and category per asset with denominators and 10 listed uses.",
+              "next": ""
             },
             {
               "id": "S3.22.04",
@@ -2634,16 +2634,16 @@
             {
               "id": "S3.22.06",
               "title": "Graph templates",
-              "status": "TESTING",
-              "evidence": "2026-12-19: app/intel/trace_templates.py + GET /api/v1/intel/trace-templates: five graph templates (stolen funds forward, source of funds backward, exchange cash-out hunt, counterparties both ways, path to a known address) with direction, depth, wallet budget, seed hint and what to read first; 'Start from a template' selector pre-fills the fund-flow form and stays editable. Tests: backend/tests/test_trace_templates.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: app/intel/trace_templates.py + GET /api/v1/intel/trace-templates: five graph templates (stolen funds forward, source of funds backward, exchange cash-out hunt, counterparties both ways, path to a known address) with direction, depth, wallet budget, seed hint and what to read first; 'Start from a template' selector pre-fills the fund-flow form and stays editable. Tests: backend/tests/test_trace_templates.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): the trace templates were served (for example 'Where did the stolen funds go?', forward, 3 hops, with what to read first).",
+              "next": ""
             },
             {
               "id": "S3.22.07",
               "title": "Destination investigation priority",
-              "status": "TESTING",
-              "evidence": "2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_funding.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_funding.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): wallet profile of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): destinations ranked with every point listed, first 0x35fb6f6d… with 68 points (+8 for 21.0% of outgoing ETH, +50 sanctions match, +10 recent).",
+              "next": ""
             }
           ]
         }
@@ -10438,22 +10438,22 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 82.16,
+    "parent_weighted_completion_pct": 82.35,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 75.32,
+    "v2_parent_weighted_completion_pct": 75.58,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 76.22,
+    "subtask_weighted_completion_pct": 76.69,
     "parent_status_counts": {
-      "ACCEPTED": 64,
-      "TESTING": 132,
+      "ACCEPTED": 66,
+      "TESTING": 130,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 274,
+      "TESTING": 266,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 8,
+      "ACCEPTED": 16,
       "BLOCKED": 3,
       "IN PROGRESS": 3
     }

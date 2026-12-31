@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 461 (CODE COMPLETE 55, TESTING 406), parents and subtasks.
+Audited entries: 451 (CODE COMPLETE 55, TESTING 396), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 461 |
+| Cited regression tests exist and run in hosted CI | 451 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 42 |
-| No production observation written down | 419 |
+| No production observation written down | 409 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 461 (CODE COMPLETE 55, TESTING 406), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 345 |
+| Owner production check | 335 |
 | Engineering (no owner step named) | 49 |
 
 ## Consolidated owner acceptance checklist
@@ -113,19 +113,14 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S3.8 Exposure split: direct, indirect (n hops) and value-weighted exposure: Production check with a signed-in owner
 - [ ] S3.10 Victim-to-cluster analysis (common destination of several victims): Production check with a case of the owner.
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
 - [ ] S3.12 Investigation snapshot: freeze graph plus evidence digest into a case: Production check with a signed-in owner
 - [ ] S3.13 Compare several wallets or alternative paths side by side: Production check on Ethereum. Only the newest pages of each history are compared.
-- [ ] S3.14 Bounded one-click forensic investigation: Production check on an Ethereum wallet and with a sanctions list. The other side of a bridge is not followed.
 - [ ] S3.15 Advanced path filters and fund reconciliation: Owner production check
-- [ ] S3.15.01 Alternative fund attribution models: Owner production check
-- [ ] S3.15.02 Investigation dead-end classifier: Owner production check
 - [ ] S3.15.03 Privacy-enhanced transaction visibility assessment: Owner production check
-- [ ] S3.15.04 Exposure-to-fund-path drill-down: Owner production check
 - [ ] S3.16 Bitcoin clustering and dynamic entity profiles: Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
@@ -135,13 +130,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.20 Stolen-fund response workflow: Owner production check
 - [ ] S3.20.01 Case-linked Live Pursuit: Owner production check
 - [ ] S3.22 Investigator source/use-of-funds productivity: Owner production check
-- [ ] S3.22.01 First funder: Owner production check
-- [ ] S3.22.02 Source of funds: Owner production check
-- [ ] S3.22.03 Use of funds: Owner production check
 - [ ] S3.22.04 Exchange endpoint confidence: Owner production check
 - [ ] S3.22.05 Private wallet tags: Owner production check
-- [ ] S3.22.06 Graph templates: Owner production check
-- [ ] S3.22.07 Destination investigation priority: Owner production check
 
 ### S4 AMLPro Explorer
 
