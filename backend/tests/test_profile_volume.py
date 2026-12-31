@@ -1,4 +1,5 @@
 """One wallet history, with case-sensitive issuers, NFTs and mixed settlement states."""
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -29,6 +30,29 @@ def test_case_sensitive_direction_is_not_a_payment_by_a_similar_address():
             assert item["direction"] == direction
     assert transfer("ethereum", "h", from_address=EVM, to_address=PEER, address=EVM.lower(),
                     amount="1", asset="ETH")["direction"] == "out"
+
+
+def test_balance_backfill_preserves_case_sensitive_contracts_and_rejects_unsettled_rows(monkeypatch):
+    from app.intel import profile
+
+    asked = []
+
+    async def history(*args):
+        return [row(1, contract=EVM), row(2, contract=TOKEN), row(3, contract=TOKEN.swapcase()),
+                row(4, status="pending"), row(5, contract="  "), row(6, contract=["invalid"])], {}
+
+    async def balance(address):
+        return {"token_balances_note": "Incomplete"}
+
+    async def backfill(address, result, seen):
+        asked.extend(seen)
+        return result
+
+    monkeypatch.setattr(profile, "collect_history", history)
+    adapter = SimpleNamespace(balance=balance, add_tokens_seen=backfill)
+    _, items, _ = asyncio.run(profile.balance_and_history(adapter, OWNER, 1))
+    assert len(items) == 6
+    assert asked == [(EVM.lower(), "XYZ"), (TOKEN, "XYZ"), (TOKEN.swapcase(), "XYZ")]
 
 
 def test_symbol_does_not_join_different_contracts_or_the_native_asset():

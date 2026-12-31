@@ -231,6 +231,11 @@ def one_form(address):
     return address
 
 
+def address_key(value: str | None) -> str | None:
+    """Compare 0x hex values without case, including short forms. Preserve Base58 spelling."""
+    return value.lower() if value and re.fullmatch(r"0[xX][0-9a-fA-F]+", value) else value
+
+
 def one_form_text(text: str) -> str:
     """The same for every EVM address inside a stored key, so records saved before one_form still match."""
     return _EVM_ADDRESS.sub(lambda m: m.group().lower(), text)
@@ -258,11 +263,7 @@ def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address
     from_address, to_address, contract = one_form(from_address), one_form(to_address), one_form(contract)
     direction = None
     if address:
-        # Only hex addresses compare without case. Base58 case changes identify a different wallet.
-        def comparable(value):
-            return value.lower() if value and value[:2].lower() == "0x" else value
-
-        a, f, t = map(comparable, (address, from_address, to_address))
+        a, f, t = map(address_key, (address, from_address, to_address))
         direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
         if str(status or "").lower() in FAILED_STATUSES:
             direction = "failed"  # listed, but nothing moved: sums, counterparties and traces only use "in" and "out"

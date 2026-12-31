@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains import replaced
-from app.chains.base import CACHE, ChainError, NotSupported, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, address_key, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
@@ -226,7 +226,8 @@ async def balance_and_history(adapter, address: str, pages: int, balance_seconds
     finally:
         reading.cancel()
     if result.get("token_balances_note") and hasattr(adapter, "add_tokens_seen"):
-        seen = [(_identity(t["contract"]), t.get("asset")) for t in items if t.get("contract")
+        seen = [(address_key(t["contract"]), t.get("asset")) for t in items
+                if isinstance(t.get("contract"), str) and t["contract"].strip()
                 and t.get("direction") in ("in", "out") and not is_noise(t) and not is_unsettled(t)]
         result = await adapter.add_tokens_seen(address, result, seen)
     return result, items, coverage
