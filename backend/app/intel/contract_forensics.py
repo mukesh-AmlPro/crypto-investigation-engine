@@ -35,16 +35,21 @@ EVENT_RULES = {
 KNOWN_SIGNATURES = {
     "mint": ["mint(address,uint256)", "mint(uint256)", "mint(address)", "safeMint(address)", "safeMint(address,uint256)",
              "mintBatch(address,uint256[],uint256[],bytes)", "issue(uint256)", "configureMinter(address,uint256)",
-             "setMinter(address)"],
-    "pause": ["pause()", "unpause()", "setPaused(bool)", "enableTrading()"],
+             "setMinter(address)",
+             "mintTo(address,uint256)", "ownerMint(address,uint256)", "mintBatch(address[],uint256[])", "batchMint(address[],uint256[])", "airdrop(address[],uint256[])"],
+    "pause": ["pause()", "unpause()", "setPaused(bool)", "enableTrading()",
+             "setPause(bool)", "pause(bool)", "setTradingEnabled(bool)", "setTrading(bool)", "openTrading()", "enableTrading(bool)", "setPaused(bool,bool)"],
     "blacklist": ["blacklist(address)", "unBlacklist(address)", "addBlackList(address)", "removeBlackList(address)",
                   "destroyBlackFunds(address)", "addToBlacklist(address)", "removeFromBlacklist(address)",
-                  "setBlacklist(address,bool)", "freeze(address)", "unfreeze(address)", "wipeFrozenAddress(address)"],
+                  "setBlacklist(address,bool)", "freeze(address)", "unfreeze(address)", "wipeFrozenAddress(address)",
+             "blacklistAddress(address,bool)", "setBlacklisted(address,bool)", "setBlackList(address,bool)", "addBlacklist(address)", "setBots(address[],bool)", "blockBots(address[])", "freezeAccount(address,bool)", "setIsBlacklisted(address,bool)", "excludeFromTrading(address,bool)", "setBlacklist(address[],bool)"],
     "upgrade": ["upgradeTo(address)", "upgradeToAndCall(address,bytes)", "upgrade(address)", "changeAdmin(address)",
-                "changeProxyAdmin(address,address)", "diamondCut((address,uint8,bytes4[])[],address,bytes)"],
+                "changeProxyAdmin(address,address)", "diamondCut((address,uint8,bytes4[])[],address,bytes)",
+             "upgradeToAndCall(address,bytes,bool)", "setImplementation(address)"],
     "roles": ["transferOwnership(address)", "renounceOwnership()", "acceptOwnership()", "grantRole(bytes32,address)",
               "revokeRole(bytes32,address)", "changeOwner(address)", "setOwner(address)", "updatePauser(address)",
-              "updateBlacklister(address)", "updateMasterMinter(address)"],
+              "updateBlacklister(address)", "updateMasterMinter(address)",
+             "setOperator(address)", "setAdmin(address)", "transferAdmin(address)", "addMinter(address)", "setMinter(address,bool)"],
 }
 KNOWN_SELECTORS = {function_selector(s): (category, s) for category, sigs in KNOWN_SIGNATURES.items() for s in sigs}
 EVENTS = {"0x" + keccak256(sig.encode()).hex(): sig.split("(")[0] for sig in
