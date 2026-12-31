@@ -153,6 +153,9 @@ _PERMISSIONS = {
 }
 
 
+OPENSEA_CONDUIT_KEY = "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000"
+
+
 class DecodeProblem(ValueError):
     """The data does not fit its own description."""
 
@@ -569,6 +572,10 @@ class Preview:
                 self.finding("extra_order_data", "medium", "The signature also covers extra order details that were not decoded. They can "
                              "change what you receive.", ev)
             return True
+        if has("offerer", "offer", "consideration"):
+            return self.marketplace_order(ev, m)
+        if has("trader", "side", "collection", "tokenId", "price", "paymentToken"):
+            return self.blur_order(ev, m)
         if has("from", "to", "value", "validBefore"):
             self.transfer(ev, token=contract, sender=_need(m["from"], str), to=_need(m["to"], str), amount=_need(m["value"], int))
             self.finding("signed_transfer", "high", "This signature is enough to send the tokens. No further confirmation or gas from you is needed.", ev)
@@ -585,6 +592,97 @@ class Preview:
                       operation=1 if m.get("operation") else 0)
             return True
         return False
+
+    # -- S4.13.04: marketplace orders (Seaport OrderComponents and the same shape elsewhere)
+    # OpenSea's conduit key in Seaport orders (published in the Seaport documentation); zero means Seaport moves the items itself.
+    ITEM_TYPES = {0: "native", 1: "token", 2: "nft", 3: "multi", 4: "nft_any", 5: "multi_any"}
+
+    def order_item(self, item) -> tuple[str, str]:
+        kind = self.ITEM_TYPES.get(_need(item["itemType"], int))
+        if kind is None:
+            raise DecodeProblem("An item has a type that is not defined for marketplace orders.")
+        token, ident = _need(item["token"], str), _need(item["identifierOrCriteria"], int)
+        start, end = _need(item["startAmount"], int), _need(item["endAmount"], int)
+        amount = str(start) if start == end else f"{start} falling or rising to {end}"
+        if kind != "native":
+            self.seen("token contract", token)
+        if kind == "native":
+            return kind, (_native(start, self.native) if start == end else f"{amount} smallest units of {self.native}")
+        if kind == "token":
+            return kind, f"{amount} smallest units of {self.token(token)}"
+        if kind in ("nft_any", "multi_any"):
+            scope = f"any NFT of collection {token}" if ident == 0 else f"NFTs of collection {token} from a list fixed by the order"
+            return kind, scope + ("" if kind == "nft_any" else f" ({amount} of each)")
+        return kind, f"NFT number {ident} of collection {token}" + ("" if kind == "nft" else f" ({amount})")
+
+    def marketplace_order(self, ev, m) -> bool:
+        offerer, offer, consideration = _need(m["offerer"], str), m["offer"], m["consideration"]
+        if not isinstance(offer, list) or not isinstance(consideration, list):
+            raise DecodeProblem("Its list of items is not a list.")
+        self.seen("order maker", offerer)
+        ev = {**ev, "order_maker": offerer}
+        given = [self.order_item(item) for item in offer]
+        for _kind, text in given:
+            self.effect(ev["where"], f"Offers {text} from {offerer} to whoever fills the order.")
+        to_maker = 0
+        for item in consideration:
+            recipient = _need(item["recipient"], str)
+            _kind, text = self.order_item(item)
+            self.seen("receives a payment of the order", recipient)
+            self.effect(ev["where"], f"Asks the buyer to pay {text} to {recipient}" + (" (the order maker)." if recipient == offerer else "."))
+            to_maker += recipient == offerer
+        self.actions.append({"type": "unknown", "evidence": {**ev, "what": "marketplace order"}})
+        self.finding("signed_order", "high", "This is a marketplace order. Anyone can fill it with this signature until it ends; "
+                     "no further confirmation from you is needed.", {**ev, "offered": len(given), "asked": len(consideration)})
+        if given and not to_maker:
+            self.finding("order_pays_maker_nothing", "critical", "The order gives away what it offers and pays the order maker nothing. "
+                         "Sites that steal NFTs and tokens ask for exactly this kind of signature.", ev)
+        key = m.get("conduitKey")
+        key = ("0x" + key.hex()) if isinstance(key, bytes) else str(key or "").lower()
+        if re.fullmatch(r"0x[0-9a-f]{64}", key) and int(key, 16) and key != OPENSEA_CONDUIT_KEY:
+            self.finding("unknown_conduit", "medium", "The order lets a conduit other than OpenSea's move your items. AMLPro did not check "
+                         "which contract that is; your approval to it is what lets it move them.", {**ev, "conduit_key": key})
+        if any(kind in ("nft_any", "multi_any") for kind, _ in given):
+            self.finding("collection_wide_offer", "high", "The order offers NFTs chosen by whoever fills it, not one named token.", ev)
+        if self.sender and offerer != self.sender:
+            self.finding("other_owner", "medium", "The order names a different wallet from the one you entered.", {**ev, "from": self.sender})
+        self.validity(ev, m.get("endTime"))
+        return True
+
+    def blur_order(self, ev, m) -> bool:
+        """S4.13.04: a Blur-style order (trader, side, collection, tokenId, price, paymentToken, fees)."""
+        trader, side = _need(m["trader"], str), _need(m["side"], int)
+        collection, token_id, price = _need(m["collection"], str), _need(m["tokenId"], int), _need(m["price"], int)
+        payment, amount = _need(m["paymentToken"], str), m.get("amount", 1)
+        if side not in (0, 1):
+            raise DecodeProblem("The order side is neither buy nor sell.")
+        fees = m.get("fees") or []
+        if not isinstance(fees, list):
+            raise DecodeProblem("Its list of fees is not a list.")
+        rates = [(_need(f["rate"], int), _need(f["recipient"], str)) for f in fees]
+        self.seen("order maker", trader)
+        self.seen("token contract", collection)
+        for _rate, who in rates:
+            self.seen("receives a fee of the order", who)
+        ev = {**ev, "order_maker": trader, "side": "sell" if side else "buy"}
+        coin = _native(price, self.native) if payment == ZERO else f"{price} smallest units of {self.token(payment)}"
+        nft = f"NFT number {token_id} of collection {collection}" + (f" ({amount})" if isinstance(amount, int) and amount != 1 else "")
+        if side == 1:
+            self.effect(ev["where"], f"Offers {nft} from {trader} for {coin} to whoever fills the order.")
+        else:
+            self.effect(ev["where"], f"Offers to pay {coin} from {trader} for {nft}.")
+        for rate, who in rates:
+            self.effect(ev["where"], f"Pays {rate / 100:g}% of the price as a fee to {who}.")
+        self.actions.append({"type": "unknown", "evidence": {**ev, "what": "marketplace order"}})
+        self.finding("signed_order", "high", "This is a marketplace order. Anyone can fill it with this signature until it ends; "
+                     "no further confirmation from you is needed.", ev)
+        if side == 1 and (price == 0 or sum(r for r, _ in rates) >= 10000):
+            self.finding("order_pays_maker_nothing", "critical", "The order gives away what it offers and pays the order maker nothing. "
+                         "Sites that steal NFTs and tokens ask for exactly this kind of signature.", ev)
+        if self.sender and trader != self.sender:
+            self.finding("other_owner", "medium", "The order names a different wallet from the one you entered.", {**ev, "from": self.sender})
+        self.validity(ev, m.get("expirationTime"))
+        return True
 
     # -- addresses: sanctions, labels, look-alikes
     def screen(self, db, tenant: str, known: dict[str, str]):

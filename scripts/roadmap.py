@@ -356,6 +356,12 @@ def render_master_document(existing: str, data: dict) -> str:
     return existing.replace(heading, heading + "\n\n" + block, 1)
 
 
+def task_row(cells: list) -> str:
+    """Keep multiline evidence and next steps inside their Markdown table cells."""
+    values = ("<br>".join(str(value).replace("|", "/").splitlines()) for value in cells)
+    return "| " + " | ".join(values) + " |"
+
+
 def render(data: dict) -> str:
     w = data["status_weights"]
     all_items = [i for s in data["sections"] for i in s["items"]]
@@ -421,13 +427,13 @@ def render(data: dict) -> str:
         for i in s["items"]:
             cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
                      evidence_text(i), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
-            out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
+            out.append(task_row(cells))
             # V2 granular requirements appear directly below their parent in S1–S13.
             for c in i.get("subtasks", []):
                 child_cells = [c["id"], i.get("wave", "v1"), c.get("priority", i.get("priority", "—")),
                                "↳ " + c["title"], f"**{status_text(c)}**",
                                evidence_text(c), c.get("next", "—"), "—"]
-                out.append("| " + " | ".join(str(x).replace("|", "/") for x in child_cells) + " |")
+                out.append(task_row(child_cells))
     children = [(i, c) for i in all_items for c in i.get("subtasks", [])]
     if children:
         out += ["", "## Individual feature tracker", "", data["subtask_policy"], "",
@@ -468,7 +474,7 @@ def main(argv: list[str]) -> int:
         if not REGISTER_TARGET.exists() or REGISTER_TARGET.read_text(encoding="utf-8") != register_text(data):
             print("backend/app/release_register.json is out of date: run python scripts/roadmap.py", file=sys.stderr)
             return 1
-        return 0
+        return _acceptance_audit().main(["--check"])
     data["progress_summary"] = progress_summary(data)
     SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     text = render(data)
@@ -484,7 +490,16 @@ def main(argv: list[str]) -> int:
     matrix = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(matrix)
     matrix.main([])
+    _acceptance_audit().main([])  # docs/roadmap/ACCEPTANCE_AUDIT.md: read-only audit of CODE COMPLETE and TESTING entries
     return 0
+
+
+def _acceptance_audit():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("acceptance_audit", Path(__file__).with_name("acceptance_audit.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 if __name__ == "__main__":

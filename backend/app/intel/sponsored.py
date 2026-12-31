@@ -81,8 +81,12 @@ def _hash(version: str, entry_point: str, chain_id: int, fixed: list[bytes], ini
     return "0x" + keccak256(body + _pad(entry_point) + _pad(chain_id)).hex()
 
 
-def operations_in(data: bytes, selectors, version: str, entry_point: str, chain_id: int, delegates: dict[str, set[str]]) -> dict[str, bytes]:
-    """hash -> call data, for every operation of a handleOps call that stands somewhere in the transaction's data. The hash is the proof, so the place does not matter."""
+def operations_in(data: bytes, selectors, version: str, entry_point: str, chain_id: int, delegates: dict[str, set[str]],
+                  beneficiaries: dict[str, str] | None = None) -> dict[str, bytes]:
+    """hash -> call data, for every operation of a handleOps call that stands somewhere in the transaction's data. The hash is the proof, so the place does not matter.
+
+    When ``beneficiaries`` is given it also gets hash -> beneficiary: the second argument of the same handleOps call (S4.13.03), so a
+    bundler that calls the EntryPoint through another contract still shows who received the gas refund."""
     found, gas_words = {}, 5 if version == "v0.6" else 3
     for selector in selectors:
         at = -1
@@ -91,6 +95,10 @@ def operations_in(data: bytes, selectors, version: str, entry_point: str, chain_
             if at < 0:
                 break
             w = Words(data[at + 4:])
+            try:
+                beneficiary = w.address(32)
+            except ValueError:
+                beneficiary = None
             try:
                 ops = w.number(0, 1 << 32)
                 for i in range(w.number(ops, MAX_OPS + 1)):
@@ -102,7 +110,9 @@ def operations_in(data: bytes, selectors, version: str, entry_point: str, chain_
                     if version in ("v0.8", "v0.9") and init and init[:20].ljust(20, b"\0") == MARK_7702:  # a wallet with an EIP-7702 delegation: the hash names the delegate
                         inits = [keccak256(bytes.fromhex(d[2:]) + init[20:]) for d in delegates.get(w.address(op), ())]
                     for one in inits:
-                        found[_hash(version, entry_point, chain_id, fixed, one, call, paymaster)] = call
+                        found[key := _hash(version, entry_point, chain_id, fixed, one, call, paymaster)] = call
+                        if beneficiaries is not None and beneficiary:
+                            beneficiaries[key] = beneficiary
             except ValueError:
                 continue
     return found
@@ -344,6 +354,7 @@ async def explain(adapter, network: str, tx: dict, receipt: dict, places: list[t
             delegates.setdefault(a["authority"], set()).add(a["delegate"])
     entries = {(o["entry_point"], o["entry_point_version"]) for o in operations if o["verified"]}
     proven: dict[str, bytes] = {}
+    refunds: dict[str, str] = {}
     for contract, version in entries:
         if version in ("v0.8", "v0.9"):
             for account in list(dict.fromkeys(o["account"] for o in operations if o["entry_point"] == contract))[:MAX_CONTRACTS]:
@@ -353,9 +364,12 @@ async def explain(adapter, network: str, tx: dict, receipt: dict, places: list[t
                     delegate = None
                 if delegate:
                     delegates.setdefault(account, set()).add(delegate)
-        proven.update(operations_in(data, HANDLE_OPS[version], version, contract, adapter.chain_id, delegates))
+        proven.update(operations_in(data, HANDLE_OPS[version], version, contract, adapter.chain_id, delegates, refunds))
     operation_moves(logs, places)
     for o in operations:
+        if o["verified"] and not o.get("beneficiary") and refunds.get(str(o["user_op_hash"]).lower()):
+            o.update(beneficiary=refunds[str(o["user_op_hash"]).lower()],
+                     beneficiary_basis="handleOps call inside another contract call, matched by the operation's hash")
         call = proven.get(str(o["user_op_hash"]).lower()) if o["verified"] else None
         calls = calls_of(call) if call is not None else None
         by_form = calls_by_form(call) if call and calls is None else None

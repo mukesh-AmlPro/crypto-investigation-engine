@@ -498,6 +498,13 @@ async def governor_proposals(network: str = NET, address: str = ADDRESS, before:
     return await _metered(user, lambda: proposals(network, address, user.get("tenant_id", "default"), before))
 
 
+@router.get("/{network}/timelock/{address}/pending")
+async def timelock_pending(network: str = NET, address: str = ADDRESS, user=Depends(get_current_user)):
+    """S5.12.04: every operation of one timelock that waits to be carried out."""
+    from app.intel import timelock
+    return await _metered(user, lambda: timelock.pending(network, address))
+
+
 @router.get("/{network}/governor/{address}/proposal/{proposal_id}/votes")
 async def governor_votes(network: str = NET, address: str = ADDRESS, proposal_id: str = Path(pattern=r"^[0-9]{1,78}$"),
                          block: int = Query(ge=0, lt=1 << 53), user=Depends(get_current_user)):

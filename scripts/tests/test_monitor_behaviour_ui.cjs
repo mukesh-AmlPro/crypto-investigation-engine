@@ -68,3 +68,11 @@ test('S6.13: bridge and entity alerts state the numbers they rest on', () => {
   const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/index.html'), 'utf8');
   for (const name of ['Bridge', 'Entity']) for (const part of ['Row', 'Note', '']) assert.match(page, new RegExp(`id="mrTarget${name}${part}"`));
 });
+
+test('a control change says when large outgoing transfers cannot be known (S6.14.07)', () => {
+  const html = d => ctx.behaviourExplanation({id: 'a', alert_type: 'contract_control_changed', details: {change: 'Paused', nearby_changes: [], nearby_large_outgoing: [], ...d}, tx_hash: 'k'});
+  assert.match(html({large_outgoing_known: false}), /large outgoing transfers unknown, because no large-transfer limit is set on this watch/);
+  assert.match(html({large_outgoing_known: null}), /limit could not be read/);
+  assert.match(html({large_outgoing_known: true, nearby_large_outgoing: [{}, {}]}), /2 large outgoing transfers already in your alerts/);
+  assert.match(html({}), /0 large outgoing transfers already in your alerts/);  // older alerts keep their wording
+});

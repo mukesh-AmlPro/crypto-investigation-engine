@@ -12,8 +12,8 @@ Watch target "contract_control", for a watched address that is an EVM contract:
   can make many copies. The ERC-2981 royalty (who gets it and how much, asked for token 1) is compared too.
 * Roles are named when their number is the usual one (MINTER_ROLE and others); any other role is shown as its number.
 
-Only the newest MAX_WINDOWS x 9,999 blocks are read per check; anything older, or refused by the node, is reported as
-not read. (ethereum-rpc.publicnode.com refused logs older than about 10,000 blocks on 2026-12-25.)
+Only MAX_WINDOWS x 9,999 blocks are read per check, newest first; ranges left over, or refused by the node, are kept and read
+first in the next checks (at most UNREAD_TRIES times), then reported as not read. (ethereum-rpc.publicnode.com refused logs older than about 10,000 blocks on 2026-12-25.)
 """
 import json
 import re
@@ -44,6 +44,7 @@ TRANSFER = topic("Transfer(address,address,uint256)")
 MINTS_1155 = [topic("TransferSingle(address,address,address,uint256,uint256)"), topic("TransferBatch(address,address,address,uint256[],uint256[])")]
 ERC721, ERC1155 = "80ac58cd", "d9b67a26"
 MAX_WINDOWS = 10
+UNREAD_TRIES, MAX_UNREAD = 3, 3  # S6.14.06: an unread range is tried again in this many later checks; at most this many ranges are kept
 MAX_ALERTS = 20
 MINT_LIMIT = 100
 HISTORY_KEPT = 40
@@ -207,12 +208,30 @@ def _outgoing(db, watch_id: str) -> list[dict]:
     return out
 
 
-def _correlate(change: dict, others: list[dict], transfers: list[dict]) -> dict:
+LIMIT_BASIS = {
+    True: "Large outgoing transfers are those that this watch's large-transfer limit already alerted on.",
+    False: "No large-transfer limit applies to this watch, so large outgoing transfers are not known here, not absent. Set one in the watch rules.",
+    None: "Whether a large-transfer limit applies to this watch could not be read, so large outgoing transfers may be missing.",
+}
+
+
+def _limit_set(db, watch) -> bool | None:
+    """S6.14.07: does any large-transfer limit (wallet, customer or default) apply to this watch?"""
+    try:
+        from app.intel import customer_limits, monitoring
+        lines = customer_limits.effective(db, watch, monitoring._rules(db, watch["id"]))
+    except Exception:  # noqa: BLE001 - the alert still goes out, with the basis marked unknown
+        return None
+    return any(x["field"] == customer_limits.AMOUNT and x["value"] for x in lines)
+
+
+def _correlate(change: dict, others: list[dict], transfers: list[dict], limit_set: bool | None = True) -> dict:
     when = _time(change.get("timestamp") or change.get("seen_at"))
     near = lambda value: _time(value) is not None and abs(_time(value) - when) <= NEAR
     return {"nearby_changes": [{k: o.get(k) for k in ("what", "block", "timestamp", "seen_at", "tx_hash")}
                                for o in others if near(o.get("timestamp") or o.get("seen_at"))][:10],
-            "nearby_large_outgoing": [t for t in transfers if near(t["timestamp"])][:10], "timing_note": TIMING_NOTE}
+            "nearby_large_outgoing": [t for t in transfers if near(t["timestamp"])][:10], "timing_note": TIMING_NOTE,
+            "large_outgoing_known": limit_set, "large_outgoing_basis": LIMIT_BASIS[limit_set]}
 
 
 async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
@@ -244,25 +263,56 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
     start, read_from = state["block"] + 1, latest + 1
     emitters = {address} | {b for b in (state.get("beacon"), merged.get("beacon")) if b}
     found = {}
-    malformed = 0
-    for first, last in _windows(start, latest, MAX_WINDOWS):
-        try:
-            logs = await _logs(adapter, sorted(emitters), [list(EVENTS) + list(CONTROL_EVENTS)], first, last)
-        except (ChainError, ValueError):
-            if last == latest:  # nothing was read: a failed check, so the state is kept
-                raise
-            break  # public nodes refuse older ("archive") ranges: report them as not read
+    malformed, used = 0, 0
+
+    def take(logs, first, last):
+        nonlocal malformed
         for log in logs:
             event = decode_control(log, emitters, first, last)
             if event:
                 found[(event["tx_hash"], event["log_index"])] = event
             else:
                 malformed += 1
+    refused = False
+    for first, last in _windows(start, latest, MAX_WINDOWS):
+        try:
+            logs = await _logs(adapter, sorted(emitters), [list(EVENTS) + list(CONTROL_EVENTS)], first, last)
+        except (ChainError, ValueError):
+            if last == latest:  # nothing was read: a failed check, so the state is kept
+                raise
+            refused = True  # public nodes refuse older ("archive") ranges: kept for the next checks
+            break
+        used += 1
+        take(logs, first, last)
         read_from = first
+    # S6.14.06: ranges an earlier check could not read are tried again with the windows left over, newest first.
+    backlog = [r for r in state.get("unread") or [] if isinstance(r, list) and len(r) == 2 and all(isinstance(b, int) for b in r) and r[0] <= r[1] < start]
+    if read_from > start:
+        backlog.append([start, read_from - 1])
+    tries = int(state.get("unread_tries", 0))
+    for span in sorted(backlog, key=lambda r: -r[1]):
+        for first, last in _windows(span[0], span[1], MAX_WINDOWS - used):
+            if refused:
+                break
+            try:
+                logs = await _logs(adapter, sorted(emitters), [list(EVENTS) + list(CONTROL_EVENTS)], first, last)
+            except (ChainError, ValueError):
+                refused = True
+                break
+            used += 1
+            take(logs, first, last)
+            span[1] = first - 1
+    backlog = sorted(([lo, hi] for lo, hi in backlog if lo <= hi), key=lambda r: r[0])
     events = sorted(found.values(), key=lambda e: (e["block"], e["log_index"]))
     gaps = []
-    if read_from > start:
-        gaps.append(f"Blocks {start}-{read_from - 1} were not read, so events there are missing.")
+    tries = tries + 1 if backlog else 0
+    if backlog and (tries >= UNREAD_TRIES or len(backlog) > MAX_UNREAD):
+        gaps.append("Blocks " + ", ".join(f"{lo}-{hi}" for lo, hi in backlog) + f" could not be read in {UNREAD_TRIES} checks, "
+                    "so events there are missing.")
+        backlog, tries = [], 0
+    elif backlog:
+        gaps.append("Blocks " + ", ".join(f"{lo}-{hi}" for lo, hi in backlog) + " were not read yet; the next check tries again.")
+    new_state["unread"], new_state["unread_tries"] = backlog, tries
     if malformed:
         gaps.append(f"{malformed} log records were malformed and were skipped.")
     coverage = "Incomplete. " + " ".join(gaps) if gaps else f"Blocks {start}-{latest} were read."
@@ -305,12 +355,13 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
 
     with connect() as db:
         transfers = _outgoing(db, watch["id"])
+        limit_set = _limit_set(db, watch)
     past = state.get("history", [])
     alerts = []
     for change in changes:
         others = [c for c in past + changes if c is not change]
         details = {k: v for k, v in change.items() if k not in ("key", "what")}
-        details.update(change=change["what"], log_coverage=coverage, note=NOTE, **_correlate(change, others, transfers))
+        details.update(change=change["what"], log_coverage=coverage, note=NOTE, **_correlate(change, others, transfers, limit_set))
         if nft:
             details["mints_since_last_check"] = "unknown" if mints is None else mints
         alerts.append(("contract_control_changed", change["what"], details, change["key"]))
