@@ -1,151 +1,168 @@
 {
   "schema_version": 1,
-  "scope": "First-party Python runtime requirements and tracked vendored/browser assets only. This is an inventory, not a complete transitive SBOM or permission clearance.",
+  "scope": "First-party Python runtime requirements (with their exact pins from backend/requirements.lock) and tracked vendored/browser assets only. This is an inventory, not a complete transitive SBOM or permission clearance.",
   "python_requirements_file": "backend/requirements.txt",
+  "python_lock_file": "backend/requirements.lock",
   "python_direct": [
     {
       "name": "fastapi",
       "requirement": "fastapi",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "0.168.4",
+      "license_expression": "MIT",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 0.168.4 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "uvicorn",
       "requirement": "uvicorn[standard]",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "0.58.0",
+      "license_expression": "BSD-3-Clause",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 0.58.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "pydantic",
       "requirement": "pydantic",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "2.14.4",
+      "license_expression": "MIT",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 2.14.4 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "pytest",
       "requirement": "pytest",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "9.2.0",
+      "license_expression": "MIT",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 9.2.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "pytest-asyncio",
       "requirement": "pytest-asyncio",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "1.5.0",
+      "license_expression": "Apache-2.0",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 1.5.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "httpx",
       "requirement": "httpx",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "0.29.0",
+      "license_expression": "BSD-3-Clause",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 0.29.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "cryptography",
       "requirement": "cryptography>=51.0.1",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "51.0.1",
+      "license_expression": "Apache-2.0 OR BSD-3-Clause",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 51.0.1 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "python-multipart",
       "requirement": "python-multipart>=0.0.37",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "0.0.37",
+      "license_expression": "Apache-2.0",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 0.0.37 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "reportlab",
       "requirement": "reportlab>=5.1.3",
-      "version_status": "NOT_PINNED",
+      "version_status": "PINNED",
+      "version": "5.2.0",
       "license_expression": null,
       "review_status": "UNREVIEWED",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 5.2.0 in backend/requirements.lock. The package metadata says only \"BSD license (see license.txt for details)\" with the generic BSD classifier, so no SPDX identifier is recorded; read the bundled license.txt before treating it as cleared."
     },
     {
       "name": "openpyxl",
       "requirement": "openpyxl>=3.1.5",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "3.1.5",
+      "license_expression": "MIT",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 3.1.5 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License field \"MIT\" and the MIT classifier; read 2026-12-31). Not a legal review."
     },
     {
       "name": "opentelemetry-api",
       "requirement": "opentelemetry-api<1.47",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "1.46.2",
+      "license_expression": "Apache-2.0",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 1.46.2 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review. Capped below 1.47 in requirements.txt (1.46.0 broke FastAPI telemetry)."
     },
     {
       "name": "websockets",
       "requirement": "websockets>=17.4,<18",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "17.4",
+      "license_expression": "BSD-3-Clause",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 17.4 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review."
     },
     {
       "name": "defusedxml",
       "requirement": "defusedxml>=0.7.1",
-      "version_status": "NOT_PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version_status": "PINNED",
+      "version": "0.7.1",
+      "license_expression": "PSF-2.0",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+      "notes": "Pinned to 0.7.1 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (Python Software Foundation License classifier and License field \"PSFL\"; read 2026-12-31). Not a legal review."
     },
     {
       "name": "webauthn",
       "requirement": "webauthn==3.1.0",
       "version_status": "PINNED",
-      "license_expression": null,
-      "review_status": "UNREVIEWED",
+      "version": "3.1.0",
+      "license_expression": "BSD-3-Clause",
+      "review_status": "PARTIAL",
       "evidence_url": null,
-      "notes": "Added for passkey step-up (S1.13). The requirement comment states BSD-3-Clause; licence not independently recorded here, do not treat as cleared."
+      "notes": "Pinned to 3.1.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review. Added for passkey step-up (S1.13)."
     },
     {
       "name": "pyyaml",
       "requirement": "PyYAML>=6.0.5",
-      "version_status": "NOT_PINNED",
+      "version_status": "PINNED",
+      "version": "6.0.5",
       "license_expression": "MIT",
       "review_status": "PARTIAL",
       "evidence_url": "https://github.com/yaml/pyyaml/blob/main/LICENSE",
-      "notes": "MIT per upstream LICENSE; used only with SafeLoader/CSafeLoader to read GraphSense TagPacks. Exact resolved version not recorded."
+      "notes": "Pinned to 6.0.5 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License field \"MIT\" and the MIT classifier; read 2026-12-31). Not a legal review. Used only with SafeLoader/CSafeLoader to read GraphSense TagPacks."
     },
     {
       "name": "pillow",
       "requirement": "pillow>=13.0.0",
-      "version_status": "NOT_PINNED",
+      "version_status": "PINNED",
+      "version": "13.0.0",
       "license_expression": "MIT-CMU",
       "review_status": "PARTIAL",
       "evidence_url": "https://github.com/python-pillow/Pillow/blob/main/LICENSE",
-      "notes": "Licence expression as stated in the installed package (13.0.0, 2026-12-25). Already installed before as a requirement of reportlab."
+      "notes": "Pinned to 13.0.0 in backend/requirements.lock. Licence as declared in the installed package metadata of that version (License-Expression field; read 2026-12-31). Not a legal review. Also needed by reportlab."
     }
   ],
   "vendored_assets": [

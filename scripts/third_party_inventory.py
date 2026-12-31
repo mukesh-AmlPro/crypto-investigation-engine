@@ -40,6 +40,26 @@ def parse_requirements(contents: str) -> dict[str, str]:
     return found
 
 
+def parse_lock(contents: str) -> dict[str, set[str]]:
+    """Read exact pins (``name==version`` with an optional ``; marker``) from a uv/pip-compile lock.
+
+    Comment and indented ``# via`` lines are skipped. A name may appear more than once with
+    different markers in a universal lock, so every pinned version is kept.
+    """
+    pins: dict[str, set[str]] = {}
+    for line_number, line in enumerate(contents.splitlines(), 1):
+        if not line or line[0] in "# \t":
+            continue
+        declaration = line.split(";", 1)[0].strip()
+        match = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==([^\s=]+)", declaration)
+        if not match:
+            raise ValueError(f"lock entry at line {line_number} is not an exact name==version pin")
+        pins.setdefault(normalize_name(match.group(1)), set()).add(match.group(2))
+    if not pins:
+        raise ValueError("lock file has no pins")
+    return pins
+
+
 def discover_assets(root: Path) -> set[str]:
     result: set[str] = set()
     for directory in ("frontend/vendor", "frontend/fonts"):
@@ -91,6 +111,17 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
             errors.append(f"cannot parse Python requirements: {exc}")
             actual_requirements = {}
 
+    lock_pins: dict[str, set[str]] | None = None
+    if manifest.get("python_lock_file") is not None:
+        lock_path = _safe_repo_path(root, manifest.get("python_lock_file"))
+        if lock_path is None or not lock_path.is_file():
+            errors.append("python_lock_file must refer to a tracked repository file")
+        else:
+            try:
+                lock_pins = parse_lock(lock_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                errors.append(f"cannot parse Python lock: {exc}")
+
     declared = manifest.get("python_direct")
     if not isinstance(declared, list):
         errors.append("python_direct must be a list")
@@ -107,6 +138,8 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         if record.get("requirement") != actual_requirements.get(name):
             errors.append(f"Python requirement mismatch or unregistered dependency: {name}")
         _validate_evidence_record(record, f"Python dependency {name}", root, errors)
+        if lock_pins is not None and name in actual_requirements:
+            _check_against_lock(record, name, lock_pins.get(name), errors)
     for missing in sorted(set(actual_requirements) - set(by_name)):
         errors.append(f"Python requirement missing from inventory: {missing}")
     for stale in sorted(set(by_name) - set(actual_requirements)):
@@ -154,8 +187,11 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
     for stale in sorted(set(by_path) - actual_assets):
         errors.append(f"inventory contains absent or out-of-scope asset: {stale}")
 
+    def exactly_pinned(name: str, requirement: str) -> bool:
+        return bool(re.search(r"(?<![<>=!~])==\s*\d", requirement)) or bool(lock_pins and lock_pins.get(name))
+
     for name, requirement in sorted(actual_requirements.items()):
-        if not re.search(r"(?<![<>=!~])==\s*\d", requirement):
+        if not exactly_pinned(name, requirement):
             warnings.append(f"Python dependency is not exactly pinned: {name} ({requirement})")
         record = by_name.get(name, {})
         if record.get("review_status") != "REVIEWED":
@@ -174,9 +210,9 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         "scope": manifest.get("scope"),
         "python_direct_count": len(actual_requirements),
         "python_unpinned_count": sum(
-            not re.search(r"(?<![<>=!~])==\s*\d", requirement)
-            for requirement in actual_requirements.values()
+            not exactly_pinned(name, requirement) for name, requirement in actual_requirements.items()
         ),
+        "python_lock_checked": lock_pins is not None,
         "vendored_asset_count": len(actual_assets),
         "vendored_asset_sha256": dict(sorted(asset_digests.items())),
         "open_review_count": sum(
@@ -186,6 +222,22 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         "warnings": warnings,
     }
     return errors, warnings, report
+
+
+def _check_against_lock(record: dict[str, Any], name: str, pins: set[str] | None, errors: list[str]) -> None:
+    """Keep each direct entry's recorded version identical to the lock CI and production install."""
+    if not pins:
+        errors.append(f"Python dependency {name} is not pinned in the lock file")
+        return
+    if len(pins) != 1:
+        errors.append(f"Python dependency {name} has several lock pins ({', '.join(sorted(pins))}); record them by hand")
+        return
+    (locked,) = pins
+    if record.get("version_status") != "PINNED" or record.get("version") != locked:
+        errors.append(
+            f"Python dependency {name}: inventory records {record.get('version_status')} "
+            f"{record.get('version')!r} but the lock pins {locked}"
+        )
 
 
 def _validate_evidence_record(record: dict[str, Any], label: str, root: Path, errors: list[str]) -> None:
@@ -208,8 +260,55 @@ def _validate_evidence_record(record: dict[str, Any], label: str, root: Path, er
     allowed_versions = {"RECORDED", "UNKNOWN", "NOT_PINNED", "PINNED"}
     if not isinstance(version_status, str) or version_status not in allowed_versions:
         errors.append(f"{label}: invalid version_status")
+    elif version_status in {"RECORDED", "PINNED"} and record.get("version") is not None and not (
+        isinstance(record.get("version"), str) and record["version"].strip()
+    ):
+        errors.append(f"{label}: version must be nonempty text")
     elif version_status == "RECORDED" and not record.get("version"):
         errors.append(f"{label}: RECORDED version_status requires a version value")
+
+
+def compare_with_sbom(manifest: dict[str, Any], sbom: Any) -> list[str]:
+    """Check direct entries against a CycloneDX SBOM from scripts/runtime_sbom.py.
+
+    The installed version must equal the recorded version, and a recorded licence expression must
+    equal the one the installed package declares, so the inventory cannot silently drift from what
+    CI and the production image install. A package whose metadata names no SPDX expression may
+    keep ``license_expression`` null; one that declares an expression must have it recorded.
+    """
+    errors: list[str] = []
+    components = sbom.get("components") if isinstance(sbom, dict) else None
+    if not isinstance(components, list):
+        return ["SBOM has no components list"]
+    installed: dict[str, dict[str, Any]] = {}
+    for component in components:
+        if isinstance(component, dict) and isinstance(component.get("name"), str):
+            installed[normalize_name(component["name"])] = component
+    for record in manifest.get("python_direct") or []:
+        if not isinstance(record, dict) or not isinstance(record.get("name"), str):
+            continue
+        name = normalize_name(record["name"])
+        component = installed.get(name)
+        if component is None:
+            errors.append(f"SBOM: direct dependency {name} is not in the SBOM")
+            continue
+        if record.get("version") is not None and component.get("version") != record.get("version"):
+            errors.append(
+                f"SBOM: {name} installed {component.get('version')} but the inventory records {record.get('version')}"
+            )
+        declared = [
+            item["expression"] for item in component.get("licenses") or []
+            if isinstance(item, dict) and isinstance(item.get("expression"), str)
+        ]
+        recorded = record.get("license_expression")
+        if recorded is not None and recorded not in declared:
+            errors.append(
+                f"SBOM: {name} declares licence {', '.join(declared) or 'no SPDX expression'} "
+                f"but the inventory records {recorded}"
+            )
+        elif recorded is None and declared:
+            errors.append(f"SBOM: {name} declares licence {', '.join(declared)}; record it in the inventory")
+    return errors
 
 
 def main() -> int:
@@ -217,6 +316,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="validate inventory integrity")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--inventory", default="docs/third_party_inventory.json")
+    parser.add_argument("--sbom", type=Path, help="CycloneDX SBOM from scripts/runtime_sbom.py to compare direct entries with")
     args = parser.parse_args()
     root = args.root.resolve()
     inventory_path = _safe_repo_path(root, args.inventory)
@@ -232,6 +332,14 @@ def main() -> int:
         print("Invalid inventory JSON: top-level value must be an object", file=sys.stderr)
         return 2
     errors, warnings, report = validate(root, manifest)
+    if args.sbom is not None:
+        try:
+            sbom = json.loads(args.sbom.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"Invalid SBOM JSON: {exc}", file=sys.stderr)
+            return 2
+        errors.extend(compare_with_sbom(manifest, sbom))
+        report["sbom_compared"] = True
     print(json.dumps(report, indent=2, sort_keys=True))
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)

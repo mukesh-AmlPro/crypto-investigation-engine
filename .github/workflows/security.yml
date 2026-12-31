@@ -76,6 +76,11 @@ jobs:
             --output "$RUNNER_TEMP/amlpro-backend-sbom.cdx.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: Check that inventory versions and licences match the installed packages
+        run: |
+          python scripts/third_party_inventory.py --check \
+            --sbom "$RUNNER_TEMP/amlpro-backend-sbom.cdx.json" > /dev/null
+
       - name: Keep the runtime SBOM with this run
         if: always()
         uses: actions/upload-artifact@v6
