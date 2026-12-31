@@ -10,8 +10,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 442 |
-| No regression test named in the evidence | 29 |
+| Cited regression tests exist and run in hosted CI | 458 |
+| No regression test named in the evidence | 13 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 44 |
@@ -589,21 +589,21 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
 | S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | CODE COMPLETE | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
-| S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no regression test named in the evidence; no production observation written down |
+| S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
 | S3.18.01 | CODE COMPLETE | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
 | S3.19.01 | CODE COMPLETE | Bounded intelligent graph expansion | Spam tokens with ordinary names can still rank, because amounts are not priced. | no production observation written down |
 | S3.19.02 | CODE COMPLETE | Saved views | Several named views of one canvas are not offered. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | — |
-| S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no regression test named in the evidence; no production observation written down |
+| S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline | Collections with batch minting. | no production observation written down |
 | S4.13.02 | CODE COMPLETE | ERC-4337 UserOperation analysis | EntryPoint v0.8 is shown as not verified. | no production observation written down |
 | S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no production observation written down |
 | S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Marketplace orders are reported as not decoded. | no production observation written down |
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Other tokens and non-EVM networks are not included. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
-| S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no regression test named in the evidence; no production observation written down |
+| S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no production observation written down |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no production observation written down |
 | S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no regression test named in the evidence; no production observation written down |
@@ -640,8 +640,8 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S13.9.04 | CODE COMPLETE | Regulatory and behavioural rule register | Next review by the end of March 2027. | no production observation written down |
 | S13.10 | CODE COMPLETE | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no production observation written down |
 | S13.10.01 | CODE COMPLETE | Independent competitor comparison | Statements of the makers, not a test of their products. | no production observation written down |
-| S13.10.02 | CODE COMPLETE | Membership pricing comparison | Read prices again before use. | no regression test named in the evidence; no production observation written down |
-| S13.10.03 | CODE COMPLETE | Competitor matrix | Repeat when a product changes. | no regression test named in the evidence; no production observation written down |
+| S13.10.02 | CODE COMPLETE | Membership pricing comparison | Read prices again before use. | no production observation written down |
+| S13.10.03 | CODE COMPLETE | Competitor matrix | Repeat when a product changes. | no production observation written down |
 
 ## Entries without a named regression test
 
@@ -649,32 +649,16 @@ The evidence names no test file. Either the evidence needs the test reference, o
 
 | ID | Status | Title |
 |---|---|---|
-| S3.15.04 | CODE COMPLETE | Exposure-to-fund-path drill-down |
-| S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution |
 | S3.22.05 | CODE COMPLETE | Private wallet tags |
-| S3.22.07 | CODE COMPLETE | Destination investigation priority |
-| S4.10.03 | CODE COMPLETE | Transaction preview without full screening |
-| S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns |
-| S4.11.05 | CODE COMPLETE | NFT wash-trading indicators |
-| S4.12.03 | CODE COMPLETE | Hidden permission changes |
-| S4.12.04 | CODE COMPLETE | Intent mismatch detector |
-| S4.15.03 | CODE COMPLETE | Privileged functions |
-| S5.7 | CODE COMPLETE | Known exploit indicators (public exploit addresses and patterns) |
 | S5.8 | CODE COMPLETE | Protocol dependency and security observatory |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist |
 | S5.11 | CODE COMPLETE | Protocol invariant and stablecoin monitoring |
 | S6.14.07 | CODE COMPLETE | Privilege-change correlation |
-| S7.15.03 | CODE COMPLETE | Authorised cross-case indicators |
 | S7.18 | CODE COMPLETE | Explainable anomaly models and calibration |
-| S7.20.01 | CODE COMPLETE | Token impersonation |
 | S8.7 | CODE COMPLETE | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions |
 | S8.8.01 | CODE COMPLETE | Mandatory human review gate |
 | S8.17 | CODE COMPLETE | Case collaboration and quality gates |
 | S9.11.02 | CODE COMPLETE | Independent hypothesis reviewer |
 | S11.6 | CODE COMPLETE | Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability |
 | S12.13 | CODE COMPLETE | Simpler navigation with three entry paths: Investigate, Screen, Build a case |
-| S12.15 | CODE COMPLETE | Accessible multilingual professional workspace |
 | S12.17.07 | CODE COMPLETE | Trust centre |
-| S13.8.05 | CODE COMPLETE | Behavioural detection benchmark |
-| S13.10.02 | CODE COMPLETE | Membership pricing comparison |
-| S13.10.03 | CODE COMPLETE | Competitor matrix |

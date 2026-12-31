@@ -2448,7 +2448,7 @@
               "id": "S3.15.04",
               "title": "Exposure-to-fund-path drill-down",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop",
+              "evidence": "2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_dead_ends.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             }
           ],
@@ -2489,7 +2489,7 @@
               "id": "S3.17.03",
               "title": "Cross-chain asset identity resolution",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: an equal symbol is no longer enough: both contracts must be issuer-listed for the same asset; others are named as unknown or as a bridged variant. Some earlier High results become Low.",
+              "evidence": "2026-12-24: an equal symbol is no longer enough: both contracts must be issuer-listed for the same asset; others are named as unknown or as a bridged variant. Some earlier High results become Low. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_recipient_check.py. Tests only; production acceptance is still open.",
               "next": "More issuer lists in the registry."
             }
           ],
@@ -2642,7 +2642,7 @@
               "id": "S3.22.07",
               "title": "Destination investigation priority",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points",
+              "evidence": "2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_funding.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             }
           ]
@@ -3584,7 +3584,7 @@
               "id": "S4.10.03",
               "title": "Transaction preview without full screening",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: \"Preview without screening\" shows the transaction only, says that nothing was screened and records no risk result. It uses one transaction search.",
+              "evidence": "2026-12-24: \"Preview without screening\" shows the transaction only, says that nothing was screened and records no risk result. It uses one transaction search. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py, scripts/tests/test_contract_signals_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner decision: should a preview use the quota?"
             }
           ],
@@ -3616,7 +3616,7 @@
               "id": "S4.11.03",
               "title": "NFT buyer/seller transaction patterns",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: the owner timeline counts moves, owners and addresses that received the token more than once; prices are not read and it says so.",
+              "evidence": "2026-12-24: the owner timeline counts moves, owners and addresses that received the token more than once; prices are not read and it says so. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_token_holders.py. Tests only; production acceptance is still open.",
               "next": "Sales and prices need marketplace data."
             },
             {
@@ -3630,7 +3630,7 @@
               "id": "S4.11.05",
               "title": "NFT wash-trading indicators",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: three indicators from the owner timeline (back to an earlier owner, repeated moves between two addresses, back within 7 days), each with ordinary explanations; unknown when the history is incomplete.",
+              "evidence": "2026-12-24: three indicators from the owner timeline (back to an earlier owner, repeated moves between two addresses, back within 7 days), each with ordinary explanations; unknown when the history is incomplete. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_token_holders.py. Tests only; production acceptance is still open.",
               "next": "Not calibrated on labelled cases; one token at a time."
             }
           ],
@@ -3662,14 +3662,14 @@
               "id": "S4.12.03",
               "title": "Hidden permission changes",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: ownership, upgrade, admin, role, Safe owner/threshold/module/guard changes and delegatecall, also inside batches.",
+              "evidence": "2026-12-24: ownership, upgrade, admin, role, Safe owner/threshold/module/guard changes and delegatecall, also inside batches. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Production check after the approved merge."
             },
             {
               "id": "S4.12.04",
               "title": "Intent mismatch detector",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: compares action, recipient or spender, token and highest amount with what the person expects; undecoded parts are listed as not compared.",
+              "evidence": "2026-12-24: compares action, recipient or spender, token and highest amount with what the person expects; undecoded parts are listed as not compared. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Production check after the approved merge."
             }
           ],
@@ -3766,7 +3766,7 @@
               "id": "S4.15.03",
               "title": "Privileged functions",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: owner, role and upgrade functions from the verified ABI, or from known selectors in the bytecode as weaker evidence. Live on USDT and USDC.",
+              "evidence": "2026-12-24: owner, role and upgrade functions from the verified ABI, or from known selectors in the bytecode as weaker evidence. Live on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
               "next": "Diamond proxies and role holders are not analysed."
             },
             {
@@ -3913,7 +3913,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "FBI Bybit pack and incident library exist; Merged to main 2026-12-17 via integration #492/#493: #459, #479; CI and full backend/UI suites green",
+          "evidence": "FBI Bybit pack and incident library exist; Merged to main 2026-12-17 via integration #492/#493: #459, #479; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_incident_library.py. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root",
@@ -5814,7 +5814,7 @@
               "id": "S7.15.03",
               "title": "Authorised cross-case indicators",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: covered by the connected-cases view of S8.11.01, which reads only cases the person may open.",
+              "evidence": "2026-12-25: covered by the connected-cases view of S8.11.01, which reads only cases the person may open. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): scripts/tests/test_case_campaign_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Check with several real cases."
             },
             {
@@ -6018,7 +6018,7 @@
               "id": "S7.20.01",
               "title": "Token impersonation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts",
+              "evidence": "2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_recipient_check.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -9469,7 +9469,7 @@
             "verified_at": "2026-12-16 03:50 UTC",
             "stale": false
           },
-          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green; Owner decision 2026-12-17: Hindi removed from the workspace guide; the interface is English only until the owner asks for another language 2026-12-25: 24 pages at 360, 768 and 1440 px in both themes without a finding; every page opens at its top; the form comes before the figures on Screening, Safe and OSINT.",
+          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green; Owner decision 2026-12-17: Hindi removed from the workspace guide; the interface is English only until the owner asks for another language 2026-12-25: 24 pages at 360, 768 and 1440 px in both themes without a finding; every page opens at its top; the form comes before the figures on Screening, Safe and OSINT. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): scripts/tests/test_navicons_ui.cjs. Tests only; production acceptance is still open.",
           "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts.",
           "subtasks": [
             {
@@ -10257,7 +10257,7 @@
               "id": "S13.8.05",
               "title": "Behavioural detection benchmark",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5). 2026-12-25: the Ethereum measurement script, its pass limits and its wallet list are in the repository and tested on made-up histories; the run on real wallets is outstanding.",
+              "evidence": "2026-12-25: the nine behaviour rules were run on 100 sanctioned and 100 ordinary active Bitcoin wallets in hash order (docs/benchmarks/behaviour.json). Only two rules clearly separate the groups: dormant re-activation (27% and 5%) and peel-chain-like spending (44% and 24%). The wallet page now says how common each pattern is. Owner decision 2026-12-25: behaviour no longer sets a minimum risk score (risk-0.5). 2026-12-25: the Ethereum measurement script, its pass limits and its wallet list are in the repository and tested on made-up histories; the run on real wallets is outstanding. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_benchmark.py. Tests only; production acceptance is still open.",
               "next": "Check the new score on production."
             }
           ],
@@ -10322,14 +10322,14 @@
               "id": "S13.10.02",
               "title": "Membership pricing comparison",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Eight price rows; prices from listings are marked as such.",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Eight price rows; prices from listings are marked as such. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_research_register.py. Tests only; production acceptance is still open.",
               "next": "Read prices again before use."
             },
             {
               "id": "S13.10.03",
               "title": "Competitor matrix",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Six gaps point at our own tasks.",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. Six gaps point at our own tasks. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_research_register.py. Tests only; production acceptance is still open.",
               "next": "Repeat when a product changes."
             }
           ]
