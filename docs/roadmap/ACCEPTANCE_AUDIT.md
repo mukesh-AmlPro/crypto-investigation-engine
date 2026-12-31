@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 344 |
-| Engineering (no owner step named) | 60 |
+| Owner production check | 345 |
+| Engineering (no owner step named) | 59 |
 
 ## Consolidated owner acceptance checklist
 
@@ -248,6 +248,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.16.03 Customer-specific monitoring thresholds: Owner check on production.
 - [ ] S6.17 Crime early warning network: Owner production check when a verified scam label is added for a known counterparty
 - [ ] S6.17.01 Threat feed freshness: Owner production check
+- [ ] S6.17.02 Campaign alert deduplication: Production check with a real campaign; repeats on the same wallet alone are still sent.
 - [ ] S6.18 Response and delivery reliability: Owner production check with a real Slack, Discord, Telegram or webhook channel
 - [ ] S6.18.01 Alert acknowledgement and escalation: Owner production check
 - [ ] S6.18.02 Case-specific alert escalation: Owner check on production.
@@ -617,7 +618,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.14.06 | CODE COMPLETE | Privileged role alerts | Fast networks can need more than the 10 windows read per check. | — |
 | S6.14.07 | CODE COMPLETE | Privilege-change correlation | Transfers need a large-amount limit on the watch. | no regression test named in the evidence; no production observation written down |
 | S6.14.12 | CODE COMPLETE | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
-| S6.17.02 | CODE COMPLETE | Campaign alert deduplication | Notifications are still sent for each alert. | — |
 | S6.17.03 | CODE COMPLETE | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.8.01 | CODE COMPLETE | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
 | S7.15.04 | CODE COMPLETE | Data completeness | None beyond S7.15. | no production observation written down |
