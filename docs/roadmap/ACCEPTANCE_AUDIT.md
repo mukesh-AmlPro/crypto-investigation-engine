@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` (updated 2026-12-31) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
+Audited entries: 471 (CODE COMPLETE 54, TESTING 417), parents and subtasks.
 
 ## Summary
 
@@ -593,55 +593,55 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 
 | ID | Status | Title | Next | Gaps |
 |---|---|---|---|---|
-| S1.17 | CODE COMPLETE | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic, Greek, Armenian and Cherokee are not recognised. | no production observation written down |
-| S2.17 | CODE COMPLETE | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
-| S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
-| S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
-| S3.17.02 | CODE COMPLETE | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
-| S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
-| S3.18.01 | CODE COMPLETE | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
-| S3.19.01 | CODE COMPLETE | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
-| S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
-| S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
-| S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
-| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
-| S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
-| S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
-| S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | A control with a custom name and no event is still missed; without a verified ABI only known selectors are found. | no production observation written down |
-| S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
-| S5.9 | CODE COMPLETE | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history | A full history needs an explorer. | — |
-| S5.10.06 | CODE COMPLETE | Collection holder concentration analysis | None beyond S4.11. | no production observation written down |
-| S5.12.01 | CODE COMPLETE | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
-| S5.12.03 | CODE COMPLETE | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
-| S6.9.04 | CODE COMPLETE | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
-| S6.13.02 | CODE COMPLETE | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
-| S6.14.07 | CODE COMPLETE | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |
-| S6.14.12 | CODE COMPLETE | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
-| S6.17.03 | CODE COMPLETE | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
-| S7.8.01 | CODE COMPLETE | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
-| S7.15.04 | CODE COMPLETE | Data completeness | None beyond S7.15. | no production observation written down |
-| S7.15.05 | CODE COMPLETE | Stablecoin-specific risk | These are shown next to the score; they do not change it. | no production observation written down |
-| S7.15.07 | CODE COMPLETE | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
-| S7.18.03 | CODE COMPLETE | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
-| S7.18.04 | CODE COMPLETE | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
-| S7.22.05 | CODE COMPLETE | Dated public regulatory references | Add new texts when the lists are updated. | no production observation written down |
-| S9.5.01 | CODE COMPLETE | Investigation query cost estimator | Check after live traces; earlier use is recorded only from deployment on. | no production observation written down |
-| S9.6.01 | CODE COMPLETE | KYT factor explanation | Review by an investigator. | — |
+| S1.17 | TESTING | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic, Greek, Armenian and Cherokee are not recognised. | no production observation written down |
+| S2.17 | TESTING | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
+| S3.13.01 | TESTING | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
+| S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
+| S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
+| S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
+| S3.18.01 | TESTING | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
+| S3.19.01 | TESTING | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
+| S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
+| S3.21 | TESTING | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
+| S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
+| S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
+| S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
+| S4.14.02 | TESTING | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
+| S4.15.04 | TESTING | Mint pause blacklist controls | A control with a custom name and no event is still missed; without a verified ABI only known selectors are found. | no production observation written down |
+| S5.8.03 | TESTING | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
+| S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
+| S5.10.04 | TESTING | Stablecoin issuer control-event history | A full history needs an explorer. | — |
+| S5.10.06 | TESTING | Collection holder concentration analysis | None beyond S4.11. | no production observation written down |
+| S5.12.01 | TESTING | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
+| S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
+| S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
+| S6.13.02 | TESTING | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
+| S6.14.07 | TESTING | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |
+| S6.14.12 | TESTING | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
+| S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
+| S7.8.01 | TESTING | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
+| S7.15.04 | TESTING | Data completeness | None beyond S7.15. | no production observation written down |
+| S7.15.05 | TESTING | Stablecoin-specific risk | These are shown next to the score; they do not change it. | no production observation written down |
+| S7.15.07 | TESTING | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
+| S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
+| S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
+| S7.22.05 | TESTING | Dated public regulatory references | Add new texts when the lists are updated. | no production observation written down |
+| S9.5.01 | TESTING | Investigation query cost estimator | Check after live traces; earlier use is recorded only from deployment on. | no production observation written down |
+| S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
 | S10.15.03 | CODE COMPLETE | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
-| S11.9.02 | CODE COMPLETE | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
-| S12.18 | CODE COMPLETE | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
-| S12.18.04 | CODE COMPLETE | Colour system | Styles written inside pages, if wanted. | no production observation written down |
-| S13.2 | CODE COMPLETE | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
+| S11.9.02 | TESTING | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
+| S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
+| S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |
+| S13.2 | TESTING | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
 | S13.9.01 | CODE COMPLETE | Emerging threat register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.02 | CODE COMPLETE | Academic research register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.03 | CODE COMPLETE | Feature gap register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.04 | CODE COMPLETE | Regulatory and behavioural rule register | Next review by the end of March 2027. | no production observation written down |
-| S13.10 | CODE COMPLETE | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no production observation written down |
-| S13.10.01 | CODE COMPLETE | Independent competitor comparison | Statements of the makers, not a test of their products. | no production observation written down |
-| S13.10.02 | CODE COMPLETE | Membership pricing comparison | Read prices again before use. | no production observation written down |
-| S13.10.03 | CODE COMPLETE | Competitor matrix | Repeat when a product changes. | no production observation written down |
+| S13.10 | TESTING | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no production observation written down |
+| S13.10.01 | TESTING | Independent competitor comparison | Statements of the makers, not a test of their products. | no production observation written down |
+| S13.10.02 | TESTING | Membership pricing comparison | Read prices again before use. | no production observation written down |
+| S13.10.03 | TESTING | Competitor matrix | Repeat when a product changes. | no production observation written down |
 
 ## Entries without a named regression test
 
