@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 435 (CODE COMPLETE 55, TESTING 380), parents and subtasks.
+Audited entries: 428 (CODE COMPLETE 55, TESTING 373), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 435 |
+| Cited regression tests exist and run in hosted CI | 428 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 41 |
-| No production observation written down | 394 |
+| Production observation written down (owner to confirm) | 40 |
+| No production observation written down | 388 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 435 (CODE COMPLETE 55, TESTING 380), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 42 |
-| Owner production check | 321 |
-| Engineering (no owner step named) | 48 |
+| Owner production check | 316 |
+| Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
 
@@ -113,9 +113,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
-- [ ] S3.13 Compare several wallets or alternative paths side by side: Production check on Ethereum. Only the newest pages of each history are compared.
-- [ ] S3.15 Advanced path filters and fund reconciliation: Owner production check
-- [ ] S3.15.03 Privacy-enhanced transaction visibility assessment: Owner production check
 - [ ] S3.16 Bitcoin clustering and dynamic entity profiles: Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
@@ -157,7 +154,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.13.01 EIP-7702 delegation history: The history covers one explorer page and says so; check it on production.
 - [ ] S4.13.03 Bundler paymaster beneficiary separation: Check a real bundler that calls through a router on production.
 - [ ] S4.14 Historical portfolio and contract similarity: Production check. Old states depend on free nodes; past values in US dollars are not given.
-- [ ] S4.15 Contract privilege and upgrade forensic workbench: Owner review of one contract.
 
 ### S5 AMLPro DeFi
 
@@ -170,7 +166,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S5.4 Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence: Production check with a signed-in owner
-- [ ] S5.5 DeFi activity narrative: technical events as a readable story with evidence references: Production check with a signed-in owner
 - [ ] S5.6 Flash-loan and aggregator route explanation: Check a real flash loan on production.
 - [ ] S5.8 Protocol dependency and security observatory: Owner review of one protocol.
 - [ ] S5.8.01 Protocol dependency graph: Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit.
@@ -560,7 +555,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 |---|---|---|---|---|
 | S1.17 | TESTING | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic, Greek, Armenian and Cherokee are not recognised. | no production observation written down |
 | S2.17 | TESTING | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
-| S3.13.01 | TESTING | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
@@ -571,7 +565,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S4.14.02 | TESTING | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
-| S4.15.04 | TESTING | Mint pause blacklist controls | A control with a custom name and no event is still missed; without a verified ABI only known selectors are found. | no production observation written down |
 | S5.8.03 | TESTING | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
 | S5.10.04 | TESTING | Stablecoin issuer control-event history | A full history needs an explorer. | — |
