@@ -58,3 +58,24 @@ test('a batch-minted token names its EIP-2309 range and hostile values stay text
   assert.match(out, /Transfer · 0xb -> 0xc · tx 0x6/);
   assert.doesNotMatch(out, /batch event for IDs undefined/);
 });
+
+test('a diamond lists its facets and the analysed-count note (S4.7, S4.15.03)', () => {
+  const out = text({is_contract: true, proxy: {status: 'diamond', type: 'EIP-2535 diamond', facets: ['0x1', '<img src=x>'], facet_count: 14,
+    facets_note: 'Only the first 12 of 14 facets were analysed; controls not found are unknown.'}, controls: []});
+  assert.match(out, /Proxy check: diamond \(EIP-2535 diamond\)/);
+  assert.match(out, /Diamond facets \(14\): 0x1, .*Only the first 12 of 14 facets were analysed/);
+  assert.doesNotMatch(text({is_contract: true, proxy: {status: 'no standard pattern'}, controls: []}), /Diamond facets/);
+});
+
+test('role holders are listed with their hasRole() check and notes (S4.7)', () => {
+  const out = text({is_contract: true, proxy: {}, controls: [], history: {events: []}, role_holders: {state: 'incomplete',
+    roles: [{name: 'MINTER_ROLE', holders: [{address: '0x1', granted_block: 5, granted_tx: '0x5', has_role_now: true},
+      {address: '<img src=x>', granted_block: 6, granted_tx: '0x6', has_role_now: false}], holders_omitted: 2},
+      {role: '0xab', holders: []}], notes: ['Only blocks 1-2 were searched for role events.'], note: 'Not proof of misuse.'}});
+  assert.match(out, /ROLE HOLDERS \(INCOMPLETE\)/);
+  assert.match(out, /MINTER_ROLE:\n    0x1 · since block 5 · holds it now · tx 0x5/);
+  assert.match(out, /hasRole\(\) says NO/);
+  assert.match(out, /2 more not shown\./);
+  assert.match(out, /0xab: no current holder in the events/);
+  assert.doesNotMatch(text({is_contract: true, proxy: {}, controls: [], history: {events: []}}), /ROLE HOLDERS/);
+});
