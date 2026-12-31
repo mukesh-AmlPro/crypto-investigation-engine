@@ -119,6 +119,33 @@ PORTUGUESE = {
     "authority": r"\b(?:pol[ií]cia federal|pol[ií]cia civil|pol[ií]cia|interpol|minist[eé]rio p[uú]blico|delegacia de crimes cibern[eé]ticos|agente federal)\b",
     "pressure": r"\b(?:aja agora|imediatamente|em (?:24|48) horas|s[oó] hoje|[uú]ltima chance|n[aã]o conte a ningu[eé]m|mantenha (?:isso )?em segredo)\b",
 }
+# Russian and French (S10.15.03). Russian is matched without \b at the start, which is reliable for Cyrillic in Python.
+RUSSIAN = {
+    "fee_first": r"(?:оплатить|оплатите|внести|внесите|перевести|переведите) (?:сначала |заранее |предварительно )?(?:комисси[юя]|сбор|налог|депозит|взнос)|(?:комисси[яю]|сбор|налог) за (?:вывод|возврат|разблокировку|снятие)|предоплат",
+    "wallet_secret": r"(?:отправьте|пришлите|сообщите|назовите|введите|продиктуйте)[^.\n]{0,40}(?:сид[- ]?фраз|фраз[уы] восстановления|секретн(?:ую|ой) фраз|приватн(?:ый|ого) ключ|пароль|код из смс|код)",
+    "guarantee": r"гарантир(?:уем|овано|ованный)|100 ?% (?:возврат|гарантия)|вернём все деньги|вернем все деньги",
+    "remote_access": r"удал[её]нн(?:ый|ого) доступ|демонстраци[юя] экрана",
+    "hacker": r"(?:этичн(?:ый|ые) хакер|нанять хакера|отменить (?:транзакцию|перевод))",
+    "authority": r"(?:полици[яи]|интерпол|фсб|мвд|прокуратур|киберполици|следователь)",
+    "pressure": r"(?:немедленно|срочно|в течение (?:24|48) часов|только сегодня|никому не говорите|никому не рассказывайте|держите в секрете)",
+}
+FRENCH = {
+    "fee_first": r"\b(?:payer|payez|verser|versez|envoyer|envoyez) (?:d'abord |à l'avance |avant )?(?:des |les |une |la )?(?:frais|commission|taxe|dépôt)\b|\bfrais (?:de )?(?:déblocage|récupération|libération|retrait|dossier)\b|\bà l'avance\b",
+    "wallet_secret": r"\b(?:envoyez|communiquez|donnez|saisissez|transmettez|partagez)\b[^.\n]{0,40}\b(?:phrase de récupération|phrase secrète|clé privée|mot de passe|code)\b|\b(?:valider|synchroniser|connecter) (?:votre )?portefeuille\b",
+    "guarantee": r"\bgaranti(?:e|s|ssons)?\b|\b100 ?% (?:garanti|récupéré|remboursé)\b",
+    "remote_access": r"\b(?:accès à distance|partage d'écran|prise en main à distance)\b",
+    "hacker": r"\b(?:hackers? éthiques?|engager un hacker|annuler la transaction)\b",
+    "authority": r"\b(?:police|gendarmerie|interpol|parquet|brigade (?:de|des) cybercriminalité|agent fédéral)\b",
+    "pressure": r"\b(?:agissez maintenant|immédiatement|sous (?:24|48) ?h(?:eures)?|aujourd'hui seulement|dernière chance|n'en parlez à personne|gardez le secret)\b",
+}
+_RUSSIAN_NOT = re.compile(r"(?:никогда|не|без)\s+(?:\S+\s+){0,3}$", re.I)
+_FRENCH_NOT = re.compile(r"\b(?:jamais|ne|n'|sans|pas)\b[^.!?;,]{0,25}$|\bn'\w*[^.!?;,]{0,25}$", re.I)
+
+
+def _said_with(negation, pattern: str, text: str) -> bool:
+    return any(not negation.search(text[max(0, m.start() - 40):m.start()]) for m in re.finditer(pattern, text, re.I))
+
+
 _SPANISH_NOT = re.compile(r"\b(?:nunca|no|jam[aá]s|jamais|sin|sem)\b[^.!?;,]{0,25}$|(?<!\w)n[aã]o\b[^.!?;,]{0,25}$", re.I)
 
 
@@ -172,7 +199,9 @@ def check_offer(text: str) -> dict:
     plain = re.sub(r"\s+", " ", text.replace("’", "'"))
     found = [{"id": i, "title": title, "why": why} for i, title, why, pattern in SIGNS
              if _said(pattern, plain) or (i in HINDI and _said_hindi(HINDI[i], plain)) or (i in SPANISH and _said_spanish(SPANISH[i], plain))
-             or (i in PORTUGUESE and _said_spanish(PORTUGUESE[i], plain))]
+             or (i in PORTUGUESE and _said_spanish(PORTUGUESE[i], plain))
+             or (i in RUSSIAN and _said_with(_RUSSIAN_NOT, RUSSIAN[i], plain))
+             or (i in FRENCH and _said_with(_FRENCH_NOT, FRENCH[i], plain))]
     hosts = list(dict.fromkeys(h.lower() for h in _HOST.findall(plain)))[:20]
     wallets = list(dict.fromkeys(_WALLET.findall(plain)))[:20]
     sites = [{"website": h, "listed": open_lists.check(h)["listed"]} for h in hosts]
