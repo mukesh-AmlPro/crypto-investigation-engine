@@ -1781,6 +1781,8 @@ function contractForensicsText(data) {
     '', 'PRIVILEGED CONTROLS',
     'Proxy check: ' + t(proxy.status) + (proxy.type ? ' (' + t(proxy.type) + ')' : '') + '. Implementation: '
       + t(proxy.implementation) + '. Admin: ' + t(proxy.admin) + '.'];
+  if (Array.isArray(proxy.facets)) lines.push('Diamond facets (' + t(proxy.facet_count) + '): ' + proxy.facets.slice(0, 12).map(f => t(f)).join(', ')
+    + (proxy.facets_note ? '. ' + t(proxy.facets_note) : ''));
   const status = {found: 'FOUND', not_found: 'NOT FOUND (not ruled out)'};
   for (const row of list(data.controls)) {
     lines.push(t(row.label) + ': ' + (status[row.status] || 'UNKNOWN'));

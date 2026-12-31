@@ -58,3 +58,11 @@ test('a batch-minted token names its EIP-2309 range and hostile values stay text
   assert.match(out, /Transfer · 0xb -> 0xc · tx 0x6/);
   assert.doesNotMatch(out, /batch event for IDs undefined/);
 });
+
+test('a diamond lists its facets and the analysed-count note (S4.7, S4.15.03)', () => {
+  const out = text({is_contract: true, proxy: {status: 'diamond', type: 'EIP-2535 diamond', facets: ['0x1', '<img src=x>'], facet_count: 14,
+    facets_note: 'Only the first 12 of 14 facets were analysed; controls not found are unknown.'}, controls: []});
+  assert.match(out, /Proxy check: diamond \(EIP-2535 diamond\)/);
+  assert.match(out, /Diamond facets \(14\): 0x1, .*Only the first 12 of 14 facets were analysed/);
+  assert.doesNotMatch(text({is_contract: true, proxy: {status: 'no standard pattern'}, controls: []}), /Diamond facets/);
+});
