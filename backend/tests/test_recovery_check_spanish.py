@@ -21,3 +21,17 @@ def test_spanish_signs_are_found(text, expected):
 @pytest.mark.parametrize("text", ["Nunca pedimos una comisión por adelantado. No comparta su contraseña con nadie.", "Hoy hace buen tiempo en Madrid."])
 def test_denials_and_ordinary_spanish_are_not_flagged(text):
     assert signs(text) == set()
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Recuperação 100% garantida. Pague primeiro uma taxa de liberação e envie sua frase semente. Aja agora e não conte a ninguém.",
+     {"fee_first", "guarantee", "wallet_secret"}),
+    ("Sou da Polícia Federal, precisamos de acesso remoto para reverter a transação.", {"authority", "remote_access", "hacker"}),
+])
+def test_portuguese_signs_are_found(text, expected):
+    assert expected <= signs(text)
+
+
+@pytest.mark.parametrize("text", ["Nunca pedimos taxa antecipadamente. Não compartilhe sua senha com ninguém.", "Hoje está um dia bonito em Lisboa."])
+def test_denials_and_ordinary_portuguese_are_not_flagged(text):
+    assert signs(text) == set()
