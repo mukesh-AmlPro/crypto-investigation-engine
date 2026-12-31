@@ -273,3 +273,29 @@ def test_only_a_few_orders_of_one_transaction_are_followed(orders):
         case["receipt"]["logs"] += [copy.deepcopy(log) for _ in range(5)]
     rows = orders[1]("open_uint64", many)
     assert len(rows) == of.MAX_OPENED and all(r["left"] is None for r in rows), "with several orders the transfers are not divided among them"
+
+
+# ---------------------------------------------------------------- S4.13.03: beneficiary of a handleOps call made through another contract
+@pytest.mark.parametrize("name", ["v0.6", "v0.7", "v0.8"])
+def test_a_wrapped_handle_ops_call_still_shows_its_beneficiary(monitoring_setup, name):
+    direct = view(REAL[name])["user_operations"][0]
+    assert direct["beneficiary"] and not direct.get("beneficiary_basis")
+    case = copy.deepcopy(REAL[name])
+    inner = case["tx"]["input"][2:]
+    # TEST FIXTURE wrapper: some router's execute(address,bytes) holding the real handleOps call data.
+    padded = inner + "0" * (-len(inner) % 64)
+    case["tx"]["input"] = function_selector("execute(address,bytes)") + pad(case["tx"]["to"])[2:] + num(64)[2:] + num(len(inner) // 2)[2:] + padded
+    case["tx"]["to"] = C
+    o = view(case)["user_operations"][0]
+    assert o["verified"] and o["beneficiary"] == direct["beneficiary"] and "matched by the operation's hash" in o["beneficiary_basis"]
+
+
+def test_a_wrapped_call_with_changed_data_names_no_beneficiary(monitoring_setup):
+    case = copy.deepcopy(REAL["v0.7"])
+    account = view(REAL["v0.7"])["user_operations"][0]["account"][2:]
+    inner = case["tx"]["input"][2:]
+    assert account in inner
+    inner = inner.replace(account, C[2:], 1)  # the sender word of the operation: it no longer hashes to the event
+    case["tx"]["input"], case["tx"]["to"] = function_selector("execute(bytes)") + num(32)[2:] + num(len(inner) // 2)[2:] + inner, C
+    o = view(case)["user_operations"][0]
+    assert o["beneficiary"] is None and not o.get("beneficiary_basis")

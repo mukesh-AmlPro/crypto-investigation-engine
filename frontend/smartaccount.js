@@ -107,7 +107,7 @@
       out += '<div class="sectionhead mt"><div><h2>User operations (ERC-4337)</h2><small>The bundler only sent the transaction. It is not the account that acted.</small></div></div>' +
         ops.map((o, i) => `<div class="message"><b>Operation ${i + 1}</b> <span class="badge ${o.success ? 'b-ok' : 'b-warn'}">${o.success ? 'executed' : 'failed'}</span>` +
           row('Account that acted', who2(o.account)) + row('Bundler (sent the transaction)', who2(o.bundler, 'unknown')) + operationHtml(o, s, who2) +
-          row('Beneficiary (received the gas fee)', who2(o.beneficiary, 'not read')) +
+          row('Beneficiary (received the gas fee)', who2(o.beneficiary, 'not read') + (o.beneficiary && o.beneficiary_basis ? ` <small class="hint">${e(o.beneficiary_basis)}</small>` : '')) +
           row('EntryPoint', who(net, o.entry_point) + (o.verified ? ` ${e(o.entry_point_version)}, known address with code` : ' <b>unverified</b>: this contract may report anything')) +
           '</div>').join('');
     }
