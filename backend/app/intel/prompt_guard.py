@@ -43,7 +43,7 @@ def _plain(text: str) -> str:
     return " ".join(text.split())
 
 
-# Cyrillic and Greek letters drawn like Latin ones (S1.17). Used only to read an order hidden with them; the copy sent to the
+# Cyrillic, Greek, Armenian and Cherokee letters drawn like Latin ones (S1.17). Used only to read an order hidden with them; the copy sent to the
 # model keeps the real letters, so genuine Russian or Greek text is not changed.
 _LOOKALIKE = str.maketrans({
     "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y", "х": "x",
@@ -53,9 +53,14 @@ _LOOKALIKE = str.maketrans({
     "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "γ": "y",
     "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P",
     "Τ": "T", "Υ": "Y", "Χ": "X",
+    # Armenian small letters and Cherokee capitals drawn like Latin ones (S1.17, 2026-12-31)
+    "\u0585": "o", "\u057d": "u", "\u0570": "h", "\u0578": "n", "\u0581": "g", "\u0566": "q",
+    "\u13aa": "A", "\u13f4": "B", "\u13df": "C", "\u13a0": "D", "\u13ac": "E", "\u13c0": "G", "\u13bb": "H", "\u13ab": "J",
+    "\u13e6": "K", "\u13de": "L", "\u13b7": "M", "\u13e2": "P", "\u13da": "S", "\u13a2": "T", "\u13d9": "V", "\u13b3": "W",
+    "\u13c3": "Z",
 })
 _LOOKALIKE_CHARS = "".join(chr(c) for c in _LOOKALIKE)
-_MIXED_WORD = re.compile(rf"\b(?=\w*[A-Za-z])(?=\w*[{re.escape(_LOOKALIKE_CHARS)}])\w+\b")
+_MIXED_WORD = re.compile(rf"(?<!\w)(?=\w*[A-Za-z])(?=\w*[{re.escape(_LOOKALIKE_CHARS)}])\w+")
 
 
 def review(text: str) -> list[str]:
