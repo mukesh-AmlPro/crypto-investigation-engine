@@ -43,6 +43,8 @@ body.light .empty{color:#5d6779}
 body.light .field{background:#ffffff;color:#101828;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}
 body.light .field::placeholder{color:#5d6779}
 body.light .field:focus{border-color:#fb923c;box-shadow:0 0 0 4px #fed7aa80;outline:none}
+/* S12.20: WebKit (Safari) paints no box-shadow on a native select, so a select keeps a visible outline when it has keyboard focus. */
+body.light select.field:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
 body.light .btn{background:linear-gradient(135deg,#ff8a3d,#f26b1d);color:#fff;box-shadow:0 1px 2px #1018280d,0 6px 16px #f26b1d33}
 body.light .btn:hover{filter:brightness(1.04)}
 body.light .btn.secondary{background:#ffffff;color:#344054;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}

@@ -4,7 +4,10 @@
 // text below WCAG AA contrast, text still saying it is loading, and page errors.
 // Runs against browser_fixture_server.py (invented chain data, no provider). Text over a picture is not measured; over a gradient
 // it is measured against the least readable stop.
-const {chromium} = require('playwright');
+const playwright = require('playwright');
+// S12.20: AMLPRO_BROWSER_ENGINE=firefox or webkit runs the same check in Gecko or WebKit (the engine of Safari, not Safari itself).
+const ENGINE = process.env.AMLPRO_BROWSER_ENGINE || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(ENGINE)) throw new Error('AMLPRO_BROWSER_ENGINE must be chromium, firefox or webkit');
 const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766';
 const WALLET = '1FixtureWa11etxxxxxxxxxxxxxxxxxxxx', TX = 'b2'.repeat(32);
@@ -111,7 +114,8 @@ async function settle(page, open) {
 }
 
 (async () => {
-  const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  const browser = await playwright[ENGINE].launch(ENGINE === 'chromium' && process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  console.log('engine: ' + ENGINE + ' ' + browser.version());
   const problems = new Map(), started = Date.now();
   const note = (at, [kind, where, detail]) => { const key = kind + ': ' + where + (detail ? ' (' + detail + ')' : ''); if (!problems.has(key)) problems.set(key, []); problems.get(key).push(at); };
   try {
@@ -123,7 +127,7 @@ async function settle(page, open) {
       const pending = new Set();
       page.on('request', r => pending.add(r));
       for (const done of ['requestfinished', 'requestfailed']) page.on(done, r => pending.delete(r));
-      page.on('pageerror', e => note(size.width + ' px', ['page error', e.message, '']));
+      page.on('pageerror', e => { if (!(ENGINE === 'webkit' && /due to access control checks\.?$/.test(e.message))) note(size.width + ' px', ['page error', e.message, '']); });  // WebKit: see browser_lookup_flow.cjs
       await page.goto(base + '/dashboard/#wallet');
       if (!session) {
         await page.locator('#loginEmail').fill(process.env.AMLPRO_BROWSER_TEST_EMAIL);
