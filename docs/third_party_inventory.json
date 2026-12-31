@@ -68,7 +68,7 @@
     },
     {
       "name": "python-multipart",
-      "requirement": "python-multipart>=0.0.36",
+      "requirement": "python-multipart>=0.0.37",
       "version_status": "NOT_PINNED",
       "license_expression": null,
       "review_status": "UNREVIEWED",

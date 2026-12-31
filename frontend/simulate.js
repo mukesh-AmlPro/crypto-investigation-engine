@@ -59,9 +59,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const page = document.querySelector('.page[data-page="utilities"]');
   if (!page || document.getElementById('simCard')) return;
   page.insertAdjacentHTML('beforeend', simulationCard());
-  api('/api/v1/intel/execution/capabilities').then(d => {
-    const nets = (d.networks || []).filter(n => n.family === 'EVM').map(n => n.network);
-    $('simNet').innerHTML = nets.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-  }).catch(() => { $('simNet').innerHTML = '<option value="ethereum">ethereum</option>'; });
+  document.addEventListener('amlpro:workspace-ready', () => {
+    api('/api/v1/intel/execution/capabilities').then(d => {
+      const nets = (d.networks || []).filter(n => n.family === 'EVM').map(n => n.network);
+      $('simNet').innerHTML = nets.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    }).catch(() => { $('simNet').innerHTML = '<option value="ethereum">ethereum</option>'; });
+  });
   $('simForm').addEventListener('submit', runSimulation);
 });

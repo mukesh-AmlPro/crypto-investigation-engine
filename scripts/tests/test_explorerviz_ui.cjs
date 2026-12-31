@@ -50,3 +50,35 @@ test('empty profile shows guidance', () => {
 test('explorer dashboard script loads after intel.js', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); assert.ok(html.indexOf('src="explorerviz.js"') > html.indexOf('src="intel.js"'));
 });
+
+test('native strip ignores a token impersonating the network coin', () => {
+  const fake = {asset: 'ETH', contract: 'TOKEN', incoming: '999', outgoing: '5'};
+  const strip = load().strip;
+  assert.doesNotMatch(strip({...p, volumes: [fake]}), /Received/);
+  assert.match(strip({...p, volumes: [fake, {asset: 'ETH', incoming: '3', outgoing: '7'}]}), /3 \/ 7 ETH/);
+});
+
+test('milestones use a single instrument and distinguish large values beyond float precision', () => {
+  const balances = ['10000000000000000000000000.1', '10000000000000000000000000.2', '90000000000000000000000000'];
+  const sample = rows.map((t, i) => ({...t, asset: 'AAA', contract: i === 2 ? 'MINT' : 'Mint',
+    tx_hash: 'move-' + i, amount: balances[i]}));
+  const m = load().milestones(p, sample);
+  assert.match(m, /Largest AAA.*Mint.*transfer:.*<\/b> <span>move-1<\/span>/);
+  assert.doesNotMatch(m, /Largest [^<]*<\/b> <span>move-2/);
+  const nfts = sample.map((t, i) => ({...t, contract: 'Mint', token_id: i === 2 ? '1' : 0}));
+  assert.match(load().milestones(p, nfts), /Largest AAA.*#0.*transfer:.*<\/b> <span>move-1/);
+});
+
+test('undated, non-settled and invalid rows cannot become funding evidence', () => {
+  const ignored = [{status: 'pending'}, {status: ' REVERTED '}, {flags: ['zero_value']}, {amount: '0'},
+    {amount: 'Infinity'}, {amount: '4x'}, {timestamp: 'invalid'}, {kind: 'nft', contract: 'N'}]
+    .map(extra => ({...rows[0], ...extra}));
+  const v = load();
+  assert.doesNotMatch(v.funding(p, ignored), /F1/);
+  assert.match(v.funding(p, [...ignored, {...rows[2], token_id: 0, contract: '<mint>'}]), /F2/);
+  assert.equal(v.milestones(p, ignored), '');
+  const mix = v.donut({volumes: [{asset: 'X', contract: '<mint>', token_id: 0, in_count: 1}]});
+  assert.match(mix, /#0/);
+  assert.match(mix, /&lt;mint&gt;/);
+  assert.doesNotMatch(mix, /<mint>/);
+});

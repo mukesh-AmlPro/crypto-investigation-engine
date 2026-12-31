@@ -439,7 +439,11 @@ function renderWallet(p) {
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
-  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) + (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  const leftOut = globalThis.volumeExclusionsHtml?.(p);
+  $('wVolumes').innerHTML = (leftOut ? '<p class="hint">' + leftOut + '</p>' : '') +
+    table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) +
+      (v.token_id != null && v.token_id !== '' ? ' <span class="mono" style="overflow-wrap:anywhere">#' + esc(String(v.token_id)) + '</span>' : '') +
+      (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
@@ -454,7 +458,8 @@ function renderWallet(p) {
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last', ''],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
-      esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
+      '<span style="overflow-wrap:anywhere">' + esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')) + '</span>' +
+      (c.amounts_omitted ? '<small class="hint"> Missing asset identity for ' + esc(c.amounts_omitted) + ' transfer(s).</small>' : ''),
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
@@ -1192,7 +1197,7 @@ if ($('trTemplate')) {
     $('trSeed').placeholder = t.seed_hint; $('trTarget').required = t.needs_target;
     $('trTemplateHint').textContent = 'Read first: ' + t.read_first;
   });
-  setTimeout(loadTraceTemplates, 2000);
+  document.addEventListener('amlpro:workspace-ready', loadTraceTemplates);
 }
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();

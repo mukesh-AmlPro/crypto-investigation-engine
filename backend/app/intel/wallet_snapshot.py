@@ -8,12 +8,12 @@ as saved investigations. A balance is what an address holds, not what a person o
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Decimal, localcontext
 
 from app.chains.base import ChainError, now_iso
 from app.intel import usd_value
 from app.intel.poisoning import ADVERT, FLAGS, _fake_symbol, _unlisted_contract
-from app.intel.profile import balance_and_history, summarise
+from app.intel.profile import balance_and_history, sample_amount as _amount, summarise
 
 KIND = "balance_volume"
 MAX_ROWS = 200          # per list, so a wallet stuffed with spam tokens stays readable and saveable
@@ -23,14 +23,6 @@ PRECISION = 200         # digits; on-chain amounts can be far longer than Decima
 NOTE = ("A balance is what the address holds on the chain, not what a person owns. USD values are estimates from "
         "current public market prices. Volumes are per asset over the history that was read and are not valued in USD.")
 _PRICEABLE_CONTRACT = re.compile(r"[A-Za-z0-9]{20,70}")   # it goes into the price URL
-
-
-def _amount(value) -> Decimal | None:
-    try:
-        d = Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError):
-        return None
-    return d if d.is_finite() and abs(d.adjusted()) <= 120 else None
 
 
 def _plain(d: Decimal) -> str:
@@ -158,6 +150,8 @@ def volume(adapter, items: list, coverage: dict, address: str) -> dict:
         row = {"asset": asset[:80], "contract": str(v["contract"])[:120] if v["contract"] else None,
                "incoming": _plain(Decimal(v["incoming"])), "outgoing": _plain(Decimal(v["outgoing"])),
                "in_count": v["in_count"], "out_count": v["out_count"]}
+        if "token_id" in v:
+            row["token_id"] = v["token_id"]
         (spam if reason else rows).append({**row, "reason": reason} if reason else row)
     for part in (rows, spam):
         part.sort(key=lambda r: -(r["in_count"] + r["out_count"]))
@@ -165,6 +159,7 @@ def volume(adapter, items: list, coverage: dict, address: str) -> dict:
             "rows_omitted": max(0, len(rows) - MAX_ROWS), "complete_history": coverage.get("complete_history"),
             "first_seen": summary["first_seen_in_sample"], "last_seen": summary["last_seen_in_sample"],
             "transfers": len(items), "noise_left_out": summary["suspected_spam_in_sample"],
+            "volume_exclusions": summary["volume_exclusions"],
             "error": coverage.get("history_error"), "coverage_note": coverage.get("coverage_note"),
             "sources": coverage.get("sources") or []}
 

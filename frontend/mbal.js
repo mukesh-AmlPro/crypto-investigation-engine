@@ -55,8 +55,18 @@
     });
     const stateLine = st => `Import: ${st.status} · ${Number(st.rows_done || 0).toLocaleString('en-IN')} rows done` +
       (st.error ? ' · error: ' + st.error : '') + (st.thread_running ? ' · running' : '');
-    const poll = async () => { try { const st = await api(`${B}/import-status`); el('mbState').textContent = stateLine(st);
-      if (st.thread_running) setTimeout(poll, 10000); } catch { /* shown on next action */ } };
+    let pollTimer;
+    const poll = async () => {
+      clearTimeout(pollTimer);
+      const user = signedInUser;
+      if (user?.role !== 'super_admin') return;
+      try {
+        const st = await api(`${B}/import-status`);
+        if (signedInUser !== user) return;
+        el('mbState').textContent = stateLine(st);
+        if (st.thread_running) pollTimer = setTimeout(poll, 10000);
+      } catch { /* shown on next action */ }
+    };
     el('mbImport').addEventListener('click', async () => {
       try { const r = await api(`${B}/import`, {method: 'POST'}); show(r.started ? `Import running from row ${r.resume_from_row}.` : 'The import is already running or finished.', 'success'); poll(); }
       catch (err) { show(err.message, 'error'); }
@@ -71,7 +81,8 @@
       catch (err) { show(err.message, 'error'); }
       finally { el('mbFinalize').disabled = false; }
     });
-    poll();
+    document.addEventListener('amlpro:workspace-ready', poll);
+    document.addEventListener('amlpro:workspace-hidden', () => { clearTimeout(pollTimer); el('mbState').textContent = ''; });
     el('mbDelete').addEventListener('click', async () => {
       try { const r = await api(`${B}/staged`, {method: 'DELETE'}); show(r.deleted ? 'Staged file deleted.' : 'Nothing was staged.', 'success'); el('mbOut').innerHTML = ''; }
       catch (err) { show(err.message, 'error'); }
