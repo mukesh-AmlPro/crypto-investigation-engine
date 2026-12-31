@@ -55,14 +55,16 @@ async function keyboardPage(browser, viewport, route) {
     return measure();
   };
   const tabTo = async (wanted, limit, key = 'Tab') => {
+    let last = null;
     for (let i = 0; i < limit; i++) {
       await page.keyboard.press(key);
       const now = await focused();
       if (!now) continue;
+      last = now;
       assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name) + ' ' + JSON.stringify(now.where));
       if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
     }
-    throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted);
+    throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted + '; focus ended on ' + JSON.stringify(last && {id: last.id, tag: last.tag, name: last.name, data: last.data}));
   };
   await page.goto(base + '/dashboard/#' + route);
   await page.locator('#loginEmail').focus();
