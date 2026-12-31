@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2026-12-31) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 471 (CODE COMPLETE 54, TESTING 417), parents and subtasks.
+Audited entries: 472 (CODE COMPLETE 55, TESTING 417), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 471 |
+| Cited regression tests exist and run in hosted CI | 472 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 44 |
-| No production observation written down | 427 |
+| No production observation written down | 428 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 471 (CODE COMPLETE 54, TESTING 417), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 355 |
+| Owner production check | 356 |
 | Engineering (no owner step named) | 49 |
 
 ## Consolidated owner acceptance checklist
@@ -69,7 +69,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Permission, licence or outside source**
 
-- [ ] S2.15 Historical prices and balance reconstruction: Production check. A second price source is S2.15.03 (blocked by licences).
+- [ ] S2.15 Historical prices and balance reconstruction: 2026-12-31 licence: DefiLlama's terms (defillama.com/terms, effective 24 June 2025) license personal, non-commercial use and bar commercial use without prior written consent (clauses 7, 8(10)). Owner action: ask DefiLlama for written consent, or decide another source. Production check. A second price source is S2.15.03 (blocked by licences).
 
 **Independent person or investigator review**
 
@@ -89,6 +89,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.14 Smart account, sponsored transaction and settlement normalisation: Production check. Aggregated bundles and contracts that pack signatures in their own format stay "not proven".
 - [ ] S2.15.01 Historical price confidence: Owner production check: open a token transaction's USD panel and confirm the confidence column and lowest level
 - [ ] S2.15.02 Historical versus current valuation toggle: Production check after the approved merge.
+- [ ] S2.15.03 Historical valuation source comparison: Production check: open an ETH transfer's USD panel, press the compare button and confirm both prices, the pool and the difference.
 - [ ] S2.15.04 Consolidated wallet balance and volume snapshots: Check time and tokens of a busy wallet on production.
 - [ ] S2.16 Provider schema regression and partial coverage confidence: Owner production check of provider agreement, completeness and token anomaly results
 - [ ] S2.16.01 Independent provider disagreement: Owner production check on an EVM network after adding a free Blockscout PRO or Etherscan key
