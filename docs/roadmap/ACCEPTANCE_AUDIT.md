@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 352 |
-| Engineering (no owner step named) | 52 |
+| Owner production check | 353 |
+| Engineering (no owner step named) | 51 |
 
 ## Consolidated owner acceptance checklist
 
@@ -128,6 +128,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.16 Bitcoin clustering and dynamic entity profiles: Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
+- [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
 - [ ] S3.19.05 Transaction split-view investigation: Owner check on production.
 - [ ] S3.20 Stolen-fund response workflow: Owner production check
@@ -598,12 +599,11 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
 | S3.18.01 | CODE COMPLETE | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
 | S3.19.01 | CODE COMPLETE | Bounded intelligent graph expansion | Spam tokens with ordinary names can still rank, because amounts are not priced. | no production observation written down |
-| S3.19.02 | CODE COMPLETE | Saved views | Several named views of one canvas are not offered. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zone and conduit contracts are named but not checked; Blur and other order shapes are not decoded. | no production observation written down |
-| S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Other tokens and non-EVM networks are not included. | — |
+| S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no production observation written down |
 | S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
