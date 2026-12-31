@@ -43,12 +43,35 @@ def _plain(text: str) -> str:
     return " ".join(text.split())
 
 
+# Cyrillic, Greek, Armenian and Cherokee letters drawn like Latin ones (S1.17). Used only to read an order hidden with them; the copy sent to the
+# model keeps the real letters, so genuine Russian or Greek text is not changed.
+_LOOKALIKE = str.maketrans({
+    "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y", "х": "x",
+    "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ӏ": "l", "ԛ": "q", "ԝ": "w", "ү": "y", "һ": "h", "ɡ": "g",
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "У": "Y",
+    "І": "I", "Ј": "J", "Ѕ": "S", "Ԁ": "D", "Ү": "Y", "Һ": "H",
+    "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "γ": "y",
+    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P",
+    "Τ": "T", "Υ": "Y", "Χ": "X",
+    # Armenian small letters and Cherokee capitals drawn like Latin ones (S1.17, 2026-12-31)
+    "\u0585": "o", "\u057d": "u", "\u0570": "h", "\u0578": "n", "\u0581": "g", "\u0566": "q",
+    "\u13aa": "A", "\u13f4": "B", "\u13df": "C", "\u13a0": "D", "\u13ac": "E", "\u13c0": "G", "\u13bb": "H", "\u13ab": "J",
+    "\u13e6": "K", "\u13de": "L", "\u13b7": "M", "\u13e2": "P", "\u13da": "S", "\u13a2": "T", "\u13d9": "V", "\u13b3": "W",
+    "\u13c3": "Z",
+})
+_LOOKALIKE_CHARS = "".join(chr(c) for c in _LOOKALIKE)
+_MIXED_WORD = re.compile(rf"(?<!\w)(?=\w*[A-Za-z])(?=\w*[{re.escape(_LOOKALIKE_CHARS)}])\w+")
+
+
 def review(text: str) -> list[str]:
     text = str(text or "")
     plain = _plain(text)
-    reasons = [name for name, pattern in PATTERNS if pattern.search(text) or pattern.search(plain)]
+    folded = plain.translate(_LOOKALIKE)
+    reasons = [name for name, pattern in PATTERNS if pattern.search(text) or pattern.search(plain) or pattern.search(folded)]
     if _hidden_characters(text):
         reasons.append("hidden_characters")
+    if _MIXED_WORD.search(plain):  # a word that mixes Latin letters with look-alikes from another alphabet
+        reasons.append("lookalike_letters")
     return reasons
 
 

@@ -107,6 +107,20 @@ async function check() {
         }
       }
     }
+    // Leaving a workspace must discard the document and any private tab state.
+    await page.evaluate(() => {
+      document.querySelector('#walletAddress').value = 'previous-account-draft';
+      for (const key of ['amlpro_work_case', 'amlpro_tabs', 'amlpro_pending_search']) {
+        sessionStorage.setItem(key, 'previous-account');
+      }
+    });
+    await page.locator('#logoutButton').click();
+    await page.locator('#loginForm').waitFor();
+    assert.equal(page.url(), base);
+    assert.equal(await page.locator('#walletAddress').inputValue(), '');
+    assert.equal(await page.locator('#wsTabs [data-tab]').count(), 0);
+    assert.ok(await page.evaluate(() => ['amlpro_work_case', 'amlpro_tabs', 'amlpro_pending_search']
+      .every(key => sessionStorage.getItem(key) === null)));
     assert.deepEqual(errors, []);
     console.log('Command centre and all eight investigator tools passed at 360, 768 and 1440 px.');
   } finally {

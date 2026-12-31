@@ -102,3 +102,59 @@ test('research links remain usable before operator details arrive or if unavaila
     assert.equal(children[0].textContent, info ? info.operator_name : 'Methodology');
   }
 });
+
+test('focus under the cookie notice moves the page up by the covered part (Firefox, WebKit, WCAG 2.4.11)', () => {
+  const listeners = {}, scrolled = [], frames = [], timers = [];
+  const el = () => ({style: {}, children: [], setAttribute() {}, append(...n) { this.children.push(...n); }, appendChild(n) { this.children.push(n); }, addEventListener() {}});
+  const bar = Object.assign(el(), {offsetHeight: 60, isConnected: true, contains: n => n === bar || bar.children.includes(n), getBoundingClientRect: () => ({top: 700, bottom: 760, left: 16, right: 344})});
+  let made = 0;
+  const document = {readyState: 'complete', querySelectorAll: () => [], getElementById: () => null, createTextNode: textContent => ({textContent}),
+    createElement: () => (made++ === 0 ? bar : el()), documentElement: {style: {}}, body: Object.assign(el(), {style: {}}), activeElement: null,
+    addEventListener: (type, fn) => { listeners[type] = fn; }};
+  const onScroll = new Set(), window = {scrollBy: o => scrolled.push(o), addEventListener: (type, fn) => onScroll.add(fn), removeEventListener: (type, fn) => onScroll.delete(fn)};
+  const scrollEvent = () => { const fns = [...onScroll]; onScroll.clear(); fns.forEach(f => f()); };   // {once: true}
+  vm.runInNewContext(read('sitefooter.js'), {document, window, requestAnimationFrame: fn => frames.push(fn), setTimeout: fn => timers.push(fn),
+    fetch: () => new Promise(() => {}), localStorage: {getItem: () => null}});
+  assert.equal(document.documentElement.style.scrollPaddingBottom, '88px', 'room for the notice under the page');
+  const focus = rect => { const target = {rect: {left: 20, right: 340, ...rect}, getBoundingClientRect() { return this.rect; }}; document.activeElement = target; listeners.focusin({target}); return target; };
+  focus({top: 600, bottom: 690});    // above the notice: nothing moves
+  frames.splice(0).forEach(f => f());
+  assert.equal(scrolled.length, 0);
+  focus({top: 650, bottom: 740});    // 40 px under the notice
+  assert.deepEqual(scrolled.map(o => o.top), [52]);
+  frames.splice(0).forEach(f => f());   // not moved yet in this fake page, so it is lifted once more in the next frame
+  assert.deepEqual(scrolled.map(o => o.top), [52, 52]);
+  const late = focus({top: 300, bottom: 390});   // WebKit: in place at the focus event, under the notice after its own scrolling
+  late.rect = {left: 20, right: 340, top: 640, bottom: 730};
+  frames.splice(0).forEach(f => f());
+  assert.deepEqual(scrolled.map(o => o.top), [52, 52, 42]);
+  const later = focus({top: 300, bottom: 390});  // WebKit 27: its own scrolling comes after the frame, so the first scroll event checks again
+  frames.splice(0).forEach(f => f());
+  later.rect = {left: 20, right: 340, top: 690, bottom: 702};
+  scrollEvent();
+  assert.deepEqual(scrolled.map(o => o.top), [52, 52, 42, 14]);
+  scrollEvent();                     // only the first scroll after the focus
+  assert.equal(scrolled.length, 4);
+  const last = focus({top: 300, bottom: 390});   // its own scrolling came before the listener: the timed check 80 ms later lifts it
+  frames.splice(0).forEach(f => f());
+  last.rect = {left: 20, right: 340, top: 667, bottom: 712};
+  timers.splice(0).forEach(f => f());
+  assert.deepEqual(scrolled.map(o => o.top), [52, 52, 42, 14, 24]);
+  assert.equal(onScroll.size, 0, 'the scroll listener is removed after the timed check');
+  const gone = focus({top: 650, bottom: 740}); scrolled.length = 0;
+  document.activeElement = null;     // focus moved on before the frame: nothing to do for this control
+  frames.splice(0).forEach(f => f());
+  assert.equal(scrolled.length, 0, String(gone));
+  document.activeElement = bar.children[1];
+  listeners.focusin({target: bar.children[1]});   // the OK button of the notice itself
+  bar.isConnected = false;           // notice closed
+  focus({top: 650, bottom: 740});
+  frames.splice(0).forEach(f => f());
+  assert.equal(scrolled.length, 0);
+});
+
+test('a select keeps a visible focus outline in the light theme, because WebKit paints no box-shadow on it', () => {
+  const css = read('light.css');
+  assert.match(css, /body\.light \.field:focus\{[^}]*outline:none/);
+  assert.match(css, /body\.light select\.field:focus-visible\{outline:2px solid #c2410c/);
+});

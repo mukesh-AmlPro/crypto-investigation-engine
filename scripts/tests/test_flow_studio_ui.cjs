@@ -42,6 +42,14 @@ test('a token that borrows a known symbol earns no place, and the same symbol on
   assert.match(c.fcRankCounterparties([out('0xl', 5, 'USDT', {flags: ['lookalike_address']})], W, 'out', () => ({}))[0].why, /check it carefully/);
 });
 
+test('transfers marked as spam earn no place by amount, whatever their symbol (S3.19.01)', () => {
+  const c = canvas(), into = (from, amount, asset, flags) => ({from_address: from, to_address: W, amount: String(amount), asset, contract: '0x' + asset, tx_hash: 's' + hash++, flags});
+  const rows = c.fcRankCounterparties([into('0xdust', 1e9, 'PEPE', ['dust_token']), into('0xad', 5e8, 'Claim', ['advert_token']), into('0xlook', 7e7, 'USDT', ['lookalike_token']),
+    into('0xzero', 0, 'USDT', ['zero_value']), into('0xa', 5, 'USDT'), into('0xb', 4, 'USDT')], W, 'in', () => ({}));
+  assert.deepEqual(rows.slice(0, 2).map(r => r.address), ['0xa', '0xb']);
+  for (const r of rows.slice(2)) assert.match(r.why, /marked as possible spam/);
+});
+
 test('an incoming token that only one address sent waits behind the others, and is still listed', () => {
   const c = canvas(), into = (from, amount, asset, contract = '0x' + asset) => ({from_address: from, to_address: W, amount: String(amount), asset, contract, tx_hash: 'i' + hash++});
   const rows = c.fcRankCounterparties([into('0xspam', 1e6, 'x9'), into('0xa', 5, 'USDT'), into('0xb', 4, 'USDT'), into('0xn', 1, 'ETH', null)], W, 'in', () => ({}));

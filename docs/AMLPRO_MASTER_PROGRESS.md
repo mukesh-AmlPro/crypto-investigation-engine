@@ -34,32 +34,32 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2026-12-26
+### Canonical task progress · updated 2026-12-31
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 213 | 69.30% | 61 | 1 | 136 | 14 | 0 | 1 |
+| Parent tasks | 213 | 81.88% | 61 | 135 | 2 | 14 | 0 | 1 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 154 | 57.53% | 2 | 1 | 136 | 14 | 0 | 1 |
-| Subtasks | 341 | 59.03% | 0 | 0 | 334 | 3 | 4 | 0 |
+| V2 parents | 154 | 74.94% | 2 | 135 | 2 | 14 | 0 | 1 |
+| Subtasks | 341 | 75.57% | 0 | 282 | 52 | 3 | 4 | 0 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
-| S1 | 17 | 77.06% | 16 | 60.00% |
-| S2 | 16 | 72.50% | 13 | 55.38% |
-| S3 | 22 | 70.91% | 25 | 60.00% |
-| S4 | 15 | 73.33% | 26 | 60.00% |
-| S5 | 12 | 70.00% | 23 | 60.00% |
-| S6 | 19 | 73.68% | 36 | 60.00% |
-| S7 | 23 | 69.57% | 47 | 60.00% |
-| S8 | 20 | 70.00% | 43 | 60.00% |
-| S9 | 14 | 71.43% | 20 | 60.00% |
-| S10 | 14 | 64.29% | 23 | 52.17% |
-| S11 | 9 | 77.78% | 12 | 60.00% |
-| S12 | 19 | 62.63% | 42 | 59.29% |
-| S13 | 13 | 46.15% | 15 | 56.00% |
+| S1 | 17 | 86.47% | 16 | 77.50% |
+| S2 | 16 | 85.00% | 13 | 69.23% |
+| S3 | 22 | 85.45% | 25 | 80.00% |
+| S4 | 15 | 86.67% | 26 | 80.00% |
+| S5 | 12 | 85.00% | 23 | 80.00% |
+| S6 | 19 | 86.32% | 36 | 80.00% |
+| S7 | 23 | 81.74% | 47 | 80.00% |
+| S8 | 20 | 85.00% | 43 | 80.00% |
+| S9 | 14 | 85.71% | 20 | 80.00% |
+| S10 | 14 | 75.71% | 23 | 60.87% |
+| S11 | 9 | 88.89% | 12 | 80.00% |
+| S12 | 19 | 72.11% | 42 | 65.48% |
+| S13 | 13 | 58.46% | 15 | 61.33% |
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|

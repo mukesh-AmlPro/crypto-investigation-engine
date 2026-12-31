@@ -37,4 +37,8 @@ for (const word of ['sponsored', 'runs that contract', '2 more are not shown', '
 const own = ui.txHtml({network: 'ethereum', sponsored: {}, user_operations: [{...op, gas_payer: 'account', calls: null, moves: null}, {...op, gas_payer: 'sender', calls: [], calls_total: 0, moves: [], moves_total: 0}, {...op, verified: false, gas_payer: null}]});
 for (const word of ['the account itself', 'paid nothing back', 'as this contract reports', 'not read:', 'Tokens moved while it ran:</span> unknown', 'none for this account']) assert(own.includes(word), word);
 assert(ui.txHtml({network: 'ethereum', authorizations: {items: [{sponsored: true, effect: 'x', chain_id: '1'}, {sponsored: false, effect: 'x', chain_id: '1'}]}}).match(/another account|the signer</g).length === 2);
+// S4.13.03: a beneficiary found in a wrapped handleOps call says how it was matched.
+const wrapped = ui.txHtml({network: 'ethereum', sponsored: {}, user_operations: [{...op, beneficiary: '0xbe', beneficiary_basis: 'handleOps call inside another contract call, matched by ' + bad}]});
+assert(wrapped.includes('handleOps call inside another contract call') && !wrapped.includes(bad));
+assert(!ui.txHtml({network: 'ethereum', sponsored: {}, user_operations: [{...op, beneficiary: null, beneficiary_basis: 'x'}]}).includes('<small class="hint">x</small>'));
 console.log('smart account UI ok');

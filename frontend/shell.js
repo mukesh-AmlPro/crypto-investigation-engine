@@ -24,10 +24,27 @@
   }
 
   // ---------------------------------------------------------------- workspace tabs
+  function saveTabs() {
+    if (!signedInUser?.id) return;
+    const saved = {user: signedInUser.id, tenant: signedInUser.tenant_id, tabs};
+    try { sessionStorage.setItem('amlpro_tabs', JSON.stringify(saved)); } catch {}
+  }
+  function restoreTabs() {
+    tabs = [];
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('amlpro_tabs'));
+      if (signedInUser?.id && saved?.user === signedInUser.id && saved.tenant === signedInUser.tenant_id && Array.isArray(saved.tabs)) {
+        tabs = saved.tabs.filter(t => t && ['wallet','tx','canvas'].includes(t.kind) &&
+          typeof t.net === 'string' && typeof t.ref === 'string' && t.key === t.kind+'|'+t.net+'|'+t.ref).slice(0, 8);
+      } else sessionStorage.removeItem('amlpro_tabs');
+    } catch {}
+    renderTabs();
+  }
   function addTab(kind, net, ref) {
+    if (!signedInUser?.id) return;
     const key = kind + '|' + net + '|' + ref;
     tabs = [{key, kind, net, ref}].concat(tabs.filter(t => t.key !== key)).slice(0, 8);
-    try { sessionStorage.setItem('amlpro_tabs', JSON.stringify(tabs)); } catch {}
+    saveTabs();
     renderTabs();
   }
   function renderTabs() {
@@ -58,6 +75,7 @@
         `<button class="btn secondary" type="button" data-dr="canvas" data-net="${e(net)}" data-hash="${e(hash)}">Open in canvas</button></div>`;
       addTab('tx', net, hash);
     } catch (err) {
+      if (!signedInUser || !d.classList.contains('open')) return;
       d.querySelector('.hint')?.remove();
       d.insertAdjacentHTML('beforeend', `<div class="message error">${e(err.message)}</div>`);
     }
@@ -99,8 +117,13 @@ body.mobile-nav-open #sideScrim{opacity:1;pointer-events:auto}body.mobile-nav-op
     document.head.appendChild(css);
     prepareNav();
     setCollapsed(store.get('amlpro_side_collapsed', false));
-    try { tabs = JSON.parse(sessionStorage.getItem('amlpro_tabs')) || []; } catch { tabs = []; }
-    renderTabs();
+    document.addEventListener('amlpro:workspace-ready', restoreTabs);
+    document.addEventListener('amlpro:workspace-hidden', () => {
+      tabs = [];
+      renderTabs();
+      closeDrawer();
+      $('txDrawer').replaceChildren();
+    });
 
     window.AMLProShell = {setSidebarCollapsed: on => setCollapsed(on, true)};
     // Phones and narrow tablets: the sidebar becomes a slide-in menu instead of a block above the page.
@@ -135,7 +158,7 @@ body.mobile-nav-open #sideScrim{opacity:1;pointer-events:auto}body.mobile-nav-op
     });
     $('wsTabs').addEventListener('click', ev => {
       const c = ev.target.closest('[data-tabclose]');
-      if (c) { tabs = tabs.filter(t => t.key !== c.dataset.tabclose); try { sessionStorage.setItem('amlpro_tabs', JSON.stringify(tabs)); } catch {} return renderTabs(); }
+      if (c) { tabs = tabs.filter(t => t.key !== c.dataset.tabclose); saveTabs(); return renderTabs(); }
       const t = ev.target.closest('[data-tab]'); if (t) { const tab = tabs.find(x => x.key === t.dataset.tab); if (tab) openTab(tab); }
     });
     // Transaction links open the drawer; Ctrl/Cmd+click opens the full transaction page.

@@ -1,6 +1,8 @@
 """Spam must not steer totals, traces or exposure; a real payment to a look-alike address must never be hidden. Invented data only."""
 import asyncio
 
+import pytest
+
 from app.chains.base import ChainAdapter, SourceUnavailable, transfer
 from app.chains.registry import get_adapter
 from app.intel import trace as trace_module
@@ -100,3 +102,40 @@ def test_a_cut_transaction_is_never_called_complete_or_different(monkeypatch):
         assert len(tx["transfers"]) == read and tx["transfers_truncated"] is True and transfers_unknown(tx)
         assert tv.compare_account({**edge, "to": "0x" + "ff" * 20, "amount": "1"}, tx)[0] == "NOT_CHECKABLE"
         assert tv.compare_account({**edge, "to": "0x" + f"{7:040x}", "amount": "7"}, tx)[0] == "CONFIRMED"
+
+
+def fallback_record(monkeypatch, tx, pages=()):
+    responses = iter(pages)
+
+    async def request(self, method, url, **kwargs):
+        return next(responses) if url.endswith("/token-transfers") else tx
+
+    monkeypatch.setattr(ChainAdapter, "request", request)
+    return asyncio.run(get_adapter("ethereum")._blockscout_transaction(H, "https://explorer.test/api/v2", "offline"))
+
+
+def test_fallback_preserves_numeric_zero_and_never_invents_quantity(monkeypatch):
+    token = token_row(7)
+    token["token"]["decimals"] = "18"
+    token["total"]["decimals"] = 0
+    multi = {"token": {"type": "ERC-1155"}, "total": {"value": 0, "token_id": 0}}
+    tx = fallback_record(monkeypatch, {"hash": H.upper(), "token_transfers": [
+        token, multi, dict(multi, total={"token_id": "5"}), {"token": {"type": "ERC-721"}, "total": {"token_id": 0}}]})
+    assert [(r["amount"], r.get("token_id")) for r in tx["transfers"]] == [
+        ("7", None), ("0", "0"), (None, "5"), ("1", "0")]
+    assert transfers_unknown(tx)
+
+
+def test_fallback_rejects_unrelated_transaction_evidence(monkeypatch):
+    other = "0x" + "cd" * 32
+    for tx in ({"hash": other}, {"hash": H, "token_transfers": [dict(token_row(1), transaction_hash=other)]}):
+        with pytest.raises(SourceUnavailable):
+            fallback_record(monkeypatch, tx)
+
+
+def test_fallback_repeated_cursor_cannot_replay_transfers(monkeypatch):
+    first = {"items": [token_row(1), token_row(2)], "next_page_params": {"index": 2}}
+    tx = fallback_record(monkeypatch, {"hash": H, "token_transfers_overflow": True, "token_transfers": [token_row(1)]},
+                         [first, first])
+    assert [r["amount"] for r in tx["transfers"]] == ["1", "2"]
+    assert tx["transfers_truncated"] and transfers_unknown(tx)
