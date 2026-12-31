@@ -157,7 +157,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S4.6 Three views per transaction: plain-language summary, decoded technical view, raw provider response: Production check with a signed-in owner
 - [ ] S4.6.01 Human-readable transaction receipt: Read the summary of a real transaction with many transfers on production.
-- [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Holders of roles (AccessControl members); read a real diamond on production.
+- [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.8 NFT transfers (ERC-721/1155) in transaction and wallet views: Check a real ERC-721 and ERC-1155 transfer on production.
 - [ ] S4.9 Transaction digital twin expansion: Owner production check: open an Ethereum transaction that called a proxy, press Trace execution and then Contract versions at this block
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
@@ -177,7 +177,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.15 Contract privilege and upgrade forensic workbench: Owner review of one contract.
 - [ ] S4.15.01 ABI export: Check with a verified contract in production.
 - [ ] S4.15.02 Proxy upgrade timeline: Check a full history in production.
-- [ ] S4.15.03 Privileged functions: Role holders are not analysed; read a real diamond on production.
+- [ ] S4.15.03 Privileged functions: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.15.06 Ownership history: Check a full history in production.
 
 ### S5 AMLPro DeFi

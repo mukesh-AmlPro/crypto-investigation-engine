@@ -309,6 +309,11 @@ async def control_evidence(network: str, address: str, adapter: EVMChain) -> dic
             "controls": summarise_controls(targets, proxy_known)}
 
 
+async def _role_holders(adapter: EVMChain, address: str) -> dict:
+    from app.intel.role_holders import role_holders  # S4.7: holders of AccessControl roles
+    return await role_holders(adapter, address)
+
+
 async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
     address = adapter.validate(address).lower()
     code = await adapter.rpc("eth_getCode", [address, "latest"])
@@ -339,6 +344,7 @@ async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
             "analysed": [{k: t[k] for k in ("role", "address", "basis", "complete", "note")} for t in targets],
             "implementation_abi": targets[1]["abi_record"] if implementation else None,
             "owner": await current_owner(adapter, address),
+            "role_holders": await _role_holders(adapter, address),
             "history": await event_history(adapter, emitters),
             "deployer_funding": await deployer_funding(adapter, address),
             "source": adapter.source_name(),

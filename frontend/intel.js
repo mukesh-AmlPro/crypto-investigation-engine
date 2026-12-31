@@ -1820,6 +1820,22 @@ function contractForensicsText(data) {
   }
   if (events.length > 30 || history.events_omitted) lines.push('  Older events are not shown.');
   if (!events.length) lines.push('  No events returned.');
+  // S4.7: holders of AccessControl roles from RoleGranted/RoleRevoked, each checked with hasRole().
+  const roles = data.role_holders;
+  if (roles && typeof roles === 'object') {
+    const roleState = {complete: 'full event history searched', incomplete: 'INCOMPLETE'}[roles.state] || 'UNAVAILABLE';
+    lines.push('', 'ROLE HOLDERS (' + roleState + ')');
+    const now = v => v === true ? 'holds it now' : v === false ? 'hasRole() says NO' : 'not checked';
+    for (const role of list(roles.roles).slice(0, 30)) {
+      lines.push('  ' + t(role.name || role.role) + ':' + (list(role.holders).length ? '' : ' no current holder in the events'));
+      for (const h of list(role.holders).slice(0, 25)) {
+        lines.push('    ' + t(h.address) + ' · since block ' + t(h.granted_block) + ' · ' + now(h.has_role_now) + ' · tx ' + t(h.granted_tx));
+      }
+      if (role.holders_omitted) lines.push('    ' + t(role.holders_omitted) + ' more not shown.');
+    }
+    for (const n of list(roles.notes)) lines.push('  ' + t(n));
+    lines.push('  ' + t(roles.note));
+  }
   const notes = new Set(list(history.coverage).filter(c => c.state !== 'complete').map(c => t(c.event) + ': ' + t(c.note)));
   for (const note of notes) lines.push('  ' + note);
   lines.push(t(history.note));
