@@ -116,7 +116,11 @@
       case 'contract_control_changed': {
         const count = list => Array.isArray(list) ? list.length : 0;
         basis = `${d.change || 'A contract control changed'}${d.to ? ': ' + (d.from ? d.from + ' -> ' : '') + d.to : ''}${d.account ? ': account ' + d.account : ''}. ` +
-          `Within 24 hours: ${count(d.nearby_changes)} other control changes and ${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
+          `Within 24 hours: ${count(d.nearby_changes)} other control changes and ` +
+          (d.large_outgoing_known === false ? 'large outgoing transfers unknown, because no large-transfer limit is set on this watch'
+            : d.large_outgoing_known === null ? 'large outgoing transfers unknown, because the large-transfer limit could not be read'
+            : `${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts`) +
+          ` (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
         break;
       }
       case 'governance_proposal':

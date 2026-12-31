@@ -616,7 +616,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S5.12.03 | CODE COMPLETE | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | CODE COMPLETE | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | CODE COMPLETE | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
-| S6.14.07 | CODE COMPLETE | Privilege-change correlation | Transfers need a large-amount limit on the watch. | no production observation written down |
+| S6.14.07 | CODE COMPLETE | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |
 | S6.14.12 | CODE COMPLETE | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | CODE COMPLETE | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.8.01 | CODE COMPLETE | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
