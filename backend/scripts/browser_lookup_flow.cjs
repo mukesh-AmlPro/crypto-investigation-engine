@@ -37,20 +37,29 @@ async function settled(page, where) {
 async function keyboardPage(browser, viewport, route) {
   const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce', acceptDownloads: true}), page = await context.newPage();
   page.setDefaultTimeout(15000);
-  const focused = () => page.evaluate(() => {
+  const measure = () => page.evaluate(() => {
     const el = document.activeElement;
     if (!el || el === document.body) return null;
     const r = el.getBoundingClientRect(), style = getComputedStyle(el), notice = document.getElementById('cookieNotice')?.getBoundingClientRect();
     return {id: el.id, investigate: el.dataset.investigate || '', tx: el.dataset.tx || '', data: {...el.dataset}, tag: el.tagName, name: (el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent).trim().slice(0, 40),
       ring: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+      where: {top: Math.round(r.top), bottom: Math.round(r.bottom), notice: notice && Math.round(notice.top), scrollY: Math.round(scrollY), page: document.documentElement.scrollHeight, window: innerHeight},
       hidden: Boolean(notice) && !el.closest('#cookieNotice') && r.bottom > notice.top + 1 && r.top < notice.bottom && r.right > notice.left && r.left < notice.right};
   });
+  // WebKit scrolls a focused control into view only after the focus event, and the page lifts it above the cookie notice after that
+  // scroll, so a control that looks covered is measured once more two frames and 100 ms later.
+  const focused = async () => {
+    const now = await measure();
+    if (!now?.hidden) return now;
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
+    return measure();
+  };
   const tabTo = async (wanted, limit, key = 'Tab') => {
     for (let i = 0; i < limit; i++) {
       await page.keyboard.press(key);
       const now = await focused();
       if (!now) continue;
-      assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name));
+      assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name) + ' ' + JSON.stringify(now.where));
       if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
     }
     throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted);
