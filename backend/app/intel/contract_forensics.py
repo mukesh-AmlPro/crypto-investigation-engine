@@ -7,7 +7,7 @@ recognised. Nothing here says a contract is safe: what cannot be established is 
 import re
 
 from app.chains.abi import function_selector, keccak256
-from app.chains.base import ChainError, NotFound, now_iso, ts_iso
+from app.chains.base import ChainError, NotFound, now_iso, scaled, ts_iso
 from app.chains.evm import EVM_ADDRESS_RE, EVMChain
 from app.intel.approvals import explorer_apis, fetch_logs
 from app.intel.contract_signals import restriction_indicators, source_confidence
@@ -228,11 +228,11 @@ async def current_owner(adapter: EVMChain, address: str) -> dict:
 
 
 async def deployer_funding(adapter: EVMChain, address: str) -> dict:
-    """First native-coin transfers into the deployer, up to the deployment block."""
+    """First transfers into the deployer, up to the deployment block: direct, inside contract calls, and tokens (S4.15.05)."""
     creation = await adapter.creation_evidence(address)
     creator = creation["creator_address"]
     out = {"status": "unknown", "deployer": creator, "creation_transaction_hash": creation["creation_transaction_hash"],
-           "deployment_block": None, "transfers": [], "source": None,
+           "deployment_block": None, "transfers": [], "source": None, "not_read": [],
            "note": "The deployer is unknown, so its funding was not searched."}
     if not creator:
         return out
@@ -242,44 +242,70 @@ async def deployer_funding(adapter: EVMChain, address: str) -> dict:
             out["deployment_block"] = _number((tx or {}).get("blockNumber"))
         except ChainError:
             pass
-    rows = None
-    for name, url, extra in explorer_apis(adapter):
+
+    async def listed(name, url, extra, action):
         try:
             data = await adapter.request("GET", url, source=name, params={
-                "module": "account", "action": "txlist", "address": creator, "startblock": 0, "endblock": 99999999,
+                "module": "account", "action": action, "address": creator, "startblock": 0, "endblock": 99999999,
                 "page": 1, "offset": 100, "sort": "asc", **extra})
         except ChainError:
-            continue
-        if isinstance(data, dict) and isinstance(data.get("result"), list):
-            rows, out["source"] = data["result"], name
+            return None
+        if not isinstance(data, dict):
+            return None
+        result = data.get("result")
+        if isinstance(result, list):
+            return result
+        message = str(data.get("message") or result or "").lower()
+        return [] if "no transactions" in message or "no records" in message else None
+
+    rows, chosen = None, None
+    for name, url, extra in explorer_apis(adapter):
+        rows = await listed(name, url, extra, "txlist")
+        if rows is not None:
+            chosen, out["source"] = (name, url, extra), name
             break
     if rows is None:
         out["note"] = "No explorer source returned the deployer's transactions."
         return out
+    internal = await listed(*chosen, "txlistinternal")
+    tokens = await listed(*chosen, "tokentx")
+    out["not_read"] = [label for label, got in (("transfers inside contract calls", internal), ("token transfers", tokens)) if got is None]
     last = out["deployment_block"]
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        sender, block, value = str(row.get("from") or ""), _number(row.get("blockNumber")), _number(row.get("value"))
-        tx_hash = str(row.get("hash") or "")
-        if str(row.get("to") or "").lower() != creator or not EVM_ADDRESS_RE.fullmatch(sender) or not value \
-                or block is None or str(row.get("isError")) == "1" or (last is not None and block > last) \
-                or not re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash):
-            continue
-        stamp = _number(row.get("timeStamp"))
-        out["transfers"].append({"from": sender.lower(), "value_wei": str(value), "block": block,
-                                 "timestamp": ts_iso(stamp) if stamp else None, "tx_hash": tx_hash.lower()})
-        if len(out["transfers"]) == 5:
-            break
+    found = []
+    for kind, batch in (("direct", rows), ("internal", internal or []), ("token", tokens or [])):
+        for row in batch:
+            if not isinstance(row, dict):
+                continue
+            sender, block, value = str(row.get("from") or ""), _number(row.get("blockNumber")), _number(row.get("value"))
+            tx_hash = str(row.get("hash") or row.get("transactionHash") or "")
+            if str(row.get("to") or "").lower() != creator or not EVM_ADDRESS_RE.fullmatch(sender) or not value \
+                    or block is None or str(row.get("isError")) == "1" or (last is not None and block > last) \
+                    or not re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash):
+                continue
+            stamp = _number(row.get("timeStamp"))
+            item = {"kind": kind, "from": sender.lower(), "value_wei": str(value), "block": block,
+                    "timestamp": ts_iso(stamp) if stamp else None, "tx_hash": tx_hash.lower()}
+            if kind == "token":
+                contract = str(row.get("contractAddress") or "").lower()
+                if not EVM_ADDRESS_RE.fullmatch(contract):
+                    continue
+                decimals = _number(row.get("tokenDecimal"))
+                item.update(value_wei=None, raw_amount=str(value), token_contract=contract,
+                            token_symbol=str(row.get("tokenSymbol") or "")[:20] or None,
+                            amount=str(scaled(value, decimals)) if decimals is not None and decimals <= 77 else None)
+            found.append(item)
+    found.sort(key=lambda t: (t["block"], {"direct": 0, "internal": 1, "token": 2}[t["kind"]]))
+    out["transfers"] = found[:5]
     scope = ("before or in the deployment block" if last is not None
              else "at any time (the deployment block is unknown)")
+    missing = f" Not read: {', '.join(out['not_read'])}." if out["not_read"] else ""
     if out["transfers"]:
-        out.update(status="found", note=f"Earliest direct transfers received {scope}, among the first 100 transactions listed. "
-                   "Transfers made inside contract calls and token transfers are not included. A sender is not proof of who "
-                   "controls the deployer.")
+        out.update(status="found", note=f"Earliest transfers received {scope}, among the first 100 of each list. Direct, inside "
+                   f"contract calls and token transfers are marked. Token symbols are what each contract says.{missing} A sender is "
+                   "not proof of who controls the deployer.")
     else:
-        out["note"] = (f"No direct incoming transfer {scope} among the first 100 transactions listed. It may have been funded "
-                       "inside a contract call or with tokens, so the funding source is unknown.")
+        out["note"] = (f"No incoming transfer {scope} among the first 100 of each list read.{missing} "
+                       "So the funding source is unknown.")
     return out
 
 
