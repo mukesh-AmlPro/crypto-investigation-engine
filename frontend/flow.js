@@ -680,6 +680,7 @@ function fcEditMemo(id) {
 const FC_TIERS = ['sanctions match', 'high-risk label', 'labelled', 'ranked by amount', 'no ranked amount'];
 // The letters of USDT or USDC in another order ("UDST", seen live on TRON in an exchange wallet's history).
 const fcScrambled = symbol => { const x = String(symbol || '').trim().toUpperCase(), key = [...x].sort().join(''); return x !== 'USDT' && x !== 'USDC' && (key === 'DSTU' || key === 'CDSU'); };
+const FC_NO_RANK_FLAGS = new Set(['unlisted_token_contract', 'dust_token', 'advert_token', 'lookalike_token', 'zero_value']);
 function fcRankCounterparties(transfers, address, dir, info) {
   const rows = new Map(), tokens = new Map();
   for (const t of transfers) {
@@ -689,7 +690,8 @@ function fcRankCounterparties(transfers, address, dir, info) {
     r.txs.push(t);
     if (flags.includes('lookalike_address')) r.lookalike = true;
     // The amount of a token that only borrows or imitates a known symbol says nothing, so it does not earn a place.
-    if (flags.includes('unlisted_token_contract') || fcScrambled(t.asset) || !(fcNum(t.amount) > 0)) continue;
+    // S3.19.01: the same for transfers the server marks as spam (dust and advert airdrops, look-alike symbols, zero value).
+    if (flags.some(f => FC_NO_RANK_FLAGS.has(f)) || fcScrambled(t.asset) || !(fcNum(t.amount) > 0)) continue;
     const key = String(t.contract || '').toLowerCase() + '|' + t.asset;
     r.sums.set(key, (r.sums.get(key) || 0) + fcNum(t.amount));
     const token = tokens.get(key) || tokens.set(key, {asset: String(t.asset || '?'), transfers: 0, order: []}).get(key);
@@ -706,7 +708,7 @@ function fcRankCounterparties(transfers, address, dir, info) {
       .sort((x, y) => x.late - y.late || x.place - y.place || y.token.transfers - x.token.transfers)[0];
     r.tier = cls === 'bad' ? 0 : cls === 'risk' ? 1 : (i.labels || []).length ? 2 : best ? 3 : 4;
     r.place = best ? best.place : Infinity; r.late = Boolean(best?.late); r.busy = best ? best.token.transfers : 0;
-    const amount = best ? `number ${best.place} of ${best.token.order.length} by ${best.token.asset} total (${fcAmt(best.sum)})${best.late ? ', a token that only this address sent' : ''}` : 'its amounts could not be ranked: missing, or in a token that imitates a known one';
+    const amount = best ? `number ${best.place} of ${best.token.order.length} by ${best.token.asset} total (${fcAmt(best.sum)})${best.late ? ', a token that only this address sent' : ''}` : 'its amounts could not be ranked: missing, in a token that imitates a known one, or marked as possible spam';
     r.why = (r.tier === 0 ? 'sanctions screening: ' + i.sanctions + '; ' : r.tier === 1 ? 'high-risk label: ' + (i.labels.find(l => FC_BAD_CATEGORIES.has(String(l.category || '').toLowerCase())) || label).label + '; '
       : r.tier === 2 ? 'label: ' + label.label + '; ' : '') + amount + (r.lookalike ? '; its address looks like another one in this history, so check it carefully' : '');
   }

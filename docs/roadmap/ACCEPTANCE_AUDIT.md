@@ -600,7 +600,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.17.02 | CODE COMPLETE | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
 | S3.18.01 | CODE COMPLETE | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
-| S3.19.01 | CODE COMPLETE | Bounded intelligent graph expansion | Spam tokens with ordinary names can still rank, because amounts are not priced. | no production observation written down |
+| S3.19.01 | CODE COMPLETE | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |

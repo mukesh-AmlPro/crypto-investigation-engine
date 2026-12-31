@@ -2526,8 +2526,8 @@
               "id": "S3.19.01",
               "title": "Bounded intelligent graph expansion",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: canvas expansion adds a limited, explained choice (flagged, labelled, then largest per token), counts what it leaves out and can add the next ones. Tests: scripts/tests/test_flow_studio_ui.cjs. Viewed with a real Bitcoin wallet at 1280 and 360 px.",
-              "next": "Spam tokens with ordinary names can still rank, because amounts are not priced."
+              "evidence": "2026-12-25: canvas expansion adds a limited, explained choice (flagged, labelled, then largest per token), counts what it leaves out and can add the next ones. Tests: scripts/tests/test_flow_studio_ui.cjs. Viewed with a real Bitcoin wallet at 1280 and 360 px. 2026-12-31: transfers the server marks as spam (dust and advert airdrops, look-alike token symbols, zero value) no longer earn a place by amount when the canvas expands, like tokens that borrow a known symbol; they are still listed, after the ranked ones, and the reason says so. Tests: scripts/tests/test_flow_studio_ui.cjs. Fixture transfers only.",
+              "next": "Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced."
             },
             {
               "id": "S3.19.02",
