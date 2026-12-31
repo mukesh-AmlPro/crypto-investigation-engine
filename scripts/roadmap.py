@@ -474,7 +474,7 @@ def main(argv: list[str]) -> int:
         if not REGISTER_TARGET.exists() or REGISTER_TARGET.read_text(encoding="utf-8") != register_text(data):
             print("backend/app/release_register.json is out of date: run python scripts/roadmap.py", file=sys.stderr)
             return 1
-        return 0
+        return _acceptance_audit().main(["--check"])
     data["progress_summary"] = progress_summary(data)
     SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     text = render(data)
@@ -490,7 +490,16 @@ def main(argv: list[str]) -> int:
     matrix = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(matrix)
     matrix.main([])
+    _acceptance_audit().main([])  # docs/roadmap/ACCEPTANCE_AUDIT.md: read-only audit of CODE COMPLETE and TESTING entries
     return 0
+
+
+def _acceptance_audit():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("acceptance_audit", Path(__file__).with_name("acceptance_audit.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 if __name__ == "__main__":
