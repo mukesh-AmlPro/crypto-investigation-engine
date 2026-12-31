@@ -7,13 +7,23 @@
   const HEAD = '<div class="sectionhead"><div><h2>Same address on other networks</h2><small>Balance and use on every EVM network that AMLPro reads</small></div>' +
     '<button class="btn secondary" type="button" data-portfolio>Check all networks</button></div>';
 
+  // S4.14.01: other tokens, apart from the value: names are what each contract says, not priced, often spam.
+  function otherHtml(o) {
+    if (!o || o.state === 'not_offered') return '';
+    if (o.state !== 'read') return '<div class="hint">Other tokens: unknown (the explorer did not answer)</div>';
+    if (!o.count) return '';
+    const items = (o.items || []).map(t => `${e(t.amount)} ${e(t.asset)}${t.decimals_known === false ? ' (raw units)' : ''} <span class="mono hint" title="${e(t.contract)}">${e(String(t.contract).slice(0, 10))}…</span>`);
+    return `<details class="hint"><summary>${e(o.count)} other token${o.count === 1 ? '' : 's'}, not priced</summary>${items.join('<br>')}` +
+      `${o.count > items.length ? `<br>${e(o.count - items.length)} more not shown` : ''}<br>${e(o.note)}</details>`;
+  }
+
   function html(d) {
     const seen = d.networks.filter(n => n.state !== 'empty'), empty = d.networks.filter(n => n.state === 'empty');
     return `<p><b>Used on ${e(d.counts.used)} of ${e(d.networks_checked)} networks.</b> ${d.counts.unknown ? `<b>${e(d.counts.unknown)} did not answer, so they are unknown.</b> ` : ''}` +
       `${d.total_usd == null ? 'No value available.' : `Value of the coins read here: ${e(usd(d.total_usd))}${d.total_is_partial ? ' (partly unknown)' : ''}.`} <span class="hint">Prices: ${e(d.prices.source.name)}. Read ${e(fmtTime(d.retrieved_at))}.</span></p>` +
       (d.prices.error ? `<p class="hint">${e(d.prices.error)}</p>` : '') +
       (seen.length ? '<div class="tablewrap">' + table(['Network', 'Held', 'Value now', 'Sent transactions', 'Type', ''], seen.map(n => [e(n.network_name),
-        (n.assets.map(a => `${e(a.amount)} ${e(a.asset)}`).join('<br>') || (n.missing.length ? '' : 'nothing')) + (n.missing.length ? `<div class="hint">Not read: ${e(n.missing.join(', '))}</div>` : ''),
+        (n.assets.map(a => `${e(a.amount)} ${e(a.asset)}`).join('<br>') || (n.missing.length ? '' : 'nothing')) + (n.missing.length ? `<div class="hint">Not read: ${e(n.missing.join(', '))}</div>` : '') + otherHtml(n.other_tokens),
         e(usd(n.usd_value)), n.transactions_sent == null ? 'unknown' : e(n.transactions_sent), e(n.kind || 'unknown'),
         `<button class="btn secondary sm" type="button" data-portfolio-open="${e(n.network)}">Open</button>`])) + '</div>' : '') +
       (empty.length ? `<p class="hint">No balance and nothing sent: ${e(empty.map(n => n.network_name).join(', '))}.</p>` : '') + `<p class="hint">${e(d.note)} Uses one wallet search.</p>`;

@@ -1,7 +1,9 @@
 """One EVM address on every EVM network AMLPro reads (roadmap S4.14.01). Public nodes only.
 
 For each network: the native balance, the number of transactions sent, whether there is code, and the stablecoins that their issuers list
-there. An answer that did not come is "unknown", never "empty". Other tokens are not read here.
+there. An answer that did not come is "unknown", never "empty". Where the network's explorer is Blockscout, the other ERC-20 tokens the
+address holds are listed apart: their names are what each contract says, they are not priced and not added to the value, because spam
+tokens copy real names.
 """
 import asyncio
 from decimal import Decimal
@@ -16,11 +18,33 @@ from app.intel import usd_value
 from app.intel.asset_registry import issuer_asset_records
 
 router = APIRouter(prefix="/intel/portfolio", tags=["Wallet intelligence"])
-SECONDS, PARALLEL = 10, 8
+SECONDS, PARALLEL, OTHER_SECONDS, MAX_OTHER = 10, 8, 6, 10
 DECIMALS = {"USDC": 6, "USDT": 6, "EURC": 6}  # as the issuers state for the contracts in the registry
 NOTE = ("A normal wallet has the same key on every EVM network, so activity elsewhere is the same key holder's. That is not true for contracts: "
         "the same contract address can belong to someone else on another network. Only the network's own coin and issuer-listed USDC and USDT are read, "
-        "so other tokens are missing from the value. Where the address sent no transaction, coins may have come from strangers.")
+        "so other tokens are missing from the value; they are listed apart where the network's explorer can name them. Where the address sent no "
+        "transaction, coins and tokens may have come from strangers.")
+OTHER_NOTE = "Names and symbols are what each token contract says. Not issuer-listed, not priced, and often spam."
+
+
+async def _other_tokens(adapter, address: str, listed: set[str]) -> dict:
+    """ERC-20 tokens other than the issuer-listed ones, from the network's Blockscout explorer (S4.14.01)."""
+    bases = [b for kind, b in (adapter.history_candidates() if hasattr(adapter, "history_candidates") else []) if kind == "blockscout"]
+    if not bases:
+        return {"state": "not_offered", "count": None, "items": [], "note": "This network's explorer cannot list tokens here."}
+    key = {"apikey": adapter.blockscout_key} if "api.blockscout.com" in bases[0] and getattr(adapter, "blockscout_key", "") else None
+    try:
+        rows = await asyncio.wait_for(adapter.request("GET", f"{bases[0]}/addresses/{address}/token-balances", params=key, not_found_ok=True,
+                                                      source="Blockscout", timeout=OTHER_SECONDS, attempts=1), OTHER_SECONDS + 1)
+        tokens = adapter._token_rows(rows or []) if isinstance(rows or [], list) else None
+    except (ChainError, asyncio.TimeoutError, AttributeError, TypeError, ValueError):
+        tokens = None
+    if tokens is None:
+        return {"state": "unavailable", "count": None, "items": [], "note": "The explorer did not answer, so other tokens are unknown."}
+    other = [t for t in tokens if t["contract"] and t["contract"] not in listed]
+    return {"state": "read", "count": len(other), "items": [{"asset": str(t["asset"])[:40], "contract": t["contract"], "amount": str(t["balance"]),
+                                                             "decimals_known": t.get("decimals_known", True)} for t in other[:MAX_OTHER]],
+            "note": OTHER_NOTE}
 
 
 async def _network(adapter, address: str, records: list[dict]) -> dict:
@@ -35,7 +59,9 @@ async def _network(adapter, address: str, records: list[dict]) -> dict:
             return await asyncio.wait_for(request, SECONDS)
         except (ChainError, asyncio.TimeoutError):
             return None
-    balance, sent, code, *tokens = await asyncio.gather(*(answer(a) for a in asked))
+    (balance, sent, code, *tokens), other = await asyncio.gather(asyncio.gather(*(answer(a) for a in asked)),
+                                                                _other_tokens(adapter, address, {r["identifier"].lower() for r in records}))
+    out["other_tokens"] = other
 
     def number(value):
         try:
@@ -108,7 +134,8 @@ async def build(address: str) -> dict:
     count = {s: sum(r["state"] == s for r in rows) for s in ("used", "empty", "unknown")}
     priced = any(r["usd_value"] for r in rows)
     return {"address": address, "networks": rows, "counts": count, "networks_checked": len(rows), "total_usd": format(total, ".2f") if priced else None,
-            "total_is_partial": bool(unpriced or count["unknown"] or any(r["missing"] for r in rows)), "unpriced": unpriced,
+            "total_is_partial": bool(unpriced or count["unknown"] or any(r["missing"] for r in rows) or any(r["other_tokens"]["count"] for r in rows)),
+            "unpriced": unpriced, "other_tokens": sum(r["other_tokens"]["count"] or 0 for r in rows),
             "prices": {"source": usd_value.SOURCE, "error": price_error}, "retrieved_at": now_iso(), "note": NOTE}
 
 

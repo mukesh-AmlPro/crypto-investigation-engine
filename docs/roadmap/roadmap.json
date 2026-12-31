@@ -2533,8 +2533,8 @@
               "id": "S3.19.02",
               "title": "Saved views",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: a saved canvas reopens with its layout, notes, filters, highlight and position. Tests: scripts/tests/test_flow_studio_ui.cjs.",
-              "next": "Several named views of one canvas are not offered."
+              "evidence": "2026-12-25: a saved canvas reopens with its layout, notes, filters, highlight and position. Tests: scripts/tests/test_flow_studio_ui.cjs. 2026-12-31 reconciliation: the Next note was out of date. Up to 12 named views per canvas (position, filters, folded branches, layout), kept with the saved canvas, are built since 2026-12-25 (frontend/canvasviews.js, recorded under S3.19); tests: scripts/tests/test_canvas_views_ui.cjs.",
+              "next": "Owner check of named views with a real saved canvas."
             },
             {
               "id": "S3.19.03",
@@ -3726,8 +3726,8 @@
               "id": "S4.14.01",
               "title": "Consolidated multi-chain portfolio investigation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the wallet page checks the same address on every EVM network in use (22): own coin, issuer-listed USDC and USDT, transactions sent, wallet or contract, and value; networks that do not answer are unknown, not empty. Tests: backend/tests/test_portfolio.py, scripts/tests/test_portfolio_ui.cjs. Read live for three addresses, about 2 s each with every network answering. Production 2026-12-25 (#783): one address on 22 networks in 2 s, every network answered.",
-              "next": "Other tokens and non-EVM networks are not included."
+              "evidence": "2026-12-25: the wallet page checks the same address on every EVM network in use (22): own coin, issuer-listed USDC and USDT, transactions sent, wallet or contract, and value; networks that do not answer are unknown, not empty. Tests: backend/tests/test_portfolio.py, scripts/tests/test_portfolio_ui.cjs. Read live for three addresses, about 2 s each with every network answering. Production 2026-12-25 (#783): one address on 22 networks in 2 s, every network answered. 2026-12-31: other tokens. Where a network's explorer is Blockscout, the address's other ERC-20 tokens are listed per network apart from the value (up to 10 shown, with the count): their names are what each contract says, they are not priced and not added, so a copy named USDC adds nothing; the total is marked partial. An explorer that does not answer makes the list unknown, never empty. Tests: backend/tests/test_portfolio_other_tokens.py (3), scripts/tests/test_portfolio_ui.cjs. Fixture data.",
+              "next": "Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens."
             },
             {
               "id": "S4.14.02",
