@@ -4943,8 +4943,8 @@
               "id": "S6.17.02",
               "title": "Campaign alert deduplication",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: open alerts of the last 7 days that name the same outside address (two or more watched wallets) or the same transaction are shown together and can be acknowledged together; services are left out and no alert is removed. Tests: backend/tests/test_alert_campaigns.py, scripts/tests/test_alert_campaigns_ui.cjs. Test data only. Production 2026-12-25 (#781): the view answers in 1 s; the account had no open alerts in the last 7 days, so a real group is still unseen.",
-              "next": "Notifications are still sent for each alert."
+              "evidence": "2026-12-25: open alerts of the last 7 days that name the same outside address (two or more watched wallets) or the same transaction are shown together and can be acknowledged together; services are left out and no alert is removed. Tests: backend/tests/test_alert_campaigns.py, scripts/tests/test_alert_campaigns_ui.cjs. Test data only. Production 2026-12-25 (#781): the view answers in 1 s; the account had no open alerts in the last 7 days, so a real group is still unseen. 2026-12-31: repeated notifications are held back. A new alert that names the same outside address from another watched wallet (services left out) or the same transaction as an open alert of the same owner from the last 7 days, at the same or lower severity, is stored and stays open but is not emailed or sent to Slack, Discord, Teams or Telegram again; machine webhooks still receive every alert, a more severe alert is always sent, and a failing check falls back to sending. The alert records which alert was sent (details.notification_grouped_with) and its Delivery summary says so. Tests: backend/tests/test_alert_campaign_notifications.py (7), scripts/tests/test_alert_campaign_notifications_ui.cjs (2). Test data only.",
+              "next": "Production check with a real campaign; repeats on the same wallet alone are still sent."
             },
             {
               "id": "S6.17.03",
