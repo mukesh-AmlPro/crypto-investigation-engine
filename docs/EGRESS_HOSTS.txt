@@ -65,6 +65,7 @@ coins.llama.fi
 cosmos-rest.publicnode.com
 crt.sh
 data.sec.gov
+defillama.com
 dev.blockscout.com
 developers.cloudflare.com
 developers.google.com

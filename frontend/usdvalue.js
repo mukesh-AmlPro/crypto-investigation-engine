@@ -97,7 +97,7 @@ function usdHtml(d, at, label, esc) {
     (pc && pc.lowest ? `<p class="hint">Lowest price confidence: <b>${esc(pc.lowest)}</b> (high ${esc(pc.high)}, medium ${esc(pc.medium)}, low ${esc(pc.low)}). ${esc(pc.method)}</p>` : '') +
     (d.not_priced.length ? `<p class="hint">Not priced: ${esc(d.not_priced.join(', '))}.</p>` : '') +
     (d.error ? `<p class="hint">${esc(d.error)}</p>` : '') +
-    `<p class="hint">${esc(d.note)} Source: <a href="${esc(d.source.url)}" target="_blank" rel="noopener noreferrer">${esc(d.source.name)}</a>.</p>`;
+    `<p class="hint">${esc(d.note)} Source: <a href="${esc(d.source.website || d.source.url)}" target="_blank" rel="noopener noreferrer">${esc(d.source.name)}</a>.</p>`;
 }
 globalThis.loadTxUsd = loadTxUsd;
 globalThis.compareHtml = compareHtml;

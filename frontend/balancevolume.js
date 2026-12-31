@@ -2,6 +2,8 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
+  // The price source is named and linked wherever a price is shown (credit promised to DefiLlama, 2027-01-01).
+  const priceSource = s => s && typeof s === 'object' ? (/^https:\/\//i.test(String(s.website || s.url || '')) ? `<a href="${e(s.website || s.url)}" target="_blank" rel="noopener noreferrer">${e(s.name)}</a>` : e(s.name)) : e(s || 'unknown');
   const id = i => document.getElementById(i);
   const usd = v => v == null ? null : '$' + String(v).replace(/\B(?=(\d{3})+(?!\d))(?=[^.]*(\.|$))/g, ',');
   const when = t => t ? String(t).replace('T', ' ').replace(/(\.\d+)?(Z|\+00:00)$/, ' UTC') : 'time unknown';
@@ -24,7 +26,7 @@
       : e(Number(r.usd_value) === 0 && r.amount !== '0' ? 'under $0.01' : usd(r.usd_value)) + (r.price_stale ? ' <span class="badge b-warn">stale price</span>' : '') + `<br><span class="hint">price of ${e(when(r.price_time))}</span>`;
     const total = d.total_usd == null ? 'Total value: not available' : `${d.total_is_partial ? 'Partial total' : 'Total value'}: ${usd(d.total_usd)}`;
     const complete = v.complete_history === true ? 'the whole history' : 'only part of the history, so amounts are not lifetime totals';
-    return `<p><b>${e(total)}</b> <span class="hint">Prices: ${e(p.source.name)}, read ${e(when(p.retrieved_at))}. Balance: ${e(d.balance.source || 'source unknown')}, ${e(when(d.balance.retrieved_at))}.</span></p>` +
+    return `<p><b>${e(total)}</b> <span class="hint">Prices: ${priceSource(p.source)}, read ${e(when(p.retrieved_at))}. Balance: ${e(d.balance.source || 'source unknown')}, ${e(when(d.balance.retrieved_at))}.</span></p>` +
       (d.missing.length ? `<p class="hint"><b>Missing:</b> ${e(d.missing.join('; '))}.</p>` : '') +
       (p.error ? `<p class="hint">${e(p.error)}</p>` : '') +
       (d.balance.available ? table(['Asset', 'Held', 'Value now (USD)'], d.assets.map(r => [name(r), e(r.amount ?? 'unknown'), value(r)]))

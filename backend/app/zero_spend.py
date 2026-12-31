@@ -39,7 +39,7 @@ _FREE_OPTIONAL_KEY = {
     "api.blockchair.com", "api.mainnet-beta.solana.com", "api.routescan.io",
 }
 _REFERENCE = {
-    "abuse.ch", "docs.tronscan.org", "allo.info", "amlpro-intelligence.up.railway.app", "api-docs.defillama.com", "aptoslabs.com",
+    "abuse.ch", "docs.tronscan.org", "allo.info", "amlpro-intelligence.up.railway.app", "api-docs.defillama.com", "aptoslabs.com", "defillama.com",
     "arbiscan.io", "basescan.org", "blockchair.com", "bobascan.com", "bscscan.com", "cardanoscan.io",
     "chaingate.dev", "dev.blockscout.com", "developers.cloudflare.com", "developers.google.com",
     "docs.chaingate.dev", "docs.hyperlane.xyz", "enterprise.defillama.com", "etherscan.io",

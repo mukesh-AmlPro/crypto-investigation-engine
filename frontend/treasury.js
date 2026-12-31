@@ -2,6 +2,8 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
+  // The price source is named and linked wherever a price is shown (credit promised to DefiLlama, 2027-01-01).
+  const priceSource = s => s && typeof s === 'object' ? (/^https:\/\//i.test(String(s.website || s.url || '')) ? `<a href="${e(s.website || s.url)}" target="_blank" rel="noopener noreferrer">${e(s.name)}</a>` : e(s.name)) : e(s || 'unknown');
   const base = (net, address) => `/api/v1/intel/defi/${encodeURIComponent(net)}/treasury/${encodeURIComponent(address)}`;
   const row = (label, html) => `<div style="overflow-wrap:anywhere"><span class="hint">${e(label)}:</span> ${html}</div>`;
   const who = (net, a) => a ? addrLink(net, a, a) : 'not given';
@@ -72,7 +74,7 @@
         `<button type="button" class="link mono" style="min-height:24px" data-tx="${e(p.tx_hash)}" data-net="${e(d.network)}">${e(p.tx_hash)}</button></li>`).join('') + '</ul>') : '') +
       `<h3>Held now</h3>` + (d.holdings.error ? `<p class="hint">Not read: ${e(d.holdings.error)}</p>` : list(d.holdings.assets.filter(a => a.usd_value != null).map(a => `${e(a.amount)} ${e(a.asset)}, ${e(usd(a.usd_value))}`)) +
         row('Total of the assets with a price', e(usd(d.holdings.total_usd))) + (d.holdings.note ? `<p class="hint">${e(d.holdings.note)}</p>` : '')) +
-      d.notes.map(x => `<p class="hint">${e(x)}</p>`).join('') + `<p class="hint">Source: ${e(d.source)}; prices: ${e(d.prices.source)} · ${e(fmtTime(d.retrieved_at))}</p>`;
+      d.notes.map(x => `<p class="hint">${e(x)}</p>`).join('') + `<p class="hint">Source: ${e(d.source)}; prices: ${priceSource(d.prices.source)} · ${e(fmtTime(d.retrieved_at))}</p>`;
   }
 
   const STATES = {AGREES: ['Adds up', ''], DIFFERENT: ['Differs', 'b-warn'], NOT_CHECKABLE: ['Not checkable', '']};
