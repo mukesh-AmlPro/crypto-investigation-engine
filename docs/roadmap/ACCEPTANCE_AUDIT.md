@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 353 |
-| Engineering (no owner step named) | 51 |
+| Owner production check | 354 |
+| Engineering (no owner step named) | 50 |
 
 ## Consolidated owner acceptance checklist
 
@@ -245,6 +245,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.14.03 Risky new counterparty: Owner production check
 - [ ] S6.14.04 Velocity: Owner production check
 - [ ] S6.14.05 Bridge alerts: Owner production check
+- [ ] S6.14.06 Privileged role alerts: Nodes that refuse archive ranges still leave older blocks unread; watch a real fast-network contract on production.
 - [ ] S6.14.08 Coordinated wallet activity: Owner production check
 - [ ] S6.14.10 Transaction structuring indicators: Owner production check
 - [ ] S6.14.11 Rapid pass-through indicators: Production check with a watch of the owner.
@@ -615,7 +616,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S5.12.03 | CODE COMPLETE | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | CODE COMPLETE | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | CODE COMPLETE | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
-| S6.14.06 | CODE COMPLETE | Privileged role alerts | Fast networks can need more than the 10 windows read per check. | — |
 | S6.14.07 | CODE COMPLETE | Privilege-change correlation | Transfers need a large-amount limit on the watch. | no production observation written down |
 | S6.14.12 | CODE COMPLETE | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | CODE COMPLETE | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
