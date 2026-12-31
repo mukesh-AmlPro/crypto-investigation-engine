@@ -542,18 +542,24 @@ function renderWallet(p) {
 const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)', advert_token: 'Incoming token whose name is a web address or an offer (common in spam airdrops)'};
 // S2.16.03: the provider gave no usable decimals, so the amount cannot be shown in whole tokens.
 function amountCell(t) { return (t.data_quality || []).includes('decimals_unknown') && t.amount == null ? 'unknown decimals (' + (t.raw_amount ?? '?') + ' base units)' : t.amount; }
+function tokenIdText(value) {
+  if (typeof value === 'string') return value.trim();
+  return Number.isSafeInteger(value) && value >= 0 ? String(value) : '';
+}
 function filteredRows() {
-  const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
+  const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), query = $('fText').value.trim();
+  const q = query.startsWith('#') ? query : query.toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
-    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address, t.token_id, t.token_standard].some(x => String(x || '').toLowerCase().includes(q))));
+    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || (q.startsWith('#')
+      ? q.length > 1 && tokenIdText(t.token_id) === q.slice(1)
+      : [t.tx_hash, t.from_address, t.to_address, tokenIdText(t.token_id), t.token_standard].some(x => String(x ?? '').toLowerCase().includes(q)))));
 }
 function nftIdentityLabel(transfer) {
   const item = transfer && typeof transfer === 'object' ? transfer : {};
-  const rawId = item.token_id;
-  const hasId = typeof rawId === 'string' ? rawId.trim() !== '' : Number.isSafeInteger(rawId) && rawId >= 0;
+  const rawId = tokenIdText(item.token_id);
   const standard = item.token_standard === 'ERC-721' || item.token_standard === 'ERC-1155' ? item.token_standard : null;
   const kind = item.kind === 'nft' ? 'NFT' : item.kind === 'multi_token' ? 'Multi-token' : null;
-  if (!hasId) return kind ? kind + ' token ID unavailable' : '—';
+  if (!rawId) return kind ? kind + ' token ID unavailable' : '—';
   return standard ? standard + ' #' + String(rawId) : (kind ? kind + ' token ID #' : 'Token ID #') + String(rawId);
 }
 function renderTxRows() {
@@ -565,7 +571,9 @@ function renderTxRows() {
     return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}${t.block_unconfirmed ? ' <span class="badge b-warn" title="The source lists this transaction with two different blocks or times. It may be counted twice.">block not confirmed</span>' : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
-  $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
+  const byId = $('fText').value.trim().startsWith('#');
+  const filterNote = byId ? (rows.length ? 'Token ID #' + tokenIdText(rows[0].token_id) + ' \u00b7 ' : 'No token ID matches \u00b7 ') : '';
+  $('wTxCaption').textContent = filterNote + (W.cursor ? 'More history is available from the source' : 'Showing retrieved history');
 }
 ['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText', 'fSpam'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
