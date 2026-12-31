@@ -12,3 +12,53 @@ test('answers and network errors stay as they were', async () => {
   assert.deepEqual({...await make(async () => ({ok: true, status: 200, text: async () => '{"a":1}'}))('/x')}, {a: 1});
   await assert.rejects(make(async () => { throw new Error('x'); })('/x'), /Could not reach AMLPro/);
 });
+
+function workspace(apiRaw) {
+  const ctx = vm.createContext({apiRaw, AbortController, setTimeout, clearTimeout, navigator: {onLine: true},
+    signedInUser: {id: 'first'}, errorText: d => d.detail});
+  vm.runInContext(code, ctx);
+  return ctx;
+}
+
+test('logout cancels pending reads and keeps private panels idle until login', async () => {
+  const calls = [];
+  const ctx = workspace((path, options) => {
+    calls.push(path);
+    if (path === '/api/v1/home') return hangs(path, options);
+    return {ok: true, status: 200, text: async () => '{}'};
+  });
+  const pending = ctx.api('/api/v1/home');
+  ctx.signedInUser = null;
+  ctx.cancelWorkspaceReads();
+  await assert.rejects(pending, /session changed/i);
+  await assert.rejects(ctx.api('/api/v1/releases'), /sign in/i);
+  await ctx.api('/api/v1/auth/logout', {method: 'POST'});
+  await ctx.api('/api/v1/auth/me');
+  await ctx.api('/api/v1/auth/mfa/enroll/start', {method: 'POST'});
+  assert.deepEqual(calls, ['/api/v1/home', '/api/v1/auth/logout', '/api/v1/auth/me', '/api/v1/auth/mfa/enroll/start']);
+});
+
+test('a late success, 401 or step-up prompt cannot affect the next account', async () => {
+  for (const status of [200, 401, 403]) {
+    let reply;
+    const ctx = workspace(() => new Promise(resolve => { reply = resolve; }));
+    ctx.requestStepUp = () => assert.fail('old session requested step-up');
+    ctx.showAuth = () => assert.fail('old session signed out the new one');
+    const pending = ctx.api('/api/v1/home', {signal: new AbortController().signal});
+    ctx.signedInUser = {id: 'second'};
+    reply({status, ok: status === 200, text: async () => '{"detail":{"code":"step_up_required"},"private":"first"}'});
+    await assert.rejects(pending, /session changed/i);
+    assert.equal(ctx.signedInUser.id, 'second');
+  }
+});
+
+test('approval from a previous session cannot retry a write as another user', async () => {
+  let count = 0;
+  const ctx = workspace(async () => {
+    count++;
+    return {status: 403, ok: false, text: async () => '{"detail":{"code":"step_up_required"}}'};
+  });
+  ctx.requestStepUp = async () => { ctx.signedInUser = {id: 'second'}; return true; };
+  await assert.rejects(ctx.api('/api/v1/cases', {method: 'POST'}), /session changed/i);
+  assert.equal(count, 1);
+});
