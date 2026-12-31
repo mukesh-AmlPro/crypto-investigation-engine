@@ -3,6 +3,7 @@
 The machine-readable register is `docs/third_party_inventory.json`. `scripts/third_party_inventory.py --check` validates that:
 
 - every direct entry in `backend/requirements.txt` is registered with the exact declaration;
+- each direct entry records the exact version that `backend/requirements.lock` pins for it (`version_status: PINNED`); an entry that still says `NOT_PINNED`, a different version, or a requirement missing from the lock fails the check;
 - every tracked file under `frontend/vendor/`, `frontend/fonts/`, each root-level `*.bundle.js`, and the explicitly listed inline-icon/globe data assets has a corresponding inventory row;
 - declared license evidence files and header markers exist, paths remain within the repository, SPDX identifiers are in the reviewed parser set, and reviewed records include evidence.
 
@@ -28,7 +29,7 @@ Licence gate, using each package's own metadata (License-Expression, then a shor
 - weak copyleft (MPL, LGPL, EPL) is listed and allowed when the package is used unmodified (today: certifi, MPL-2.0);
 - a licence that cannot be read from metadata is listed for review and does not fail the job.
 
-The categories are a screening aid, not legal clearance, and the SBOM describes one environment (the Ubuntu CI runner, Python 3.12). It is not a lockfile: versions can change when unpinned requirements resolve differently. Data-source terms are not covered.
+The categories are a screening aid, not legal clearance, and the SBOM describes one environment (the Ubuntu CI runner, Python 3.12). Versions come from `backend/requirements.lock` (the `--lock` option fails the job on any drift). Data-source terms are not covered.
 
 Local run (2026-12-25, Python 3.13, Linux): 44 packages in the closure of 15 declared requirements, gate passed, one weak-copyleft package (certifi), no unknown licences.
 
@@ -37,15 +38,19 @@ python -m pip inspect --local > inspect.json
 python scripts/runtime_sbom.py --inspect inspect.json --output sbom.cdx.json
 ```
 
+## Inventory compared with the installed packages
+
+After the SBOM is built, the security-test job runs `python scripts/third_party_inventory.py --check --sbom <sbom>`. For each direct requirement the installed version must equal the inventory version, and the licence expression recorded in the inventory must equal the one the installed package declares; a package that declares an SPDX expression the inventory does not record also fails. So the inventory cannot drift from what CI and the production image install. Recorded expressions come from package metadata (2026-12-31: 15 of 16 direct packages declare one; reportlab says only "BSD license (see license.txt)" and stays unrecorded and `UNREVIEWED`). Metadata is the authors' declaration, not legal clearance: those entries are `PARTIAL`, never `REVIEWED`.
+
 ## Open evidence and blockers
 
-- Direct Python requirements currently lack exact pins and verified license expressions. The audit reports these individually.
+- Direct Python requirements are pinned and their declared licences recorded from package metadata, but no person has read the licence texts; reportlab's BSD variant is not stated in its metadata.
 - Vendored browser libraries and fonts lack recorded upstream revisions. A present license file/header is evidence of the stated license notice, not proof of the complete bundle composition or exact source revision.
 - The text recognition program (`frontend/vendor/tesseract/`) is Tesseract 4.1.1 as published in the npm package tesseract.js-core 2.2.0. It contains five image libraries under their own permissive licences. The package does not include their notices; `frontend/vendor-licenses/tesseract-image-libraries.txt` holds the texts from Ubuntu's packages, which were not compared with the exact releases. The English model is a changed file: `scripts/build_picture_text_data.py` leaves out its word list.
 - The globe coordinates identify Natural Earth and world-atlas in a source comment, but the exact dataset/version and applicable licence evidence are not recorded.
 - External API/provider terms, caching, redistribution, commercial use and data permissions are explicitly outside this inventory and remain unaudited here. Use `docs/DATA_SOURCES.md` as the provider register; each source still needs its own evidence and permission review.
 
-The inventory deliberately preserves unknown fields as unknown. Do not change an item to `REVIEWED` without recording a verified version, license expression and source evidence. Do not mark S1.15 accepted based on this partial gate; exact version pinning, licence review by a person and data-source permission decisions remain. The transitive SBOM is generated per CI run (see above) but is not reproducible across environments without pinned versions.
+The inventory deliberately preserves unknown fields as unknown. Do not change an item to `REVIEWED` without recording a verified version, license expression and source evidence. Do not mark S1.15 accepted based on this partial gate; licence review by a person and data-source permission decisions remain. The transitive SBOM is generated per CI run (see above) and every package in it is pinned in `backend/requirements.lock`.
 
 ## Commands
 
