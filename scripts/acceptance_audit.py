@@ -94,9 +94,16 @@ def audit(data: dict, ci: str | None = None) -> dict:
     for section in data["sections"]:
         rows = []
         for item in section["items"]:
-            for entry in (item, *item.get("subtasks", [])):
-                if entry["status"] in AUDITED:
-                    rows.append(audit_entry(entry, ci))
+            children = [audit_entry(c, ci) for c in item.get("subtasks", [])]
+            if item["status"] in AUDITED:
+                parent = audit_entry(item, ci)
+                missing = "no regression test named in the evidence"
+                if missing in parent["gaps"] and children and all(c["tests"] for c in children):
+                    # A parent whose scope is split into subtasks is covered by their tests (all of them cite CI-run tests).
+                    parent["gaps"] = [g for g in parent["gaps"] if g != missing]
+                    parent["tests"] = ["(subtasks)"]
+                rows.append(parent)
+            rows += [c for c, sub in zip(children, item.get("subtasks", [])) if sub["status"] in AUDITED]
         sections[section["id"]] = (section["name"], rows)
     return sections
 

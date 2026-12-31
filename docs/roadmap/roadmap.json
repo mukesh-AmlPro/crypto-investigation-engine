@@ -2628,7 +2628,7 @@
               "id": "S3.22.05",
               "title": "Private wallet tags",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags",
+              "evidence": "2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from test contents; run in hosted CI): backend/tests/test_threat_sharing.py, backend/tests/test_risk_golden.py, backend/tests/test_ai_permissions.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -4011,7 +4011,7 @@
               "id": "S5.8.03",
               "title": "NFT collection contract security checklist",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: covered by the contract checks of a collection: mint, pause, blacklist, upgrade and owner functions, transfer restrictions, strength of the evidence, ownership and upgrade history.",
+              "evidence": "2026-12-24: covered by the contract checks of a collection: mint, pause, blacklist, upgrade and owner functions, transfer restrictions, strength of the evidence, ownership and upgrade history. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py, backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
               "next": "It lists capabilities; it is not a code audit."
             },
             {
@@ -4833,7 +4833,7 @@
               "id": "S6.14.07",
               "title": "Privilege-change correlation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the alert lists other control changes within 24 hours and large outgoing transfers that already raised an alert, and says that this is timing, not proof of cause.",
+              "evidence": "2026-12-25: the alert lists other control changes within 24 hours and large outgoing transfers that already raised an alert, and says that this is timing, not proof of cause. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_contract_control.py. Tests only; production acceptance is still open.",
               "next": "Transfers need a large-amount limit on the watch."
             },
             {
@@ -5971,7 +5971,7 @@
               "next": "The sample is bounded; it is not a full history."
             }
           ],
-          "evidence": "2026-12-25: two models (points and logistic regression) and the present rule count were compared on 160 TRON wallets that Tether froze later and 160 ordinary ones; the choice was made on one half and measured once on the other half and on 160 wallets of the year before: 27 of 80 and 40 of 80 marked, 2 of 80 and 4 of 80 ordinary ones marked by mistake (docs/benchmarks/frozen_wallets.json, backend/scripts/frozen_wallets.py). Signals speak for and against; the older year is the drift check. The present behaviour rules pointed the wrong way, which supports that they set no level."
+          "evidence": "2026-12-25: two models (points and logistic regression) and the present rule count were compared on 160 TRON wallets that Tether froze later and 160 ordinary ones; the choice was made on one half and measured once on the other half and on 160 wallets of the year before: 27 of 80 and 40 of 80 marked, 2 of 80 and 4 of 80 ordinary ones marked by mistake (docs/benchmarks/frozen_wallets.json, backend/scripts/frozen_wallets.py). Signals speak for and against; the older year is the drift check. The present behaviour rules pointed the wrong way, which supports that they set no level. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_issuer_freezes.py, scripts/tests/test_freeze_similarity_ui.cjs. Tests only; production acceptance is still open."
         },
         {
           "id": "S7.19",
@@ -6316,7 +6316,7 @@
               "id": "S8.8.01",
               "title": "Mandatory human review gate",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_case_report.py. Tests only; production acceptance is still open.",
               "next": "Production check with a watch, an alert or a case of the owner."
             },
             {
@@ -7738,7 +7738,7 @@
               "id": "S9.11.02",
               "title": "Independent hypothesis reviewer",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces.",
+              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): scripts/tests/test_finding_review_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Check with a second-source result on production."
             }
           ],
@@ -9818,7 +9818,7 @@
               "id": "S12.17.07",
               "title": "Trust centre",
               "status": "CODE COMPLETE",
-              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px.",
+              "evidence": "#759 merged as 248f4d86 on 2026-12-24 and checked on the live site: /trust answers 200; axe-core found nothing at 360 and 1440 px. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_internal_links.py, backend/tests/test_ai_permissions.py, scripts/tests/test_legal_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner review of the wording."
             }
           ]

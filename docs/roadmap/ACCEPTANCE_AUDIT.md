@@ -10,8 +10,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 458 |
-| No regression test named in the evidence | 13 |
+| Cited regression tests exist and run in hosted CI | 471 |
+| No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 44 |
@@ -606,7 +606,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no production observation written down |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no production observation written down |
 | S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
-| S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no regression test named in the evidence; no production observation written down |
+| S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
 | S5.9 | CODE COMPLETE | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
 | S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history | A full history needs an explorer. | — |
 | S5.10.06 | CODE COMPLETE | Collection holder concentration analysis | None beyond S4.11. | no production observation written down |
@@ -616,7 +616,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.9.04 | CODE COMPLETE | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | CODE COMPLETE | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
 | S6.14.06 | CODE COMPLETE | Privileged role alerts | Fast networks can need more than the 10 windows read per check. | — |
-| S6.14.07 | CODE COMPLETE | Privilege-change correlation | Transfers need a large-amount limit on the watch. | no regression test named in the evidence; no production observation written down |
+| S6.14.07 | CODE COMPLETE | Privilege-change correlation | Transfers need a large-amount limit on the watch. | no production observation written down |
 | S6.14.12 | CODE COMPLETE | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | CODE COMPLETE | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.8.01 | CODE COMPLETE | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
@@ -649,16 +649,3 @@ The evidence names no test file. Either the evidence needs the test reference, o
 
 | ID | Status | Title |
 |---|---|---|
-| S3.22.05 | CODE COMPLETE | Private wallet tags |
-| S5.8 | CODE COMPLETE | Protocol dependency and security observatory |
-| S5.8.03 | CODE COMPLETE | NFT collection contract security checklist |
-| S5.11 | CODE COMPLETE | Protocol invariant and stablecoin monitoring |
-| S6.14.07 | CODE COMPLETE | Privilege-change correlation |
-| S7.18 | CODE COMPLETE | Explainable anomaly models and calibration |
-| S8.7 | CODE COMPLETE | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions |
-| S8.8.01 | CODE COMPLETE | Mandatory human review gate |
-| S8.17 | CODE COMPLETE | Case collaboration and quality gates |
-| S9.11.02 | CODE COMPLETE | Independent hypothesis reviewer |
-| S11.6 | CODE COMPLETE | Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability |
-| S12.13 | CODE COMPLETE | Simpler navigation with three entry paths: Investigate, Screen, Build a case |
-| S12.17.07 | CODE COMPLETE | Trust centre |
