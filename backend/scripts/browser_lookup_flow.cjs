@@ -149,7 +149,10 @@ async function keyboardCase(browser) {
     // Evidence file: its record of custody opens, and the file itself can be downloaded
     await press('the evidence file', f => f.data.dl !== undefined, 60);
     let file = page.waitForEvent('download');
+    const redrawn = answer('GET', '/api/v1/cases/' + id);   // after a download the case is read and drawn again
     await page.keyboard.press('Enter'); assert.equal((await file).suggestedFilename(), 'receipt.txt', at + 'the evidence file is downloaded');
+    assert.equal((await redrawn).status(), 200, at + 'the case is drawn again after the download');
+    await settled(page, at + 'Case after the download');
     await press('the custody record', f => f.data.custody !== undefined, 8);
     done = page.waitForResponse(r => r.url().includes('/custody'));
     await page.keyboard.press('Enter'); assert.equal((await done).status(), 200, at + 'custody record opened');
