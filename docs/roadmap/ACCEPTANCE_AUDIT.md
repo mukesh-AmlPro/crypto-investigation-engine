@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 347 |
-| Engineering (no owner step named) | 57 |
+| Owner production check | 349 |
+| Engineering (no owner step named) | 55 |
 
 ## Consolidated owner acceptance checklist
 
@@ -157,6 +157,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S4.6 Three views per transaction: plain-language summary, decoded technical view, raw provider response: Production check with a signed-in owner
 - [ ] S4.6.01 Human-readable transaction receipt: Read the summary of a real transaction with many transfers on production.
+- [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.8 NFT transfers (ERC-721/1155) in transaction and wallet views: Check a real ERC-721 and ERC-1155 transfer on production.
 - [ ] S4.9 Transaction digital twin expansion: Owner production check: open an Ethereum transaction that called a proxy, press Trace execution and then Contract versions at this block
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
@@ -176,6 +177,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.15 Contract privilege and upgrade forensic workbench: Owner review of one contract.
 - [ ] S4.15.01 ABI export: Check with a verified contract in production.
 - [ ] S4.15.02 Proxy upgrade timeline: Check a full history in production.
+- [ ] S4.15.03 Privileged functions: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.15.06 Ownership history: Check a full history in production.
 
 ### S5 AMLPro DeFi
@@ -596,14 +598,12 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.19.02 | CODE COMPLETE | Saved views | Several named views of one canvas are not offered. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
-| S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.02 | CODE COMPLETE | ERC-4337 UserOperation analysis | EntryPoint v0.8 is shown as not verified. | no production observation written down |
 | S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no production observation written down |
 | S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zone and conduit contracts are named but not checked; Blur and other order shapes are not decoded. | no production observation written down |
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Other tokens and non-EVM networks are not included. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
-| S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no production observation written down |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no production observation written down |
 | S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
