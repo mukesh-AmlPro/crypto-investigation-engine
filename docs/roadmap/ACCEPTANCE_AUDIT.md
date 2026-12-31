@@ -632,7 +632,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S10.15.03 | CODE COMPLETE | Recovery scam intelligence | English only. No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S11.9.02 | CODE COMPLETE | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | CODE COMPLETE | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
-| S12.18.04 | CODE COMPLETE | Colour system | light.css and styles inside pages, if wanted. | no production observation written down |
+| S12.18.04 | CODE COMPLETE | Colour system | Styles written inside pages, if wanted. | no production observation written down |
 | S13.2 | CODE COMPLETE | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
 | S13.9.01 | CODE COMPLETE | Emerging threat register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.02 | CODE COMPLETE | Academic research register | Next review by the end of March 2027. | no production observation written down |
