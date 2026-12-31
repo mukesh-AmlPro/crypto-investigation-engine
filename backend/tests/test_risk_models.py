@@ -82,3 +82,59 @@ def test_decision_belongs_to_the_running_version_and_hides_the_person_from_other
     finally:
         app.dependency_overrides.pop(get_current_user, None)
         app.dependency_overrides.pop(require_recent_authentication, None)
+
+
+TX = {"transfers": [{"from_address": "TEST-A", "to_address": "TEST-B", "amount": "1"}],
+      "screening": {"TEST-A": {"classification": "No match found"}, "TEST-B": {"classification": "Potential match"}}}
+
+
+def test_transaction_replay_is_reproducible_and_says_the_version(client):
+    """ATRM replay: same frozen inputs give the same score and hash; a saved older version is named, never hidden."""
+    from app.intel import risk
+    a = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": TX}).json()
+    b = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": TX, "version": risk.TX_METHODOLOGY_VERSION}).json()
+    assert (a["model"], a["version"], a["score"], a["band"]) == ("ATRM", risk.TX_METHODOLOGY_VERSION, 70, risk.band(70))
+    assert a["inputs_sha256"] == b["inputs_sha256"] and a["version_matches"] is None and b["version_matches"] is True
+    assert a["result"]["methodology_version"] == risk.TX_METHODOLOGY_VERSION
+    old = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": TX, "version": "tx-risk-0.5"}).json()
+    assert old["version_matches"] is False and "tx-risk-0.5" in old["version_note"] and old["score"] == a["score"]
+    clean = {**TX, "screening": {"TEST-A": {"classification": "No match found"}, "TEST-B": {"classification": "No match found"}}}
+    assert client.post("/api/v1/risk-models/atrm/replay", json={"inputs": clean}).json()["band"] == "Low"
+    other = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": clean}).json()
+    assert other["inputs_sha256"] != a["inputs_sha256"]
+
+
+def test_transaction_replay_never_turns_missing_evidence_into_low(client):
+    unscreened = {**TX, "screening": {}}
+    r = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": unscreened}).json()
+    assert r["band"] == "Insufficient data" and r["score"] is None
+    empty = client.post("/api/v1/risk-models/atrm/replay", json={"inputs": {}}).json()
+    assert empty["band"] == "Insufficient data"
+
+
+def test_transaction_replay_rejects_bad_inputs(client):
+    post = lambda body: client.post("/api/v1/risk-models/atrm/replay", json=body).status_code  # noqa: E731
+    assert post({"inputs": {"nope": 1}}) == 422
+    assert post({"inputs": {**TX, "documented": {"source": "x"}}}) == 422
+    assert post({"inputs": {**TX, "labels": {"TEST-B": [{"classification": "PUBLICLY REPORTED"}]}}}) == 200, "a label without a category is no finding"
+    assert post({"inputs": TX, "as_of": "2026-12-19"}) == 422
+    assert post({"inputs": {"transfers": "x"}}) == 422
+
+
+def test_wallet_replay_names_the_saved_version(client):
+    from app.intel import risk
+    body = {"inputs": INPUTS, "as_of": "2026-12-19T00:00:00Z"}
+    same = client.post("/api/v1/risk-models/awrm/replay", json={**body, "version": risk.METHODOLOGY_VERSION}).json()
+    older = client.post("/api/v1/risk-models/awrm/replay", json={**body, "version": "risk-0.1"}).json()
+    assert same["version_matches"] is True and older["version_matches"] is False and "risk-0.1" in older["version_note"]
+    assert same["inputs_sha256"] == older["inputs_sha256"], "the version check does not change what was scored"
+
+
+def test_replay_needs_sign_in(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.auth import get_current_user
+    from app.main import app
+    monkeypatch.delitem(app.dependency_overrides, get_current_user, raising=False)
+    anon = TestClient(app)
+    assert anon.post("/api/v1/risk-models/atrm/replay", json={"inputs": TX}).status_code in (401, 403)
