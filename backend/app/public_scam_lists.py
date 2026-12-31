@@ -85,6 +85,32 @@ SIGNS = (
      r"\b(?:act now|immediately|within (?:24|48) hours|today only|last chance|before it is too late|do not tell|don't tell|keep (?:this|it) (?:secret|confidential|between us))\b"),
     ("chat_only", "Contact only by chat", "They move you to WhatsApp, Telegram or a private e-mail address.", r"\b(?:whats ?app|telegram|signal)\b|\b[\w.+-]+@(?:gmail|outlook|hotmail|proton(?:mail)?|yahoo)\.\w+\b"),
 )
+# S10.15.03: the same signs in Hindi, written in Latin letters (Hinglish) or in Devanagari. Devanagari has no reliable \b, so those
+# parts are plain phrases.
+HINDI = {
+    "fee_first": r"\bpehle (?:\w+ )?(?:fees?|fee|charges?|payment|paise|rupaye|deposit)\b|\b(?:fees?|charges?|payment|tax) (?:pehle|advance me|jama karo|jama karna|bhejo|bhejna|dena hoga|deni hogi)\b|"
+                 r"पहले\s?(?:फीस|शुल्क|भुगतान|पैसे|जमा)|(?:फीस|शुल्क|टैक्स)\s?(?:जमा|भेजें|भेजो|देना होगा|देनी होगी)",
+    "wallet_secret": r"\b(?:seed phrase|recovery phrase|private key|password|otp|pin)\b[^.\n]{0,25}\b(?:bhejo|bhejiye|batao|bataiye|share karo|share kariye|do|dijiye)\b|"
+                     r"(?:ओटीपी|पासवर्ड|पिन|सीड फ्रेज़|प्राइवेट की)[^।.\n]{0,25}(?:बताएं|बताओ|भेजें|भेजो|शेयर करें|दें)",
+    "guarantee": r"\b(?:pakka|100 ?%|poora|pura) (?:paisa )?(?:wapas|vapas|refund)\b|\bguarantee (?:se|hai)\b|गारंटी|पैसा वापस|पूरा पैसा",
+    "remote_access": r"एनीडेस्क|टीमव्यूअर|स्क्रीन शेयर",
+    "hacker": r"\bhacker (?:se|ki madad|hire)\b|हैकर|ट्रांजैक्शन (?:वापस|रिवर्स)",
+    "authority": r"\b(?:cyber cell|cyber police|cbi|rbi|sebi|ed (?:office|officer)|crime branch)\b|साइबर (?:सेल|पुलिस|क्राइम)|पुलिस|सीबीआई|आरबीआई|सेबी",
+    "pressure": r"\b(?:abhi turant|aaj hi|turant|jaldi karo|kisi ko (?:mat|na) batana|kisi ko bhi mat)\b|आज ही|तुरंत|किसी को (?:मत|न) बताएं|किसी को (?:मत|न) बताना",
+    "chat_only": r"व्हाट्सएप|व्हाट्सऐप|टेलीग्राम",
+}
+_HINDI_NOT = re.compile(r"\b(?:nahi|nahin|mat|kabhi nahi)\b|नहीं|कभी नहीं", re.I)
+
+
+def _said_hindi(pattern: str, text: str) -> bool:
+    """A Hindi sign that is not denied around it ("hum pehle fee nahi lete", "हम कभी ओटीपी नहीं मांगते")."""
+    for m in re.finditer(pattern, text, re.I):
+        before, after = text[max(0, m.start() - 25):m.start()], text[m.end():m.end() + 20]
+        if not (_HINDI_NOT.search(after.split(".")[0].split("।")[0]) or re.search(r"कभी\s*$|\bkabhi\s*(?:bhi\s*)?$", before, re.I)):
+            return True
+    return False
+
+
 DO = ("Do not pay and do not share secrets. Stop the contact; you owe no explanation.", "Keep the messages, addresses, names and payment details. Do not delete the chat.",
       "Report it to the police or the cybercrime portal of your country, and tell your bank or exchange at once if you paid.", "If you shared a recovery phrase, move what is left to a new wallet that you create yourself.",
       "Be careful with later contacts: people who paid once are often approached again, also by the same group.")
@@ -116,7 +142,8 @@ def _said(pattern: str, text: str) -> bool:
 
 def check_offer(text: str) -> dict:
     plain = re.sub(r"\s+", " ", text.replace("’", "'"))
-    found = [{"id": i, "title": title, "why": why} for i, title, why, pattern in SIGNS if _said(pattern, plain)]
+    found = [{"id": i, "title": title, "why": why} for i, title, why, pattern in SIGNS
+             if _said(pattern, plain) or (i in HINDI and _said_hindi(HINDI[i], plain))]
     hosts = list(dict.fromkeys(h.lower() for h in _HOST.findall(plain)))[:20]
     wallets = list(dict.fromkeys(_WALLET.findall(plain)))[:20]
     sites = [{"website": h, "listed": open_lists.check(h)["listed"]} for h in hosts]

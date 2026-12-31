@@ -8121,8 +8121,8 @@
               "id": "S10.15.03",
               "title": "Recovery scam intelligence",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: Public page /recovery-scams with eight warning signs, what to do, and a check of a message or website against fixed signs, the bundled phishing list and wallet lists. The text is not stored. 'Not listed' is never shown as safe. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-25 production after #790: page opens; a typical recovery offer gave three warning signs.",
-              "next": "English only. No bundled list is specific to recovery scams, so most offers are on no list."
+              "evidence": "2026-12-25: Public page /recovery-scams with eight warning signs, what to do, and a check of a message or website against fixed signs, the bundled phishing list and wallet lists. The text is not stored. 'Not listed' is never shown as safe. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-25 production after #790: page opens; a typical recovery offer gave three warning signs. 2026-12-31: Hindi too. The same eight warning signs are recognised in Hindi written in Latin letters (Hinglish) and in Devanagari, for example 'pehle fee jama karo', 'OTP batao', 'पहले शुल्क जमा करें', 'किसी को मत बताना'; a denial after or before the phrase ('hum pehle fee nahi lete', 'हम कभी ओटीपी नहीं मांगते') is not a sign. Tests: backend/tests/test_recovery_check_hindi.py (9). Invented texts only.",
+              "next": "English and Hindi only. No bundled list is specific to recovery scams, so most offers are on no list."
             },
             {
               "id": "S10.15.04",
