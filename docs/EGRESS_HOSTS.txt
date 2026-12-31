@@ -163,6 +163,7 @@ soneium-rpc.publicnode.com
 soneium.blockscout.com
 sonic-rpc.publicnode.com
 sonicscan.org
+sourcify.dev
 stellar.expert
 stellar.org
 storage.googleapis.com

@@ -57,7 +57,7 @@ _KEYLESS = {
     "avalanche.drpc.org", "base-rpc.publicnode.com", "base.blockscout.com", "base.drpc.org",
     "blockbook.bch.zelcore.io", "blockstream.info", "bnb-mainnet.g.alchemy.com", "bsc-dataseed.bnbchain.org",
     "bsc-dataseed1.defibit.io", "bsc-rpc.publicnode.com", "celo-rpc.publicnode.com", "celo.blockscout.com",
-    "cloudflare-dns.com", "coins.llama.fi", "cosmos-rest.publicnode.com", "crt.sh", "eth.blockscout.com",
+    "cloudflare-dns.com", "coins.llama.fi", "cosmos-rest.publicnode.com", "crt.sh", "eth.blockscout.com", "sourcify.dev",
     "eth.drpc.org", "eth.llamarpc.com", "ethereum-rpc.publicnode.com", "explorer.fuse.io",
     "explorer.inkonchain.com", "flare-api.flare.network", "flare-explorer.flare.network", "forno.celo.org",
     "free.rpc.fastnear.com", "graphql.mainnet.sui.io", "horizon.stellar.org", "ink-rpc.publicnode.com",

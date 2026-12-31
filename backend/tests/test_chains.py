@@ -1082,11 +1082,59 @@ def test_evm_contract_inspection_does_not_invent_unverified_abi(mock):
         run(get_adapter("ethereum").inspect_contract(CP))
 
 
-def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
+def test_evm_contract_inspection_without_blockscout_asks_sourcify_only(monkeypatch, mock):
     monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
-    with pytest.raises(base.NotConfigured, match="Blockscout API source"):
+    router = mock([])
+    with pytest.raises(base.NotFound, match="Blockscout or Sourcify"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
+    assert [c[1].split("?")[0] for c in router.calls] == [f"https://sourcify.dev/server/v2/contract/56/{CP}"]
+
+
+SOURCIFY_ABI = [{"type": "function", "name": "transfer", "inputs": [{"name": "to", "type": "address"}, {"name": "amount", "type": "uint256"}],
+                 "outputs": [{"type": "bool"}], "stateMutability": "nonpayable"}]
+
+
+def sourcify_answer(runtime="match", creation=None, proxy=None):
+    return {"abi": SOURCIFY_ABI, "runtimeMatch": runtime, "creationMatch": creation,
+            "compilation": {"name": "FixtureProxy", "compilerVersion": "0.4.24+commit.e67f0147", "compilerSettings": {"optimizer": {"enabled": True, "runs": 200}}},
+            "proxyResolution": proxy or {"isProxy": False, "implementations": []}}
+
+
+def test_a_refused_explorer_falls_back_to_sourcify_and_says_so(mock):
+    router = mock([("GET", "/smart-contracts/" + CP, None, Status(403)),
+                   ("GET", "sourcify.dev/server/v2/contract/1/" + CP, None,
+                    sourcify_answer("exact_match", "match", {"isProxy": True, "proxyType": "ZeppelinOSProxy", "implementations": [{"address": ETH, "name": "Impl"}, "bad"]})),
+                   ("GET", "/addresses/" + CP, None, {"hash": CP, "is_contract": True, "creator_address_hash": ETH, "creation_transaction_hash": "0x" + "d" * 64})])
+    result = run(get_adapter("ethereum").inspect_contract(CP))
+    assert result["source"] == result["verification_source"] == "Sourcify" and result["provider_verified"] is True
+    assert result["source_url"] == f"https://sourcify.dev/server/v2/contract/1/{CP}"
+    assert result["abi"][0]["selector"] == "0xa9059cbb" and result["abi_entries"] == 1
+    assert result["match_flags"] == {"is_partially_verified": False, "is_fully_verified": True}
+    assert result["contract_name"] == "FixtureProxy" and result["compiler_version"].startswith("0.4.24") and result["optimization_enabled"] is True
+    assert result["proxy_type"] == "ZeppelinOSProxy" and result["implementations"] == [{"address_hash": ETH, "name": "Impl"}]
+    assert "explorer could not be read" in result["verification_note"] and "runtime match: exact_match" in result["verification_note"]
+    assert result["creation_evidence"]["creator_address"] == ETH
+    sourcify = [c for c in router.calls if "sourcify" in c[1]]
+    assert len(sourcify) == 1 and "fields=abi" in sourcify[0][1]
+
+
+def test_sourcify_without_a_bytecode_match_or_abi_is_not_used(mock):
+    for answer in (sourcify_answer(None, None), {**sourcify_answer(), "abi": []}, {"runtimeMatch": "match"}):
+        mock([("GET", "/smart-contracts/" + CP, None, {"address_hash": CP, "is_verified": False}),
+              ("GET", "sourcify.dev/server/v2/contract/1/" + CP, None, answer)])
+        with pytest.raises(base.NotFound, match="Blockscout or Sourcify"):
+            run(get_adapter("ethereum").inspect_contract(CP))
+    mock([("GET", "/smart-contracts/" + CP, None, Status(403)), ("GET", "sourcify.dev/server/v2/contract/1/" + CP, None, Status(500))])
+    with pytest.raises(base.SourceUnavailable, match="contract ABI provider unavailable"):
+        run(get_adapter("ethereum").inspect_contract(CP))
+
+
+def test_a_verified_explorer_answer_does_not_ask_sourcify(mock):
+    router = mock([("GET", "/smart-contracts/" + CP, None, {"address_hash": CP, "is_verified": True, "abi": SOURCIFY_ABI}),
+                   ("GET", "/addresses/" + CP, None, {"hash": CP, "is_contract": True})])
+    assert run(get_adapter("ethereum").inspect_contract(CP))["source"] == "Blockscout"
+    assert not [c for c in router.calls if "sourcify" in c[1]]
 
 
 def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatch):
