@@ -213,12 +213,16 @@ async function stablecoinFreezeFor(network, address) {
   }
 }
 function formatTraceSampleValue(v) {
-  const amount = v && v.amount != null ? `${v.amount} ${v.asset || 'asset'}` : 'amount unavailable';
-  const denominator = v && v.seed_outgoing_sample != null && v.seed_outgoing_sample !== ''
-    ? `${v.seed_outgoing_sample} ${v.asset || 'asset'} seed outgoing sample`
+  let asset = v?.asset || 'asset';
+  if (v?.contract) asset += ' (' + v.contract + ')';
+  if (v?.token_id != null && v.token_id !== '') asset += ' #' + v.token_id;
+  const amount = v?.amount != null ? v.amount + ' ' + asset : 'amount unavailable';
+  const denominator = v?.seed_outgoing_sample != null && v.seed_outgoing_sample !== ''
+    ? v.seed_outgoing_sample + ' ' + asset + ' seed outgoing sample'
     : 'seed outgoing sample unavailable';
-  const weight = v && v.value_weight_pct != null ? ` · ${v.value_weight_pct}% per-asset sample weight` : ' · unweighted';
-  return `${amount} terminal-transfer sample / ${denominator}${weight}`;
+  const weight = v?.value_weight_pct != null ? ' · ' + v.value_weight_pct + '% per-asset sample weight' : ' · unweighted';
+  const detail = v?.unweighted_reason || (v?.time_order_checked === false ? 'Timestamp order unverified.' : '');
+  return amount + ' terminal-transfer sample / ' + denominator + weight + (detail ? ' · ' + detail : '');
 }
 // S7.16: direct exposure percentages, one category per transfer, per direction and asset
 function exposureBreakdownHtml(b) {
@@ -323,14 +327,26 @@ function workspaceTierHtml(t) {
     '<input id="wTierReason" placeholder="Reason (your policy or case reference)" maxlength="500"><button class="btn secondary" type="button" id="wTierSave">Set tier</button></div>' +
     '<p class="hint">Private to your workspace. Tiers only raise attention; they never lower a sanctions result, label or score.</p>';
 }
+function traceSampleLinks(network, finding) {
+  const links = (hashes, separator = ', ') => (hashes || []).map(hash => txLink(network, hash)).join(separator);
+  const path = (finding.path || []).map(address => addrLink(network, address)).join(' → ');
+  const values = (finding.value_by_asset || []).map(v => {
+    const witness = links(v.path_tx_hashes, ' → ');
+    const terminal = links(v.tx_hashes), seed = links(v.seed_tx_hashes);
+    return '<details><summary>' + esc(formatTraceSampleValue(v)) + '</summary>' +
+      (witness ? '<p>Supporting path: ' + witness + '</p>' : '') +
+      (terminal ? '<p>Terminal sample: ' + terminal + '</p>' : '') +
+      (seed ? '<p>Seed outflows: ' + seed + '</p>' : '') + '</details>';
+  });
+  return (path ? '<p>' + path + '</p>' : '') + (values.join('') || 'No comparable amount');
+}
 function renderTraceExposure(network, trace) {
   const findings = Array.isArray(trace.findings) ? trace.findings : [];
   const rows = findings.map(f => [
     addrLink(network, f.address),
     esc([f.classification, ...(f.labels || [])].filter(Boolean).join(' · ') || 'Flagged in trace sample'),
     esc(f.hop),
-    esc((f.value_by_asset || []).map(formatTraceSampleValue).join('; ') || 'No comparable amount'),
-    (f.value_by_asset || []).flatMap(v => v.tx_hashes || []).map(hash => txLink(network, hash)).join(', ') || '—'
+    traceSampleLinks(network, f)
   ]);
   const sources = (trace.sources || []).map(s => {
     const name = esc(s.source || 'Provider');
@@ -340,7 +356,7 @@ function renderTraceExposure(network, trace) {
   return '<section class="mt"><h3 style="font-size:12px">Indirect trace exposure</h3>' +
     `<p class="hint">Trace coverage: ${esc(trace.status)} · up to ${esc(trace.max_hops)} hops. ${esc(trace.note || '')}</p>` +
     `<p class="hint">Trace sources: ${sources}</p>` +
-    (findings.length ? table(['Address', 'Observed indicator', 'Hops', 'Sample value weight', 'Evidence transactions'], rows) :
+    (findings.length ? table(['Address', 'Observed indicator', 'Hops', 'Path, sample weight and evidence transactions'], rows) :
       '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
     '</section>';
 }

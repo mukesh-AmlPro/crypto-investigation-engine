@@ -376,6 +376,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
                           **{k: t[k] for k in ("flags", replaced.FIELD) if t.get(k)},
+                          **{k: t[k] for k in ("token_id", "token_standard") if t.get(k) is not None},
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
                           "retrieved_at": page_meta["retrieved_at"]})
             if other not in nodes:
