@@ -12,22 +12,60 @@
   const fmtN = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1 ? v.toLocaleString(undefined, {maximumFractionDigits: 4}) : String(+v.toPrecision(4)); };
   const sampleWord = p => ((p.coverage || {}).complete_history ? 'full history' : 'retrieved sample');
 
+  const tokenId = t => String(t.token_id ?? '').trim();
+  const nameOf = t => String(t.asset || '') + (t.contract ? ' (' + t.contract + ')' : '') + (tokenId(t) ? ' #' + tokenId(t) : '');
+  const keyOf = t => {
+    const contract = String(t.contract || '').trim();
+    return JSON.stringify([t.asset, /^0x[a-f\d]{40}$/i.test(contract) ? contract.toLowerCase() : contract, tokenId(t)]);
+  };
+  const excluded = new Set(['failed', 'failure', 'error', 'pending', 'reverted', 'dropped', 'canceled', 'cancelled', 'rejected']);
+  const noise = new Set(['zero_value', 'lookalike_token', 'dust_token', 'advert_token']);
+
+  // Rank decimal strings by position of the leading digit, then significant digits.
+  // Converting to a JS number first can make two distinct amounts equal.
+  function magnitude(value) {
+    const parts = /^\+?(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value ?? '').trim());
+    if (!parts) return null;
+    const digits = parts[1] + (parts[2] || ''), first = digits.search(/[1-9]/);
+    const order = parts[1].length - first - 1 + Number(parts[3] || 0);
+    if (first < 0 || Math.abs(order) > 120) return null;
+    return {order, digits: digits.slice(first).replace(/0+$/, '')};
+  }
+  function payment(t) {
+    if (!['in', 'out'].includes(t.direction) || !t.asset || !t.tx_hash || !Number.isFinite(Date.parse(t.timestamp))) return false;
+    if (excluded.has(String(t.status || '').trim().toLowerCase()) || (Array.isArray(t.flags) && t.flags.some(f => noise.has(f)))) return false;
+    if (!t.contract && (tokenId(t) || ['nft', 'multi_token', 'token'].includes(t.kind))) return false;
+    if (!tokenId(t) && ['nft', 'multi_token'].includes(t.kind)) return false;
+    return !!magnitude(t.amount);
+  }
+  function larger(a, b) {
+    const left = magnitude(a.amount), right = magnitude(b.amount);
+    return left.order > right.order || (left.order === right.order && left.digits > right.digits) ? a : b;
+  }
+  const chronologically = (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp);
+
   // Received and sent of the network's own coin; amounts in different assets are never added together.
   function received(p) {
-    const v = (p.volumes || []).find(x => x.asset === (p.balance || {}).asset);
+    const v = (p.volumes || []).find(x => !x.contract && !tokenId(x) && x.asset === (p.balance || {}).asset);
     return v && v.incoming != null ? [[`Received / sent (${sampleWord(p)})`, `${e(fmtN(n(v.incoming)))} / ${e(fmtN(n(v.outgoing)))} ${e(v.asset)}`]] : [];
   }
 
   // Fixed points of the sample in time order. The largest transfer is the largest of the asset that moves most often.
   function milestones(p, rows) {
-    const dated = rows.filter(t => t.timestamp).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const dated = rows.filter(payment).sort(chronologically);
     if (dated.length < 2) return '';
-    const count = {}, days = {};
-    for (const t of dated) { count[t.asset] = (count[t.asset] || 0) + 1; const d = t.timestamp.slice(0, 10); days[d] = (days[d] || 0) + 1; }
-    const asset = Object.entries(count).sort((a, b) => b[1] - a[1])[0][0], big = dated.filter(t => t.asset === asset).reduce((m, t) => n(t.amount) > n(m.amount) ? t : m), busy = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
-    const at = [[dated[0].timestamp, 'First transfer', txLink(p.network, dated[0].tx_hash)], [big.timestamp, `Largest ${e(asset)} transfer: ${e(fmtN(n(big.amount)))}`, txLink(p.network, big.tx_hash)],
+    const groups = new Map(), days = new Map();
+    for (const t of dated) {
+      const key = keyOf(t), day = new Date(t.timestamp).toISOString().slice(0, 10);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+      days.set(day, (days.get(day) || 0) + 1);
+    }
+    const common = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+    const big = common.reduce(larger), busy = [...days].sort((a, b) => b[1] - a[1])[0];
+    const at = [[dated[0].timestamp, 'First transfer', txLink(p.network, dated[0].tx_hash)], [big.timestamp, `Largest ${e(nameOf(big))} transfer: ${e(big.amount)}`, txLink(p.network, big.tx_hash)],
       ...(busy[1] > 1 ? [[busy[0], `Busiest day: ${e(busy[1])} transfers`, '']] : []), [dated.at(-1).timestamp, 'Latest transfer', txLink(p.network, dated.at(-1).tx_hash)]];
-    return `<h4 class="mt" style="margin-bottom:10px">Wallet timeline</h4><div class="ds-timeline">${at.sort((a, b) => a[0].localeCompare(b[0])).map(([t, what, link]) => `<div><time>${e(t.slice(0, 10))}</time><br><b>${what}</b> ${link}</div>`).join('')}</div>`;
+    return `<h4 class="mt" style="margin-bottom:10px">Wallet timeline</h4><div class="ds-timeline" style="overflow-wrap:anywhere">${at.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0])).map(([t, what, link]) => `<div><time>${e(new Date(t).toISOString().slice(0, 10))}</time><br><b>${what}</b> ${link}</div>`).join('')}</div>`;
   }
 
   function strip(p) {
@@ -66,23 +104,24 @@
   }
 
   function donut(p) {
-    const vols = (p.volumes || []).map(v => ({a: v.asset, c: (v.in_count || 0) + (v.out_count || 0)})).filter(v => v.c).sort((x, y) => y.c - x.c);
-    if (!vols.length) return '<div class="ds-empty">No transfers by asset in the profile.</div>';
+    const vols = (p.volumes || []).map(v => ({a: nameOf(v), c: (v.in_count || 0) + (v.out_count || 0)})).filter(v => v.c).sort((x, y) => y.c - x.c);
+    const leftOut = globalThis.volumeExclusionsHtml?.(p) || '';
+    if (!vols.length) return '<div class="ds-empty">No qualifying transfers by asset in the profile.' + leftOut + '</div>';
     const top = vols.slice(0, 5); const rest = vols.slice(5).reduce((s, v) => s + v.c, 0); if (rest) top.push({a: 'Other', c: rest});
     const tot = top.reduce((s, v) => s + v.c, 0); let acc = 0; const R = 54, C = 2 * Math.PI * R;
     const arcs = top.map((v, i) => { const len = v.c / tot * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${PAL[i]}" stroke-width="20" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"><title>${e(v.a)}: ${v.c}</title></circle>`; acc += len; return s; }).join('');
     return `<div class="ds-donut"><svg width="140" height="140" role="img" aria-label="Transfers by asset">${arcs}<text x="70" y="68" text-anchor="middle" class="xv-big">${tot.toLocaleString()}</text><text x="70" y="86" text-anchor="middle" class="xv-ax">transfers</text></svg>` +
-      `<table class="xv-mini"><tbody>${top.map((v, i) => `<tr><td><i class="xv-dot" style="background:${PAL[i]}"></i>${e(v.a)}</td><td>${v.c.toLocaleString()}</td><td>${(v.c / tot * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>` +
-      '<p class="hint">Share of transfers by asset; amounts in different assets are not added together.</p>';
+      `<table class="xv-mini" style="overflow-wrap:anywhere"><tbody>${top.map((v, i) => `<tr><td><i class="xv-dot" style="background:${PAL[i]}"></i>${e(v.a)}</td><td>${v.c.toLocaleString()}</td><td>${(v.c / tot * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>` +
+      '<p class="hint">Share of qualifying transfers by asset. Amounts in different assets are not added together.' + leftOut + '</p>';
   }
 
   function funding(p, rows) {
-    const first = rows.filter(t => t.direction === 'in' && t.timestamp).sort((a, b) => a.timestamp.localeCompare(b.timestamp))[0];
-    if (!first) return '<div class="ds-empty">No incoming transfer in the profile.</div>';
+    const first = rows.filter(t => t.direction === 'in' && payment(t)).sort(chronologically)[0];
+    if (!first) return '<div class="ds-empty">No eligible incoming transfer with a time and amount in this profile.</div>';
     const cp = (p.counterparties || []).find(c => c.address === first.from_address) || {};
     const lab = (cp.labels || [])[0];
-    return `<div class="xv-fund"><div><small class="hint">From</small><b class="mono">${addrLink(p.network, first.from_address)}</b>${lab ? ` <span class="badge">${e(lab.label || lab.category)}</span>` : ''}</div>
-      <div><small class="hint">Amount</small><b>${e(fmtN(n(first.amount)) + ' ' + (first.asset || ''))}</b></div><div><small class="hint">Time</small><b>${e(fmtTime(first.timestamp))}</b></div>
+    return `<div class="xv-fund" style="overflow-wrap:anywhere"><div><small class="hint">From</small><b class="mono">${addrLink(p.network, first.from_address)}</b>${lab ? ` <span class="badge">${e(lab.label || lab.category)}</span>` : ''}</div>
+      <div><small class="hint">Amount</small><b>${e(first.amount + ' ' + nameOf(first))}</b></div><div><small class="hint">Time</small><b>${e(fmtTime(first.timestamp))}</b></div>
       <div><small class="hint">Transaction</small><b>${txLink(p.network, first.tx_hash)}</b></div></div>
       <p class="hint">${(p.coverage || {}).complete_history ? 'Earliest incoming transfer in the full history reported by the source.' : 'Earliest incoming transfer in the retrieved sample; older history may exist. Use Load more transactions for a longer window.'}</p>`;
   }

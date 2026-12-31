@@ -163,6 +163,43 @@ def fake_chain(monkeypatch):
     monkeypatch.setattr(trace, "get_adapter", lambda n: FakeBTC())
 
 
+def test_profile_reuses_eligible_instruments_without_rewriting_source_rows(fake_chain, monkeypatch):
+    from app.chains.base import transfer
+
+    sanctions.ingest(sdn_xml(V1))
+    rows = [
+        transfer("bitcoin", str(i), from_address=sender, to_address=receiver, amount=amount, asset="SAME",
+                 contract=contract, kind="token", status=status, address=SEED,
+                 timestamp=f"2026-01-02T00:0{i}:00+00:00")
+        for i, (sender, receiver, amount, contract, status) in enumerate([
+            (BAD, SEED, "900", "Mint", "pending"),
+            (HOP1, SEED, "3", "Mint", "success"),
+            (SEED, HOP1, "3", "MINT", "success"),
+            (SEED, HOP1, "9", "Mint", "dropped"),
+        ])
+    ]
+
+    async def history(self, address, *args, **kwargs):
+        return self.history_result(address, rows, complete=True)
+
+    monkeypatch.setattr(FakeBTC, "history", history)
+    out = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert out["first_funder"]["address"] == HOP1
+    assert out["exposure"]["direct_sanctioned"] == []
+    assert "rapid_movement" not in out["behaviour"]["triggered"]
+    assert out["behaviour"]["sample_transfers"] == 2
+    assert out["volume_exclusions"]["unsettled"] == 2
+    assert [r["asset"] for r in out["transfers"]] == ["SAME"] * 4
+    assert [r["status"] for r in out["transfers"]] == ["pending", "success", "success", "dropped"]
+    assert out["coverage"]["transfers"] == 4
+    assert out["coverage"]["eligible_movements"] == 2
+    assert {v["contract"] for v in out["volumes"]} == {"Mint", "MINT"}
+    rows[:] = rows[:1]
+    unavailable = asyncio.run(profile.build_profile("bitcoin", SEED))
+    assert unavailable["exposure"]["classification"] == "Insufficient data"
+    assert unavailable["behaviour"]["sample_transfers"] == 0
+
+
 def test_profile_exposure_behaviour_and_risk(fake_chain):
     sanctions.ingest(sdn_xml(V1))
     p = asyncio.run(profile.build_profile("bitcoin", HOP1))

@@ -9,6 +9,7 @@ themselves (classification, stated confidence, number of independent sources). S
 risk; the confidence is about whether the endpoint really is the exchange, so an investigator knows where to send a
 preservation or information request.
 """
+from app.intel.poisoning import _identity
 from app.intel.burn_addresses import is_nobody
 from app.intel.exposure_breakdown import SANCTION_HITS
 
@@ -16,9 +17,9 @@ STRONG = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
 
 
 def first_funder(items: list[dict], address: str, complete: bool, cp_labels: dict, cp_screens: dict) -> dict | None:
-    own = address.lower()
+    own = _identity(address)
     ins = [t for t in items if t.get("direction") == "in" and t.get("timestamp") and t.get("from_address")
-           and str(t["from_address"]).lower() != own and not is_nobody(t["from_address"])]  # newly created tokens have no funder
+           and _identity(str(t["from_address"])) != own and not is_nobody(t["from_address"])]  # newly created tokens have no funder
     if not ins:
         return None
     t = min(ins, key=lambda x: str(x["timestamp"]))
@@ -42,11 +43,11 @@ def endpoint_confidence(labels: list[dict]) -> tuple[str, str]:
 
 
 def exchange_endpoints(items: list[dict], address: str, cp_labels: dict) -> list[dict]:
-    own, agg = address.lower(), {}
+    own, agg = _identity(address), {}
     for t in items:
         d = t.get("direction")
         cp = t.get("from_address") if d == "in" else t.get("to_address") if d == "out" else None
-        if not cp or str(cp).lower() == own or not any(str(l.get("category")) == "exchange" for l in cp_labels.get(cp, [])):
+        if not cp or _identity(str(cp)) == own or not any(str(l.get("category")) == "exchange" for l in cp_labels.get(cp, [])):
             continue
         a = agg.setdefault(cp, {"address": cp, "in": 0, "out": 0, "assets": set()})
         a[d] += 1
@@ -67,8 +68,8 @@ def destination_priority(items: list[dict], address: str, cp_labels: dict, cp_sc
     and recency (10 if it is among the latest quarter of outgoing transfers)."""
     from app.intel.exposure_breakdown import category
 
-    own = address.lower()
-    outs = [t for t in items if t.get("direction") == "out" and t.get("to_address") and str(t["to_address"]).lower() != own]
+    own = _identity(address)
+    outs = [t for t in items if t.get("direction") == "out" and t.get("to_address") and _identity(str(t["to_address"])) != own]
     if not outs:
         return {"destinations": [], "note": "No outgoing transfers in the sample."}
     totals: dict[str, float] = {}

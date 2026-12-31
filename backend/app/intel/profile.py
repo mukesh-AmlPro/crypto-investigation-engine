@@ -2,25 +2,27 @@
 labels, sanctions screening, behaviour and risk."""
 import asyncio
 import time
-from collections import defaultdict
-from decimal import Decimal, InvalidOperation
+from collections import Counter, defaultdict
+from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains import replaced
-from app.chains.base import CACHE, ChainError, NotSupported, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, address_key, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
-from app.intel.poisoning import is_noise
+from app.intel.fund_models import _instrument
+from app.intel.poisoning import _identity, is_noise, is_unsettled
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
 
 
-def _d(v):
+def sample_amount(value) -> Decimal | None:
     try:
-        return Decimal(str(v)) if v not in (None, "") else Decimal(0)
-    except InvalidOperation:
-        return Decimal(0)
+        d = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return d if d.is_finite() and abs(d.adjusted()) <= 120 else None
 
 
 HISTORY_SECONDS = 60  # a slow source gives what it has; the page must not wait without end
@@ -78,25 +80,81 @@ async def collect_history(adapter, address: str, pages: int, start: str | None =
                    "source_retrievals": source_retrievals, "replaced_blocks": moved}
 
 
+def _asset_names(volumes: dict) -> dict:
+    """Retain single-symbol keys for older consumers. Disambiguate across the whole wallet."""
+    counts = Counter(asset for asset, _, _ in volumes)
+    names, used = {}, set()
+    for key in volumes:
+        asset, contract, token_id = key
+        label = asset
+        if counts[asset] > 1 or token_id:
+            label = f"{asset} ({contract or 'native'})" + (f" #{token_id}" if token_id else "")
+        # A provider may itself send a symbol that looks like our qualified name.
+        name, suffix = label, 1
+        while name in used:
+            suffix += 1
+            name = f"{label} [{suffix}]"
+        used.add(name)
+        names[key] = name
+    return names
+
+
 def summarise(items: list, address: str) -> dict:
+    summary, _ = _wallet_sample(items)
+    return summary
+
+
+def _wallet_sample(items: list) -> tuple[dict, list]:
+    with localcontext() as ctx:
+        # Match snapshot precision. The default Decimal context rounds large token amounts.
+        ctx.prec = max(ctx.prec, 200)
+        return _summarise(items)
+
+
+def _summarise(items: list) -> tuple[dict, list]:
     dated = sorted([t for t in items if t.get("timestamp")], key=lambda t: t["timestamp"])
     volumes = defaultdict(lambda: {"incoming": Decimal(0), "outgoing": Decimal(0), "in_count": 0, "out_count": 0, "contract": None})
-    cps = {}
+    excluded = {"unsettled": 0, "invalid_amount": 0, "missing_identity": 0}
+    cps, movements = {}, []
     for t in items:
         d = t.get("direction")
-        if d not in ("in", "out") or is_noise(t):
+        if is_noise(t):
             continue
-        v = volumes[(t["asset"], str(t.get("contract") or "").lower())]  # two tokens can share a symbol, one of them fake
-        v["contract"] = t.get("contract")
-        v["incoming" if d == "in" else "outgoing"] += _d(t.get("amount"))
-        v["in_count" if d == "in" else "out_count"] += 1
+        if is_unsettled(t):
+            excluded["unsettled"] += 1
+            continue
+        if d not in ("in", "out"):
+            continue
+        amount = sample_amount(t.get("amount"))
+        if amount is None or amount <= 0:
+            excluded["invalid_amount"] += 1
+            continue
+        contract, token_id = _instrument(t)
+        asset = str(t.get("asset") or "").strip()
+        kind = t.get("kind")
+        missing = (not asset or (not contract and (kind in ("token", "multi_token", "nft") or bool(token_id)))
+                   or (kind in ("nft", "multi_token") and not token_id))
+        key = (asset, contract, token_id)
+        if missing:
+            excluded["missing_identity"] += 1
+        else:
+            movements.append((t, key))
+            v = volumes[key]
+            v["contract"] = contract or None
+            v["incoming" if d == "in" else "outgoing"] += amount
+            v["in_count" if d == "in" else "out_count"] += 1
         cp = t.get("from_address") if d == "in" else t.get("to_address")
-        if not cp or cp in ("coinbase",):
+        if not cp or cp == "coinbase":
             continue
+        cp = _identity(cp)
         c = cps.setdefault(cp, {"address": cp, "in_count": 0, "out_count": 0, "assets": defaultdict(lambda: {"in": Decimal(0), "out": Decimal(0)}),
                                 "first_seen": t.get("timestamp"), "last_seen": t.get("timestamp"), "tx_hashes": []})
         c["in_count" if d == "in" else "out_count"] += 1
-        c["assets"][t["asset"]]["in" if d == "in" else "out"] += _d(t.get("amount"))
+        if not missing:
+            c["assets"][key][d] += amount
+        else:
+            # Still screen the observed counterparty even if no asset can be priced or summed.
+            c["amounts_omitted"] = c.get("amounts_omitted", 0) + 1
         ts = t.get("timestamp")
         if ts:
             c["first_seen"] = min(filter(None, [c["first_seen"], ts]))
@@ -104,8 +162,12 @@ def summarise(items: list, address: str) -> dict:
         if len(c["tx_hashes"]) < 5:
             c["tx_hashes"].append(t["tx_hash"])
     cp_list = sorted(cps.values(), key=lambda c: -(c["in_count"] + c["out_count"]))
+    names = _asset_names(volumes)
+    # Value-based panels group by asset name. Give them the same qualified keys
+    # without changing the source symbol on evidence, searches or citations.
+    eligible = [t if names[key] == t.get("asset") else {**t, "asset": names[key]} for t, key in movements]
     for c in cp_list:
-        c["assets"] = {a: {"in": str(v["in"]), "out": str(v["out"])} for a, v in c["assets"].items()}
+        c["assets"] = {names[k]: {"in": str(v["in"]), "out": str(v["out"])} for k, v in c["assets"].items()}
         c["interactions"] = c["in_count"] + c["out_count"]
     return {
         "transfers_in_sample": len(items),
@@ -113,10 +175,12 @@ def summarise(items: list, address: str) -> dict:
         "transaction_count_in_sample": len({t["tx_hash"] for t in items}),
         "first_seen_in_sample": dated[0]["timestamp"] if dated else None,
         "last_seen_in_sample": dated[-1]["timestamp"] if dated else None,
+        "volume_exclusions": excluded,
         "volumes": [{"asset": a, "contract": v["contract"], "incoming": str(v["incoming"]), "outgoing": str(v["outgoing"]),
-                     "in_count": v["in_count"], "out_count": v["out_count"]} for (a, _), v in volumes.items()],
+                     "in_count": v["in_count"], "out_count": v["out_count"], **({"token_id": tid} if tid else {})}
+                    for (a, _, tid), v in volumes.items()],
         "counterparties": cp_list,
-    }
+    }, eligible
 
 
 def defi_exposure(counterparties: list[dict]) -> dict:
@@ -162,7 +226,9 @@ async def balance_and_history(adapter, address: str, pages: int, balance_seconds
     finally:
         reading.cancel()
     if result.get("token_balances_note") and hasattr(adapter, "add_tokens_seen"):
-        seen = [(t["contract"].lower(), t.get("asset")) for t in items if t.get("contract") and t.get("direction") in ("in", "out") and not is_noise(t)]
+        seen = [(address_key(t["contract"]), t.get("asset")) for t in items
+                if isinstance(t.get("contract"), str) and t["contract"].strip()
+                and t.get("direction") in ("in", "out") and not is_noise(t) and not is_unsettled(t)]
         result = await adapter.add_tokens_seen(address, result, seen)
     return result, items, coverage
 
@@ -175,7 +241,10 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     if pages == 2:  # the default first view; slow sources (one RPC call per transaction) show one short page first
         pages = getattr(adapter, "first_view_pages", pages)
     result["balance"], items, coverage = await balance_and_history(adapter, a, pages)
-    summary = summarise(items, a)
+    summary, real = _wallet_sample(items)
+    coverage["eligible_movements"] = len(real)
+    omitted = summary["volume_exclusions"]
+    value_complete = bool(coverage.get("complete_history")) and not (omitted["invalid_amount"] or omitted["missing_identity"])
     coverage["transfers"] = len(items)
     result.update(summary)
     result["coverage"] = coverage
@@ -215,8 +284,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     exposure = {"direct_sanctioned": direct, "direct_high_risk": high_risk, "historical_sanctioned": historical,
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
-                                   "No direct exposure found in sample" if items and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    real = [t for t in items if not is_noise(t)]
+                                   "No direct exposure found in sample" if cp_addrs and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
     beh = behaviour.analyse(real, a, adapter.family, network)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
@@ -235,20 +303,21 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "behaviour_profile": dna.profile(real, a),
-        "time_view": wallet_time.view(items, a, bool(coverage.get("complete_history"))),
+        "time_view": wallet_time.view(real, a, value_complete),
         "exposure_breakdown": exposure_breakdown.breakdown(real, a, cp_labels, cp_screens, tier_map),
         "workspace_risk_tier": tier_map.get(a),
         "research_observation": research_obs,
         "entity_groups": entity_groups,
         "mbal_labels": mbal_labels,
-        "first_funder": funding.first_funder(real, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
+        "first_funder": funding.first_funder(real, a, value_complete, cp_labels, cp_screens),
         "exchange_endpoints": funding.exchange_endpoints(real, a, cp_labels),
         "destination_priority": funding.destination_priority(real, a, cp_labels, cp_screens),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
-                                 coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
-                                 counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),
+                                 coverage={"transfers": len(real), "complete_history": value_complete},
+                                 counterparties=summary["counterparties"],
+                                 last_seen=max((t["timestamp"] for t in real if t.get("timestamp")), default=None)),
         "history_notice": history_notice.assess(transfers=len(items), first_seen=summary["first_seen_in_sample"], last_seen=summary["last_seen_in_sample"],
                                                 complete_history=coverage.get("complete_history")),
         "data_freshness": data_freshness,
@@ -257,6 +326,12 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                         if not coverage.get("complete_history") else "Full history retrieved from the source.",
                         "Fund movement does not establish ownership or control of a wallet."],
     })
+    if any(omitted.values()):
+        result["limitations"].append(
+            f"Value analysis used {len(real)} of {len(items)} retrieved rows. Exclusions include "
+            f"{omitted['unsettled']} unsettled, {omitted['invalid_amount']} invalid or non-positive amounts "
+            f"and {omitted['missing_identity']} incomplete asset identifiers."
+        )
     from app.policy_templates import evaluate as evaluate_policy
     own_cats = [str(l.get("category") or "") for l in own_labels]
     if screen.get("classification") in ("Confirmed sanctions address match", "Potential match"):
