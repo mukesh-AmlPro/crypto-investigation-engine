@@ -466,7 +466,7 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green",
-          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capability matrix for target 50 networks: distinguish bounded history, finality, token/internal transfers, tracing, monitoring and freshness; no unsupported coverage claims.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: Network capability matrix by chain and feature, basic/advanced/full only with evidence; 50+ target, disclose unsupported/privacy limitations and archive coverage.",
+          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capability matrix for the existing registry (40-network maximum; no new networks): distinguish bounded history, finality, token/internal transfers, tracing, monitoring and freshness; no unsupported coverage claims.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: Network capability matrix by chain and feature, basic/advanced/full only with evidence; within the 40-network maximum, disclose unsupported/privacy limitations and archive coverage.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
