@@ -2,7 +2,17 @@
 // S12.20: the main investigation path through the real forms: wallet lookup, transaction lookup, then both into a case and its report.
 // Runs against browser_fixture_server.py (invented chain data, no provider). It also fails when any part of a page still says
 // "Loading" or "Retrieving" after its answer arrived, which unit tests of single panels missed in December 2026.
-const {chromium} = require('playwright');
+const playwright = require('playwright');
+// S12.20: AMLPRO_BROWSER_ENGINE=firefox or webkit runs the same path in Gecko or WebKit (the engine of Safari, not Safari itself).
+const ENGINE = process.env.AMLPRO_BROWSER_ENGINE || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(ENGINE)) throw new Error('AMLPRO_BROWSER_ENGINE must be chromium, firefox or webkit');
+// WebKit writes a request that a reload or download cancels to its console as "cannot load ... due to access control checks", and Playwright
+// reports that line as a page error although the app caught the failed request. Only that WebKit line is left out; any other error still fails.
+const pageErrors = page => {
+  const found = [];
+  page.on('pageerror', e => { if (!(ENGINE === 'webkit' && /due to access control checks\.?$/.test(e.message))) found.push(e.message); });
+  return found;
+};
 const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766';
 const WALLET = '1FixtureWa11etxxxxxxxxxxxxxxxxxxxx', SCAM = '1FixtureScamxxxxxxxxxxxxxxxxxxxxxx', TX = 'b2'.repeat(32), UNKNOWN = '99'.repeat(32);
@@ -27,23 +37,34 @@ async function settled(page, where) {
 async function keyboardPage(browser, viewport, route) {
   const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce', acceptDownloads: true}), page = await context.newPage();
   page.setDefaultTimeout(15000);
-  const focused = () => page.evaluate(() => {
+  const measure = () => page.evaluate(() => {
     const el = document.activeElement;
     if (!el || el === document.body) return null;
     const r = el.getBoundingClientRect(), style = getComputedStyle(el), notice = document.getElementById('cookieNotice')?.getBoundingClientRect();
     return {id: el.id, investigate: el.dataset.investigate || '', tx: el.dataset.tx || '', data: {...el.dataset}, tag: el.tagName, name: (el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent).trim().slice(0, 40),
       ring: (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none',
+      where: {top: Math.round(r.top), bottom: Math.round(r.bottom), notice: notice && Math.round(notice.top), scrollY: Math.round(scrollY), page: document.documentElement.scrollHeight, window: innerHeight},
       hidden: Boolean(notice) && !el.closest('#cookieNotice') && r.bottom > notice.top + 1 && r.top < notice.bottom && r.right > notice.left && r.left < notice.right};
   });
+  // WebKit scrolls a focused control into view only after the focus event, and the page lifts it above the cookie notice after that
+  // scroll, so a control that looks covered is measured once more two frames and 100 ms later.
+  const focused = async () => {
+    const now = await measure();
+    if (!now?.hidden) return now;
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
+    return measure();
+  };
   const tabTo = async (wanted, limit, key = 'Tab') => {
+    let last = null;
     for (let i = 0; i < limit; i++) {
       await page.keyboard.press(key);
       const now = await focused();
       if (!now) continue;
-      assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name));
+      last = now;
+      assert.ok(!now.hidden, at + 'the cookie notice hides ' + (now.id || now.name) + ' ' + JSON.stringify(now.where));
       if (wanted(now)) { assert.ok(now.ring, at + 'focus is visible on ' + (now.id || now.name)); return now; }
     }
-    throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted);
+    throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted + '; focus ended on ' + JSON.stringify(last && {id: last.id, tag: last.tag, name: last.name, data: last.data}));
   };
   await page.goto(base + '/dashboard/#' + route);
   await page.locator('#loginEmail').focus();
@@ -86,8 +107,7 @@ async function keyboardOnly(browser) {
 // S12.20.03: the work on a case without a mouse: open it, add a note, set the status, open an evidence file, export the report.
 async function keyboardCase(browser) {
   for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
-    const {at, context, page, focused, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'cases'), errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    const {at, context, page, focused, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'cases'), errors = pageErrors(page);
     const headers = {'X-CSRF-Token': (await context.cookies()).find(c => c.name === 'amlpro_csrf').value}, title = 'Keyboard case ' + viewport.width, note = 'Typed without a mouse';
     const made = await page.request.post(base + '/api/v1/cases', {headers, data: {title}});
     assert.equal(made.status(), 201);
@@ -129,7 +149,10 @@ async function keyboardCase(browser) {
     // Evidence file: its record of custody opens, and the file itself can be downloaded
     await press('the evidence file', f => f.data.dl !== undefined, 60);
     let file = page.waitForEvent('download');
+    const redrawn = answer('GET', '/api/v1/cases/' + id);   // after a download the case is read and drawn again
     await page.keyboard.press('Enter'); assert.equal((await file).suggestedFilename(), 'receipt.txt', at + 'the evidence file is downloaded');
+    assert.equal((await redrawn).status(), 200, at + 'the case is drawn again after the download');
+    await settled(page, at + 'Case after the download');
     await press('the custody record', f => f.data.custody !== undefined, 8);
     done = page.waitForResponse(r => r.url().includes('/custody'));
     await page.keyboard.press('Enter'); assert.equal((await done).status(), 200, at + 'custody record opened');
@@ -185,14 +208,14 @@ async function mobileLoginStability(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch(process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  const browser = await playwright[ENGINE].launch(ENGINE === 'chromium' && process.env.AMLPRO_CHROME_CHANNEL ? {channel: process.env.AMLPRO_CHROME_CHANNEL} : {});
+  console.log('engine: ' + ENGINE + ' ' + browser.version());
   try {
     for (const viewport of [{width: 1440, height: 900}, {width: 768, height: 1024}, {width: 360, height: 780}]) {
       const at = viewport.width + ' px: ';
       const context = await browser.newContext({viewport, reducedMotion: 'reduce'}), page = await context.newPage();
       page.setDefaultTimeout(15000);
-      const errors = [];
-      page.on('pageerror', e => errors.push(e.message));
+      const errors = pageErrors(page);
       const text = sel => page.locator(sel).innerText();
       const fits = async where => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), at + where + ' is wider than the screen');
       const open = async name => { await page.evaluate(n => { location.hash = '#' + n; }, name); await page.locator(`.page.active[data-page="${name}"]`).waitFor(); };

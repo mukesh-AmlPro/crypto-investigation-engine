@@ -145,6 +145,19 @@ class ReplayIn(BaseModel):
     model_config = {"extra": "forbid"}
     inputs: dict
     as_of: str = Field(min_length=10, max_length=40)
+    version: str | None = Field(default=None, min_length=3, max_length=80)
+
+
+def version_check(saved: str | None, running: str) -> dict:
+    """Say whether a replay ran with the model version the original score was made with (S7.23 regression check 4)."""
+    if saved is None:
+        return {"saved_version": None, "version_matches": None,
+                "version_note": "No saved version was given, so it is not known whether this is the version of the original score."}
+    if saved == running:
+        return {"saved_version": saved, "version_matches": True, "version_note": "The running version is the one the original score was made with."}
+    return {"saved_version": saved, "version_matches": False,
+            "version_note": f"The original score was made with {saved}; this replay ran with {running}. The result can differ because "
+                            "the model changed, not because the evidence changed. The model card lists what changed in each version."}
 
 
 @router.post("/awrm/replay")
@@ -164,7 +177,47 @@ def replay_awrm(payload: ReplayIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail=f"These inputs cannot be scored ({type(exc).__name__})")
     return {"model": "AWRM", "version": risk.METHODOLOGY_VERSION, "as_of": as_of.isoformat(),
             "inputs_sha256": input_hash({"inputs": payload.inputs, "as_of": as_of.isoformat()}),
-            "score": result.get("score"), "band": result.get("band"), "result": result}
+            "score": result.get("score"), "band": result.get("band"), **version_check(payload.version, risk.METHODOLOGY_VERSION),
+            "result": result}
+
+
+class TxTransfer(BaseModel):
+    model_config = {"extra": "ignore"}
+    from_address: str | None = Field(default=None, max_length=200)
+    to_address: str | None = Field(default=None, max_length=200)
+
+
+class TxReplayInputs(BaseModel):
+    model_config = {"extra": "forbid"}
+    transfers: list[TxTransfer] = Field(default_factory=list, max_length=2000)
+    screening: dict[str, dict] = Field(default_factory=dict, max_length=2000)
+    participants: list[str] = Field(default_factory=list, max_length=2000)
+    incomplete: bool = False
+    labels: dict[str, list[dict]] = Field(default_factory=dict, max_length=2000)
+    documented: dict | None = None
+    incidents: list[dict] = Field(default_factory=list, max_length=500)
+
+
+class TxReplayIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    inputs: TxReplayInputs
+    version: str | None = Field(default=None, min_length=3, max_length=80)
+
+
+@router.post("/atrm/replay")
+def replay_atrm(payload: TxReplayIn, user=Depends(get_current_user)):
+    """Re-score frozen evidence about one transaction. The transaction model does not depend on the time, so no as_of is needed."""
+    inputs = payload.inputs.model_dump()
+    documented = inputs["documented"]
+    if documented is not None and not all(isinstance(documented.get(k), str) and documented.get(k) for k in ("source", "source_url", "incident", "date")):
+        raise HTTPException(status_code=422, detail="A documented incident needs source, source_url, incident and date")
+    try:
+        result = risk.transaction_risk(**inputs)
+    except (TypeError, ValueError, KeyError, AttributeError) as exc:
+        raise HTTPException(status_code=422, detail=f"These inputs cannot be scored ({type(exc).__name__})")
+    return {"model": "ATRM", "version": risk.TX_METHODOLOGY_VERSION, "inputs_sha256": input_hash({"inputs": inputs}),
+            "score": result.get("score"), "band": result.get("band"), **version_check(payload.version, risk.TX_METHODOLOGY_VERSION),
+            "result": result}
 
 
 class DecisionIn(BaseModel):

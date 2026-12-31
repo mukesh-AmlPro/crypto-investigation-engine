@@ -243,6 +243,7 @@
     const manager = createScopedTokenManager({ apiCall, confirmRevoke: message => globalThis.confirm(message) });
     const reveal = byId('scopedTokenReveal'), secret = byId('scopedTokenSecret');
     function render() {
+      if (!section.isConnected) return;
       const message = byId('scopedTokenMessage'), list = byId('scopedTokenList');
       list.replaceChildren();
       if (manager.state.status === 'loading') message.textContent = 'Loading scoped API tokens…';
@@ -283,21 +284,25 @@
       button.disabled = true; message.textContent = 'Creating scoped API token…';
       try {
         await manager.create({name: byId('scopedTokenName').value, scopes, expiresInDays: byId('scopedTokenExpiry').value});
+        if (!section.isConnected) { manager.dismissSecret(); return; }
         byId('scopedTokenName').value = '';
         render();
       } catch (error) { message.textContent = error && error.message ? error.message : 'Could not create this API token.'; }
       finally { button.disabled = false; }
     });
     byId('scopedTokenRefresh').addEventListener('click', async () => {
-      byId('scopedTokenRefresh').disabled = true;
-      await manager.refresh(); render(); byId('scopedTokenRefresh').disabled = false;
+      const button = byId('scopedTokenRefresh');
+      button.disabled = true;
+      await manager.refresh(); render(); button.disabled = false;
     });
     byId('scopedTokenDismiss').addEventListener('click', () => { manager.dismissSecret(); render(); byId('scopedTokenMessage').textContent = 'One-time token cleared from this page.'; });
-    globalThis.addEventListener && globalThis.addEventListener('hashchange', () => {
-      if (globalThis.location && globalThis.location.hash !== '#accountSecurity') {
-        manager.dismissSecret(); secret.value = ''; reveal.classList.add('hidden');
-      }
-    });
+    const clearSecret = () => { manager.dismissSecret(); secret.value = ''; reveal.classList.add('hidden'); };
+    const onNavigate = () => { if (globalThis.location?.hash !== '#accountSecurity') clearSecret(); };
+    globalThis.addEventListener?.('hashchange', onNavigate);
+    document.addEventListener('amlpro:workspace-hidden', () => {
+      globalThis.removeEventListener?.('hashchange', onNavigate);
+      clearSecret();
+    }, { once: true });
     manager.refresh().then(render);
   }
 
@@ -322,6 +327,7 @@
     const credentialApi = globalThis.navigator && globalThis.navigator.credentials;
     const manager = createPasskeyManager({ apiCall, credentials: credentialApi, confirmRemove: message => globalThis.confirm(message) });
     function render() {
+      if (!section.isConnected) return;
       const status = manager.state.status, message = byId('passkeyMessage'), list = byId('passkeyList'), form = byId('passkeyForm');
       list.replaceChildren();
       if (status === 'loading') message.textContent = 'Loading passkeys…';
@@ -373,8 +379,14 @@
     passwordRules();
     ['loginEmail', 'codeEmail', 'forgotEmail'].forEach(trimEmail);
     emailHealth();
-    mountPasskeyManager();
-    mountScopedTokenManager();
+    document.addEventListener('amlpro:workspace-ready', () => {
+      mountPasskeyManager();
+      mountScopedTokenManager();
+    });
+    document.addEventListener('amlpro:workspace-hidden', () => {
+      byId('passkeyManager')?.remove();
+      byId('scopedTokenManager')?.remove();
+    });
     byId('emailTestBtn') && byId('emailTestBtn').addEventListener('click', async () => {
       const m = byId('emailTestMsg'), b = byId('emailTestBtn');
       b.disabled = true; msg(m, 'Sending…', '');

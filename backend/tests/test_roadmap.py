@@ -25,6 +25,21 @@ def test_roadmap_md_is_in_sync_with_the_json():
         "Run: python scripts/roadmap.py"
 
 
+def test_multiline_next_steps_keep_their_parent_and_subtask_cells():
+    data = roadmap.load()
+    parent = next(i for group in data["sections"] for i in group["items"] if i.get("subtasks"))
+    child = parent["subtasks"][0]
+    parent["next"] = "Review sources\r\nConfirm | scope\nCheck evidence"
+    child["next"] = "Inspect\rVerify"
+    lines = roadmap.render(data).splitlines()
+    for item, expected in [(parent, "Review sources<br>Confirm / scope<br>Check evidence"),
+                           (child, "Inspect<br>Verify")]:
+        row, = [line for line in lines if line.startswith(f"| {item['id']} |")]
+        assert row.count("|") == 9
+        assert row.split("|")[7].strip() == expected
+    assert parent["next"].startswith("Review sources\r\n")
+
+
 def test_master_progress_dashboard_is_generated_from_parent_and_subtask_statuses():
     data = roadmap.load()
     assert data["progress_summary"] == roadmap.progress_summary(data)

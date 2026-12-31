@@ -18,7 +18,7 @@ WHY = {"days": 7, "reason": "Known payroll wallet"}
 @pytest.fixture
 def notified(monkeypatch):
     sent = []
-    monkeypatch.setattr(monitoring, "_notify", lambda db, owner, alert: sent.append(alert["tx_hash"]))
+    monkeypatch.setattr(monitoring, "_notify", lambda db, owner, alert, repeat=None: sent.append(alert["tx_hash"]))
     return sent
 
 
