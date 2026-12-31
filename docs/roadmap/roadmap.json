@@ -3773,8 +3773,8 @@
               "id": "S4.15.04",
               "title": "Mint pause blacklist controls",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: mint, pause and blacklist functions, each found, not found or unknown; never presented as safe. Live on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
-              "next": "Custom function names can be missed."
+              "evidence": "2026-12-24: mint, pause and blacklist functions, each found, not found or unknown; never presented as safe. Live on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open. 2026-12-31: a custom function name no longer gives a wrong 'not found'. When the verified ABI declares an event of the control (Paused, Blacklisted, Frozen, Minted, Upgraded and similar) but no function name matches, the control is unknown and the note names the event. Tests: backend/tests/test_contract_event_hints.py (3). Fixture ABIs only.",
+              "next": "A control with a custom name and no event is still missed; without a verified ABI only known selectors are found."
             },
             {
               "id": "S4.15.05",

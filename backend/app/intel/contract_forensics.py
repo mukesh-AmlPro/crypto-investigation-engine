@@ -24,6 +24,14 @@ NAME_RULES = {
     "roles": re.compile(r"ownership$|^(set|change|transfer|update)_?(owner|admin$|masterminter|pauser|blacklister|rescuer)"
                         r"|^(grant|revoke)role$", re.I),
 }
+# Event names that belong to a control; read only to avoid a wrong "not found" (S4.15.04).
+EVENT_RULES = {
+    "mint": re.compile(r"^(mint|minted|tokensminted|issue|issued)$", re.I),
+    "pause": re.compile(r"^(paused|unpaused|pause|unpause|tradingenabled|tradingdisabled)$", re.I),
+    "blacklist": re.compile(r"black_?list|deny_?list|block_?list|frozen|freeze|blackfunds", re.I),
+    "upgrade": re.compile(r"^(upgraded|beaconupgraded|adminchanged|diamondcut|implementationchanged)$", re.I),
+    "roles": re.compile(r"^(ownershiptransferred|rolegranted|rolerevoked|ownerchanged|adminchanged)$", re.I),
+}
 KNOWN_SIGNATURES = {
     "mint": ["mint(address,uint256)", "mint(uint256)", "mint(address)", "safeMint(address)", "safeMint(address,uint256)",
              "mintBatch(address,uint256[],uint256[],bytes)", "issue(uint256)", "configureMinter(address,uint256)",
@@ -73,7 +81,7 @@ def scan_bytecode(code) -> tuple[set, set]:
 
 async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
     """Functions of one contract (the address itself, or the implementation behind a proxy)."""
-    out = {"role": role, "address": address, "basis": None, "functions": [], "related_read_only": [],
+    out = {"role": role, "address": address, "basis": None, "functions": [], "related_read_only": [], "related_events": [],
            "complete": False, "note": None, "abi_record": None, "match_flags": {}, "code_read": False,
            "state_changing": []}
     reason = "No verified ABI was returned."
@@ -98,6 +106,12 @@ async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
             name = item.get("name")
             if item.get("type") == "fallback" and DELEGATECALL in opcodes and role not in ("proxy", "diamond"):
                 out.update(complete=False, note="This contract can forward calls to other code that was not analysed.")
+            if item.get("type") == "event" and isinstance(name, str):
+                # S4.15.04: an event of the control can show it exists under a function name the rules do not know.
+                for category, rule in EVENT_RULES.items():
+                    if rule.search(name):
+                        out["related_events"].append({"category": category, "event": name[:80]})
+                continue
             if item.get("type") != "function" or not isinstance(name, str):
                 continue
             read_only = item.get("stateMutability") in ("view", "pure") or item.get("constant") is True
@@ -127,10 +141,15 @@ def summarise_controls(targets: list[dict], proxy_known: bool) -> list[dict]:
         found = [{**{k: f[k] for k in ("signature", "selector")}, "contract": t["address"], "role": t["role"],
                   "basis": t["basis"]} for t in targets for f in t["functions"] if f["category"] == category]
         hinted = any(f["category"] == category for t in targets for f in t["related_read_only"])
+        events = sorted({f["event"] for t in targets for f in t.get("related_events", []) if f["category"] == category})
+        hinted = hinted or bool(events)
         status = "found" if found else "not_found" if exhaustive and not hinted else "unknown"
         rows.append({"control": category, "label": label, "status": status, "functions": found[:40],
                      "note": "The function exists. Who can call it was not checked, and this is not proof of misuse." if found
-                     else NOT_FOUND_NOTE if status == "not_found" else UNKNOWN_NOTE})
+                     else NOT_FOUND_NOTE if status == "not_found" else
+                     (f"No matching function name, but the ABI declares the event {', '.join(events[:3])}, so this control may exist "
+                      "under another function name." if events else UNKNOWN_NOTE),
+                     **({"events": events[:10]} if events and not found else {})})
     return rows
 
 
