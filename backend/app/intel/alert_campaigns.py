@@ -1,6 +1,7 @@
 """Open alerts that report the same outside address or the same transaction, across wallets and rules (roadmap S6.17.02).
 
-A view only: no alert is removed, merged or closed here, and nothing is sent. Addresses labelled as services (exchanges, bridges and so
+The view removes, merges and closes nothing. repeat_of() lets monitoring hold back the repeated email or chat message of a
+campaign; the alert itself is always stored. Addresses labelled as services (exchanges, bridges and so
 on) do not form a group, because unrelated wallets use them.
 """
 import json
@@ -48,7 +49,7 @@ def campaigns(db, user: dict, now: datetime | None = None) -> dict:
             other = None
         if isinstance(other, str) and other:
             by_address.setdefault((r["network"], one_form(other)), []).append(r)
-        if re.fullmatch(r"(0x)?[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{80,90}", r["tx_hash"] or ""):  # not a marker such as "gap:…"
+        if _tx_key(r["tx_hash"]):
             by_tx.setdefault((r["network"], r["tx_hash"]), []).append(r)
     groups, used, services = [], set(), 0
     for (network, address), alerts in sorted(by_address.items(), key=lambda g: (-len(g[1]), g[0])):
@@ -65,6 +66,57 @@ def campaigns(db, user: dict, now: datetime | None = None) -> dict:
     groups.sort(key=lambda g: (-RANK.get(g["highest_severity"], 0), -g["alert_count"], g["value"]))
     return {"items": groups[:MAX_GROUPS], "group_count": len(groups), "alerts_read": len(rows), "days": DAYS, "partial": truncated,
             "services_left_out": services, "note": NOTE}
+
+
+def _tx_key(tx_hash: str | None) -> bool:
+    return bool(re.fullmatch(r"(0x)?[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{80,90}", tx_hash or ""))  # not a marker such as "gap:…"
+
+
+def repeat_of(db, alert: dict) -> dict | None:
+    """The earlier open alert that already told the same owner about this campaign, or None.
+
+    Same rule as the grouped view: the same outside address seen from another watched wallet (services left out), or the same
+    transaction. Only an earlier alert of at least the same severity counts, so a more serious alert is still sent. The new
+    alert is stored either way; only the repeated email or chat message is held back.
+    """
+    try:
+        other = json.loads(alert.get("details_json") or "{}").get("counterparty")
+    except (ValueError, AttributeError):
+        other = None
+    other = one_form(other) if isinstance(other, str) and other else None
+    tx = alert.get("tx_hash") if _tx_key(alert.get("tx_hash")) else None
+    if not other and not tx:
+        return None
+    since = (datetime.fromisoformat(alert["created_at"]) - timedelta(days=DAYS)).isoformat()
+    rows = db.execute("""SELECT id, address, severity, tx_hash, details_json, created_at FROM monitor_alerts
+                         WHERE tenant_id=? AND owner_user_id=? AND network=? AND id<>? AND status<>'resolved'
+                         AND created_at>=? AND created_at<=? ORDER BY created_at, id LIMIT ?""",
+                      (alert["tenant_id"], alert["owner_user_id"], alert["network"], alert["id"], since, alert["created_at"],
+                       MAX_ALERTS)).fetchall()
+    level, service = RANK.get(alert["severity"], 0), None
+    for r in rows:
+        if RANK.get(r["severity"], 0) < level:
+            continue
+        try:
+            earlier = json.loads(r["details_json"] or "{}")
+        except ValueError:
+            earlier = {}
+        earlier = earlier if isinstance(earlier, dict) else {}
+        root = earlier.get("notification_grouped_with")
+        sent_id = root["id"] if isinstance(root, dict) and isinstance(root.get("id"), str) else r["id"]  # the alert that was sent
+        if tx and r["tx_hash"] == tx:
+            return {"id": sent_id, "kind": "transaction", "value": tx}
+        counterparty = earlier.get("counterparty")
+        if not other or not isinstance(counterparty, str) or not counterparty or one_form(counterparty) != other:
+            continue
+        if one_form(r["address"]) == one_form(alert["address"]) and not isinstance(root, dict):
+            continue  # one wallet seeing an address twice is not a campaign
+        if service is None:
+            service = any(l.get("category") in SERVICE_CATEGORIES for l in
+                          labels_for(db, alert["network"], [other], alert["tenant_id"] or "default").get(other, []))
+        if not service:
+            return {"id": sent_id, "kind": "address", "value": other}
+    return None
 
 
 @router.get("")
