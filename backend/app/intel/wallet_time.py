@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from statistics import median
 
-from app.intel.poisoning import is_noise
+from app.intel.poisoning import _identity, is_noise
 
 RECENT = timedelta(days=30)
 MIN_PAST = timedelta(days=14)     # the earlier part must cover at least this
@@ -82,7 +82,7 @@ def _measures(rows: list[tuple], days: float, known: set | None) -> dict:
     for _, _, _, t in rows:
         amount = _amount(t.get("amount"))
         if amount is not None:
-            asset_rows[(str(t.get("asset") or "?"), str(t.get("contract") or "").lower())].append(amount)
+            asset_rows[(str(t.get("asset") or "?"), _identity(str(t.get("contract") or "")))].append(amount)
     others = {r[2] for r in rows if r[2]}
     return {"transfers": len(rows), "days": round(days, 1), "per_day": round(len(rows) / days, 3),
             "sent_share": round(sum(r[1] == "out" for r in rows) / len(rows), 3), "addresses": len(others),
