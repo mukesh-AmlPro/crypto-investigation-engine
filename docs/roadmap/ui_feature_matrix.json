@@ -4705,7 +4705,7 @@
       "functional_status": "IN PROGRESS",
       "visualisation": "Score gauge with contribution waterfall",
       "controls": "factor expand, model version selector",
-      "data_source": "/api/v1/risk-models, /api/v1/risk-models/awrm/replay, /api/v1/risk-models/decisions",
+      "data_source": "/api/v1/risk-models, /api/v1/risk-models/atrm/replay, /api/v1/risk-models/awrm/replay, /api/v1/risk-models/decisions",
       "visual_completion_pct": 0,
       "visual_evidence": "",
       "applicable": true,
