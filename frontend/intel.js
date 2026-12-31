@@ -746,6 +746,40 @@ function transactionSummary(tx, decoded = null) {
       clean(t.amount, 48) + ' ' + clean(t.asset, 32) + ' (' + clean(t.kind, 32) + ')');
     parts.push('Normalized transfer records (' + transfers.length + '): ' + shown.join('; ') +
       (transfers.length > shown.length ? '; ' + (transfers.length - shown.length) + ' more not listed.' : '.'));
+    if (transfers.length > shown.length) {
+      // S4.6.01: many transfers. Exact decimal totals per asset and contract; NFTs are counted, never summed.
+      const addDecimal = (a, b) => {
+        const [ai, af = ''] = a.split('.'), [bi, bf = ''] = b.split('.'), width = Math.max(af.length, bf.length);
+        const sum = (BigInt(ai + af.padEnd(width, '0')) + BigInt(bi + bf.padEnd(width, '0'))).toString().padStart(width + 1, '0');
+        const whole = sum.slice(0, sum.length - width), frac = sum.slice(sum.length - width).replace(/0+$/, '');
+        return frac ? whole + '.' + frac : whole;
+      };
+      const party = v => typeof v === 'string' && v.trim() ? v.trim().toLowerCase() : null;
+      const senders = new Set(transfers.map(t => party(t.from_address)).filter(Boolean));
+      const receivers = new Set(transfers.map(t => party(t.to_address)).filter(Boolean));
+      const groups = new Map();
+      for (const t of transfers) {
+        const nft = t.kind === 'nft' || t.kind === 'multi_token';
+        const key = (nft ? 'nft|' : 'ft|') + clean(t.asset, 32) + '|' + String(t.contract || '').toLowerCase();
+        const g = groups.get(key) || {asset: clean(t.asset, 32), contract: String(t.contract || ''), nft, count: 0, total: '0', unknown: 0};
+        g.count += 1;
+        const amount = typeof t.amount === 'number' && Number.isFinite(t.amount) && t.amount >= 0 ? String(t.amount) : t.amount;
+        if (!nft && typeof amount === 'string' && /^\d+(\.\d+)?$/.test(amount.trim())) g.total = addDecimal(g.total, amount.trim());
+        else if (!nft) g.unknown += 1;
+        groups.set(key, g);
+      }
+      const symbols = [...groups.values()].reduce((m, g) => m.set(g.asset, (m.get(g.asset) || 0) + 1), new Map());
+      const label = g => g.asset + (symbols.get(g.asset) > 1 && g.contract ? ' (contract ' + clean(g.contract, 12) + '…)' : '');
+      const lines = [...groups.values()].sort((a, b) => b.count - a.count).map(g => g.nft
+        ? g.count + ' NFT or multi-token transfer(s) of ' + label(g)
+        : g.total + ' ' + label(g) + ' in ' + g.count + ' transfer(s)' + (g.unknown ? ', ' + g.unknown + ' without a readable amount' : ''));
+      parts.push('Across all ' + transfers.length + ' listed records: ' + senders.size + ' sender(s), ' + receivers.size + ' receiver(s); ' +
+        lines.slice(0, 6).join('; ') + (lines.length > 6 ? '; ' + (lines.length - 6) + ' more asset(s).' : '.') +
+        ' Totals add listed records only and are not netted between parties.');
+    }
+    if (tx.transfers_truncated === true) {
+      parts.push('The source returned only part of the transfers of this transaction; counts and totals cover the listed records only.');
+    }
   } else {
     parts.push('No transfer records were returned; this does not establish that no value moved.');
   }
