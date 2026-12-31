@@ -629,7 +629,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S9.5.01 | CODE COMPLETE | Investigation query cost estimator | Check after live traces; earlier use is recorded only from deployment on. | no production observation written down |
 | S9.6.01 | CODE COMPLETE | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
-| S10.15.03 | CODE COMPLETE | Recovery scam intelligence | English and Hindi only. No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
+| S10.15.03 | CODE COMPLETE | Recovery scam intelligence | English, Hindi and Spanish only. No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S11.9.02 | CODE COMPLETE | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | CODE COMPLETE | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | CODE COMPLETE | Colour system | Styles written inside pages, if wanted. | no production observation written down |
