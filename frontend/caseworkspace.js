@@ -41,7 +41,10 @@
       // The button that opened the case went away with the list; without this the next Tab starts at the top of the page.
       const at = document.activeElement;
       if (fresh && detail.closest('.page.active') && (!at || at === document.body || at.closest('.pt-off'))) { const h = $('selectedCaseTitle'); h.tabIndex = -1; h.focus({preventScroll: true}); }
-      $('caseStrip').innerHTML = stripHtml(c, [], networkOf); $('caseActions').innerHTML = actionsHtml(c);
+      // The row is drawn again after every save or download; whoever works with the keyboard keeps the same action.
+      const acts = $('caseActions'), held = acts.contains(document.activeElement) ? [...document.activeElement.attributes].filter(a => a.name.startsWith('data-case-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+      $('caseStrip').innerHTML = stripHtml(c, [], networkOf); acts.innerHTML = actionsHtml(c);
+      if (held) acts.querySelector(held)?.focus({preventScroll: true});
       document.dispatchEvent(new CustomEvent('amlpro:case-open'));
       tabs.count('case', 'notes', (c.evidence_files || []).filter(f => !f.deleted_at).length + (c.notes || []).length);
       api(`/api/v1/cases/${encodeURIComponent(id)}/tasks`).then(d => d.items || [], () => null).then(list => { if (selectedCaseId !== id) return; $('caseStrip').innerHTML = stripHtml(c, list, networkOf); tabs.count('case', 'tasks', (list || []).filter(t => t.status === 'open').length); });

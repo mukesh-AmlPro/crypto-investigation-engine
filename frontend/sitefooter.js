@@ -65,6 +65,23 @@
     // Keep space free under the page, so the notice never hides the control that has keyboard focus.
     const room = px => { document.documentElement.style.scrollPaddingBottom = px ? px + 'px' : ''; document.body.style.paddingBottom = px ? px + 'px' : ''; };
     room(bar.offsetHeight + 28);
+    // Firefox does not scroll a focused control that is already inside the window, even when the notice covers it
+    // (scroll-padding only counts when it has to scroll), so move the page up by the part that is covered (WCAG 2.4.11).
+    // WebKit scrolls the control into view only after the focus event (and after the frame callbacks), so the check is made
+    // again in the next frame, after the first scroll that follows the focus, and 80 ms later.
+    const lift = target => {
+      if (!bar.isConnected || !target || bar.contains(target) || !target.getBoundingClientRect || document.activeElement !== target) return;
+      const r = target.getBoundingClientRect(), n = bar.getBoundingClientRect();
+      const covered = r.bottom > n.top && r.top < n.bottom && r.right > n.left && r.left < n.right;
+      if (covered) window.scrollBy({top: Math.ceil(r.bottom - n.top) + 12, behavior: 'instant'});
+    };
+    document.addEventListener('focusin', event => {
+      lift(event.target);
+      const later = () => lift(event.target);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(later);
+      window.addEventListener('scroll', later, {once: true, passive: true});
+      setTimeout(() => { window.removeEventListener('scroll', later); later(); }, 80);
+    });
   }
 
   function start() {
