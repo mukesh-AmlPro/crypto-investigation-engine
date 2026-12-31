@@ -138,6 +138,53 @@ FRENCH = {
     "authority": r"\b(?:police|gendarmerie|interpol|parquet|brigade (?:de|des) cybercriminalité|agent fédéral)\b",
     "pressure": r"\b(?:agissez maintenant|immédiatement|sous (?:24|48) ?h(?:eures)?|aujourd'hui seulement|dernière chance|n'en parlez à personne|gardez le secret)\b",
 }
+# German, Turkish and Indonesian (S10.15.03).
+GERMAN = {
+    "fee_first": r"\b(?:zahlen|zahlen sie|überweisen|überweisen sie) (?:zuerst |vorab |im voraus )?(?:eine |die )?(?:gebühr|steuer|kaution|bearbeitungsgebühr)\b|\b(?:freigabe|bearbeitungs|auszahlungs|rückholungs)gebühr\b|\bvorauszahlung\b",
+    "wallet_secret": r"\b(?:senden|schicken|nennen|geben|teilen)\b[^.\n]{0,40}\b(?:seed[- ]?phrase|wiederherstellungsphrase|privaten schlüssel|passwort|code)\b|\bwallet (?:validieren|synchronisieren|verbinden)\b",
+    "guarantee": r"\bgarantiert\b|\b100 ?% (?:garantie|zurück|erstattung)\b|\bgeld[- ]zurück[- ]garantie\b",
+    "remote_access": r"\b(?:fernzugriff|fernwartung|bildschirm teilen)\b",
+    "hacker": r"\b(?:ethische[rn]? hacker|einen hacker beauftragen|transaktion (?:rückgängig machen|zurückholen))\b",
+    "authority": r"\b(?:polizei|bka|lka|interpol|staatsanwaltschaft|cybercrime[- ]abteilung)\b",
+    "pressure": r"\b(?:sofort|innerhalb von (?:24|48) stunden|nur heute|letzte chance|sagen sie niemandem|erzählen sie niemandem|streng geheim)\b",
+}
+TURKISH = {
+    "fee_first": r"(?:önce|peşin) (?:bir )?(?:ücret|komisyon|vergi|depozito)|(?:serbest bırakma|işlem|çekim|iade) (?:ücreti|komisyonu|vergisi)|ön ödeme",
+    "wallet_secret": r"(?:gönderin|gönder|paylaşın|paylaş|söyleyin|söyle|girin)[^.\n]{0,40}(?:kurtarma ifadesi|gizli anahtar|özel anahtar|şifre|parola|kod)|(?:kurtarma ifadesi|özel anahtar|şifre|parola|kod)\w* (?:gönderin|paylaşın|söyleyin|girin)|cüzdan(?:ınızı)? (?:doğrula|senkronize|bağla)",
+    "guarantee": r"garanti(?:li|liyoruz)?|% ?100 (?:iade|garanti)",
+    "remote_access": r"uzaktan erişim|ekran paylaşımı",
+    "hacker": r"etik hacker|hacker tutun|işlemi geri (?:al|çevir)",
+    "authority": r"emniyet|polis|siber suçlar|savcılık|interpol",
+    "pressure": r"hemen|derhal|(?:24|48) saat içinde|sadece bugün|son şans|kimseye söylemeyin|gizli tutun",
+}
+INDONESIAN = {
+    "fee_first": r"\b(?:bayar|transfer|kirim)(?:kan)? (?:dulu |terlebih dahulu |di muka )?(?:biaya|pajak|deposit|komisi)\b|\bbiaya (?:pencairan|penarikan|pemulihan|administrasi|pembukaan)\b",
+    "wallet_secret": r"\b(?:kirim(?:kan)?|berikan|bagikan|masukkan|sebutkan)\b[^.\n]{0,40}\b(?:frasa pemulihan|seed phrase|kunci pribadi|kata sandi|password|kode otp|kode)\b|\b(?:validasi|sinkronkan|hubungkan) dompet\b",
+    "guarantee": r"\bdijamin\b|\bgaransi\b|\b100 ?% (?:kembali|dijamin|aman)\b",
+    "remote_access": r"\b(?:akses jarak jauh|berbagi layar)\b",
+    "hacker": r"\b(?:hacker etis|sewa hacker|membatalkan transaksi)\b",
+    "authority": r"\b(?:polisi|polri|bareskrim|interpol|kejaksaan|siber polri)\b",
+    "pressure": r"\b(?:segera|sekarang juga|dalam (?:24|48) jam|hanya hari ini|kesempatan terakhir|jangan beritahu siapa pun|rahasiakan)\b",
+}
+_GERMAN_NOT = re.compile(r"\b(?:nie|niemals|kein(?:e|en)?|nicht|ohne)\b[^.!?;,]{0,25}$", re.I)
+_TURKISH_NOT = re.compile(r"(?:asla|hiçbir zaman|istemeyiz|istemiyoruz)[^.!?;,]{0,25}$", re.I)
+_TURKISH_NOT_AFTER = re.compile(r"^[^.!?;,]{0,25}(?:istemeyiz|istemiyoruz|almayız|almıyoruz|paylaşmayın|söylemeyin)", re.I)
+_INDONESIAN_NOT = re.compile(r"\b(?:tidak|tak|jangan|tanpa|tidak pernah)\b[^.!?;,]{0,25}$", re.I)
+
+
+def _said_german(pattern: str, text: str) -> bool:
+    """German often puts "nie" or "nicht" right after the verb ("Teilen Sie nie Ihr Passwort"), inside the matched phrase."""
+    inside = re.compile(r"\b(?:nie|niemals|nicht|kein(?:e|en)?)\b", re.I)
+    return any(not (_GERMAN_NOT.search(text[max(0, m.start() - 40):m.start()]) or inside.search(m.group(0)))
+               for m in re.finditer(pattern, text, re.I))
+
+
+def _said_turkish(pattern: str, text: str) -> bool:
+    """Turkish puts the negation in the verb after the phrase ("önce ücret istemeyiz")."""
+    return any(not (_TURKISH_NOT.search(text[max(0, m.start() - 40):m.start()]) or _TURKISH_NOT_AFTER.search(text[m.end():m.end() + 30]))
+               for m in re.finditer(pattern, text, re.I))
+
+
 _RUSSIAN_NOT = re.compile(r"(?:никогда|не|без)\s+(?:\S+\s+){0,3}$", re.I)
 _FRENCH_NOT = re.compile(r"\b(?:jamais|ne|n'|sans|pas)\b[^.!?;,]{0,25}$|\bn'\w*[^.!?;,]{0,25}$", re.I)
 
@@ -201,7 +248,10 @@ def check_offer(text: str) -> dict:
              if _said(pattern, plain) or (i in HINDI and _said_hindi(HINDI[i], plain)) or (i in SPANISH and _said_spanish(SPANISH[i], plain))
              or (i in PORTUGUESE and _said_spanish(PORTUGUESE[i], plain))
              or (i in RUSSIAN and _said_with(_RUSSIAN_NOT, RUSSIAN[i], plain))
-             or (i in FRENCH and _said_with(_FRENCH_NOT, FRENCH[i], plain))]
+             or (i in FRENCH and _said_with(_FRENCH_NOT, FRENCH[i], plain))
+             or (i in GERMAN and _said_german(GERMAN[i], plain))
+             or (i in TURKISH and _said_turkish(TURKISH[i], plain))
+             or (i in INDONESIAN and _said_with(_INDONESIAN_NOT, INDONESIAN[i], plain))]
     hosts = list(dict.fromkeys(h.lower() for h in _HOST.findall(plain)))[:20]
     wallets = list(dict.fromkeys(_WALLET.findall(plain)))[:20]
     sites = [{"website": h, "listed": open_lists.check(h)["listed"]} for h in hosts]
