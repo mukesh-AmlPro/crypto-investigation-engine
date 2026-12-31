@@ -57,7 +57,7 @@ async function api(path, options={}, retried=false) {
     assertCurrentSession(account);
     if (confirmed) return api(path, options, true);
   }
-  if (response.status===401 && signedInUser && !path.startsWith('/api/v1/auth/')) { signedInUser=null; msg($('loginMessage'),errorText(data,401)+'. Please sign in again.','error'); showAuth('login'); }
+  if (response.status===401 && signedInUser && !path.startsWith('/api/v1/auth/')) leaveWorkspace('expired');
   if (!response.ok) { const err=new Error(errorText(data,response.status)); err.status=response.status; throw err; }
   return data;
 }
@@ -252,6 +252,36 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 
 
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
+function hideWorkspace() {
+ signedInUser=null;
+ pendingMfaToken=null;
+ cancelWorkspaceReads();
+ closeStepUp(false);
+ $('appShell').classList.add('hidden');
+ document.dispatchEvent(new Event('amlpro:workspace-hidden'));
+ for (const key of ['amlpro_tabs','amlpro_work_case','amlpro_pending_search']) {
+  try { sessionStorage.removeItem(key); } catch {}
+ }
+}
+function leaveWorkspace(reason) {
+ if (signedInUser) hideWorkspace();
+ // A new document discards private drafts, open cases and in-memory graph data.
+ // Only a fixed notice code survives. Never reuse a case URL for another login.
+ try { sessionStorage.setItem('amlpro_logout_notice',reason); } catch {}
+ location.replace(location.pathname+'?signed-out=1');
+}
+function signedOutScreen() {
+ history.replaceState(null,'',location.pathname);
+ showAuth('login');
+ let notice;
+ try {
+  notice=sessionStorage.getItem('amlpro_logout_notice');
+  sessionStorage.removeItem('amlpro_logout_notice');
+ } catch {}
+ if (notice==='password') msg($('loginMessage'),'Password changed. All sessions were signed out. Sign in with your new password.','success');
+ else if (notice==='expired') msg($('loginMessage'),'Your session ended. Please sign in again.','error');
+ else if (notice!=='confirmed') msg($('loginMessage'),'Sign-out could not be confirmed. Close this browser and check your sessions when reconnected.','error');
+}
 function showAuth(mode){
  if (!signedInUser) cancelWorkspaceReads();
  document.dispatchEvent(new Event('amlpro:workspace-hidden'));
@@ -330,15 +360,10 @@ $('enrollDone').addEventListener('click',async()=>{$('recoveryCodes').textConten
 $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWorkspace();});
 $('logoutButton').addEventListener('click',async()=>{
  $('logoutButton').disabled=true;
- signedInUser=null;
- cancelWorkspaceReads();
- $('loginPassword').value='';
- $('loginMessage').classList.add('hidden');
- // Hide sensitive contents while the server invalidates the session.
- $('appShell').classList.add('hidden');
- try{await api('/api/v1/auth/logout',{method:'POST'});}
- catch{msg($('loginMessage'),'Sign-out could not be confirmed. Close this browser and check your sessions when reconnected.','error');}
- finally{$('logoutButton').disabled=false;showAuth('login');}
+ hideWorkspace();
+ try { await api('/api/v1/auth/logout',{method:'POST'}); }
+ catch { leaveWorkspace('unconfirmed'); return; }
+ leaveWorkspace('confirmed');
 });
 // Owner decision 2026-12-19: downloads need the Pro plan. The server enforces it; this only labels the buttons so
 // Free users know before they click.
@@ -394,7 +419,7 @@ $('passwordForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const pm=$('passwordMessage');msg(pm,'Changing password…','');
  try{await api('/api/v1/auth/password/change',{method:'POST',body:JSON.stringify({current_password:$('currentPassword').value,new_password:$('newPassword').value})});
-  $('passwordForm').reset();pm.classList.add('hidden');signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
+  $('passwordForm').reset();pm.classList.add('hidden');leaveWorkspace('password');}
  catch(err){msg(pm,err.message,'error');pm.scrollIntoView({block:'nearest'});}
 });
 // S1.13.01: unusual sign-in signals. Explanations come from the server; every value is escaped.
@@ -504,6 +529,7 @@ $('resetForm').addEventListener('submit',async e=>{e.preventDefault();
   history.replaceState(null,'',location.pathname);$('resetForm').reset();$('resetForm').classList.add('hidden');msg($('loginMessage'),'Password updated. Sign in with your new password.','success');showAuth('login');}
  catch(err){msg($('loginMessage'),err.message,'error');}});
 if(resetToken){showAuth('none');$('resetForm').classList.remove('hidden');}
+else if(new URLSearchParams(location.search).get('signed-out')==='1') signedOutScreen();
 else bootAuthenticatedWorkspace();
 
 // Load the static, provenance-checked incident examples panel for Explorer.

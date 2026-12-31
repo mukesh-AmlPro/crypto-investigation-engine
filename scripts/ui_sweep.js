@@ -47,7 +47,15 @@ const SECTIONS = ['overview','wallet','transaction','graph','flow','history','cr
     // Quick search: 0x + 64 hex is both a Sui/Aptos address and an EVM/Aptos transaction hash; both must be offered.
     cur = 'quick-search'; await p.evaluate(() => { location.hash = '#overview'; }); await p.waitForTimeout(800);
     await p.waitForFunction(() => typeof NETS !== 'undefined' && NETS.length > 0);
-    await p.fill('#quickInput', '0x' + 'ab'.repeat(32)); await p.press('#quickInput', 'Enter'); await p.waitForTimeout(1200);
+    await p.fill('#quickInput', '0x' + 'ab'.repeat(32)); await p.press('#quickInput', 'Enter');
+    // The detector can still be pending while the other dashboard panels load.
+    // Keep checking all required networks even if detection fails or times out.
+    try {
+      await p.locator('#quickChoices button, #quickMessage.error').first().waitFor({timeout: 15000});
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      add('QUICK SEARCH', 'no result or error within 15 seconds');
+    }
     const qs = await p.evaluate(() => ({ wallets: [...document.querySelectorAll('#quickChoices [data-investigate]')].map(b => b.dataset.net),
       txs: [...document.querySelectorAll('#quickChoices [data-tx]')].map(b => b.dataset.net) }));
     console.log('quick search 0x+64hex:', JSON.stringify(qs));
