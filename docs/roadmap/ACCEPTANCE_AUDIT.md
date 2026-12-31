@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 354 |
-| Engineering (no owner step named) | 50 |
+| Owner production check | 355 |
+| Engineering (no owner step named) | 49 |
 
 ## Consolidated owner acceptance checklist
 
@@ -181,6 +181,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.15.01 ABI export: Check with a verified contract in production.
 - [ ] S4.15.02 Proxy upgrade timeline: Check a full history in production.
 - [ ] S4.15.03 Privileged functions: Read a real diamond and a real AccessControl contract on production.
+- [ ] S4.15.05 Deployer funding: Only the first 100 entries of each list are read; check a real deployer on production.
 - [ ] S4.15.06 Ownership history: Check a full history in production.
 
 ### S5 AMLPro DeFi
@@ -607,7 +608,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | A control with a custom name and no event is still missed; without a verified ABI only known selectors are found. | no production observation written down |
-| S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no production observation written down |
 | S5.9 | CODE COMPLETE | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
 | S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history | A full history needs an explorer. | — |

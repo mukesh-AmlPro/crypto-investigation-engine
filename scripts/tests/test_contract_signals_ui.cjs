@@ -79,3 +79,14 @@ test('role holders are listed with their hasRole() check and notes (S4.7)', () =
   assert.match(out, /0xab: no current holder in the events/);
   assert.doesNotMatch(text({is_contract: true, proxy: {}, controls: [], history: {events: []}}), /ROLE HOLDERS/);
 });
+
+test('deployer funding names direct, inside-a-call and token transfers (S4.15.05)', () => {
+  const out = text({is_contract: true, proxy: {}, controls: [], history: {events: []}, deployer_funding: {deployer: '0xd', source: 'x', note: 'n', transfers: [
+    {kind: 'token', from: '0xf', amount: '2.5', token_symbol: 'USDT', token_contract: '0xc', tx_hash: '0x1'},
+    {kind: 'token', from: '0xf', amount: null, raw_amount: '7', token_symbol: '<b>', token_contract: '0xc', tx_hash: '0x2'},
+    {kind: 'internal', from: '0xf', value_wei: '9', tx_hash: '0x3'}, {from: '0xf', value_wei: '5', tx_hash: '0x4'}]}});
+  assert.match(out, /token · from 0xf · 2\.5 USDT \(0xc\)/);
+  assert.match(out, /7 raw units <b> \(0xc\)/);
+  assert.match(out, /inside a contract call · from 0xf · 9 wei/);
+  assert.match(out, /direct · from 0xf · 5 wei/);
+});

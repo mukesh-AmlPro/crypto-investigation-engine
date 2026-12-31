@@ -1853,7 +1853,10 @@ function contractForensicsText(data) {
   lines.push('', 'DEPLOYER FUNDING',
     'Deployer: ' + t(funding.deployer) + '. Source: ' + t(funding.source) + '.', t(funding.note));
   for (const x of list(funding.transfers)) {
-    lines.push('  from ' + t(x.from) + ' · ' + t(x.value_wei) + ' wei · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));
+    const kind = {direct: 'direct', internal: 'inside a contract call', token: 'token'}[x.kind] || 'direct';
+    const what = x.kind === 'token' ? (x.amount != null ? t(x.amount) : t(x.raw_amount) + ' raw units') + ' ' + t(x.token_symbol || 'token') + ' (' + t(x.token_contract) + ')'
+      : t(x.value_wei) + ' wei';
+    lines.push('  ' + kind + ' · from ' + t(x.from) + ' · ' + what + ' · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));
   }
   lines.push('', 'Retrieved: ' + t(data.retrieved_at) + ' from ' + t(data.source) + '.');
   return lines.join('\n');
