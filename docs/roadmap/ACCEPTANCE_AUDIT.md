@@ -604,7 +604,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
-| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zone and conduit contracts are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
+| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | A control with a custom name and no event is still missed; without a verified ABI only known selectors are found. | no production observation written down |
@@ -629,7 +629,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S9.5.01 | CODE COMPLETE | Investigation query cost estimator | Check after live traces; earlier use is recorded only from deployment on. | no production observation written down |
 | S9.6.01 | CODE COMPLETE | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
-| S10.15.03 | CODE COMPLETE | Recovery scam intelligence | English and Hindi only. No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
+| S10.15.03 | CODE COMPLETE | Recovery scam intelligence | English, Hindi, Spanish, Portuguese, Russian and French only. No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S11.9.02 | CODE COMPLETE | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | CODE COMPLETE | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | CODE COMPLETE | Colour system | Styles written inside pages, if wanted. | no production observation written down |

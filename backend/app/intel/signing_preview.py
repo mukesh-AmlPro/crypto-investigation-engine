@@ -153,6 +153,9 @@ _PERMISSIONS = {
 }
 
 
+OPENSEA_CONDUIT_KEY = "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000"
+
+
 class DecodeProblem(ValueError):
     """The data does not fit its own description."""
 
@@ -591,6 +594,7 @@ class Preview:
         return False
 
     # -- S4.13.04: marketplace orders (Seaport OrderComponents and the same shape elsewhere)
+    # OpenSea's conduit key in Seaport orders (published in the Seaport documentation); zero means Seaport moves the items itself.
     ITEM_TYPES = {0: "native", 1: "token", 2: "nft", 3: "multi", 4: "nft_any", 5: "multi_any"}
 
     def order_item(self, item) -> tuple[str, str]:
@@ -633,6 +637,11 @@ class Preview:
         if given and not to_maker:
             self.finding("order_pays_maker_nothing", "critical", "The order gives away what it offers and pays the order maker nothing. "
                          "Sites that steal NFTs and tokens ask for exactly this kind of signature.", ev)
+        key = m.get("conduitKey")
+        key = ("0x" + key.hex()) if isinstance(key, bytes) else str(key or "").lower()
+        if re.fullmatch(r"0x[0-9a-f]{64}", key) and int(key, 16) and key != OPENSEA_CONDUIT_KEY:
+            self.finding("unknown_conduit", "medium", "The order lets a conduit other than OpenSea's move your items. AMLPro did not check "
+                         "which contract that is; your approval to it is what lets it move them.", {**ev, "conduit_key": key})
         if any(kind in ("nft_any", "multi_any") for kind, _ in given):
             self.finding("collection_wide_offer", "high", "The order offers NFTs chosen by whoever fills it, not one named token.", ev)
         if self.sender and offerer != self.sender:
