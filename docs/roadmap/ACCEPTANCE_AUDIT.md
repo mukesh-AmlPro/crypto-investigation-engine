@@ -10,8 +10,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 360 |
-| No regression test named in the evidence | 111 |
+| Cited regression tests exist and run in hosted CI | 442 |
+| No regression test named in the evidence | 29 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 44 |
@@ -585,9 +585,9 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | ID | Status | Title | Next | Gaps |
 |---|---|---|---|---|
 | S1.17 | CODE COMPLETE | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters of other alphabets are not recognised. | no production observation written down |
-| S2.17 | CODE COMPLETE | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no regression test named in the evidence; no production observation written down |
-| S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | no regression test named in the evidence |
-| S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | no regression test named in the evidence |
+| S2.17 | CODE COMPLETE | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
+| S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses | Give the rules on Ethereum where more history can be read. | — |
+| S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | CODE COMPLETE | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution | More issuer lists in the registry. | no regression test named in the evidence; no production observation written down |
 | S3.18.01 | CODE COMPLETE | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
@@ -595,21 +595,21 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.19.02 | CODE COMPLETE | Saved views | Several named views of one canvas are not offered. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
-| S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | no regression test named in the evidence |
+| S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no regression test named in the evidence; no production observation written down |
-| S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline | Collections with batch minting. | no regression test named in the evidence; no production observation written down |
+| S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline | Collections with batch minting. | no production observation written down |
 | S4.13.02 | CODE COMPLETE | ERC-4337 UserOperation analysis | EntryPoint v0.8 is shown as not verified. | no production observation written down |
-| S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no regression test named in the evidence; no production observation written down |
-| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Marketplace orders are reported as not decoded. | no regression test named in the evidence; no production observation written down |
+| S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no production observation written down |
+| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Marketplace orders are reported as not decoded. | no production observation written down |
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Other tokens and non-EVM networks are not included. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no regression test named in the evidence; no production observation written down |
-| S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no regression test named in the evidence; no production observation written down |
-| S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | no regression test named in the evidence |
+| S4.15.04 | CODE COMPLETE | Mint pause blacklist controls | Custom function names can be missed. | no production observation written down |
+| S4.15.05 | CODE COMPLETE | Deployer funding | Transfers inside contract calls and tokens are not covered. | — |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist | It lists capabilities; it is not a code audit. | no regression test named in the evidence; no production observation written down |
 | S5.9 | CODE COMPLETE | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history | A full history needs an explorer. | no regression test named in the evidence |
-| S5.10.06 | CODE COMPLETE | Collection holder concentration analysis | None beyond S4.11. | no regression test named in the evidence; no production observation written down |
+| S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history | A full history needs an explorer. | — |
+| S5.10.06 | CODE COMPLETE | Collection holder concentration analysis | None beyond S4.11. | no production observation written down |
 | S5.12.01 | CODE COMPLETE | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | CODE COMPLETE | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S5.12.04 | CODE COMPLETE | Timelock execution | A list of all waiting operations of one timelock. | — |
@@ -633,13 +633,13 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S11.9.02 | CODE COMPLETE | Support tracking | No attachments and no notice of a new answer. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | CODE COMPLETE | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | CODE COMPLETE | Colour system | light.css and styles inside pages, if wanted. | no production observation written down |
-| S13.2 | CODE COMPLETE | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no regression test named in the evidence; no production observation written down |
+| S13.2 | CODE COMPLETE | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
 | S13.9.01 | CODE COMPLETE | Emerging threat register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.02 | CODE COMPLETE | Academic research register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.03 | CODE COMPLETE | Feature gap register | Next review by the end of March 2027. | no production observation written down |
 | S13.9.04 | CODE COMPLETE | Regulatory and behavioural rule register | Next review by the end of March 2027. | no production observation written down |
-| S13.10 | CODE COMPLETE | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no regression test named in the evidence; no production observation written down |
-| S13.10.01 | CODE COMPLETE | Independent competitor comparison | Statements of the makers, not a test of their products. | no regression test named in the evidence; no production observation written down |
+| S13.10 | CODE COMPLETE | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no production observation written down |
+| S13.10.01 | CODE COMPLETE | Independent competitor comparison | Statements of the makers, not a test of their products. | no production observation written down |
 | S13.10.02 | CODE COMPLETE | Membership pricing comparison | Read prices again before use. | no regression test named in the evidence; no production observation written down |
 | S13.10.03 | CODE COMPLETE | Competitor matrix | Repeat when a product changes. | no regression test named in the evidence; no production observation written down |
 
@@ -649,114 +649,32 @@ The evidence names no test file. Either the evidence needs the test reference, o
 
 | ID | Status | Title |
 |---|---|---|
-| S1.10 | CODE COMPLETE | Retention controls for cases and reports (evidence vault already has retention and legal hold) |
-| S1.12 | CODE COMPLETE | Case-level permissions (share a case with named teammates only) |
-| S2.7 | CODE COMPLETE | Per-network capability matrix (address, balance, history, tokens, trace, call trace, decoding, cross-chain, monitoring) driven by tests |
-| S2.8 | CODE COMPLETE | Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs |
-| S2.8.01 | CODE COMPLETE | Evidence freshness indicator |
-| S2.10 | CODE COMPLETE | Reorg and finality handling in history and monitoring (confirmations per network) |
-| S2.15 | CODE COMPLETE | Historical prices and balance reconstruction |
-| S2.15.02 | CODE COMPLETE | Historical versus current valuation toggle |
-| S2.17 | CODE COMPLETE | Historical value, complete fund-flow accounting and source provenance |
-| S2.17.01 | CODE COMPLETE | Missing transaction reconciliation |
-| S2.17.02 | CODE COMPLETE | Duplicate fund accounting |
-| S3.11 | CODE COMPLETE | Every graph edge opens its evidence; unresolved hops drawn dashed |
-| S3.12 | CODE COMPLETE | Investigation snapshot: freeze graph plus evidence digest into a case |
-| S3.13.01 | CODE COMPLETE | Alternative fund-flow hypotheses |
 | S3.15.04 | CODE COMPLETE | Exposure-to-fund-path drill-down |
-| S3.17 | CODE COMPLETE | Cross-chain and multi-asset continuity expansion |
-| S3.17.01 | CODE COMPLETE | L1/L2 settlement evidence |
 | S3.17.03 | CODE COMPLETE | Cross-chain asset identity resolution |
-| S3.22.02 | CODE COMPLETE | Source of funds |
-| S3.22.03 | CODE COMPLETE | Use of funds |
 | S3.22.05 | CODE COMPLETE | Private wallet tags |
 | S3.22.07 | CODE COMPLETE | Destination investigation priority |
-| S4.6 | CODE COMPLETE | Three views per transaction: plain-language summary, decoded technical view, raw provider response |
-| S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction |
 | S4.10.03 | CODE COMPLETE | Transaction preview without full screening |
-| S4.11.01 | CODE COMPLETE | Honeypot indicators with false-positive safeguards |
-| S4.11.02 | CODE COMPLETE | NFT collection risk profile |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns |
-| S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline |
 | S4.11.05 | CODE COMPLETE | NFT wash-trading indicators |
-| S4.12.01 | CODE COMPLETE | Permit and Permit2 risk |
 | S4.12.03 | CODE COMPLETE | Hidden permission changes |
 | S4.12.04 | CODE COMPLETE | Intent mismatch detector |
-| S4.13 | CODE COMPLETE | Smart account and signature forensics |
-| S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation |
-| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding |
-| S4.15 | CODE COMPLETE | Contract privilege and upgrade forensic workbench |
-| S4.15.01 | CODE COMPLETE | ABI export |
-| S4.15.02 | CODE COMPLETE | Proxy upgrade timeline |
 | S4.15.03 | CODE COMPLETE | Privileged functions |
-| S4.15.04 | CODE COMPLETE | Mint pause blacklist controls |
-| S4.15.05 | CODE COMPLETE | Deployer funding |
-| S4.15.06 | CODE COMPLETE | Ownership history |
-| S5.4 | CODE COMPLETE | Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence |
-| S5.5 | CODE COMPLETE | DeFi activity narrative: technical events as a readable story with evidence references |
 | S5.7 | CODE COMPLETE | Known exploit indicators (public exploit addresses and patterns) |
 | S5.8 | CODE COMPLETE | Protocol dependency and security observatory |
 | S5.8.03 | CODE COMPLETE | NFT collection contract security checklist |
-| S5.10.04 | CODE COMPLETE | Stablecoin issuer control-event history |
-| S5.10.05 | CODE COMPLETE | NFT mint and privileged-control monitoring |
-| S5.10.06 | CODE COMPLETE | Collection holder concentration analysis |
 | S5.11 | CODE COMPLETE | Protocol invariant and stablecoin monitoring |
-| S5.12 | CODE COMPLETE | DAO governance and treasury investigation |
-| S5.12.05 | CODE COMPLETE | Voting concentration |
-| S5.12.06 | CODE COMPLETE | Control alerts |
-| S5.12.08 | CODE COMPLETE | DAO treasury reconciliation report |
-| S6.8 | CODE COMPLETE | Monitoring health centre: last and next check, missed runs, retries, measured alert delay |
-| S6.8.01 | CODE COMPLETE | Monitoring outage impact assessment |
-| S6.9 | CODE COMPLETE | Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override |
-| S6.13.03 | CODE COMPLETE | Governance proposal risk alerts |
 | S6.14.07 | CODE COMPLETE | Privilege-change correlation |
-| S6.19 | CODE COMPLETE | KYT rescreening, low-noise alerts and evidence-first analyst loop |
-| S7.8 | CODE COMPLETE | Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status |
-| S7.10 | CODE COMPLETE | False-positive and disposition workflow: confirm, reject, escalate with reason (audited) |
-| S7.11 | CODE COMPLETE | Risk-change history: why and when a score changed |
-| S7.13 | CODE COMPLETE | Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it |
-| S7.14 | CODE COMPLETE | Source conflict detection: show both sources when they disagree |
 | S7.15.03 | CODE COMPLETE | Authorised cross-case indicators |
-| S7.15.06 | CODE COMPLETE | P2P behavioural indicators |
 | S7.18 | CODE COMPLETE | Explainable anomaly models and calibration |
-| S7.19 | CODE COMPLETE | Attribution expiry and historical risk reconstruction |
 | S7.20.01 | CODE COMPLETE | Token impersonation |
-| S7.22.01 | CODE COMPLETE | Entity dashboard |
-| S7.22.04 | CODE COMPLETE | Confidence history |
-| S7.22.07 | CODE COMPLETE | Granular sub-entity exposure |
 | S8.7 | CODE COMPLETE | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions |
-| S8.8 | CODE COMPLETE | Decision log with disposition reasons and reviewer sign-off |
 | S8.8.01 | CODE COMPLETE | Mandatory human review gate |
-| S8.16.01 | CODE COMPLETE | Offline forensic case bundles |
 | S8.17 | CODE COMPLETE | Case collaboration and quality gates |
-| S8.17.06 | CODE COMPLETE | Investigation Kanban board |
-| S8.19 | CODE COMPLETE | Professional client case intake, referral packets and report authenticity |
-| S9.7 | CODE COMPLETE | Next-step suggestions from evidence gaps |
-| S9.9 | CODE COMPLETE | Analyst handover summary (done, open questions, next steps) |
 | S9.11.02 | CODE COMPLETE | Independent hypothesis reviewer |
-| S9.13 | CODE COMPLETE | AI governance and deterministic fallback |
-| S10.11.03 | CODE COMPLETE | Public fraud-as-a-service indicator correlation |
-| S10.14.03 | CODE COMPLETE | Public-source disappearance warning |
-| S10.15.06 | CODE COMPLETE | Public dependency vulnerability correlation |
-| S11.5 | CODE COMPLETE | Investigator command centre: global search (wallet, tx, case ID, domain), my tasks, priority alerts, source health, quick actions |
 | S11.6 | CODE COMPLETE | Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability |
-| S11.7 | CODE COMPLETE | Operational cost and licence command centre |
-| S12.8 | CODE COMPLETE | Public methodology, data-source and limitations pages, plus "How to read AMLPro findings" panel |
-| S12.9 | CODE COMPLETE | Homepage consolidation: one resources block, one legend, tour shows all 8 modules |
-| S12.10 | CODE COMPLETE | Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph |
 | S12.13 | CODE COMPLETE | Simpler navigation with three entry paths: Investigate, Screen, Build a case |
 | S12.15 | CODE COMPLETE | Accessible multilingual professional workspace |
-| S12.16.02 | CODE COMPLETE | Individual feature acceptance matrix |
-| S12.17.01 | CODE COMPLETE | Premium landing |
-| S12.17.02 | CODE COMPLETE | Interactive blockchain background |
 | S12.17.07 | CODE COMPLETE | Trust centre |
-| S12.18.01 | CODE COMPLETE | Dark light themes |
-| S12.19 | CODE COMPLETE | Membership discovery, onboarding and transparent product limits |
-| S12.20.03 | CODE COMPLETE | WCAG 2.2 AA target |
-| S13.2 | CODE COMPLETE | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) |
-| S13.8.01 | CODE COMPLETE | Reproducible test library |
 | S13.8.05 | CODE COMPLETE | Behavioural detection benchmark |
-| S13.10 | CODE COMPLETE | Competitor feature parity and commercial permission register |
-| S13.10.01 | CODE COMPLETE | Independent competitor comparison |
 | S13.10.02 | CODE COMPLETE | Membership pricing comparison |
 | S13.10.03 | CODE COMPLETE | Competitor matrix |

@@ -81,7 +81,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence vault retention_until and legal hold exist; Merged to main 2026-12-17 via integration #492/#493: #407, #409; CI and full backend/UI suites green",
+          "evidence": "Evidence vault retention_until and legal hold exist; Merged to main 2026-12-17 via integration #492/#493: #407, #409; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_retention_policy.py, backend/tests/test_sharing.py. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -195,7 +195,8 @@
               "evidence": "2026-12-25: An organisation can require a release before case content leaves (workspace policy, set by the Super Admin, versioned, off by default). Reports, bundles, evidence graphs, manifests and files, saved investigations, share links, client updates and STIX bundles are then refused by the server until the case reviewer or the Super Admin released exactly that SHA-256. A policy that cannot be read counts as required; every step is audited. Tests: backend/tests/test_release_gate.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: off, as delivered; no request exists.",
               "next": "Owner to confirm the list of downloads that are not covered (wallet, forensic, screening, breach, history, canvas and treasury files), then try the rule on a real case."
             }
-          ]
+          ],
+          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_case_members.py, scripts/tests/case_members_ui.test.cjs. Tests only; production acceptance is still open."
         },
         {
           "id": "S1.13",
@@ -465,7 +466,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green",
+          "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_capability_contract_api.py, backend/tests/test_capability_contracts.py, backend/tests/test_network_matrix.py, scripts/tests/test_network_capabilities_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capability matrix for the existing registry (40-network maximum; no new networks): distinguish bounded history, finality, token/internal transfers, tracing, monitoring and freshness; no unsupported coverage claims.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: Network capability matrix by chain and feature, basic/advanced/full only with evidence; within the 40-network maximum, disclose unsupported/privacy limitations and archive coverage.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -562,7 +563,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Health checks every 6 h exist; Merged to main 2026-12-17 via integration #492/#493: #397, #404, #424, #425, #427; CI and full backend/UI suites green",
+          "evidence": "Health checks every 6 h exist; Merged to main 2026-12-17 via integration #492/#493: #397, #404, #424, #425, #427; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_health_schedule.py, backend/tests/test_network_health_history.py, scripts/tests/test_source_health_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\n2026-12-30 owner-approved database and intelligence quality roadmap: Source-wise import quality dashboard, manifest checksums, schema checks, freshness, coverage gaps, checkpoints, batch counts, error isolation, quarantine and rollback. Separate data availability from verified attribution.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -652,7 +653,7 @@
               "id": "S2.8.01",
               "title": "Evidence freshness indicator",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-21 #144, PR #648, codex-resume-amlpro-20261221 on 6b7997de. dbc17c75 adds sanctions freshness to collapsed address results, transaction participants and both CSVs. Separates warnings from stale snapshots and marks missing or inconsistent sync evidence unverified. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 66 local tests. No live or hosted acceptance claimed. Production 2026-12-25: two real addresses screened; each closed result line shows the state of the sanctions list at screening.",
+              "evidence": "2026-12-21 #144, PR #648, codex-resume-amlpro-20261221 on 6b7997de. dbc17c75 adds sanctions freshness to collapsed address results, transaction participants and both CSVs. Separates warnings from stale snapshots and marks missing or inconsistent sync evidence unverified. node --check frontend/screening.js passed. node --test scripts/tests/test_screening*.cjs scripts/tests/case_members_ui.test.cjs passed 66 local tests. No live or hosted acceptance claimed. Production 2026-12-25: two real addresses screened; each closed result line shows the state of the sanctions list at screening. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_sanctions_refresh.py, backend/tests/test_screening.py, scripts/tests/test_screening_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner review."
             }
           ]
@@ -770,7 +771,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "EVM and TRON indexers handle reorgs; Merged to main 2026-12-17 via integration #492/#493: #399, #430; CI and full backend/UI suites green",
+          "evidence": "EVM and TRON indexers handle reorgs; Merged to main 2026-12-17 via integration #492/#493: #399, #430; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_evm_indexer.py, backend/tests/test_monitor_confirmation.py, backend/tests/test_tron_indexer.py. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reorg-aware evidence, finality indicators, replay and checkpoint reconciliation.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -1284,7 +1285,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Production check. A second price source is S2.15.03 (blocked by licences).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Historical USD/INR valuation, wallet balance/portfolio reconstruction with quote timestamps and missing-price handling.\n2026-12-30 owner-approved global jurisdiction follow-up: Multi-currency historical valuation and FX conversion with source, timestamp, missing-rate handling; UTC plus selected IANA local time zones; preserve original asset amounts.",
-          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column). 2026-12-25: dated prices with source and confidence, balance at any block for coin and issuer-listed tokens, and valuation at the day of the transfer are built.",
+          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column). 2026-12-25: dated prices with source and confidence, balance at any block for coin and issuer-listed tokens, and valuation at the day of the transfer are built. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_usd_value.py. Tests only; production acceptance is still open.",
           "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed.",
           "subtasks": [
             {
@@ -1298,7 +1299,7 @@
               "id": "S2.15.02",
               "title": "Historical versus current valuation toggle",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: transaction page: \"Value then\" or \"Value now\", separate totals, each with price time, age and source; a missing price is \"not available\". Live on a USDT transfer.",
+              "evidence": "2026-12-24: transaction page: \"Value then\" or \"Value now\", separate totals, each with price time, age and source; a missing price is \"not available\". Live on a USDT transfer. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_usd_then_now_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Production check after the approved merge."
             },
             {
@@ -1613,13 +1614,13 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Values on past days depend on one free price source (S2.15.03).\n2026-12-30 owner-approved database and intelligence quality roadmap: Store on-chain facts by network and asset, timestamps, blocks, transfers, UTXO, balances, logs, approvals, bridge, DEX, multisig, freeze and NFT events; derive wallet age, velocity, counterparty diversity, dormancy and asset-specific totals reproducibly; distinguish observed and inferred facts.",
-          "evidence": "Current combined PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca includes row-level fetched-provider reconciliation and duplicate-flow accounting. Focused backend tests passed 14/14 (19 deselected), combined backend regressions passed 42/42, UI tests passed 3/3, and all six exact-head workflows passed. PR remains open/unmerged. Historical valuation and production verification remain outstanding. S2.17.03 source provenance is already on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407 with 3/3 focused tests and seven successful main workflows; production real-data verification remains pending.; Merged to main 2026-12-17 via integration #492/#493: #490; CI and full backend/UI suites green",
+          "evidence": "Current combined PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca includes row-level fetched-provider reconciliation and duplicate-flow accounting. Focused backend tests passed 14/14 (19 deselected), combined backend regressions passed 42/42, UI tests passed 3/3, and all six exact-head workflows passed. PR remains open/unmerged. Historical valuation and production verification remain outstanding. S2.17.03 source provenance is already on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407 with 3/3 focused tests and seven successful main workflows; production real-data verification remains pending.; Merged to main 2026-12-17 via integration #492/#493: #490; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_intel.py, scripts/tests/test_trace_record_reconciliation_ui.cjs. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S2.17.01",
               "title": "Missing transaction reconciliation",
               "status": "CODE COMPLETE",
-              "evidence": "PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a fetched-row reconciliation ledger: returned rows, malformed/non-object rows, page and cross-history duplicates, filtering, included movements, missing transaction hashes, and accounted/unaccounted rows. The UI limits counts to fetched provider pages and does not claim full chain-history coverage. Focused trace tests: 14 passed/19 deselected; combined backend tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; production acceptance is pending. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18.",
+              "evidence": "PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a fetched-row reconciliation ledger: returned rows, malformed/non-object rows, page and cross-history duplicates, filtering, included movements, missing transaction hashes, and accounted/unaccounted rows. The UI limits counts to fetched provider pages and does not claim full chain-history coverage. Focused trace tests: 14 passed/19 deselected; combined backend tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; production acceptance is pending. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_trace_record_reconciliation_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).",
               "verified_checkpoints": [
                 {
@@ -1696,7 +1697,7 @@
               "id": "S2.17.02",
               "title": "Duplicate fund accounting",
               "status": "CODE COMPLETE",
-              "evidence": "PR #490 exact combined head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca differentiates same-transaction transfers using contract, amount/raw amount, kind, and available event/output identifiers while deduplicating overlapping pages and repeated address histories. Combined focused trace tests: 14 passed/19 deselected; backend regression tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; historical valuation and production verification remain outstanding. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18.",
+              "evidence": "PR #490 exact combined head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca differentiates same-transaction transfers using contract, amount/raw amount, kind, and available event/output identifiers while deduplicating overlapping pages and repeated address histories. Combined focused trace tests: 14 passed/19 deselected; backend regression tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; historical valuation and production verification remain outstanding. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_trace_record_reconciliation_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).",
               "verified_checkpoints": [
                 {
@@ -2290,7 +2291,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Edges carry tx hashes; gaps listed in the trace; Merged to main 2026-12-17 via integration #492/#493: #402; CI and full backend/UI suites green",
+          "evidence": "Edges carry tx hashes; gaps listed in the trace; Merged to main 2026-12-17 via integration #492/#493: #402; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_trace_edge_evidence_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_active": false,
@@ -2324,7 +2325,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence digest shown on the canvas; saved investigations exist; Merged to main 2026-12-17 via integration #492/#493: #438, #469; CI and full backend/UI suites green",
+          "evidence": "Evidence digest shown on the canvas; saved investigations exist; Merged to main 2026-12-17 via integration #492/#493: #438, #469; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_evidence_vault.py, scripts/tests/test_case_graph_snapshot_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -2398,7 +2399,7 @@
               "id": "S3.13.01",
               "title": "Alternative fund-flow hypotheses",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown. Production 2026-12-25 (#784): the Bitcoin trace gave the same range in 2 s; an Ethereum trace (367 transfers, 21 s) gave ranges, but no accounting rule for the rows looked at, because their history was not read in full.",
+              "evidence": "2026-12-25: for money sent by the start wallet, each destination shows an exact least-to-most range and the first-in-first-out, last-in-first-out and proportional figures; rules that cannot be given because history was not read are named (backend/app/intel/flow_hypotheses.py). Hand-checked cases, 700 random ledgers and 120 small ledgers compared with every possible split. Ten real Bitcoin, TRON and Avalanche traces. In one, the older table said 60,320% of the money reached an exchange; the range is 0.0652 to 0.0670 of 0.0730 BTC, and that percentage is no longer shown. Production 2026-12-25 (#784): the Bitcoin trace gave the same range in 2 s; an Ethereum trace (367 transfers, 21 s) gave ranges, but no accounting rule for the rows looked at, because their history was not read in full. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_flow_hypotheses.py, scripts/tests/test_fund_range_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Give the rules on Ethereum where more history can be read."
             }
           ]
@@ -2474,7 +2475,7 @@
               "id": "S3.17.01",
               "title": "L1/L2 settlement evidence",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier. 2026-12-25: Arbitrum One deposits and withdrawals are linked by identifier: 66 of 66 real deposits, 14 of 14 retryable executions and 10 of 10 real withdrawals matched; three real pairs and one wrong pair were also run through the whole check. A retryable ticket's creation and execution are named apart. Withdrawals from before Nitro (August 2022) stay unknown. Production 2026-12-25 (#781): one real withdrawal pair matched as High by message ID in 7 s.",
+              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier. 2026-12-25: Arbitrum One deposits and withdrawals are linked by identifier: 66 of 66 real deposits, 14 of 14 retryable executions and 10 of 10 real withdrawals matched; three real pairs and one wrong pair were also run through the whole check. A retryable ticket's creation and execution are named apart. Withdrawals from before Nitro (August 2022) stay unknown. Production 2026-12-25 (#781): one real withdrawal pair matched as High by message ID in 7 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_bridge_ids.py. Tests only; production acceptance is still open.",
               "next": "Check one pair on production."
             },
             {
@@ -2492,7 +2493,7 @@
               "next": "More issuer lists in the registry."
             }
           ],
-          "evidence": "2026-12-24: message identifiers now confirm Circle CCTP v1, Across and OP-stack withdrawals; tokens count as the same asset only when both contracts are listed by the issuer. 2026-12-25: message IDs for LayerZero v2, Wormhole, Across, Hyperlane, CCTP v1 and OP-stack; contents for CCTP v2. Production 2026-12-25 (#780): a real LayerZero pair (OP Mainnet to Ethereum) matched as High by message ID in 1 s."
+          "evidence": "2026-12-24: message identifiers now confirm Circle CCTP v1, Across and OP-stack withdrawals; tokens count as the same asset only when both contracts are listed by the issuer. 2026-12-25: message IDs for LayerZero v2, Wormhole, Across, Hyperlane, CCTP v1 and OP-stack; contents for CCTP v2. Production 2026-12-25 (#780): a real LayerZero pair (OP Mainnet to Ethereum) matched as High by message ID in 1 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_bridge_ids.py. Tests only; production acceptance is still open."
         },
         {
           "id": "S3.18",
@@ -2606,14 +2607,14 @@
               "id": "S3.22.02",
               "title": "Source of funds",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
               "id": "S3.22.03",
               "title": "Use of funds",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -2692,7 +2693,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Decoded and raw JSON views exist; Merged to main 2026-12-17 via integration #492/#493: #437; CI and full backend/UI suites green",
+          "evidence": "Decoded and raw JSON views exist; Merged to main 2026-12-17 via integration #492/#493: #437; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_tx_views_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root",
@@ -3019,7 +3020,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PR #439 current exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes the prior missing `now_iso` import. Exact-head backend (49675415479), security (49675415409), frontend syntax (49675415518), commercial (49675415405), browser security (49675415615), and live network (49675415511) workflows all succeeded. The additional ChainGate RPC probe 49675415449 failed; do not treat it as a green check. Focused backend tests passed 2/2 (77 deselected), focused UI 7/7, syntax/compile and diff checks passed. PR remains open/unmerged; provider-only fields and production evidence remain incomplete, so S4.7 remains IN PROGRESS. 2026-12-24: the tracker was out of date: the pull request has been on main since December. Its tests passed. Proxy type and implementation, owner, controls, ownership and upgrade events and the creation transaction are on the contract card (S4.15), checked on production with USDC.",
+          "evidence": "PR #439 current exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes the prior missing `now_iso` import. Exact-head backend (49675415479), security (49675415409), frontend syntax (49675415518), commercial (49675415405), browser security (49675415615), and live network (49675415511) workflows all succeeded. The additional ChainGate RPC probe 49675415449 failed; do not treat it as a green check. Focused backend tests passed 2/2 (77 deselected), focused UI 7/7, syntax/compile and diff checks passed. PR remains open/unmerged; provider-only fields and production evidence remain incomplete, so S4.7 remains IN PROGRESS. 2026-12-24: the tracker was out of date: the pull request has been on main since December. Its tests passed. Proxy type and implementation, owner, controls, ownership and upgrade events and the creation transaction are on the contract card (S4.15), checked on production with USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_chains.py, scripts/tests/test_contract_evidence_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Diamond proxies and holders of roles.",
           "active_execution": {
             "agent_id": "/root",
@@ -3601,14 +3602,14 @@
               "id": "S4.11.01",
               "title": "Honeypot indicators with false-positive safeguards",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: indicators for blacklist, pause, changeable fees and limits, trading switch and transfer rules; issuer-listed tokens are explained, missing data is unknown, nothing is called a proven honeypot and no trade is simulated. Checked on USDT and USDC.",
+              "evidence": "2026-12-24: indicators for blacklist, pause, changeable fees and limits, trading switch and transfer rules; issuer-listed tokens are explained, missing data is unknown, nothing is called a proven honeypot and no trade is simulated. Checked on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py, scripts/tests/test_contract_signals_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Custom function names can be missed; not calibrated on labelled tokens."
             },
             {
               "id": "S4.11.02",
               "title": "NFT collection risk profile",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: collection profile: supply, holders, concentration, controls and strength of the evidence, without a score. 2026-12-25: production after #778: the profile of a real collection was read: 6,769 holders, top 10 hold 9.34%.",
+              "evidence": "2026-12-24: collection profile: supply, holders, concentration, controls and strength of the evidence, without a score. 2026-12-25: production after #778: the profile of a real collection was read: 6,769 holders, top 10 hold 9.34%. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_token_holders.py, scripts/tests/test_token_holders_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Review wording with investigators."
             },
             {
@@ -3622,7 +3623,7 @@
               "id": "S4.11.04",
               "title": "NFT ownership and transfer timeline",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner.",
+              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py. Tests only; production acceptance is still open.",
               "next": "Collections with batch minting."
             },
             {
@@ -3647,7 +3648,7 @@
               "id": "S4.12.01",
               "title": "Permit and Permit2 risk",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: token approvals, EIP-2612 and DAI permits and Permit2 (calldata and typed data), including the second Permit2 contract on zkSync Era, which the token permission scan had left out until now.",
+              "evidence": "2026-12-24: token approvals, EIP-2612 and DAI permits and Permit2 (calldata and typed data), including the second Permit2 contract on zkSync Era, which the token permission scan had left out until now. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_approvals.py. Tests only; production acceptance is still open.",
               "next": "Production check after the approved merge."
             },
             {
@@ -3700,18 +3701,18 @@
               "id": "S4.13.03",
               "title": "Bundler paymaster beneficiary separation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: account, bundler, paymaster and beneficiary are shown apart, and the page says that the bundler is not the account that acted.",
+              "evidence": "2026-12-25: account, bundler, paymaster and beneficiary are shown apart, and the page says that the bundler is not the account that acted. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_smart_account.py, backend/tests/test_sponsored.py. Tests only; production acceptance is still open.",
               "next": "Only direct handleOps calls show the beneficiary."
             },
             {
               "id": "S4.13.04",
               "title": "EIP-712 intent decoding",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: covered by the signing preview (S4.12): typed messages are read strictly through their declared types; permits, Permit2, Safe transactions and forwarded calls are explained.",
+              "evidence": "2026-12-24: covered by the signing preview (S4.12): typed messages are read strictly through their declared types; permits, Permit2, Safe transactions and forwarded calls are explained. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_signing_preview.py. Tests only; production acceptance is still open.",
               "next": "Marketplace orders are reported as not decoded."
             }
           ],
-          "evidence": "2026-12-24: EIP-712 requests are decoded (S4.13.04) and account abstraction events are read from receipts (S4.13.02). 2026-12-25: all four parts exist: delegation, UserOperations, separated roles and decoded typed messages."
+          "evidence": "2026-12-24: EIP-712 requests are decoded (S4.13.04) and account abstraction events are read from receipts (S4.13.02). 2026-12-25: all four parts exist: delegation, UserOperations, separated roles and decoded typed messages. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_smart_account.py, scripts/tests/test_smart_account_ui.cjs. Tests only; production acceptance is still open."
         },
         {
           "id": "S4.14",
@@ -3745,20 +3746,20 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Owner review of one contract.",
-          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: ABI export, proxy upgrades, privileged functions, mint/pause/blacklist, deployer funding and owner history.",
+          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: ABI export, proxy upgrades, privileged functions, mint/pause/blacklist, deployer funding and owner history. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S4.15.01",
               "title": "ABI export",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: download of the verified ABI with contract, network, source, time and a complete flag; the implementation behind a proxy is included. Fixtures only: the explorer refused this development machine.",
+              "evidence": "2026-12-24: download of the verified ABI with contract, network, source, time and a complete flag; the implementation behind a proxy is included. Fixtures only: the explorer refused this development machine. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_contract_forensics_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Check with a verified contract in production."
             },
             {
               "id": "S4.15.02",
               "title": "Proxy upgrade timeline",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: Upgraded, AdminChanged and BeaconUpgraded events, marked complete, incomplete or unavailable. Live on USDT with the node fallback: correctly shown as incomplete.",
+              "evidence": "2026-12-24: Upgraded, AdminChanged and BeaconUpgraded events, marked complete, incomplete or unavailable. Live on USDT with the node fallback: correctly shown as incomplete. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py, scripts/tests/test_contract_forensics_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Check a full history in production."
             },
             {
@@ -3772,21 +3773,21 @@
               "id": "S4.15.04",
               "title": "Mint pause blacklist controls",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: mint, pause and blacklist functions, each found, not found or unknown; never presented as safe. Live on USDT and USDC.",
+              "evidence": "2026-12-24: mint, pause and blacklist functions, each found, not found or unknown; never presented as safe. Live on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
               "next": "Custom function names can be missed."
             },
             {
               "id": "S4.15.05",
               "title": "Deployer funding",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: first five direct native transfers into the deployer up to the deployment, or unknown. Fixtures only. 2026-12-24: the deployer now also comes from Etherscan when the public explorer gives nothing, as seen on production for USDC. Live check of the rest on production: USDC controls from the verified ABI of proxy and implementation, full event history with 12 events. 2026-12-24: production check for USDC: deployer and its first funding found through Etherscan.",
+              "evidence": "2026-12-24: first five direct native transfers into the deployer up to the deployment, or unknown. Fixtures only. 2026-12-24: the deployer now also comes from Etherscan when the public explorer gives nothing, as seen on production for USDC. Live check of the rest on production: USDC controls from the verified ABI of proxy and implementation, full event history with 12 events. 2026-12-24: production check for USDC: deployer and its first funding found through Etherscan. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py, scripts/tests/test_contract_forensics_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Transfers inside contract calls and tokens are not covered."
             },
             {
               "id": "S4.15.06",
               "title": "Ownership history",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: OwnershipTransferred events and the current owner(). Live on USDT: owner read, history marked incomplete.",
+              "evidence": "2026-12-24: OwnershipTransferred events and the current owner(). Live on USDT: owner read, history marked incomplete. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_forensics.py. Tests only; production acceptance is still open.",
               "next": "Check a full history in production."
             }
           ]
@@ -3823,7 +3824,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Label packs carry source and reliability; Merged to main 2026-12-17 via integration #492/#493: #482; CI and full backend/UI suites green",
+          "evidence": "Label packs carry source and reliability; Merged to main 2026-12-17 via integration #492/#493: #482; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_protocol_registry.py. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -3891,7 +3892,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): DEX swaps, internal calls, state differences, flash loans and plain-language evidence-backed decoding.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Contract privilege analysis, proxy history, TRON permissions and TON Jetton decoding.\n2026-12-30 owner-approved expanded label generation target: Classify verified token, protocol, proxy, multisig, factory, bridge and liquidity contracts using deployment evidence, bytecode, events and official registries; separate interaction from ownership.\n2026-12-30 owner-approved worldwide specialist research (deduplicate and verify before implementation): D01–D08: deployment, bytecode similarity, contract families, privileges, storage diffs, failed transaction diagnosis, event logs and approvals.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: DF01–DF19,DF22: deployment, creator, source, bytecode/disassembly/similarity/families, selectors, ABI, calls, logs, read-only simulation, balance/storage diffs, failure diagnosis, proxies/upgrades, privileges, approvals and TRON permissions.\nProposed regression checks (30 Dec, #144). (1) Reconcile swap input and output after fees. (2) Keep approval events separate from transfers.\nCrystal review 11/40 · Bridge intelligence. Pair source and destination events by protocol identifiers, asset, fees and timing. Explain unmatched legs.\nCrystal review 12/40 · Cross-chain continuity. Open the verified destination in Trace with both chain IDs, asset mapping and the original evidence.",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #442; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #442; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_defi_event_narrative_ui.cjs, scripts/tests/test_nft_transfer_ui.cjs. Tests only; production acceptance is still open.",
           "evidence_history": [
             "2026-12-16 refresh: detected #442 base drift from #440 7cf2b68 to current #440 head a9a348; no hosted CI on dependent head; status unchanged.",
             "2026-12-16 03:57 UTC: refreshed PR #442 onto current PR #440 head a9a3486. Exact combined head 2b3bb41; UI syntax and DeFi narrative + NFT tests passed 10/10, diff clean. No hosted run on feature-base head; no status promotion."
@@ -4074,21 +4075,21 @@
               "id": "S5.10.04",
               "title": "Stablecoin issuer control-event history",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the contract card of USDT and USDC on Ethereum lists recent issuer events (freeze, unfreeze, mint, burn, pause and others) with the blocks that were read; always marked incomplete. Read live for USDT: 13 events in about 50,000 blocks. Production 2026-12-25 (#780): the USDT card listed 13 issuer events in 2 s, newest block 26694050.",
+              "evidence": "2026-12-25: the contract card of USDT and USDC on Ethereum lists recent issuer events (freeze, unfreeze, mint, burn, pause and others) with the blocks that were read; always marked incomplete. Read live for USDT: 13 events in about 50,000 blocks. Production 2026-12-25 (#780): the USDT card listed 13 issuer events in 2 s, newest block 26694050. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_control.py, scripts/tests/test_contract_control_ui.cjs. Tests only; production acceptance is still open.",
               "next": "A full history needs an explorer."
             },
             {
               "id": "S5.10.05",
               "title": "NFT mint and privileged-control monitoring",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the same watch reports more than 100 mints of an ERC-721 contract since the last check, or says that the number is unknown.",
+              "evidence": "2026-12-25: the same watch reports more than 100 mints of an ERC-721 contract since the last check, or says that the number is unknown. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_control.py. Tests only; production acceptance is still open.",
               "next": "The limit is fixed and not calibrated; ERC-1155 mints are not counted."
             },
             {
               "id": "S5.10.06",
               "title": "Collection holder concentration analysis",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services. 2026-12-25: production after #778: checked with a real collection.",
+              "evidence": "2026-12-24: covered by the collection profile of S4.11.02: top 1, 5 and 10 holders, with and without burn addresses and services. 2026-12-25: production after #778: checked with a real collection. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_token_holders.py, scripts/tests/test_token_holders_ui.cjs. Tests only; production acceptance is still open.",
               "next": "None beyond S4.11."
             }
           ],
@@ -4140,7 +4141,7 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Owner review of one DAO from proposal to payment.",
-          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: proposals, votes, Safe signers and thresholds, timelock, treasury and control alerts, all on the DeFi page.",
+          "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: proposals, votes, Safe signers and thresholds, timelock, treasury and control alerts, all on the DeFi page. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_governance.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S5.12.01",
@@ -4174,14 +4175,14 @@
               "id": "S5.12.05",
               "title": "Voting concentration",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: votes per choice, number of voters and share of the top 1, 5 and 10 for one proposal; no shares when the read is partial. 17 real proposals tried: 10 matched the contract's own count, 6 had none to compare, 1 had not started.",
+              "evidence": "2026-12-25: votes per choice, number of voters and share of the top 1, 5 and 10 for one proposal; no shares when the read is partial. 17 real proposals tried: 10 matched the contract's own count, 6 had none to compare, 1 had not started. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_governance.py, scripts/tests/test_governance_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Check on production."
             },
             {
               "id": "S5.12.06",
               "title": "Control alerts",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: covered by the Safe configuration alert and the contract control watch (S6.14.06).",
+              "evidence": "2026-12-25: covered by the Safe configuration alert and the contract control watch (S6.14.06). 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_control.py, backend/tests/test_safe_monitor.py. Tests only; production acceptance is still open.",
               "next": "No real alert has been seen on production yet."
             },
             {
@@ -4195,7 +4196,7 @@
               "id": "S5.12.08",
               "title": "DAO treasury reconciliation report",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice. Production 2026-12-25 (#784): Uniswap: both paid-out assets agree with the chain, among them UNI (384.3 million opening, 262.3 million closing); 14 tokens that were only received differ; 49 s.",
+              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice. Production 2026-12-25 (#784): Uniswap: both paid-out assets agree with the chain, among them UNI (384.3 million opening, 262.3 million closing); 14 tokens that were only received differ; 49 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_treasury.py, scripts/tests/test_treasury_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Only Ethereum was tried; check on production."
             }
           ]
@@ -4263,7 +4264,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Last run state and coverage-gap alerts exist; Merged to main 2026-12-17 via integration #492/#493: #444, #467; CI and full backend/UI suites green",
+          "evidence": "Last run state and coverage-gap alerts exist; Merged to main 2026-12-17 via integration #492/#493: #444, #467; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -4327,7 +4328,7 @@
               "id": "S6.8.01",
               "title": "Monitoring outage impact assessment",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review.",
+              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, backend/tests/test_monitoring_recovery.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Production check with a watch, an alert or a case of the owner."
             }
           ],
@@ -4367,7 +4368,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Production check with a signed-in owner\nCrystal review 20/40 · Alert priority. Explain ordering by policy, exposure, severity and evidence freshness. Preserve reviewer overrides and reasons.",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #456, #483; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #456, #483; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, backend/tests/test_monitoring_groups.py, scripts/tests/test_monitoring_grouping_ui.cjs, scripts/tests/test_monitoring_priority_groups_ui.cjs. Tests only; production acceptance is still open.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator / Backend Engineering",
@@ -4764,7 +4765,7 @@
               "id": "S6.13.03",
               "title": "Governance proposal risk alerts",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: opt-in watch with one alert per new proposal that names the points to check. Fixtures and one direct live check.",
+              "evidence": "2026-12-25: opt-in watch with one alert per new proposal that names the points to check. Fixtures and one direct live check. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_governance.py, scripts/tests/test_governance_ui.cjs. Tests only; production acceptance is still open.",
               "next": "No scheduled alert has been seen on production."
             },
             {
@@ -5002,7 +5003,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Owner production check of rescreening, digest, monitor-after-screening and reconciliation\nCrystal review 16/40 · Withdrawal pre-check. Run a read-only destination assessment before submission, save the policy snapshot and route unavailable checks to review.",
-          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask); 2026-12-18: S6.19.04 opt-in monitoring after screening merged (see subtask); 2026-12-18: S6.19.02 missed-transfer reconciliation merged; all four S6.19 subtasks are code complete alongside the existing poisoning/dust noise suppression, measured alert delay and alert disposition lifecycle",
+          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask); 2026-12-18: S6.19.04 opt-in monitoring after screening merged (see subtask); 2026-12-18: S6.19.02 missed-transfer reconciliation merged; all four S6.19 subtasks are code complete alongside the existing poisoning/dust noise suppression, measured alert delay and alert disposition lifecycle 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_kyt_rescreen.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S6.19.01",
@@ -5093,7 +5094,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Separate sanctions card exists; exact address match; Merged to main 2026-12-17 via integration #492/#493: #406; CI and full backend/UI suites green",
+          "evidence": "Separate sanctions card exists; exact address match; Merged to main 2026-12-17 via integration #492/#493: #406; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_screening_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact sanctions versus indirect exposure, official source dates and source-change reconciliation.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Sanctions source versioning.\n2026-12-30 owner-approved database and intelligence quality roadmap: Official sanctions source snapshots, exact chain-address match, designation effective dates, corrections and independent fixture verification; no paid aggregated sanctions dataset.\n2026-12-30 owner-approved global jurisdiction follow-up: Official global blockchain-address sanctions sources, UN/OFAC/UK/EU and applicable national lists; distinguish official address matches from entity inference; FATF jurisdiction context is not automatic wallet risk.\n2026-12-30 owner-approved worldwide specialist research (deduplicate and verify before implementation): R06–R07: historical sanctions and delisting history.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: RS01–RS04: official sanctions exact matches, source verification, historical status and removal.\nProposed regression checks (30 Dec, #144). (1) Show an exact sanctions match independently of score. (2) Separate indirect exposure from direct listing. (3) Avoid an exact match for a same-name entity. (4) Show list age when refresh fails.",
           "active_execution": {
             "agent_id": "/root",
@@ -5264,7 +5265,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Production check with a signed-in owner",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #463, #465; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #463, #465; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_launch_scope_guard.py, backend/tests/test_screening_dispositions.py, scripts/tests/test_screening_dispositions_ui.cjs. Tests only; production acceptance is still open.",
           "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage.",
           "verified_checkpoints": [
             {
@@ -5454,7 +5455,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Production check with a signed-in owner\nCrystal review 24/40 · Score history. Show before and after scores and identify changes in evidence, list versions or policy.",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #466, #471; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #466, #471; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_risk_history.py, scripts/tests/test_case_risk_history_ui.cjs, scripts/tests/test_risk_history_ui.cjs. Tests only; production acceptance is still open.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -5609,7 +5610,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Production check with a signed-in owner",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #464, #472; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #464, #472; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_label_disputes.py, scripts/tests/test_label_disputes_ui.cjs. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S7.13.01",
@@ -5739,7 +5740,7 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Production check with a signed-in owner",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #480, #481; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #480, #481; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_label_divergence.py, scripts/tests/test_label_divergence_ui.cjs. Tests only; production acceptance is still open.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -5834,7 +5835,7 @@
               "id": "S7.15.06",
               "title": "P2P behavioural indicators",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: four facts over USDT and USDC with value, limit, result and other explanations; under 20 transfers gives no result; not calibrated, no statement about a person. Nine real TRON wallets read: three with too few transfers, six met one or two facts. Route GET /api/v1/intel/p2p-indicators/{network}/{address}.",
+              "evidence": "2026-12-25: four facts over USDT and USDC with value, limit, result and other explanations; under 20 transfers gives no result; not calibrated, no statement about a person. Nine real TRON wallets read: three with too few transfers, six met one or two facts. Route GET /api/v1/intel/p2p-indicators/{network}/{address}. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_token_identity.py, scripts/tests/test_identity_cards_ui.cjs. Tests only; production acceptance is still open.",
               "next": "The limits are untested because no known trader wallet was available. Production check."
             },
             {
@@ -6002,7 +6003,8 @@
               "evidence": "2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py",
               "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open."
         },
         {
           "id": "S7.20",
@@ -6144,7 +6146,7 @@
               "id": "S7.22.01",
               "title": "Entity dashboard",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address)",
+              "evidence": "2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address) 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_entity_profile.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -6165,7 +6167,7 @@
               "id": "S7.22.04",
               "title": "Confidence history",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action",
+              "evidence": "2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_entity_groups.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -6186,7 +6188,7 @@
               "id": "S7.22.07",
               "title": "Granular sub-entity exposure",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category",
+              "evidence": "2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             }
           ]
@@ -6307,7 +6309,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Case status pending_review and reviewer exist; Merged to main 2026-12-17 via integration #492/#493: #474, #475; CI and full backend/UI suites green",
+          "evidence": "Case status pending_review and reviewer exist; Merged to main 2026-12-17 via integration #492/#493: #474, #475; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_case_decisions.cjs, backend/tests/test_case_report.py, scripts/tests/test_case_decision_log_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "subtasks": [
             {
@@ -6470,7 +6472,7 @@
               "id": "S8.16.01",
               "title": "Offline forensic case bundles",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: covered by the offline bundle of S8.13.01; evidence files only when asked, each one audited; 50 MB limit.",
+              "evidence": "2026-12-25: covered by the offline bundle of S8.13.01; evidence files only when asked, each one audited; 50 MB limit. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_case_bundle.py. Tests only; production acceptance is still open.",
               "next": "Owner review: viewers of a case may download it, as they may already download the report and the evidence."
             }
           ],
@@ -6566,7 +6568,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.",
-          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask). 2026-12-24: S8.19.03 receipt extraction (see subtask); all 16 subtasks are now merged with tests (CODE COMPLETE), so the earlier list of NOT STARTED subtasks is superseded. Production checks with real cases remain.",
+          "evidence": "2026-12-22: S8.19.14 public report authenticity checker merged. 2026-12-23: S8.19.05 loss schedule and S8.19.13 confirmed/estimated/unknown reconciliation (see subtasks). Remaining subtasks (intake, triage, receipts, on-chain verification, scope record, counsel tracker) stay NOT STARTED; no automatic freeze or filing. 2026-12-23: S8.19.06 exhibit register (see subtask). 2026-12-23: S8.19.07 exchange preservation packet drafts (see subtask). 2026-12-23: S8.19.09 authority referral and response tracking (see subtask). 2026-12-23: S8.19.08 police and authority referral document drafts (see subtask). 2026-12-23: S8.19.10 report revisions (see subtask). 2026-12-23: S8.19.12 investigation scope and engagement record (see subtask). 2026-12-24: S8.19.16 counsel referral tracker (see subtask). 2026-12-24: S8.19.04 on-chain verification of loss entries (see subtask). 2026-12-24: S8.19.01 structured client intake record (see subtask). 2026-12-24: S8.19.03 receipt extraction (see subtask); all 16 subtasks are now merged with tests (CODE COMPLETE), so the earlier list of NOT STARTED subtasks is superseded. Production checks with real cases remain. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_case_client_intake.py, backend/tests/test_case_referral_docs.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S8.19.01",
@@ -7200,7 +7202,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Rule-based playbooks exist; Merged to main 2026-12-17 via integration #492/#493: #460, #461; CI and full backend/UI suites green",
+          "evidence": "Rule-based playbooks exist; Merged to main 2026-12-17 via integration #492/#493: #460, #461; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_assistant_next_steps.py, backend/tests/test_completeness_playbooks.py, scripts/tests/test_assistant_evidence_gaps_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner",
           "subtasks": [
             {
@@ -7575,7 +7577,7 @@
               "next": "Production check in a real case."
             }
           ],
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_case_management.py, backend/tests/test_llm.py. Tests only; production acceptance is still open.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -7788,7 +7790,7 @@
               "next": "Owner production check: rate one check and see it in the admin summary"
             }
           ],
-          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off"
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_llm.py, backend/tests/test_zero_spend.py. Tests only; production acceptance is still open."
         },
         {
           "id": "S9.14",
@@ -8010,7 +8012,7 @@
               "id": "S10.11.03",
               "title": "Public fraud-as-a-service indicator correlation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: \"Recorded websites\" in a case: scripts, page structure, wallets and counter ids that recorded sites share, from browser recordings the investigator added; nothing is fetched, common libraries are left out, no person is named. Seen on two recordings of local test pages. Route GET /api/v1/cases/{id}/kit-marks.",
+              "evidence": "2026-12-25: \"Recorded websites\" in a case: scripts, page structure, wallets and counter ids that recorded sites share, from browser recordings the investigator added; nothing is fetched, common libraries are left out, no person is named. Seen on two recordings of local test pages. Route GET /api/v1/cases/{id}/kit-marks. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_page_records.py, scripts/tests/test_kit_marks_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Short recordings are refused by the upload rule against web pages, which stays. A real pair of scam sites."
             }
           ],
@@ -8079,7 +8081,7 @@
               "id": "S10.14.03",
               "title": "Public-source disappearance warning",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: domain_watch.disappeared(): a watched domain that had A/AAAA records and now gets a successful DNS answer with none raises a high 'domain_disappeared' alert (once per day) carrying the closest Wayback snapshot and advice to preserve evidence; failed DNS reads never count; triage guidance updated. Tests: test_disappearance_raises_one_alert_with_snapshot",
+              "evidence": "2026-12-18: domain_watch.disappeared(): a watched domain that had A/AAAA records and now gets a successful DNS answer with none raises a high 'domain_disappeared' alert (once per day) carrying the closest Wayback snapshot and advice to preserve evidence; failed DNS reads never count; triage guidance updated. Tests: test_disappearance_raises_one_alert_with_snapshot 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_domain_watch.py. Tests only; production acceptance is still open.",
               "next": "Owner production check"
             },
             {
@@ -8140,7 +8142,7 @@
               "id": "S10.15.06",
               "title": "Public dependency vulnerability correlation",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: known faults (osv.dev, free, no key) of the libraries that a recorded page names, on a click; only name and version are sent. Real lookup: jQuery 3.4.1 gave two faults repaired in 3.5.0. A fault does not show who runs a site.",
+              "evidence": "2026-12-25: known faults (osv.dev, free, no key) of the libraries that a recorded page names, on a click; only name and version are sent. Real lookup: jQuery 3.4.1 gave two faults repaired in 3.5.0. A fault does not show who runs a site. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_page_records.py, scripts/tests/test_kit_marks_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Same upload limit. Production check."
             },
             {
@@ -8197,7 +8199,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification. Current stack verification 2026-12-17: PR #477 exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09 now includes current #425 backend head c2e5ebb4730bfabb2a8e9bed33b4235395a98c30 through a normal merge commit; GitHub confirms the PR targets that current feature branch. Combined backend tests passed 15/15 (1 existing warning), focused UI tests 10/10, JS syntax and diff checks passed. GitHub reports no hosted runs for this feature-base head. PR remains open/unmerged; main-targeted hosted compatibility and production verification remain. 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: workload and organisation policy; search, tasks, alerts, source health and quick actions were already on the overview.",
+          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification. Current stack verification 2026-12-17: PR #477 exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09 now includes current #425 backend head c2e5ebb4730bfabb2a8e9bed33b4235395a98c30 through a normal merge commit; GitHub confirms the PR targets that current feature branch. Combined backend tests passed 15/15 (1 existing warning), focused UI tests 10/10, JS syntax and diff checks passed. GitHub reports no hosted runs for this feature-base head. PR remains open/unmerged; main-targeted hosted compatibility and production verification remain. 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: workload and organisation policy; search, tasks, alerts, source health and quick actions were already on the overview. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_workspace_search.py. Tests only; production acceptance is still open.",
           "next": "Check the stored source-health history on production.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
@@ -8321,7 +8323,7 @@
               "next": "Owner production check: Control centre → Data shows Heavy request capacity"
             }
           ],
-          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask) 2026-12-25: on production the control centre shows use, plan limits, provider permissions and keys, capacity, alert delay, errors of the last seven days, backups and the release rule in one place."
+          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask) 2026-12-25: on production the control centre shows use, plan limits, provider permissions and keys, capacity, alert delay, errors of the last seven days, backups and the release rule in one place. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_licence_register.py. Tests only; production acceptance is still open."
         },
         {
           "id": "S11.8",
@@ -8687,7 +8689,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo; Merged to main 2026-12-17 via integration #492/#493: #405; CI and full backend/UI suites green",
+          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo; Merged to main 2026-12-17 via integration #492/#493: #405; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_legal_ui.cjs. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\nKeep provider inventories, exact internal dataset counts, infrastructure, scoring formulas and development status off marketing pages. Publish material limitations and verified capabilities. Retain source citations and coverage warnings inside authorized investigations. Use evidence for security, accuracy and coverage claims, permission for logos and clear preview labels for unreleased features.",
           "verified_checkpoints": [
             {
@@ -8884,7 +8886,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Duplicate counters and stats removed earlier; Merged to main 2026-12-17 via integration #492/#493: #411; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): One resources section and one .legend. All eight tour tabs passed keyboard focus, selected state, single-panel visibility and wraparound at 360/768/1440 px with reduced motion. Pause passed with motion enabled.",
+          "evidence": "Duplicate counters and stats removed earlier; Merged to main 2026-12-17 via integration #492/#493: #411; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): One resources section and one .legend. All eight tour tabs passed keyboard focus, selected state, single-panel visibility and wraparound at 360/768/1440 px with reduced motion. Pause passed with motion enabled. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_home_tour.cjs, backend/tests/test_home_tour.py. Tests only; production acceptance is still open.",
           "next": "Review signed-in owner experience and remaining public information architecture.\nPublic page order. Sticky navigation groups Platform, Solutions, Intelligence, Resources and Company with Sign In and Request Early Access. Follow the hero with six visual benefits (trace, assess risk, monitor, link entities, explain DeFi, report), the S12.10 demo, audience tabs, workflow, Assistant preview, research, trust, FAQs and a final access invitation. Keep the eight tools discoverable without duplicating sections.",
           "active_execution": {
             "agent_id": "/root",
@@ -9087,7 +9089,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "2D/3D toggle and illustrative label exist; Merged to main 2026-12-17 via integration #492/#493: #414; CI and full backend/UI suites green",
+          "evidence": "2D/3D toggle and illustrative label exist; Merged to main 2026-12-17 via integration #492/#493: #414; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_demo_loader.cjs, backend/tests/test_home_demo.py. Tests only; production acceptance is still open.",
           "next": "Production check with a signed-in owner\nPublic sample investigation. Use clearly synthetic 100,000 USDT split into 40,000 via bridge, 35,000 via swap and 25,000 unresolved. Preserve units and fees. Let visitors trace funds, inspect wallet risk, reveal links, inspect evidence and generate a sample report with no paid services, real addresses or live case data. Keep demo output visibly marked and resettable.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -9568,7 +9570,7 @@
               "id": "S12.16.02",
               "title": "Individual feature acceptance matrix",
               "status": "CODE COMPLETE",
-              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied. 2026-12-25: the Super Admin can record \"accepted\" or \"not accepted\" with a reason per entry; the record is marked as old when the entry changes, and can be exported as CSV or JSON. It changes no tracker entry and releases nothing.",
+              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied. 2026-12-25: the Super Admin can record \"accepted\" or \"not accepted\" with a reason per entry; the record is marked as old when the entry changes, and can be exported as CSV or JSON. It changes no tracker entry and releases nothing. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_release_register.py, backend/tests/test_roadmap.py. Tests only; production acceptance is still open.",
               "next": "The owner's decisions per feature.",
               "active_execution": {
                 "agent_id": "/root",
@@ -9774,14 +9776,14 @@
               "id": "S12.17.01",
               "title": "Premium landing",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px. #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: the shorter homepage loads at 1440 and 360 px without script errors.",
+              "evidence": "2026-12-24, merged in #754, live homepage checked at 1440 and 360 px without script errors: homepage audited with axe-core at 360 and 1440 px with no findings; no sideways overflow at 360, 768, 1024, 1440 and 1920 px. #759 merged as 248f4d86 on 2026-12-24 and checked on the live site: the shorter homepage loads at 1440 and 360 px without script errors. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_hero_flow.cjs. Tests only; production acceptance is still open.",
               "next": "Owner review."
             },
             {
               "id": "S12.17.02",
               "title": "Interactive blockchain background",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the drawing on the home page already kept reduced motion, needs no network, is marked as not live and works by keyboard; now it waits for Play on small screens, with data saving, on weak devices and on a low battery. Seen at 1280 and 360 px.",
+              "evidence": "2026-12-25: the drawing on the home page already kept reduced motion, needs no network, is marked as not live and works by keyboard; now it waits for Play on small screens, with data saving, on weak devices and on a low battery. Seen at 1280 and 360 px. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_hero_flow.cjs. Tests only; production acceptance is still open.",
               "next": "Owner review."
             },
             {
@@ -9834,7 +9836,7 @@
               "id": "S12.18.01",
               "title": "Dark light themes",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24 (#763, live): all 27 workspace pages audited in the light theme at 1440 and 360 px with axe-core, no findings after fixes, and seven pages again with results from public addresses; the fund flow side panel had faded text and dark controls and now follows the theme. The graph canvas stays dark by design.",
+              "evidence": "2026-12-24 (#763, live): all 27 workspace pages audited in the light theme at 1440 and 360 px with axe-core, no findings after fixes, and seven pages again with results from public addresses; the fund flow side panel had faded text and dark controls and now follows the theme. The graph canvas stays dark by design. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_theme_ui.cjs. Tests only; production acceptance is still open.",
               "next": "Owner review."
             },
             {
@@ -9888,7 +9890,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Owner production check; billing and cancellation terms only when a paid launch is approved",
-          "evidence": "—",
+          "evidence": "— 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_membership.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S12.19.01",
@@ -9933,7 +9935,7 @@
               "id": "S12.20.03",
               "title": "WCAG 2.2 AA target",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24 (#767, live): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18. 2026-12-25: work on a case with the keyboard only (open, status, note, evidence file, custody, report) passes in the browser at 1440 and 360 px; the focus was lost when a case opened, repaired.",
+              "evidence": "2026-12-24 (#767, live): addresses, transactions and graph wallets, which only worked with a mouse, are now buttons; a skip control passes the menu; the cookie notice no longer hides the focused control. Sign-in, wallet lookup and opening a transaction pass in CI with the keyboard only at 1440 and 360 px. axe-core audits: S12.18. 2026-12-25: work on a case with the keyboard only (open, status, note, evidence file, custody, report) passes in the browser at 1440 and 360 px; the focus was lost when a case opened, repaired. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_lookup_flow.cjs, scripts/tests/test_ui_accessibility.cjs. Tests only; production acceptance is still open.",
               "next": "A person with a screen reader."
             },
             {
@@ -10075,7 +10077,7 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed. 2026-12-16 exact-head CI refresh for PR #416 (5872b5bc770f076211c3b47964903c5b4f8a618e): live network success (run 49010224932), backend success (run 49010224948), security success (run 49010225001), browser success (run 49010224934), commercial success (run 49010224924), frontend success (run 49010225008). 2026-12-24: the tracker was out of date: the pull request has been on main since December. The Bybit walkthrough answers on the public site and its source tests passed.",
+          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed. 2026-12-16 exact-head CI refresh for PR #416 (5872b5bc770f076211c3b47964903c5b4f8a618e): live network success (run 49010224932), backend success (run 49010224948), security success (run 49010225001), browser success (run 49010224934), commercial success (run 49010224924), frontend success (run 49010225008). 2026-12-24: the tracker was out of date: the pull request has been on main since December. The Bybit walkthrough answers on the public site and its source tests passed. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_public_case_study.py. Tests only; production acceptance is still open.",
           "next": "Further cases from official sources.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -10227,7 +10229,7 @@
               "id": "S13.8.01",
               "title": "Reproducible test library",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: the seeded fixtures, their hash, the published results and the command to repeat them are in the repository (backend/app/benchmark.py, docs/benchmarks), and the same seed gives the same result in the test.",
+              "evidence": "2026-12-25: the seeded fixtures, their hash, the published results and the command to repeat them are in the repository (backend/app/benchmark.py, docs/benchmarks), and the same seed gives the same result in the test. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_benchmark.py, backend/tests/test_documented_traces.py. Tests only; production acceptance is still open.",
               "next": "Review by a person outside the project."
             },
             {
@@ -10307,13 +10309,13 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Public statements only, no hands-on test. Read prices again before use.",
-          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 17 specialist tools: 11 read, 6 not confirmed and marked so.",
+          "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 17 specialist tools: 11 read, 6 not confirmed and marked so. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_research_register.py. Tests only; production acceptance is still open.",
           "subtasks": [
             {
               "id": "S13.10.01",
               "title": "Independent competitor comparison",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks.",
+              "evidence": "2026-12-25: docs/COMPETITOR_REGISTER.md, each row with source and reading date; a test refuses rows without one and gaps without one of our tasks. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_research_register.py. Tests only; production acceptance is still open.",
               "next": "Statements of the makers, not a test of their products."
             },
             {

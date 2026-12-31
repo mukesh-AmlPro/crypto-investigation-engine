@@ -25,8 +25,8 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 AUDITED = ("CODE COMPLETE", "TESTING")
 TOOLS = {"S3": "AMLPro Trace", "S4": "AMLPro Explorer", "S5": "AMLPro DeFi", "S6": "AMLPro Monitor", "S7": "AMLPro Risk",
          "S8": "AMLPro Cases and Workspace", "S9": "AMLPro Assistant and LLM Engine", "S10": "AMLPro OSINT Engine"}
-TEST_REF = re.compile(r"(?:backend/)?(?:tests/test_\w+\.py|scripts/tests/test_\w+\.(?:cjs|py)|backend/scripts/browser_\w+\.cjs)")
-BARE_REF = re.compile(r"(?<![\w/])(test_\w+\.(?:py|cjs)|browser_\w+\.cjs)\b")
+TEST_REF = re.compile(r"(?:backend/)?(?:tests/test_\w+\.py|scripts/tests/(?:test_\w+|\w+\.test)\.(?:cjs|py)|backend/scripts/browser_\w+\.cjs)")
+BARE_REF = re.compile(r"(?<![\w/])(test_\w+\.(?:py|cjs)|\w+\.test\.cjs|browser_\w+\.cjs)\b")
 SEARCH_DIRS = ("backend/tests", "scripts/tests", "backend/scripts")
 
 
