@@ -22,11 +22,17 @@ async function renderSampleWallet(page) {
   // Use the normal render path without sending test addresses to a provider.
   await page.evaluate(() => {
     const profile = {
-      network: 'bitcoin', network_name: 'Bitcoin', address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
-      balance: {asset: 'BTC', balance: '0.12345678', tokens: []},
+      network: 'ethereum', network_name: 'Ethereum', address: '0x' + 'ab'.repeat(20),
+      balance: {asset: 'ETH', balance: '0.12345678', tokens: []},
       counterparty_count: 0, counterparties: [], labels: [], sources: [], limitations: [],
-      volumes: [{asset: 'BTC', incoming: '0.12345678', outgoing: '0', in_count: 1, out_count: 0}],
-      transaction_count_in_sample: 1,
+      volumes: [
+        {asset: 'ETH', contract: '0x' + 'de'.repeat(20), incoming: '9999', outgoing: '0', in_count: 1, out_count: 0},
+        {asset: 'ETH', incoming: '3', outgoing: '2', in_count: 1, out_count: 1},
+        {asset: 'Sample', contract: '0x' + 'cd'.repeat(20), token_id: '0', incoming: '1', outgoing: '0', in_count: 1, out_count: 0},
+        {asset: 'Sample', contract: '0x' + 'cd'.repeat(20), token_id: '9'.repeat(76), incoming: '1', outgoing: '0', in_count: 1, out_count: 0}
+      ],
+      volume_exclusions: {unsettled: 1, invalid_amount: 0, missing_identity: 1},
+      transaction_count_in_sample: 7,
       risk: {band: 'Unverified', factors: [], overrides: []}, sanctions: {classification: 'Insufficient data'},
       exposure: {direct_sanctioned: [], direct_high_risk: []}, behaviour: {triggered_count: 0, indicators: []}
     };
@@ -62,6 +68,13 @@ async function check() {
       if (route === 'wallet') {
         assert.match(await panel.innerText(), /Unverified/i);
         await panel.locator('.ds-donut .xv-mini').waitFor();
+        assert.match(await panel.locator('.ds-strip').innerText(), /3 \/ 2 ETH/);
+        assert.doesNotMatch(await panel.locator('.ds-strip').innerText(), /9999/);
+        assert.match(await panel.locator('.xv-mini').innerText(), /#0/);
+        assert.match(await panel.innerText(), /1 unsettled/);
+        const volumes = await section.locator('#wVolumes').textContent();
+        assert.ok(volumes.includes('#0') && volumes.includes('#' + '9'.repeat(76)));
+        assert.match(volumes, /1 unsettled/);
       }
       if (route === 'overview' || route === 'watchlist') await panel.locator('.ds-donut .xv-mini').waitFor();
       if (route === 'screen') {  // the policy stands in its own part of the page (S12.21.05)

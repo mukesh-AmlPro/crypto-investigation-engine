@@ -44,3 +44,11 @@ const index = fs.readFileSync(path.join(front, 'index.html'), 'utf8');
 for (const id of ['bvCard', 'bvLoad', 'bvSave', 'bvOut', 'bvCompare']) assert.ok(index.includes(`id="${id}"`), id);
 assert.ok(index.includes('balancevolume.js'));
 console.log('balance and volume card: ok');
+
+const omitted = context.balanceVolumeHtml({...data, volume: {...data.volume,
+  rows: [{asset: 'NFT', contract: 'Mint', token_id: 0, incoming: '1', outgoing: '0', in_count: 1, out_count: 0}],
+  volume_exclusions: {unsettled: 2, invalid_amount: 3, missing_identity: 4}}});
+assert.match(omitted, /NFT.*#0/);
+assert.match(omitted, /2 unsettled/);
+assert.match(omitted, /3 invalid/);
+assert.match(omitted, /4 without/);
