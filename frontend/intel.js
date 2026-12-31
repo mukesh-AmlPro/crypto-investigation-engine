@@ -1852,6 +1852,7 @@ function nftTimelineText(data) {
   for (const e of list(data && data.events)) {
     lines.push(t(e.timestamp || 'time unknown') + ' · block ' + t(e.block) + ' · ' + (kinds[e.kind] || 'Transfer') + ' · '
       + (e.kind === 'mint' ? 'new token' : t(e.from)) + ' -> ' + t(e.to) + (e.kind === 'burn' ? ' (burn address)' : '')
+      + (e.batch && typeof e.batch === 'object' ? ' · batch event for IDs ' + t(e.batch.first_token_id) + '–' + t(e.batch.last_token_id) : '')
       + ' · tx ' + t(e.tx_hash));
   }
   const patterns = data && data.patterns;
