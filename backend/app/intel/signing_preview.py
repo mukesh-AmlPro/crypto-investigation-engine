@@ -571,6 +571,8 @@ class Preview:
             return True
         if has("offerer", "offer", "consideration"):
             return self.marketplace_order(ev, m)
+        if has("trader", "side", "collection", "tokenId", "price", "paymentToken"):
+            return self.blur_order(ev, m)
         if has("from", "to", "value", "validBefore"):
             self.transfer(ev, token=contract, sender=_need(m["from"], str), to=_need(m["to"], str), amount=_need(m["value"], int))
             self.finding("signed_transfer", "high", "This signature is enough to send the tokens. No further confirmation or gas from you is needed.", ev)
@@ -636,6 +638,41 @@ class Preview:
         if self.sender and offerer != self.sender:
             self.finding("other_owner", "medium", "The order names a different wallet from the one you entered.", {**ev, "from": self.sender})
         self.validity(ev, m.get("endTime"))
+        return True
+
+    def blur_order(self, ev, m) -> bool:
+        """S4.13.04: a Blur-style order (trader, side, collection, tokenId, price, paymentToken, fees)."""
+        trader, side = _need(m["trader"], str), _need(m["side"], int)
+        collection, token_id, price = _need(m["collection"], str), _need(m["tokenId"], int), _need(m["price"], int)
+        payment, amount = _need(m["paymentToken"], str), m.get("amount", 1)
+        if side not in (0, 1):
+            raise DecodeProblem("The order side is neither buy nor sell.")
+        fees = m.get("fees") or []
+        if not isinstance(fees, list):
+            raise DecodeProblem("Its list of fees is not a list.")
+        rates = [(_need(f["rate"], int), _need(f["recipient"], str)) for f in fees]
+        self.seen("order maker", trader)
+        self.seen("token contract", collection)
+        for _rate, who in rates:
+            self.seen("receives a fee of the order", who)
+        ev = {**ev, "order_maker": trader, "side": "sell" if side else "buy"}
+        coin = _native(price, self.native) if payment == ZERO else f"{price} smallest units of {self.token(payment)}"
+        nft = f"NFT number {token_id} of collection {collection}" + (f" ({amount})" if isinstance(amount, int) and amount != 1 else "")
+        if side == 1:
+            self.effect(ev["where"], f"Offers {nft} from {trader} for {coin} to whoever fills the order.")
+        else:
+            self.effect(ev["where"], f"Offers to pay {coin} from {trader} for {nft}.")
+        for rate, who in rates:
+            self.effect(ev["where"], f"Pays {rate / 100:g}% of the price as a fee to {who}.")
+        self.actions.append({"type": "unknown", "evidence": {**ev, "what": "marketplace order"}})
+        self.finding("signed_order", "high", "This is a marketplace order. Anyone can fill it with this signature until it ends; "
+                     "no further confirmation from you is needed.", ev)
+        if side == 1 and (price == 0 or sum(r for r, _ in rates) >= 10000):
+            self.finding("order_pays_maker_nothing", "critical", "The order gives away what it offers and pays the order maker nothing. "
+                         "Sites that steal NFTs and tokens ask for exactly this kind of signature.", ev)
+        if self.sender and trader != self.sender:
+            self.finding("other_owner", "medium", "The order names a different wallet from the one you entered.", {**ev, "from": self.sender})
+        self.validity(ev, m.get("expirationTime"))
         return True
 
     # -- addresses: sanctions, labels, look-alikes
