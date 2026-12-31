@@ -63,3 +63,11 @@ test('live status notices are separate from interactive notification links', () 
   assert.ok(html.indexOf('<a>Open alert</a>') < html.indexOf('<div class="notif-sum" role="status">'));
   assert.match(html, /<div class="notif-sum" role="status">/);
 });
+
+test('a support-notice failure is named and never shown as all caught up (S11.9.02)', () => {
+  const html = notificationListContent([], [], {alerts: false, signups: false, corrections: false, support: true});
+  assert.match(html, /Support answers could not be loaded/);
+  assert.doesNotMatch(html, /You are all caught up/);
+  assert.equal(notificationBadgeState(0, {support: true}).text, '?');
+  assert.ok(source.includes("api('/api/v1/support/notices')") && source.includes("href: '#accountSecurity'") && source.includes("href: '#control'"));
+});

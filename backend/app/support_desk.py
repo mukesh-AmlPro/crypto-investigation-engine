@@ -2,7 +2,7 @@
 
 A signed-in person sees only their own requests; the Super Admin sees those of the own organisation, answers and closes them. Messages are
 never changed. Text that holds a recovery phrase, private key, password or API key is refused and not stored. No e-mail is sent: the person
-sees the answer here. The audit log records that something was sent, never its text.
+sees the answer here, and the notification bell shows answers not read yet (and, to the Super Admin, requests waiting for an answer). The audit log records that something was sent, never its text.
 """
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -33,6 +33,8 @@ def ensure_schema(db):
         status TEXT NOT NULL DEFAULT 'waiting' CHECK(status IN ('waiting','answered','closed')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, closed_at TEXT)""")
     db.execute("""CREATE TABLE IF NOT EXISTS support_messages (
         seq INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL REFERENCES support_requests(id), user_id TEXT NOT NULL, by_support INTEGER NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    if "user_seen_at" not in {r[1] for r in db.execute("PRAGMA table_info(support_requests)")}:
+        db.execute("ALTER TABLE support_requests ADD COLUMN user_seen_at TEXT")  # when the person last read their requests
     db.execute("CREATE INDEX IF NOT EXISTS idx_support_requests ON support_requests(tenant_id, user_id, updated_at)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_support_messages ON support_messages(user_id, created_at)")
     for op in ("UPDATE", "DELETE"):
@@ -102,12 +104,36 @@ def _locked(db):
     db.execute("BEGIN IMMEDIATE")
 
 
+NEW_ANSWER = ("EXISTS (SELECT 1 FROM support_messages m WHERE m.request_id=support_requests.id AND m.by_support=1 "
+              "AND m.created_at > COALESCE(support_requests.user_seen_at, ''))")
+
+
 @router.get("")
 def my_requests(user=Depends(get_current_user)):
+    """The person's requests. Reading them marks every answer as seen (S11.9.02 notices)."""
     with connect() as db:
         ensure_schema(db)
-        rows = db.execute("SELECT * FROM support_requests WHERE tenant_id=? AND user_id=? ORDER BY updated_at DESC LIMIT 100", (user.get("tenant_id", "default"), user["id"])).fetchall()
-        return {"items": [_view(db, r) for r in rows], "topics": TOPICS, "note": NOTE}
+        tenant = user.get("tenant_id", "default")
+        rows = db.execute(f"SELECT *, {NEW_ANSWER} AS new_answer FROM support_requests WHERE tenant_id=? AND user_id=? "
+                          "ORDER BY updated_at DESC LIMIT 100", (tenant, user["id"])).fetchall()
+        items = [{**_view(db, r), "new_answer": bool(r["new_answer"])} for r in rows]
+        db.execute("UPDATE support_requests SET user_seen_at=? WHERE tenant_id=? AND user_id=?", (_now(), tenant, user["id"]))
+        return {"items": items, "topics": TOPICS, "note": NOTE}
+
+
+@router.get("/notices")
+def notices(user=Depends(get_current_user)):
+    """For the notification bell: answers the person has not read yet and, for the Super Admin, requests waiting for an answer."""
+    with connect() as db:
+        ensure_schema(db)
+        tenant = user.get("tenant_id", "default")
+        rows = db.execute(f"""SELECT id, subject, (SELECT MAX(created_at) FROM support_messages m WHERE m.request_id=support_requests.id
+                              AND m.by_support=1) AS answered_at FROM support_requests WHERE tenant_id=? AND user_id=? AND {NEW_ANSWER}
+                              ORDER BY answered_at DESC LIMIT 21""", (tenant, user["id"])).fetchall()
+        waiting = None
+        if user.get("role") == SUPER_ADMIN:
+            waiting = db.execute("SELECT COUNT(*) FROM support_requests WHERE tenant_id=? AND status='waiting'", (tenant,)).fetchone()[0]
+        return {"answers": [dict(r) for r in rows[:20]], "answer_count": len(rows[:20]), "more": len(rows) > 20, "waiting": waiting}
 
 
 @router.post("", status_code=201)
