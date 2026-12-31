@@ -208,12 +208,30 @@ def _outgoing(db, watch_id: str) -> list[dict]:
     return out
 
 
-def _correlate(change: dict, others: list[dict], transfers: list[dict]) -> dict:
+LIMIT_BASIS = {
+    True: "Large outgoing transfers are those that this watch's large-transfer limit already alerted on.",
+    False: "No large-transfer limit applies to this watch, so large outgoing transfers are not known here, not absent. Set one in the watch rules.",
+    None: "Whether a large-transfer limit applies to this watch could not be read, so large outgoing transfers may be missing.",
+}
+
+
+def _limit_set(db, watch) -> bool | None:
+    """S6.14.07: does any large-transfer limit (wallet, customer or default) apply to this watch?"""
+    try:
+        from app.intel import customer_limits, monitoring
+        lines = customer_limits.effective(db, watch, monitoring._rules(db, watch["id"]))
+    except Exception:  # noqa: BLE001 - the alert still goes out, with the basis marked unknown
+        return None
+    return any(x["field"] == customer_limits.AMOUNT and x["value"] for x in lines)
+
+
+def _correlate(change: dict, others: list[dict], transfers: list[dict], limit_set: bool | None = True) -> dict:
     when = _time(change.get("timestamp") or change.get("seen_at"))
     near = lambda value: _time(value) is not None and abs(_time(value) - when) <= NEAR
     return {"nearby_changes": [{k: o.get(k) for k in ("what", "block", "timestamp", "seen_at", "tx_hash")}
                                for o in others if near(o.get("timestamp") or o.get("seen_at"))][:10],
-            "nearby_large_outgoing": [t for t in transfers if near(t["timestamp"])][:10], "timing_note": TIMING_NOTE}
+            "nearby_large_outgoing": [t for t in transfers if near(t["timestamp"])][:10], "timing_note": TIMING_NOTE,
+            "large_outgoing_known": limit_set, "large_outgoing_basis": LIMIT_BASIS[limit_set]}
 
 
 async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
@@ -337,12 +355,13 @@ async def check(watch, state: dict, connect) -> tuple[dict, list[tuple]]:
 
     with connect() as db:
         transfers = _outgoing(db, watch["id"])
+        limit_set = _limit_set(db, watch)
     past = state.get("history", [])
     alerts = []
     for change in changes:
         others = [c for c in past + changes if c is not change]
         details = {k: v for k, v in change.items() if k not in ("key", "what")}
-        details.update(change=change["what"], log_coverage=coverage, note=NOTE, **_correlate(change, others, transfers))
+        details.update(change=change["what"], log_coverage=coverage, note=NOTE, **_correlate(change, others, transfers, limit_set))
         if nft:
             details["mints_since_last_check"] = "unknown" if mints is None else mints
         alerts.append(("contract_control_changed", change["what"], details, change["key"]))
