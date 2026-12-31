@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 451 (CODE COMPLETE 55, TESTING 396), parents and subtasks.
+Audited entries: 435 (CODE COMPLETE 55, TESTING 380), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 451 |
+| Cited regression tests exist and run in hosted CI | 435 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 42 |
-| No production observation written down | 409 |
+| Production observation written down (owner to confirm) | 41 |
+| No production observation written down | 394 |
 
 ## Next step by batch
 
@@ -23,9 +23,9 @@ Audited entries: 451 (CODE COMPLETE 55, TESTING 396), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
-| Real labelled data or calibration | 43 |
-| Owner production check | 335 |
-| Engineering (no owner step named) | 49 |
+| Real labelled data or calibration | 42 |
+| Owner production check | 321 |
+| Engineering (no owner step named) | 48 |
 
 ## Consolidated owner acceptance checklist
 
@@ -43,8 +43,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S1.10 Retention controls for cases and reports (evidence vault already has retention and legal hold): Production check with a signed-in owner
-- [ ] S1.11 Export audit: every PDF/JSON/CSV export logged with who, what and when: Owner production check: download a case report and an evidence file, then open the case and confirm both appear under Export history
 - [ ] S1.12 Case-level permissions (share a case with named teammates only): Owner production checks of sharing, client view and submission links
 - [ ] S1.12.01 Named case permissions: Owner production check: share a case with a second account
 - [ ] S1.12.02 Client workspace access: Owner production check with a second account
@@ -85,8 +83,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.10 Reorg and finality handling in history and monitoring (confirmations per network): Production check with a signed-in owner
 - [ ] S2.12 Provider failover, deduplication and permitted caching: Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.
 - [ ] S2.12.01 Incremental transaction synchronisation: Use the synced copy in wallet profiles and monitoring; owner production check
-- [ ] S2.13 Asset, stablecoin and bridge registry: Production check of the bridge registry. Circle's USDC on Algorand, Aptos, NEAR, Stellar, Sui and XRPL is not in the list yet; Tether's page was not reviewed again.
-- [ ] S2.14 Smart account, sponsored transaction and settlement normalisation: Production check. Aggregated bundles and contracts that pack signatures in their own format stay "not proven".
 - [ ] S2.15.01 Historical price confidence: Owner production check: open a token transaction's USD panel and confirm the confidence column and lowest level
 - [ ] S2.15.02 Historical versus current valuation toggle: Production check after the approved merge.
 - [ ] S2.15.03 Historical valuation source comparison: Production check: open an ETH transfer's USD panel, press the compare button and confirm both prices, the pool and the difference.
@@ -117,7 +113,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
-- [ ] S3.12 Investigation snapshot: freeze graph plus evidence digest into a case: Production check with a signed-in owner
 - [ ] S3.13 Compare several wallets or alternative paths side by side: Production check on Ethereum. Only the newest pages of each history are compared.
 - [ ] S3.15 Advanced path filters and fund reconciliation: Owner production check
 - [ ] S3.15.03 Privacy-enhanced transaction visibility assessment: Owner production check
@@ -177,7 +172,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.4 Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence: Production check with a signed-in owner
 - [ ] S5.5 DeFi activity narrative: technical events as a readable story with evidence references: Production check with a signed-in owner
 - [ ] S5.6 Flash-loan and aggregator route explanation: Check a real flash loan on production.
-- [ ] S5.7 Known exploit indicators (public exploit addresses and patterns): Production check with a signed-in owner
 - [ ] S5.8 Protocol dependency and security observatory: Owner review of one protocol.
 - [ ] S5.8.01 Protocol dependency graph: Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit.
 - [ ] S5.8.02 Protocol contagion indicators: Production check. Dependencies beyond the limits can be missed; amounts at risk are not measured.
@@ -270,11 +264,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S7.8 Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status: Production check with a signed-in owner
-- [ ] S7.10 False-positive and disposition workflow: confirm, reject, escalate with reason (audited): Production check with a signed-in owner
 - [ ] S7.11 Risk-change history: why and when a score changed: Production check with a signed-in owner
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
-- [ ] S7.14 Source conflict detection: show both sources when they disagree: Production check with a signed-in owner
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
 - [ ] S7.15.02 First funder risk: Owner production check
 - [ ] S7.15.06 P2P behavioural indicators: The limits are untested because no known trader wallet was available. Production check.
@@ -326,7 +318,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.9 Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix: Read a report of a real case with its investigator.
 - [ ] S8.11 Cross-case intelligence: shared wallets and destinations across cases the user may see: Production check with several real cases.
 - [ ] S8.11.01 Multi-victim campaign case linking: Check with several real cases; the same EVM address on two networks is not connected.
-- [ ] S8.12 Chain of custody: who viewed, exported or changed each evidence item: Check the record of a real case on production. Opening a case is not recorded.
 - [ ] S8.19 Professional client case intake, referral packets and report authenticity: Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.
 - [ ] S8.19.02 Case triage: Owner/production: triage one real case after its intake; then receipt extraction (S8.19.03).
 - [ ] S8.19.05 Loss calculation: Owner/production: record a real case loss schedule; then exhibit register (S8.19.06).
@@ -341,14 +332,12 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S8.6 Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings: Production check with a signed-in owner
 - [ ] S8.7 Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions: Production check with a signed-in owner
 - [ ] S8.8 Decision log with disposition reasons and reviewer sign-off: Production check with a signed-in owner
 - [ ] S8.8.01 Mandatory human review gate: Production check with a watch, an alert or a case of the owner.
 - [ ] S8.8.02 Bulk alert assignment and disposition: Production check with a watch, an alert or a case of the owner.
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.9.02 Risk policy breach report: Check on production.
-- [ ] S8.10 Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable: Owner production check: export a case report as JSON and verify it at /verify-report
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.13 Reproducible evidence dependency graph: Owner production check
 - [ ] S8.13.01 Independent report reproduction package: Check the signature page with a real bundle on production; the PowerShell command was not run.
@@ -409,7 +398,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
 - [ ] S9.7 Next-step suggestions from evidence gaps: Production check with a signed-in owner
 - [ ] S9.7.01 Missing path detection: Production check.
-- [ ] S9.8 Report narrative drafting with citations into the STR draft: Owner production check
 - [ ] S9.9 Analyst handover summary (done, open questions, next steps): Production check with a signed-in owner
 - [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
@@ -444,7 +432,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.6 Company registry and adverse media from public sources (dated, with corrections): Owner check with live news. Company records are not yet in the case report.
 - [ ] S10.6.01 Public company due-diligence dossier: Owner production check
 - [ ] S10.6.02 Crypto business licence evidence register: Owner production check
-- [ ] S10.7 Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review: Owner production check
 - [ ] S10.8 IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs): Owner: add the free abuse.ch Auth-Key in Control centre → Data providers, then production check
 - [ ] S10.9 OSINT monitoring: alert when a watched domain changes (DNS, certificates): Owner production check: watch a test domain; a UI panel for the watch list is a follow-up
 - [ ] S10.10 Independent crypto crime knowledge graph: Check on production labels.
@@ -561,8 +548,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S13.1 Financial-crime knowledge base: typologies, investigation guides and lessons, kept separate from case evidence: Owner/compliance review of guide wording; add guides as new typologies are needed
 - [ ] S13.2.01 Public scam pattern reports: Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment.
-- [ ] S13.3 Scenario builder: compare hypotheses with facts, plausible explanations and open questions kept apart: Owner production check; status changes from the UI are a follow-up (API supports them)
-- [ ] S13.4 Advanced search and query builder across wallets, transactions, entities, dates and indicators: Owner production check; transaction and entity search remain future scope
 - [ ] S13.5 Community contribution: verified scam reports and attribution references through quarantine and review: Owner reads the wording on /report.
 - [ ] S13.8.05 Behavioural detection benchmark: Check the new score on production.
 - [ ] S13.13 Central Intelligence Database (Super Admin workspace and shared lookup layer): Owner review.
@@ -582,7 +567,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.18.01 | TESTING | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
 | S3.19.01 | TESTING | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
 | S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
-| S3.21 | TESTING | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
