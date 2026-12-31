@@ -1,4 +1,5 @@
-"""Owner timeline of one ERC-721 token from its Transfer events (roadmap S4.11.04). Read only, existing providers."""
+"""Owner timeline of one ERC-721 token from its Transfer events and, for batch-minted collections, EIP-2309
+ConsecutiveTransfer range events (roadmap S4.11.04). Read only, existing providers."""
 import re
 from collections import Counter
 from datetime import datetime, timedelta
@@ -10,6 +11,9 @@ from app.intel.burn_addresses import is_burn
 from app.intel.contract_forensics import RPC_LOG_WINDOW, ZERO, _number, _word_address
 
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"  # Transfer(address,address,uint256)
+# EIP-2309 ConsecutiveTransfer(uint256 indexed fromTokenId, uint256 toTokenId, address indexed fromAddress, address indexed toAddress):
+# one event for a range of token IDs, used by batch-minting collections (for example OpenZeppelin ERC721Consecutive).
+CONSECUTIVE = "0xdeaa91b6123d068f5821d0fb0678463d1a8a6079fe8af5de3ce5e896dcf9133d"
 OWNER_OF, SUPPORTS = "0x6352211e", "0x01ffc9a7"
 ERC721, ERC1155 = "80ac58cd", "d9b67a26"
 MAX_SHOWN = 200
@@ -61,6 +65,33 @@ def decode_transfer(log, contract: str, token_topic: str) -> dict | None:
         when = None
     return {"from": sender, "to": to, "block": block, "log_index": _number(log.get("logIndex")) or 0,
             "tx_hash": tx.lower(), "timestamp": when}
+
+
+def decode_consecutive(log, contract: str, token_id: int):
+    """A ConsecutiveTransfer whose ID range holds this token as an event; "other" for another range; None when malformed."""
+    if not isinstance(log, dict) or str(log.get("address") or "").lower() != contract:
+        return None
+    topics, data = log.get("topics"), str(log.get("data") or "")
+    if not isinstance(topics, list) or len(topics) < 4 or not all(isinstance(t, str) for t in topics[:4]) \
+            or topics[0].lower() != CONSECUTIVE or not re.fullmatch(r"0x[0-9a-fA-F]{64}", topics[1]) \
+            or not re.fullmatch(r"0x[0-9a-fA-F]{64}", data):
+        return None
+    first, last = int(topics[1], 16), int(data, 16)
+    if last < first:
+        return None
+    if not first <= token_id <= last:
+        return "other"
+    sender, to = _word_address(topics[2]), _word_address(topics[3])
+    block, tx = _number(log.get("blockNumber")), str(log.get("transactionHash") or "")
+    if sender is None or to is None or block is None or not re.fullmatch(r"0x[0-9a-fA-F]{64}", tx):
+        return None
+    stamp = _number(log.get("timeStamp")) if log.get("timeStamp") else None
+    try:
+        when = ts_iso(stamp) if stamp else None
+    except (ValueError, OverflowError, OSError):
+        when = None
+    return {"from": sender, "to": to, "block": block, "log_index": _number(log.get("logIndex")) or 0, "tx_hash": tx.lower(),
+            "timestamp": when, "batch": {"event": "ConsecutiveTransfer (EIP-2309)", "first_token_id": str(first), "last_token_id": str(last)}}
 
 
 def _kind(network: str, row: dict) -> str:
@@ -163,6 +194,22 @@ async def timeline(network: str, contract: str, token_id: str, adapter: EVMChain
                         else "The provider returned its maximum number of events; some are missing.")
     if None in decoded:
         problems.append("Some records from the provider were malformed and are not shown.")
+    if not events or events[0]["from"] != ZERO:
+        # S4.11.04: a batch-minted token has no Transfer of its own for the mint; read the range events instead.
+        try:
+            batch_logs, batch_found = await fetch_logs(adapter, CONSECUTIVE, address=contract, window=RPC_LOG_WINDOW)
+        except ChainError as exc:
+            batch_logs, batch_found = [], None
+            problems.append(f"Batch mint events (EIP-2309) could not be read: {str(exc)[:160]}")
+        batch = [decode_consecutive(log, contract, int(token_id)) for log in batch_logs]
+        if None in batch:
+            problems.append("Some batch mint records from the provider were malformed and are not shown.")
+        for event in (b for b in batch if isinstance(b, dict)):
+            rows.setdefault((event["tx_hash"], event["log_index"]), event)
+        events = sorted(rows.values(), key=lambda e: (e["block"], e["log_index"]))
+        if batch_found and not batch_found["complete"] and not (events and events[0]["from"] == ZERO):
+            problems.append(f"Batch mint events: only {batch_found['window']} was searched." if batch_found["window"] != "full history"
+                            else "Batch mint events: the provider returned its maximum number; some are missing.")
     if not events:
         problems.append("The token has an owner, so its transfers are older than what was searched, or the contract records them in "
                         "another way." if out["owner"]["status"] == "available" else
