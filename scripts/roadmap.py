@@ -356,6 +356,12 @@ def render_master_document(existing: str, data: dict) -> str:
     return existing.replace(heading, heading + "\n\n" + block, 1)
 
 
+def task_row(cells: list) -> str:
+    """Keep multiline evidence and next steps inside their Markdown table cells."""
+    values = ("<br>".join(str(value).replace("|", "/").splitlines()) for value in cells)
+    return "| " + " | ".join(values) + " |"
+
+
 def render(data: dict) -> str:
     w = data["status_weights"]
     all_items = [i for s in data["sections"] for i in s["items"]]
@@ -421,13 +427,13 @@ def render(data: dict) -> str:
         for i in s["items"]:
             cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
                      evidence_text(i), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
-            out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
+            out.append(task_row(cells))
             # V2 granular requirements appear directly below their parent in S1–S13.
             for c in i.get("subtasks", []):
                 child_cells = [c["id"], i.get("wave", "v1"), c.get("priority", i.get("priority", "—")),
                                "↳ " + c["title"], f"**{status_text(c)}**",
                                evidence_text(c), c.get("next", "—"), "—"]
-                out.append("| " + " | ".join(str(x).replace("|", "/") for x in child_cells) + " |")
+                out.append(task_row(child_cells))
     children = [(i, c) for i in all_items for c in i.get("subtasks", [])]
     if children:
         out += ["", "## Individual feature tracker", "", data["subtask_policy"], "",
