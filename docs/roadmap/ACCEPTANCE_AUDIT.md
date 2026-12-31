@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 351 |
-| Engineering (no owner step named) | 53 |
+| Owner production check | 352 |
+| Engineering (no owner step named) | 52 |
 
 ## Consolidated owner acceptance checklist
 
@@ -210,6 +210,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.11.04 Protocol invariant testing: Production check. Five forms only; a broken rule was only tested with fixtures.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
 - [ ] S5.12.02 Treasury flows: Safe and Aragon payments are not linked; check on production.
+- [ ] S5.12.04 Timelock execution: Read a real timelock with waiting operations on production.
 - [ ] S5.12.05 Voting concentration: Check on production.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
 - [ ] S5.12.07 Multisig threshold alerts: Review with a real Safe.
@@ -612,7 +613,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S5.10.06 | CODE COMPLETE | Collection holder concentration analysis | None beyond S4.11. | no production observation written down |
 | S5.12.01 | CODE COMPLETE | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | CODE COMPLETE | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
-| S5.12.04 | CODE COMPLETE | Timelock execution | A list of all waiting operations of one timelock. | — |
 | S6.9.04 | CODE COMPLETE | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | CODE COMPLETE | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
 | S6.14.06 | CODE COMPLETE | Privileged role alerts | Fast networks can need more than the 10 windows read per check. | — |

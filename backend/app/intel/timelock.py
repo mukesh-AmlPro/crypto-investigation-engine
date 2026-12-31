@@ -112,3 +112,69 @@ async def steps(adapter, receipt: dict) -> dict | None:
     states = dict(zip(keys, await asyncio.gather(*(_state(adapter, *k) for k in keys))))
     return {"items": [{**s, **states[(s["contract"], s["operation"], s["style"])]} for s in found[:MAX_STEPS]],
             "omitted": max(0, len(found) - MAX_STEPS), "unreadable": unreadable, "note": NOTE}
+
+
+# ---------------------------------------------------------------- S5.12.04: every operation of one timelock still waiting
+MAX_PENDING = 30
+PENDING_NOTE = ("Built from the timelock's own planned, carried-out and cancelled events, then each waiting operation is checked with the "
+                "contract. An operation planned in a way that writes no event is not listed. A waiting operation is not proof of misuse.")
+
+
+async def pending(network: str, address: str, adapter=None) -> dict:
+    """Operations of one timelock that were planned and not yet carried out or cancelled, newest first."""
+    from app.chains.base import SourceUnavailable
+    from app.intel import governance, safe_signers  # governance imports this module
+    adapter, address, latest = await governance._contract(network, address, adapter)
+    read = await safe_signers._read(adapter, address, 0, latest, tuple(OZ) + tuple(COMPOUND))
+    if read["from"] is None:
+        raise SourceUnavailable(f"The timelock events could not be read, so its waiting operations are unknown. {read['error'] or ''}".strip())
+    ops, unreadable = {}, 0
+    def number(value) -> int:
+        text = str(value or "0")
+        try:
+            return int(text, 16) if text.startswith("0x") else int(text)
+        except ValueError:
+            return 0
+    ordered = sorted((log for log in read["logs"] if isinstance(log, dict)),
+                     key=lambda log: (number(log.get("blockNumber")), number(log.get("logIndex"))))
+    for log in ordered:
+        if str(log.get("address") or "").lower() != address:
+            continue
+        try:
+            step = decode(log)
+        except (ValueError, TypeError, IndexError, OverflowError):
+            unreadable += 1
+            continue
+        if not step:
+            continue
+        entry = ops.setdefault((step["operation"], step["style"]), {"operation": step["operation"], "style": step["style"], "calls": [],
+                                                                     "last": None, "planned_tx": None, "planned_block": None})
+        if step["step"] == "planned":
+            if entry["last"] != "planned":
+                entry["calls"] = []
+            entry.update(last="planned", planned_tx=str(log.get("transactionHash") or "").lower() or None,
+                         planned_block=number(log.get("blockNumber")))
+            entry["calls"].append({k: step.get(k) for k in ("target", "value_wei", "selector", "function", "arguments", "arguments_cut",
+                                                            "delay_seconds", "earliest_at")})
+        else:
+            entry["last"] = step["step"]
+    waiting = sorted((e for e in ops.values() if e["last"] == "planned"), key=lambda e: e["planned_block"], reverse=True)
+    shown = waiting[:MAX_PENDING]
+    states = await asyncio.gather(*(_state(adapter, address, e["operation"], e["style"]) for e in shown))
+    items = [{**{k: e[k] for k in ("operation", "style", "planned_tx", "planned_block")}, "calls": e["calls"][:MAX_STEPS],
+              "calls_omitted": max(0, len(e["calls"]) - MAX_STEPS), **state} for e, state in zip(shown, states)]
+    notes = []
+    if read["from"]:
+        notes.append(f"Only blocks from {read['from']} on were read; operations planned earlier are missing.")
+    if read.get("error"):
+        notes.append(str(read["error"])[:200])
+    if unreadable:
+        notes.append(f"{unreadable} timelock event(s) could not be read.")
+    if len(waiting) > MAX_PENDING:
+        notes.append(f"Only the newest {MAX_PENDING} of {len(waiting)} waiting operations are shown.")
+    disagree = [i for i in items if i["confirmed"] and not i["state_now"].startswith("waiting")]
+    if disagree:
+        notes.append(f"For {len(disagree)} operation(s) the contract no longer reports them as waiting; the events and the contract disagree.")
+    return {"network": network, "contract": address, "items": items, "waiting_count": len(waiting), "operations_seen": len(ops),
+            "complete": not read["from"] and not read.get("error") and not unreadable and len(waiting) <= MAX_PENDING,
+            "read_from_block": read["from"], "source": read["source"], "notes": notes, "note": PENDING_NOTE + " " + NOTE}

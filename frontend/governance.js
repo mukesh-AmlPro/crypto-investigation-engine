@@ -96,6 +96,28 @@
     finally { button.disabled = false; }
   }
 
+  // S5.12.04: every operation of one timelock still waiting, from its events and checked with the contract.
+  function pendingHtml(d) {
+    const items = d.items || [];
+    return `<div class="message"><b>${e(d.waiting_count)} waiting operation${d.waiting_count === 1 ? '' : 's'}</b> of ${e(d.operations_seen)} seen` +
+      ` · ${d.complete ? 'full event history read' : '<b>INCOMPLETE</b>'}</div>` + notes(d.notes) +
+      items.map(i => `<div class="message" style="overflow-wrap:anywhere"><b>Operation</b> <span class="mono">${e(i.operation)}</span> <span class="badge">${e(i.state_now)}</span>` +
+        row('Timelock', e(i.style)) + row('Can run from', i.ready_at ? e(fmtTime(i.ready_at)) : (i.calls[0] && i.calls[0].earliest_at ? e(fmtTime(i.calls[0].earliest_at)) : 'not known')) +
+        row('Minimum wait', e(wait(i.minimum_delay_seconds))) + row('Planned in', i.planned_tx ? txLink(d.network, i.planned_tx) : 'not known') +
+        `<ol style="margin:4px 0 0;padding-left:0;list-style:none">${(i.calls || []).map((c, n) => actionHtml(d.network, c, n)).join('')}</ol>` +
+        (i.calls_omitted ? `<p class="hint">${e(i.calls_omitted)} more calls are not shown.</p>` : '') + '</div>').join('') +
+      `<p class="hint">${e(d.note)}</p>`;
+  }
+
+  async function readPending() {
+    const net = $('govNet').value, address = $('tlAddress').value.trim(), out = $('tlOut');
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address)) { out.innerHTML = '<div class="message error">Enter a timelock contract address: 0x followed by 40 hexadecimal characters.</div>'; return; }
+    $('tlBtn').disabled = true; out.innerHTML = '<div class="message">Reading the timelock. This can take up to a minute…</div>';
+    try { out.innerHTML = pendingHtml(await api(`/api/v1/intel/defi/${encodeURIComponent(net)}/timelock/${encodeURIComponent(address)}/pending`)); }
+    catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    finally { $('tlBtn').disabled = false; }
+  }
+
   function fillNetworks() {
     if (!$('govNet') || typeof NETS === 'undefined') return;
     $('govNet').innerHTML = NETS.filter(n => n.family === 'EVM').map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
@@ -106,14 +128,17 @@
     if (!page || document.getElementById('govCard')) return;
     page.insertAdjacentHTML('beforeend', '<div class="card mt" id="govCard"><div class="sectionhead"><div><h2>DAO governance</h2><small>Proposals of one Governor contract, what they would do, and how concentrated the votes are</small></div><span class="badge">READ ONLY</span></div>' +
       '<form id="govForm" class="formrow"><select class="field" id="govNet" aria-label="Network"></select><input class="field" id="govAddress" aria-label="Governor contract address" placeholder="Governor contract address (0x…)" style="flex:1 1 300px;min-width:0" maxlength="42" required>' +
-      '<button class="btn" type="submit" id="govBtn">Read proposals</button></form><p class="hint">To get an alert for each new proposal, add the contract to your watchlist and turn on governance alerts in its rules.</p><div id="govOut" class="mt" role="status" aria-live="polite"></div></div>');
+      '<button class="btn" type="submit" id="govBtn">Read proposals</button></form><p class="hint">To get an alert for each new proposal, add the contract to your watchlist and turn on governance alerts in its rules.</p><div id="govOut" class="mt" role="status" aria-live="polite"></div>' +
+      '<form id="tlForm" class="formrow mt"><input class="field" id="tlAddress" aria-label="Timelock contract address" placeholder="Timelock contract address (0x…), same network" style="flex:1 1 300px;min-width:0" maxlength="42" required>' +
+      '<button class="btn secondary" type="submit" id="tlBtn">Read waiting operations</button></form><div id="tlOut" class="mt" role="status" aria-live="polite"></div></div>');
     fillNetworks();
     window.addEventListener('amlpro:networks-ready', fillNetworks);
     $('govForm').addEventListener('submit', event => { event.preventDefault(); read(); });
+    $('tlForm').addEventListener('submit', event => { event.preventDefault(); readPending(); });
     $('govOut').addEventListener('click', event => {
       const older = event.target.closest('[data-gov-older]'), voters = event.target.closest('[data-gov-votes]');
       if (older) read(older.dataset.govOlder); else if (voters) readVotes(voters);
     });
   });
-  globalThis.governanceUi = {proposalsHtml, votesHtml};
+  globalThis.governanceUi = {proposalsHtml, votesHtml, pendingHtml};
 })();
