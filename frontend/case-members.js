@@ -154,8 +154,9 @@
     const host = document.getElementById('casesCard');
     if (!host || typeof api !== 'function') return;
     try {
+      const user = signedInUser;
       const d = await api('/api/v1/client/cases');
-      if (!(d.items || []).length) return;
+      if (user !== signedInUser || !(d.items || []).length) return;
       let card = document.getElementById('clientCasesCard');
       if (!card) { card = document.createElement('div'); card.id = 'clientCasesCard'; card.className = 'card'; host.prepend(card); }
       card.innerHTML = '<h2>Cases shared with you as a client</h2><ul style="margin:6px 0 0 18px">' + d.items.map(c =>
@@ -1361,7 +1362,8 @@
 
   function install() {
     ensurePanel();
-    setTimeout(loadMyClientCases, 1500);
+    document.addEventListener('amlpro:workspace-ready', loadMyClientCases);
+    document.addEventListener('amlpro:workspace-hidden', () => document.getElementById('clientCasesCard')?.remove());
     const currentOpen = globalThis.openCase;
     if (typeof currentOpen === 'function' && !currentOpen.__s112MembersWrapped) {
       const wrapped = async function (id, ...args) {

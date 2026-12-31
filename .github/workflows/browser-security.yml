@@ -128,3 +128,66 @@ jobs:
       - name: Server log on failure
         if: failure()
         run: tail -n 100 /tmp/uvicorn.log /tmp/uvicorn-lookup.log
+
+  # S12.20: the same lookup path (and, in Firefox, the layout check) in Gecko and in WebKit, the engine of Safari. WebKit on Linux is not
+  # Safari on a Mac or an iPhone; a check on real Apple devices stays open.
+  other-engines:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    name: Lookup path (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    env:
+      AMLPRO_CASES_DB_PATH: /tmp/amlpro-lookup-${{ matrix.engine }}.sqlite3
+      AMLPRO_BROWSER_TEST_EMAIL: ci-investigator@example.test
+      AMLPRO_BROWSER_TEST_PASSWORD: ci-test-only-Investigator-123
+      AMLPRO_BROWSER_ENGINE: ${{ matrix.engine }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -c requirements.lock
+
+      - name: Install Playwright ${{ matrix.engine }}
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1
+          npx --prefix /tmp/pw playwright install --with-deps ${{ matrix.engine }}
+
+      - name: Start the fixture server (invented chain data, no provider)
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/seed_browser_test_user.py
+          nohup python -m uvicorn scripts.browser_fixture_server:app --port 8766 > /tmp/uvicorn-lookup.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8766/ready >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8766/ready
+
+      - name: Wallet and transaction lookups into a case, with mouse and keyboard only, at 1440, 768 and 360 px
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_lookup_flow.cjs
+
+      - name: Layout check of 24 signed-in pages in both themes
+        if: matrix.engine == 'firefox'
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_layout_check.cjs
+
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 100 /tmp/uvicorn-lookup.log

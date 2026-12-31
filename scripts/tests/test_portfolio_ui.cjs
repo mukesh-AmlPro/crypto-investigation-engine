@@ -21,3 +21,17 @@ test('unknown networks are never shown as empty', () => {
   assert.match(out, /Silent \| <div class="hint">Not read: ETH balance/);
   assert.match(out, /nothing sent: Quiet\./);
 });
+
+test('other tokens are listed apart, unpriced, and an unread list is unknown (S4.14.01)', () => {
+  const base = {counts: {used: 2, empty: 0, unknown: 0}, networks_checked: 2, total_usd: null, total_is_partial: true, prices: {source: {name: 'P'}, error: null}, retrieved_at: 'now', note: 'n'};
+  const net = (name, other) => ({network: name, network_name: name, state: 'used', kind: 'wallet', transactions_sent: 1, usd_value: null, assets: [], missing: [], other_tokens: other});
+  const out = html({...base, networks: [
+    net('Read', {state: 'read', count: 3, note: 'Not priced, often spam.', items: [{asset: bad, amount: '7', contract: '0x' + '5'.repeat(40), decimals_known: false}]}),
+    net('Silent', {state: 'unavailable', count: null, items: []}), net('Plain', {state: 'not_offered', count: null, items: []})]});
+  assert.doesNotMatch(out, /<img/);
+  assert.match(out, /3 other tokens, not priced/);
+  assert.match(out, /7 &#60;img src=x&#62; \(raw units\)/);
+  assert.match(out, /2 more not shown/);
+  assert.match(out, /Silent \| .*Other tokens: unknown/);
+  assert.doesNotMatch(out, /Plain \| [^|]*Other tokens/);
+});

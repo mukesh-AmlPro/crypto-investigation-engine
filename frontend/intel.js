@@ -439,7 +439,11 @@ function renderWallet(p) {
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
-  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) + (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  const leftOut = globalThis.volumeExclusionsHtml?.(p);
+  $('wVolumes').innerHTML = (leftOut ? '<p class="hint">' + leftOut + '</p>' : '') +
+    table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) +
+      (v.token_id != null && v.token_id !== '' ? ' <span class="mono" style="overflow-wrap:anywhere">#' + esc(String(v.token_id)) + '</span>' : '') +
+      (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
@@ -454,7 +458,8 @@ function renderWallet(p) {
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last', ''],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
-      esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
+      '<span style="overflow-wrap:anywhere">' + esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')) + '</span>' +
+      (c.amounts_omitted ? '<small class="hint"> Missing asset identity for ' + esc(c.amounts_omitted) + ' transfer(s).</small>' : ''),
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
@@ -537,18 +542,24 @@ function renderWallet(p) {
 const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)', advert_token: 'Incoming token whose name is a web address or an offer (common in spam airdrops)'};
 // S2.16.03: the provider gave no usable decimals, so the amount cannot be shown in whole tokens.
 function amountCell(t) { return (t.data_quality || []).includes('decimals_unknown') && t.amount == null ? 'unknown decimals (' + (t.raw_amount ?? '?') + ' base units)' : t.amount; }
+function tokenIdText(value) {
+  if (typeof value === 'string') return value.trim();
+  return Number.isSafeInteger(value) && value >= 0 ? String(value) : '';
+}
 function filteredRows() {
-  const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
+  const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), query = $('fText').value.trim();
+  const q = query.startsWith('#') ? query : query.toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
-    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address, t.token_id, t.token_standard].some(x => String(x || '').toLowerCase().includes(q))));
+    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || (q.startsWith('#')
+      ? q.length > 1 && tokenIdText(t.token_id) === q.slice(1)
+      : [t.tx_hash, t.from_address, t.to_address, tokenIdText(t.token_id), t.token_standard].some(x => String(x ?? '').toLowerCase().includes(q)))));
 }
 function nftIdentityLabel(transfer) {
   const item = transfer && typeof transfer === 'object' ? transfer : {};
-  const rawId = item.token_id;
-  const hasId = typeof rawId === 'string' ? rawId.trim() !== '' : Number.isSafeInteger(rawId) && rawId >= 0;
+  const rawId = tokenIdText(item.token_id);
   const standard = item.token_standard === 'ERC-721' || item.token_standard === 'ERC-1155' ? item.token_standard : null;
   const kind = item.kind === 'nft' ? 'NFT' : item.kind === 'multi_token' ? 'Multi-token' : null;
-  if (!hasId) return kind ? kind + ' token ID unavailable' : '—';
+  if (!rawId) return kind ? kind + ' token ID unavailable' : '—';
   return standard ? standard + ' #' + String(rawId) : (kind ? kind + ' token ID #' : 'Token ID #') + String(rawId);
 }
 function renderTxRows() {
@@ -560,7 +571,9 @@ function renderTxRows() {
     return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}${t.block_unconfirmed ? ' <span class="badge b-warn" title="The source lists this transaction with two different blocks or times. It may be counted twice.">block not confirmed</span>' : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
-  $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
+  const byId = $('fText').value.trim().startsWith('#');
+  const filterNote = byId ? (rows.length ? 'Token ID #' + tokenIdText(rows[0].token_id) + ' \u00b7 ' : 'No token ID matches \u00b7 ') : '';
+  $('wTxCaption').textContent = filterNote + (W.cursor ? 'More history is available from the source' : 'Showing retrieved history');
 }
 ['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText', 'fSpam'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
@@ -733,6 +746,40 @@ function transactionSummary(tx, decoded = null) {
       clean(t.amount, 48) + ' ' + clean(t.asset, 32) + ' (' + clean(t.kind, 32) + ')');
     parts.push('Normalized transfer records (' + transfers.length + '): ' + shown.join('; ') +
       (transfers.length > shown.length ? '; ' + (transfers.length - shown.length) + ' more not listed.' : '.'));
+    if (transfers.length > shown.length) {
+      // S4.6.01: many transfers. Exact decimal totals per asset and contract; NFTs are counted, never summed.
+      const addDecimal = (a, b) => {
+        const [ai, af = ''] = a.split('.'), [bi, bf = ''] = b.split('.'), width = Math.max(af.length, bf.length);
+        const sum = (BigInt(ai + af.padEnd(width, '0')) + BigInt(bi + bf.padEnd(width, '0'))).toString().padStart(width + 1, '0');
+        const whole = sum.slice(0, sum.length - width), frac = sum.slice(sum.length - width).replace(/0+$/, '');
+        return frac ? whole + '.' + frac : whole;
+      };
+      const party = v => typeof v === 'string' && v.trim() ? v.trim().toLowerCase() : null;
+      const senders = new Set(transfers.map(t => party(t.from_address)).filter(Boolean));
+      const receivers = new Set(transfers.map(t => party(t.to_address)).filter(Boolean));
+      const groups = new Map();
+      for (const t of transfers) {
+        const nft = t.kind === 'nft' || t.kind === 'multi_token';
+        const key = (nft ? 'nft|' : 'ft|') + clean(t.asset, 32) + '|' + String(t.contract || '').toLowerCase();
+        const g = groups.get(key) || {asset: clean(t.asset, 32), contract: String(t.contract || ''), nft, count: 0, total: '0', unknown: 0};
+        g.count += 1;
+        const amount = typeof t.amount === 'number' && Number.isFinite(t.amount) && t.amount >= 0 ? String(t.amount) : t.amount;
+        if (!nft && typeof amount === 'string' && /^\d+(\.\d+)?$/.test(amount.trim())) g.total = addDecimal(g.total, amount.trim());
+        else if (!nft) g.unknown += 1;
+        groups.set(key, g);
+      }
+      const symbols = [...groups.values()].reduce((m, g) => m.set(g.asset, (m.get(g.asset) || 0) + 1), new Map());
+      const label = g => g.asset + (symbols.get(g.asset) > 1 && g.contract ? ' (contract ' + clean(g.contract, 12) + '…)' : '');
+      const lines = [...groups.values()].sort((a, b) => b.count - a.count).map(g => g.nft
+        ? g.count + ' NFT or multi-token transfer(s) of ' + label(g)
+        : g.total + ' ' + label(g) + ' in ' + g.count + ' transfer(s)' + (g.unknown ? ', ' + g.unknown + ' without a readable amount' : ''));
+      parts.push('Across all ' + transfers.length + ' listed records: ' + senders.size + ' sender(s), ' + receivers.size + ' receiver(s); ' +
+        lines.slice(0, 6).join('; ') + (lines.length > 6 ? '; ' + (lines.length - 6) + ' more asset(s).' : '.') +
+        ' Totals add listed records only and are not netted between parties.');
+    }
+    if (tx.transfers_truncated === true) {
+      parts.push('The source returned only part of the transfers of this transaction; counts and totals cover the listed records only.');
+    }
   } else {
     parts.push('No transfer records were returned; this does not establish that no value moved.');
   }
@@ -1192,7 +1239,7 @@ if ($('trTemplate')) {
     $('trSeed').placeholder = t.seed_hint; $('trTarget').required = t.needs_target;
     $('trTemplateHint').textContent = 'Read first: ' + t.read_first;
   });
-  setTimeout(loadTraceTemplates, 2000);
+  document.addEventListener('amlpro:workspace-ready', loadTraceTemplates);
 }
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1734,6 +1781,8 @@ function contractForensicsText(data) {
     '', 'PRIVILEGED CONTROLS',
     'Proxy check: ' + t(proxy.status) + (proxy.type ? ' (' + t(proxy.type) + ')' : '') + '. Implementation: '
       + t(proxy.implementation) + '. Admin: ' + t(proxy.admin) + '.'];
+  if (Array.isArray(proxy.facets)) lines.push('Diamond facets (' + t(proxy.facet_count) + '): ' + proxy.facets.slice(0, 12).map(f => t(f)).join(', ')
+    + (proxy.facets_note ? '. ' + t(proxy.facets_note) : ''));
   const status = {found: 'FOUND', not_found: 'NOT FOUND (not ruled out)'};
   for (const row of list(data.controls)) {
     lines.push(t(row.label) + ': ' + (status[row.status] || 'UNKNOWN'));
@@ -1771,6 +1820,22 @@ function contractForensicsText(data) {
   }
   if (events.length > 30 || history.events_omitted) lines.push('  Older events are not shown.');
   if (!events.length) lines.push('  No events returned.');
+  // S4.7: holders of AccessControl roles from RoleGranted/RoleRevoked, each checked with hasRole().
+  const roles = data.role_holders;
+  if (roles && typeof roles === 'object') {
+    const roleState = {complete: 'full event history searched', incomplete: 'INCOMPLETE'}[roles.state] || 'UNAVAILABLE';
+    lines.push('', 'ROLE HOLDERS (' + roleState + ')');
+    const now = v => v === true ? 'holds it now' : v === false ? 'hasRole() says NO' : 'not checked';
+    for (const role of list(roles.roles).slice(0, 30)) {
+      lines.push('  ' + t(role.name || role.role) + ':' + (list(role.holders).length ? '' : ' no current holder in the events'));
+      for (const h of list(role.holders).slice(0, 25)) {
+        lines.push('    ' + t(h.address) + ' · since block ' + t(h.granted_block) + ' · ' + now(h.has_role_now) + ' · tx ' + t(h.granted_tx));
+      }
+      if (role.holders_omitted) lines.push('    ' + t(role.holders_omitted) + ' more not shown.');
+    }
+    for (const n of list(roles.notes)) lines.push('  ' + t(n));
+    lines.push('  ' + t(roles.note));
+  }
   const notes = new Set(list(history.coverage).filter(c => c.state !== 'complete').map(c => t(c.event) + ': ' + t(c.note)));
   for (const note of notes) lines.push('  ' + note);
   lines.push(t(history.note));
@@ -1788,7 +1853,10 @@ function contractForensicsText(data) {
   lines.push('', 'DEPLOYER FUNDING',
     'Deployer: ' + t(funding.deployer) + '. Source: ' + t(funding.source) + '.', t(funding.note));
   for (const x of list(funding.transfers)) {
-    lines.push('  from ' + t(x.from) + ' · ' + t(x.value_wei) + ' wei · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));
+    const kind = {direct: 'direct', internal: 'inside a contract call', token: 'token'}[x.kind] || 'direct';
+    const what = x.kind === 'token' ? (x.amount != null ? t(x.amount) : t(x.raw_amount) + ' raw units') + ' ' + t(x.token_symbol || 'token') + ' (' + t(x.token_contract) + ')'
+      : t(x.value_wei) + ' wei';
+    lines.push('  ' + kind + ' · from ' + t(x.from) + ' · ' + what + ' · ' + t(x.timestamp || 'time unknown') + ' · tx ' + t(x.tx_hash));
   }
   lines.push('', 'Retrieved: ' + t(data.retrieved_at) + ' from ' + t(data.source) + '.');
   return lines.join('\n');
@@ -1805,6 +1873,7 @@ function nftTimelineText(data) {
   for (const e of list(data && data.events)) {
     lines.push(t(e.timestamp || 'time unknown') + ' · block ' + t(e.block) + ' · ' + (kinds[e.kind] || 'Transfer') + ' · '
       + (e.kind === 'mint' ? 'new token' : t(e.from)) + ' -> ' + t(e.to) + (e.kind === 'burn' ? ' (burn address)' : '')
+      + (e.batch && typeof e.batch === 'object' ? ' · batch event for IDs ' + t(e.batch.first_token_id) + '–' + t(e.batch.last_token_id) : '')
       + ' · tx ' + t(e.tx_hash));
   }
   const patterns = data && data.patterns;

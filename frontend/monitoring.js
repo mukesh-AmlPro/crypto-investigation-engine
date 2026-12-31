@@ -116,7 +116,11 @@
       case 'contract_control_changed': {
         const count = list => Array.isArray(list) ? list.length : 0;
         basis = `${d.change || 'A contract control changed'}${d.to ? ': ' + (d.from ? d.from + ' -> ' : '') + d.to : ''}${d.account ? ': account ' + d.account : ''}. ` +
-          `Within 24 hours: ${count(d.nearby_changes)} other control changes and ${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
+          `Within 24 hours: ${count(d.nearby_changes)} other control changes and ` +
+          (d.large_outgoing_known === false ? 'large outgoing transfers unknown, because no large-transfer limit is set on this watch'
+            : d.large_outgoing_known === null ? 'large outgoing transfers unknown, because the large-transfer limit could not be read'
+            : `${count(d.nearby_large_outgoing)} large outgoing transfers already in your alerts`) +
+          ` (see Details). This is timing, not proof of cause. Log coverage: ${d.log_coverage || 'unknown'}`;
         break;
       }
       case 'governance_proposal':
@@ -597,10 +601,17 @@
 
   // S6.18: which channels received the alert, attempts and pending retries.
   function deliverySummary(d) {
-    const rows = d.deliveries || [];
-    if (!rows.length) return 'No channel delivery for this alert (in-app only, or below every channel\'s severity).';
-    return rows.map(x => x.channel + ': ' + (x.delivered_at ? 'delivered' : x.next_retry_at ? 'failed, retry at ' + x.next_retry_at : 'failed (' + x.status + ')') +
+    const rows = d.deliveries || [], grouped = groupedNote(d.grouped_with);
+    if (!rows.length) return grouped || 'No channel delivery for this alert (in-app only, or below every channel\'s severity).';
+    return (grouped ? grouped + ' · ' : '') + rows.map(x => x.channel + ': ' + (x.delivered_at ? 'delivered' : x.next_retry_at ? 'failed, retry at ' + x.next_retry_at : 'failed (' + x.status + ')') +
       ' after ' + x.attempts + ' attempt(s)').join(' · ');
+  }
+
+  // S6.17.02: a repeat of an open campaign is kept in the app; email and chat were already told by the first alert.
+  function groupedNote(g) {
+    if (!g || typeof g !== 'object' || typeof g.id !== 'string') return '';
+    return 'Email and chat not sent again: this repeats open alert ' + g.id.slice(0, 8) + ' (same ' +
+      (g.kind === 'transaction' ? 'transaction' : 'outside address') + '). Webhooks still receive it.';
   }
 
   async function alertAction(id, act) {
