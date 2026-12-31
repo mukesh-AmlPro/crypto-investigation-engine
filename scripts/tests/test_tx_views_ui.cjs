@@ -94,3 +94,31 @@ test('a previous transaction cannot overwrite the active decoder view', async ()
     assert.equal(button.disabled, true);
   }
 });
+
+test('many transfers get exact per-asset totals, distinct parties and a cut-list warning (S4.6.01)', () => {
+  const a = '0x' + '11'.repeat(20), b = '0x' + '22'.repeat(20), c = '0x' + '33'.repeat(20);
+  const usdt = '0x' + 'aa'.repeat(20), fake = '0x' + 'bb'.repeat(20), nft = '0x' + 'cc'.repeat(20);
+  const transfers = [
+    {from_address: a, to_address: b, amount: '0.1', asset: 'USDT', contract: usdt, kind: 'token'},
+    {from_address: a, to_address: c, amount: '0.2', asset: 'USDT', contract: usdt, kind: 'token'},
+    {from_address: a.toUpperCase().replace('0X', '0x'), to_address: b, amount: '9007199254740993.000000000000000001', asset: 'USDT', contract: usdt, kind: 'token'},
+    {from_address: b, to_address: c, amount: null, asset: 'USDT', contract: usdt, kind: 'token'},
+    {from_address: c, to_address: a, amount: '5', asset: 'USDT', contract: fake, kind: 'token'},
+    {from_address: c, to_address: a, amount: '1', asset: 'PUNK', contract: nft, kind: 'nft', token_id: '0'},
+    {from_address: c, to_address: b, amount: '1', asset: 'PUNK', contract: nft, kind: 'nft', token_id: '7'},
+  ];
+  const result = transactionSummary({status: 'success', transfers, transfers_truncated: true});
+  assert.match(result, /Normalized transfer records \(7\): .*; 2 more not listed\./);
+  assert.match(result, /Across all 7 listed records: 3 sender\(s\), 3 receiver\(s\); /);
+  assert.match(result, /9007199254740993\.300000000000000001 USDT \(contract 0xaaaaaaaaaa…\) in 4 transfer\(s\), 1 without a readable amount/);
+  assert.match(result, /5 USDT \(contract 0xbbbbbbbbbb…\) in 1 transfer\(s\)/);
+  assert.match(result, /2 NFT or multi-token transfer\(s\) of PUNK/);
+  assert.doesNotMatch(result, /PUNK \(contract/);
+  assert.match(result, /Totals add listed records only and are not netted between parties\./);
+  assert.match(result, /The source returned only part of the transfers of this transaction; counts and totals cover the listed records only\./);
+});
+
+test('five or fewer transfers keep the short wording and no aggregate (S4.6.01)', () => {
+  const result = transactionSummary({status: 'success', transfers: [{from_address: 'x', to_address: 'y', amount: '1', asset: 'ETH', kind: 'native'}]});
+  assert.doesNotMatch(result, /Across all|only part of the transfers/);
+});
