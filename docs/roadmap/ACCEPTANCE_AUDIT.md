@@ -600,7 +600,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.02 | CODE COMPLETE | ERC-4337 UserOperation analysis | EntryPoint v0.8 is shown as not verified. | no production observation written down |
 | S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no production observation written down |
-| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Marketplace orders are reported as not decoded. | no production observation written down |
+| S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Zone and conduit contracts are named but not checked; Blur and other order shapes are not decoded. | no production observation written down |
 | S4.14.01 | CODE COMPLETE | Consolidated multi-chain portfolio investigation | Other tokens and non-EVM networks are not included. | — |
 | S4.14.02 | CODE COMPLETE | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S4.15.03 | CODE COMPLETE | Privileged functions | Diamond proxies and role holders are not analysed. | no production observation written down |
