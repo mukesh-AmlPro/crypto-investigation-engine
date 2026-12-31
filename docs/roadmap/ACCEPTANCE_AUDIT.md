@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 345 |
-| Engineering (no owner step named) | 59 |
+| Owner production check | 346 |
+| Engineering (no owner step named) | 58 |
 
 ## Consolidated owner acceptance checklist
 
@@ -156,6 +156,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S4.6 Three views per transaction: plain-language summary, decoded technical view, raw provider response: Production check with a signed-in owner
+- [ ] S4.6.01 Human-readable transaction receipt: Read the summary of a real transaction with many transfers on production.
 - [ ] S4.8 NFT transfers (ERC-721/1155) in transaction and wallet views: Check a real ERC-721 and ERC-1155 transfer on production.
 - [ ] S4.9 Transaction digital twin expansion: Owner production check: open an Ethereum transaction that called a proxy, press Trace execution and then Contract versions at this block
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
@@ -594,7 +595,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.19.02 | CODE COMPLETE | Saved views | Several named views of one canvas are not offered. | no production observation written down |
 | S3.19.03 | CODE COMPLETE | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
-| S4.6.01 | CODE COMPLETE | Human-readable transaction receipt | Receipt wording for transactions with many transfers. | — |
 | S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | no regression test named in the evidence |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no regression test named in the evidence; no production observation written down |
 | S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline | Collections with batch minting. | no regression test named in the evidence; no production observation written down |
