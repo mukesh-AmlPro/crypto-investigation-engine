@@ -157,11 +157,87 @@ def test_files_on_hostile_names_audit_and_tamper(client, tmp_path):
                           for p in ("../outside.txt", str(tmp_path / "outside.txt"), "a\\b")]
     (root / "manifest.json").write_text(json.dumps(manifest))
     (root / paths[0]).unlink()
-    (root / paths[0]).symlink_to(tmp_path / "outside.txt")
+    try:
+        (root / paths[0]).symlink_to(tmp_path / "outside.txt")
+    except OSError as error:
+        if getattr(error, "winerror", None) != 1314:
+            raise
+        # Windows without symlink privileges still exercises a real linked file.
+        (root / paths[0]).hardlink_to(tmp_path / "outside.txt")
     code, out = _verify(root)
     assert code == 1 and out.count("UNSAFE   path") == 3 and "UNSAFE   link" in out and "CHANGED  manifest.json" in out, out
     (root / "manifest.json").write_text("[1]")
     assert _verify(root)[0] == 1
+
+
+def test_offline_verifier_refuses_hardlinked_evidence_even_if_bytes_match(tmp_path, monkeypatch):
+    from app import case_bundle_verify as verifier
+
+    root = tmp_path / "bundle"
+    root.mkdir()
+    outside = tmp_path / "source"
+    outside.write_bytes(b"evidence")
+    (root / "proof.txt").hardlink_to(outside)
+    manifest = {"files": [{"path": "proof.txt", "size": 8, "sha256": sha256(b"evidence").hexdigest()}]}
+    manifest["content_sha256"] = sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(verifier, "file_hash", lambda path: pytest.fail("linked evidence was opened"))
+    problems = verifier.check(root)
+    assert len(problems) == 1 and "UNSAFE   link" in problems[0] and "proof.txt" in problems[0]
+
+
+def test_offline_verifier_refuses_linked_manifest_before_parsing_it(tmp_path):
+    from app import case_bundle_verify as verifier
+
+    root = tmp_path / "bundle"
+    root.mkdir()
+    outside = tmp_path / "source"
+    outside.write_text("invalid JSON")
+    (root / "manifest.json").hardlink_to(outside)
+    problems = verifier.check(root)
+    assert len(problems) == 1 and "UNSAFE   link" in problems[0] and "manifest.json" in problems[0]
+
+
+def test_offline_verifier_rejects_a_linked_parent_without_descending_into_it(tmp_path, monkeypatch):
+    from app import case_bundle_verify as verifier
+
+    root = tmp_path / "bundle"
+    folder = root / "external"
+    folder.mkdir(parents=True)
+    (folder / "proof.txt").write_bytes(b"evidence")
+    (folder / "private.txt").write_bytes(b"never list")
+    manifest = {"files": [{"path": "external/proof.txt", "size": 8, "sha256": sha256(b"evidence").hexdigest()}]}
+    manifest["content_sha256"] = sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    original = verifier.os.lstat
+
+    def metadata(path, *args, **kwargs):
+        if str(path) == str(folder):
+            from types import SimpleNamespace
+            import stat
+            return SimpleNamespace(st_mode=stat.S_IFLNK, st_nlink=1)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(verifier.os, "lstat", metadata)
+    monkeypatch.setattr(verifier, "file_hash", lambda path: pytest.fail("read through linked parent"))
+    problems = verifier.check(root)
+    assert any("UNSAFE   link" in p and "external/proof.txt" in p for p in problems)
+    assert not any("private.txt" in p for p in problems)
+
+
+def test_offline_verifier_reports_an_incomplete_directory_scan(tmp_path, monkeypatch):
+    from app import case_bundle_verify as verifier
+
+    manifest = {"files": []}
+    manifest["content_sha256"] = sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+
+    def unreadable(root, onerror):
+        onerror(PermissionError("cannot inspect a directory"))
+        return iter(())
+
+    monkeypatch.setattr(verifier.os, "walk", unreadable)
+    assert any("UNREAD" in p for p in verifier.check(tmp_path))
 
 
 def test_damaged_or_deleted_evidence_is_not_included(client):

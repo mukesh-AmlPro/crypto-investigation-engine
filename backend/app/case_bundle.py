@@ -195,7 +195,9 @@ WHAT EACH FILE IS
   (A folder is present only when there is something to put in it.)
 
 CHECK THE FILES WITHOUT AMLPRO
-Unzip into a new, empty folder and open a terminal in it. Any one of these is enough.
+Unzip into a new, empty folder and keep its contents unchanged while verifying.
+Use a trusted copy of verify.py when the bundle source is uncertain. The checker refuses
+symbolic links, hard-linked files and Windows reparse points. Open a terminal in the folder.
   Python 3.11 or later:  python -I verify.py
   Linux:                 sha256sum -c SHA256SUMS          (macOS: shasum -a 256 -c SHA256SUMS)
   Windows PowerShell:    (Get-Content -Raw manifest.json | ConvertFrom-Json).files | ForEach-Object {{
