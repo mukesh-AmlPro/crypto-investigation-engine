@@ -24,8 +24,8 @@ Audited entries: 471 (CODE COMPLETE 470, TESTING 1), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 43 |
-| Owner production check | 346 |
-| Engineering (no owner step named) | 58 |
+| Owner production check | 347 |
+| Engineering (no owner step named) | 57 |
 
 ## Consolidated owner acceptance checklist
 
@@ -164,6 +164,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.10.02 Transaction evidence comparison report: Owner production check
 - [ ] S4.10.03 Transaction preview without full screening: Owner decision: should a preview use the quota?
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
+- [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
 - [ ] S4.12 Pre-signing safety preview: Production check.
 - [ ] S4.12.01 Permit and Permit2 risk: Production check after the approved merge.
 - [ ] S4.12.02 Expected versus simulated balance changes: Production check. A signature request (EIP-712) cannot be simulated.
@@ -597,7 +598,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.21 | CODE COMPLETE | Independent trace verification | Networks without a node that searches by receiver stay without the received check, and the page says so. | — |
 | S4.7 | CODE COMPLETE | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | Diamond proxies and holders of roles. | — |
 | S4.11.03 | CODE COMPLETE | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
-| S4.11.04 | CODE COMPLETE | NFT ownership and transfer timeline | Collections with batch minting. | no production observation written down |
 | S4.13.02 | CODE COMPLETE | ERC-4337 UserOperation analysis | EntryPoint v0.8 is shown as not verified. | no production observation written down |
 | S4.13.03 | CODE COMPLETE | Bundler paymaster beneficiary separation | Only direct handleOps calls show the beneficiary. | no production observation written down |
 | S4.13.04 | CODE COMPLETE | EIP-712 intent decoding | Marketplace orders are reported as not decoded. | no production observation written down |

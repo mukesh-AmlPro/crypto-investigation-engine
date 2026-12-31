@@ -49,3 +49,12 @@ test('preview says nothing was screened and controls are keyboard reachable', ()
   assert.match(html, /<form id="txNftForm"/);
   assert.match(html, /aria-label="NFT token ID"/);
 });
+
+test('a batch-minted token names its EIP-2309 range and hostile values stay text (S4.11.04)', () => {
+  const out = nft({token_id: '7', standard: 'ERC-721', state: 'complete', owner: {address: '0xb'}, events: [
+    {kind: 'mint', block: 5, to: '0xb', tx_hash: '0x5', batch: {first_token_id: '5', last_token_id: '9'}},
+    {kind: 'transfer', block: 6, from: '0xb', to: '0xc', tx_hash: '0x6', batch: 'junk'}]});
+  assert.match(out, /MINT · new token -> 0xb · batch event for IDs 5–9 · tx 0x5/);
+  assert.match(out, /Transfer · 0xb -> 0xc · tx 0x6/);
+  assert.doesNotMatch(out, /batch event for IDs undefined/);
+});

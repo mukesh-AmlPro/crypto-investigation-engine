@@ -3623,8 +3623,8 @@
               "id": "S4.11.04",
               "title": "NFT ownership and transfer timeline",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py. Tests only; production acceptance is still open.",
-              "next": "Collections with batch minting."
+              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py. Tests only; production acceptance is still open. 2026-12-31: batch-minted collections. When no mint Transfer is found, the contract's EIP-2309 ConsecutiveTransfer events (one event for a range of IDs, used for example by OpenZeppelin ERC721Consecutive) are read; the one whose range holds the token becomes its first event, labelled with the range. A missing, unreadable, partial or malformed batch answer keeps the timeline incomplete and says why. Tests: backend/tests/test_nft_batch_mint.py (9), scripts/tests/test_contract_signals_ui.cjs. Fixture data only.",
+              "next": "Read a real batch-minted (EIP-2309) collection on production."
             },
             {
               "id": "S4.11.05",
