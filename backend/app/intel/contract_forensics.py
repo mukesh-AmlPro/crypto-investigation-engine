@@ -1,4 +1,4 @@
-"""Contract privilege, upgrade and ownership evidence (roadmap S4.15.02-.06). Read only, existing providers only.
+"""Contract privilege, upgrade and ownership evidence (roadmap S4.15.02-.06, S4.7 diamonds). Read only, existing providers only.
 
 Controls come from the verified ABI. Without one they come from known function selectors found in the bytecode,
 which is weaker: the bytes being there does not prove the function can be called, and custom names are not
@@ -20,7 +20,7 @@ NAME_RULES = {
     "mint": re.compile(r"^(safe|batch|admin|owner)?_?mint|^issue$|minter", re.I),
     "pause": re.compile(r"pause|^(enable|disable|open)trading$", re.I),
     "blacklist": re.compile(r"black_?list|deny_?list|block_?list|freeze|frozen|blackfunds|^(un)?ban(user|address)?$", re.I),
-    "upgrade": re.compile(r"^upgrade|^(change|set)(proxy)?admin$|^setimplementation$", re.I),
+    "upgrade": re.compile(r"^upgrade|^(change|set)(proxy)?admin$|^setimplementation$|^diamondcut$", re.I),
     "roles": re.compile(r"ownership$|^(set|change|transfer|update)_?(owner|admin$|masterminter|pauser|blacklister|rescuer)"
                         r"|^(grant|revoke)role$", re.I),
 }
@@ -33,7 +33,7 @@ KNOWN_SIGNATURES = {
                   "destroyBlackFunds(address)", "addToBlacklist(address)", "removeFromBlacklist(address)",
                   "setBlacklist(address,bool)", "freeze(address)", "unfreeze(address)", "wipeFrozenAddress(address)"],
     "upgrade": ["upgradeTo(address)", "upgradeToAndCall(address,bytes)", "upgrade(address)", "changeAdmin(address)",
-                "changeProxyAdmin(address,address)"],
+                "changeProxyAdmin(address,address)", "diamondCut((address,uint8,bytes4[])[],address,bytes)"],
     "roles": ["transferOwnership(address)", "renounceOwnership()", "acceptOwnership()", "grantRole(bytes32,address)",
               "revokeRole(bytes32,address)", "changeOwner(address)", "setOwner(address)", "updatePauser(address)",
               "updateBlacklister(address)", "updateMasterMinter(address)"],
@@ -41,8 +41,10 @@ KNOWN_SIGNATURES = {
 KNOWN_SELECTORS = {function_selector(s): (category, s) for category, sigs in KNOWN_SIGNATURES.items() for s in sigs}
 EVENTS = {"0x" + keccak256(sig.encode()).hex(): sig.split("(")[0] for sig in
           ("OwnershipTransferred(address,address)", "Upgraded(address)", "AdminChanged(address,address)",
-           "BeaconUpgraded(address)")}
+           "BeaconUpgraded(address)", "DiamondCut((address,uint8,bytes4[])[],address,bytes)")}
 OWNER_SELECTOR = function_selector("owner()")
+FACET_ADDRESSES = function_selector("facetAddresses()")  # EIP-2535 diamond loupe
+MAX_FACETS = 12
 DELEGATECALL, ZERO = 0xF4, "0x" + "0" * 40
 RPC_LOG_WINDOW = 9_999  # without an explorer: public nodes refuse wider log ranges (seen live: limit 10,000)
 
@@ -94,7 +96,7 @@ async def _analyse(adapter: EVMChain, address: str, role: str) -> dict:
                                                         "verification_source", "source_url", "retrieved_at")})
         for item in meta["abi"]:
             name = item.get("name")
-            if item.get("type") == "fallback" and DELEGATECALL in opcodes and role != "proxy":
+            if item.get("type") == "fallback" and DELEGATECALL in opcodes and role not in ("proxy", "diamond"):
                 out.update(complete=False, note="This contract can forward calls to other code that was not analysed.")
             if item.get("type") != "function" or not isinstance(name, str):
                 continue
@@ -262,20 +264,54 @@ async def deployer_funding(adapter: EVMChain, address: str) -> dict:
     return out
 
 
+def decode_address_array(result) -> list[str] | None:
+    """An ABI-encoded address[] return value, or None when it is anything else."""
+    raw = str(result or "")
+    if not re.fullmatch(r"0x(?:[0-9a-fA-F]{64}){2,}", raw):
+        return None
+    words = [raw[2 + i:66 + i] for i in range(0, len(raw) - 2, 64)]
+    if int(words[0], 16) != 32 or int(words[1], 16) != len(words) - 2:
+        return None
+    if any(w[:24] != "0" * 24 for w in words[2:]):
+        return None
+    return ["0x" + w[24:].lower() for w in words[2:]]
+
+
+async def diamond_facets(adapter: EVMChain, address: str) -> dict | None:
+    """EIP-2535: the facet contracts a diamond forwards calls to, read with facetAddresses(). None when not a diamond."""
+    try:
+        result = await adapter.rpc("eth_call", [{"to": address, "data": FACET_ADDRESSES}, "latest"], cache=False)
+    except ChainError:
+        return None
+    facets = decode_address_array(result)
+    if not facets:
+        return None
+    unique = list(dict.fromkeys(f for f in facets if f != ZERO and f != address))
+    return {"facets": unique[:MAX_FACETS], "facet_count": len(unique), "complete": len(unique) <= MAX_FACETS}
+
+
 async def control_evidence(network: str, address: str, adapter: EVMChain) -> dict:
-    """Proxy check and controls of a contract (and of the implementation behind a proxy)."""
+    """Proxy check and controls of a contract (and of the implementation behind a proxy, or the facets of a diamond)."""
     try:
         proxy = await detect_proxy(network, address, adapter)
     except ChainError:
         proxy = None
     implementation = (proxy or {}).get("implementation")
     is_proxy = bool((proxy or {}).get("is_proxy"))
-    targets = [await _analyse(adapter, address, "proxy" if is_proxy else "contract")]
+    diamond = None if is_proxy or proxy is None else await diamond_facets(adapter, address)
+    targets = [await _analyse(adapter, address, "diamond" if diamond else "proxy" if is_proxy else "contract")]
     if implementation:
         targets.append(await _analyse(adapter, implementation, "implementation"))
-    proxy_known = proxy is not None and not (is_proxy and not implementation)
-    return {"proxy": proxy, "targets": targets, "proxy_known": proxy_known,
+    for facet in (diamond or {}).get("facets", []):
+        targets.append(await _analyse(adapter, facet, "facet"))
+    proxy_known = proxy is not None and not (is_proxy and not implementation) and (diamond is None or diamond["complete"])
+    return {"proxy": proxy, "diamond": diamond, "targets": targets, "proxy_known": proxy_known,
             "controls": summarise_controls(targets, proxy_known)}
+
+
+async def _role_holders(adapter: EVMChain, address: str) -> dict:
+    from app.intel.role_holders import role_holders  # S4.7: holders of AccessControl roles
+    return await role_holders(adapter, address)
 
 
 async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
@@ -286,22 +322,29 @@ async def forensics(network: str, address: str, adapter: EVMChain) -> dict:
         return {**base, "is_contract": False if code else None,
                 "note": "No contract code was returned for this address, so controls and history are unknown."}
     found = await control_evidence(network, address, adapter)
-    proxy, targets, proxy_known, controls = (found[k] for k in ("proxy", "targets", "proxy_known", "controls"))
+    proxy, targets, proxy_known, controls, diamond = (found[k] for k in ("proxy", "targets", "proxy_known", "controls", "diamond"))
     implementation, is_proxy = (proxy or {}).get("implementation"), bool((proxy or {}).get("is_proxy"))
     emitters = [address] + ([proxy["beacon"]] if proxy and proxy.get("beacon") else [])
     from app.intel import contract_control  # imports this module
     symbol = contract_control.issuer_symbol(network, address)
     issuer = {"issuer_events": await contract_control.issuer_events(adapter, address, symbol)} if symbol else {}
     return {**base, **issuer, "is_contract": True,
-            "proxy": {"status": "unknown" if proxy is None else "standard proxy" if is_proxy else "no standard pattern",
-                      "type": (proxy or {}).get("proxy_type"), "implementation": implementation,
-                      "admin": (proxy or {}).get("admin"), "beacon": (proxy or {}).get("beacon")},
+            "proxy": {"status": "unknown" if proxy is None else "standard proxy" if is_proxy else "diamond" if diamond
+                      else "no standard pattern",
+                      "type": "EIP-2535 diamond" if diamond else (proxy or {}).get("proxy_type"), "implementation": implementation,
+                      "admin": (proxy or {}).get("admin"), "beacon": (proxy or {}).get("beacon"),
+                      "facets": diamond["facets"] if diamond else None,
+                      "facet_count": diamond["facet_count"] if diamond else None,
+                      "facets_note": None if not diamond else
+                      ("Every facet was analysed." if diamond["complete"] else
+                       f"Only the first {MAX_FACETS} of {diamond['facet_count']} facets were analysed; controls not found are unknown.")},
             "controls": controls,
             "source_confidence": source_confidence(targets, proxy_known),
             "restrictions": restriction_indicators(network, address, controls, targets, proxy_known),
             "analysed": [{k: t[k] for k in ("role", "address", "basis", "complete", "note")} for t in targets],
             "implementation_abi": targets[1]["abi_record"] if implementation else None,
             "owner": await current_owner(adapter, address),
+            "role_holders": await _role_holders(adapter, address),
             "history": await event_history(adapter, emitters),
             "deployer_funding": await deployer_funding(adapter, address),
             "source": adapter.source_name(),
