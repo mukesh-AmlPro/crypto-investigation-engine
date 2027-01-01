@@ -29,7 +29,7 @@ def test_compare_lines_up_fields():
          "transfers": [{"from_address": "0xa", "to_address": "0xb", "amount": "1", "asset": "ETH"}]}
     b = {**a, "hash": "0x2", "timestamp": "2026-03-01T10:05:00Z", "transfers": [{"from_address": "0xb", "to_address": "0xc", "amount": "1", "asset": "ETH"}]}
     c = compare(a, b)
-    assert c["seconds_apart"] == 300 and c["shared_addresses"] == ["0xb"]
+    assert c["seconds_apart"] == 300 and c["shared_addresses"] == ["0xa", "0xb"]  # both were sent from 0xa
     assert next(f for f in c["fields"] if f["field"] == "from")["same"] and not next(f for f in c["fields"] if f["field"] == "hash")["same"]
 
 
@@ -40,3 +40,16 @@ def test_search_route(client, monkeypatch):
     r = client.get(f"/api/v1/intel/tx-search/ethereum/{ME}", params={"hash_part": "222"})
     assert r.status_code == 200 and r.json()["matches"][0]["tx_hash"] == "0xbbb222"
     assert client.get(f"/api/v1/intel/tx-search/ethereum/{ME}").status_code == 422
+
+
+def test_compare_reads_tx_hash_counts_the_sender_and_calls_missing_fields_unknown():
+    """Seen on production 2027-01-01: the hash came back as tx_hash, both sides showed no hash as 'same', and a wallet that sent
+    one transaction and moved tokens in the other was not shared. TEST FIXTURE data."""
+    a = {"network": "ethereum", "tx_hash": "0xaa", "from": "0xB", "to": "0xc",
+         "transfers": [{"from_address": "0xw", "to_address": "0xd", "amount": "9", "asset": "CASH"}]}
+    b = {"network": "ethereum", "tx_hash": "0xbb", "from": "0xW", "to": "0xe", "transfers": []}
+    c = compare(a, b)
+    rows = {f["field"]: f for f in c["fields"]}
+    assert (rows["hash"]["a"], rows["hash"]["b"], rows["hash"]["same"]) == ("0xaa", "0xbb", False)
+    assert rows["fee"]["same"] is None and rows["network"]["same"] is True
+    assert c["shared_addresses"] == ["0xw"]

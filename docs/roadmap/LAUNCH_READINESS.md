@@ -6,14 +6,14 @@ Generated from the tracker of 2027-01-01 by `scripts/requirements_trace.py`. Do 
 
 | Metric | Value | Numerator / denominator | Definition |
 |---|---|---|---|
-| Canonical roadmap completion | 86.1% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
+| Canonical roadmap completion | 87.98% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
 | Granular feature coverage | 82.2% | 157 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
-| Production acceptance | 32.73% | 182 / 556 entries (parents only: 49.77%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
-| Commercial launch readiness | 13.33% | 2 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
+| Production acceptance | 46.04% | 256 / 556 entries (parents only: 58.69%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
+| Commercial launch readiness | 20.0% | 3 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
 
 ## History and denominators
 
-Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 86.1% over 213 parents, 556 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 556 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
+Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 87.98% over 213 parents, 556 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 556 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
 
 ## Critical launch gates
 
@@ -24,15 +24,15 @@ Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 86.1% 
 | LG-03 Operator identity and grievance officer published | **no** | S12.5 is DEFERRED; S12.12 is IN PROGRESS | Registered operator details live on production. |
 | LG-04 Dependency, SBOM and licence gate | **no** | S1.15 is IN PROGRESS | A person's licence review of the SBOM findings. |
 | LG-05 Data permissions for every published label source | **no** | S13.7 is IN PROGRESS; S13.12 is IN PROGRESS | Written permission or licence per dataset in the register. |
-| LG-06 Price data licence | **no** | S2.15 is CODE COMPLETE | Written permission from the price provider, or a source whose terms allow use in a paid product. |
+| LG-06 Price data licence | **no** | S2.15 is TESTING | Written permission from the price provider, or a source whose terms allow use in a paid product. |
 | LG-07 Public service legal and capacity gate | **no** | S12.16 is IN PROGRESS | Terms, privacy, fair use, notices and capacity accepted. |
-| LG-08 Privacy minimisation, redaction and deletion | **no** | S1.14 is TESTING | Production check on an invented case. |
+| LG-08 Privacy minimisation, redaction and deletion | yes | S1.14 is ACCEPTED | Production check on an invented case. |
 | LG-09 Security disclosure and AI boundaries | **no** | S1.17 is TESTING | One check with a real free model before AI is switched on. |
 | LG-10 Accessibility, performance and browser quality | **no** | S12.20 is IN PROGRESS | Screen-reader pass, real phone, Safari. |
 | LG-11 Independent accuracy benchmark | **no** | S13.8 is IN PROGRESS; S2.11 is TESTING | Held-out real trace set with independent review. |
 | LG-12 Risk model calibration and owner decision record | **no** | S7.23 is IN PROGRESS | Calibration on real labelled cases and a signed decision record. |
 | LG-13 Core security controls | yes | S1.1 is ACCEPTED; S1.4 is ACCEPTED; S1.5 is ACCEPTED; S1.6 is ACCEPTED; S1.7 is ACCEPTED | MFA, RBAC and tenant isolation, secrets, branch protection, backup and restore drill. |
-| LG-14 All eight tools production-accepted | **no** | S3: 14 of 22 parents ACCEPTED; S4: 9 of 15 parents ACCEPTED; S5: 7 of 12 parents ACCEPTED; S6: 7 of 19 parents ACCEPTED; S7: 11 of 23 parents ACCEPTED; S8: 10 of 20 parents ACCEPTED; S9: 8 of 14 parents ACCEPTED; S10: 5… | Every parent of the eight tool sections ACCEPTED, or owner-deferred with a reason. |
+| LG-14 All eight tools production-accepted | **no** | S3: 17 of 22 parents ACCEPTED; S4: 11 of 15 parents ACCEPTED; S5: 9 of 12 parents ACCEPTED; S6: 7 of 19 parents ACCEPTED; S7: 12 of 23 parents ACCEPTED; S8: 13 of 20 parents ACCEPTED; S9: 10 of 14 parents ACCEPTED; S10:… | Every parent of the eight tool sections ACCEPTED, or owner-deferred with a reason. |
 | LG-15 No person or PEP screening enabled | yes | S10.3 is DEFERRED | S10.3 stays deferred until lawful review. |
 
 ## Founder checklist (PDF §51)

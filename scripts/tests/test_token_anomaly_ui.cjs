@@ -29,6 +29,8 @@ test('provider agreement results read as plain sentences (S2.16.01)', () => {
   assert.match(agreementText({status: 'DISAGREE', source_a: {host: 'a'}, source_b: {host: 'b'}, only_in_a: [1], only_in_b: [], amount_mismatch: [1, 2]}),
     /1 only in the first, 0 only in the second, 2 with different amounts\. Neither source is presumed right\./);
   assert.equal(agreementText({status: 'SINGLE_SOURCE', note: 'Only one source'}), 'Only one source');
+  assert.match(agreementText({status: 'AGREE', common: 1, source_a: {host: 'a'}, source_b: {host: 'c'}, amount_not_comparable: [1], sources_not_used: [{host: 'b'}]}),
+    /1 could not be compared because a source gave no amount\. Not used: b \(refused\)\./);
 });
 
 test('history coverage results read as plain sentences (S2.16.02)', () => {

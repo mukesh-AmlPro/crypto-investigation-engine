@@ -52,19 +52,30 @@ def compare_pages(a: list[dict], b: list[dict]) -> dict:
     oldest = [min((s for s in (_ts(t.get("timestamp")) for t in page) if s), default=None) for page in (a, b)]
     floor = max((o for o in oldest if o), default=None)
     within = lambda page: [t for t in page if floor is None or (_ts(t.get("timestamp")) or floor) >= floor]
-    ia = {_key(t): t for t in within(a) if t.get("tx_hash")}
-    ib = {_key(t): t for t in within(b) if t.get("tx_hash")}
-    common, mismatch = [], []
+    # One transaction can have several legs with the same key (two token transfers to different addresses), so the
+    # amounts of a key are compared as a sorted list, not the last leg only (seen on production 2027-01-01).
+    def legs(page):
+        out: dict[tuple, list] = {}
+        for t in within(page):
+            if t.get("tx_hash"):
+                out.setdefault(_key(t), []).append(t.get("amount"))
+        return out
+    ia, ib = legs(a), legs(b)
+    common, mismatch, unknown = [], [], []
     for k in ia.keys() & ib.keys():
-        if _amount(ia[k].get("amount")) == _amount(ib[k].get("amount")):
+        xa, xb = [_amount(v) for v in ia[k]], [_amount(v) for v in ib[k]]
+        if None in xa or None in xb:  # a source without the token's decimals gives no amount: not comparable, not a difference
+            unknown.append({"tx_hash": k[0], "kind": k[1], "contract": k[2] or None, "direction": k[3], "amount_a": ia[k], "amount_b": ib[k]})
+        elif sorted(xa) == sorted(xb):
             common.append(k[0])
         else:
             mismatch.append({"tx_hash": k[0], "kind": k[1], "contract": k[2] or None, "direction": k[3],
-                             "amount_a": ia[k].get("amount"), "amount_b": ib[k].get("amount")})
+                             "amount_a": ", ".join(str(v) for v in ia[k]), "amount_b": ", ".join(str(v) for v in ib[k])})
     only_a = sorted({k[0] for k in ia.keys() - ib.keys()})
     only_b = sorted({k[0] for k in ib.keys() - ia.keys()})
     return {"window_from": floor.isoformat() if floor else None, "compared_a": len(ia), "compared_b": len(ib),
             "common": len(common), "only_in_a": only_a[:50], "only_in_b": only_b[:50], "amount_mismatch": mismatch[:50],
+            "amount_not_comparable": unknown[:50],
             "status": "AGREE" if not (only_a or only_b or mismatch) else "DISAGREE"}
 
 
@@ -88,22 +99,27 @@ async def compare(network: str, address: str, limit: int = 25) -> dict:
                 "sources": [{"kind": k, "host": h} for k, _, h in sources],
                 "note": "Only one independent history source is available for this network, so there is nothing to "
                         "compare. A free Blockscout PRO or Etherscan key adds a second source."}
+    # Read the sources in order until two answer: a public host behind bot protection (HTTP 403) is then reported and
+    # passed over for the next independent source instead of ending the comparison (seen on production 2027-01-01).
     pages, errors = [], []
-    for kind, url, host in sources[:2]:
+    for kind, url, host in sources:
+        if len(pages) == 2:
+            break
         try:
             fetch = adapter._blockscout_history if kind == "blockscout" else adapter._etherscan_history
             page = await fetch(address, limit, None, url)
             pages.append({"kind": kind, "host": host, "items": [t for t in page.get("items", []) if not t.get("flags")]})
         except ChainError as exc:
             errors.append({"kind": kind, "host": host, "error": " ".join(str(exc).split())[:200]})
-    if errors:
+    if len(pages) < 2:
         return {"network": network, "address": address, "status": "UNAVAILABLE",
                 "sources": [{"kind": p["kind"], "host": p["host"], "transfers": len(p["items"])} for p in pages] + errors,
-                "note": "A source failed, so the pages could not be compared."}
+                "note": "Fewer than two sources answered, so the pages could not be compared."}
     result = compare_pages(pages[0]["items"], pages[1]["items"])
     return {"network": network, "address": address, **result,
             "source_a": {"kind": pages[0]["kind"], "host": pages[0]["host"], "transfers": len(pages[0]["items"])},
             "source_b": {"kind": pages[1]["kind"], "host": pages[1]["host"], "transfers": len(pages[1]["items"])},
+            "sources_not_used": errors,
             "note": "Newest page from each source, compared over the time both cover; spam-flagged rows are excluded. "
                     "A difference is reported, not resolved: neither source is presumed right."}
 
