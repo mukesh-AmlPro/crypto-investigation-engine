@@ -463,11 +463,11 @@
         {
           "id": "S2.7",
           "title": "Per-network capability matrix (address, balance, history, tokens, trace, call trace, decoding, cross-chain, monitoring) driven by tests",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_capability_contract_api.py, backend/tests/test_capability_contracts.py, backend/tests/test_network_matrix.py, scripts/tests/test_network_capabilities_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Capability matrix for the existing registry (40-network maximum; no new networks): distinguish bounded history, finality, token/internal transfers, tracing, monitoring and freshness; no unsupported coverage claims.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: Network capability matrix by chain and feature, basic/advanced/full only with evidence; within the 40-network maximum, disclose unsupported/privacy limitations and archive coverage.",
+          "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_capability_contract_api.py, backend/tests/test_capability_contracts.py, backend/tests/test_network_matrix.py, scripts/tests/test_network_capabilities_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the per-network capability matrix answered for every network with a status and basis per capability (for example Bitcoin call traces 'not_supported': execution forensics only on EVM); chain health listed Bitcoin and Ethereum LIVE with latest block, latency and last success; address validation as in S2.7.01.",
+          "next": "",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -548,9 +548,9 @@
             {
               "id": "S2.7.01",
               "title": "Cross-network address format and checksum validation",
-              "status": "TESTING",
-              "evidence": "2026-12-24, merged in #755 with owner approval: one wrong character is refused on every registered network whose format has a checksum. Cardano Byron CRC-32, Cardano network id, TON test-network and type flags and one spelling per Algorand address are now checked. Solana, NEAR, Sui and Aptos define no checksum and are reported as format only. Test: backend/tests/test_address_one_character_mistakes.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner-approved merge, then a production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24, merged in #755 with owner approval: one wrong character is refused on every registered network whose format has a checksum. Cardano Byron CRC-32, Cardano network id, TON test-network and type flags and one spelling per Algorand address are now checked. Solana, NEAR, Sui and Aptos define no checksum and are reported as format only. Test: backend/tests/test_address_one_character_mistakes.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): address validation refused a one-character change with the reason: Ethereum 'EVM address checksum (EIP-55) mismatch' and Bitcoin 'Address checksum mismatch'; the correct Ethereum and Bitcoin addresses were accepted.",
+              "next": ""
             }
           ],
           "evidence_history": [
@@ -4261,11 +4261,11 @@
         {
           "id": "S6.8",
           "title": "Monitoring health centre: last and next check, missed runs, retries, measured alert delay",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Last run state and coverage-gap alerts exist; Merged to main 2026-12-17 via integration #492/#493: #444, #467; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Last run state and coverage-gap alerts exist; Merged to main 2026-12-17 via integration #492/#493: #444, #467; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the health of the QA watch 2cac35fc… on the exchange hot wallet 0xa9d1e08c… (named as a test) showed last check, last attempt and last success at 08:09:51 UTC, next check 08:24:51 (marked as an estimate), state scheduled and 0 missed runs.",
+          "next": "",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -4327,9 +4327,9 @@
             {
               "id": "S6.8.01",
               "title": "Monitoring outage impact assessment",
-              "status": "TESTING",
-              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, backend/tests/test_monitoring_recovery.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check with a watch, an alert or a case of the owner."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-21 #144 codex-monitor-impact-20261221 on 6b7997de, 5612a197. Per-watch health API and UI distinguish reported gaps, failed checks, overdue polling and unknown baselines. Counts unresolved alerts scoped to owner and tenant and measures elapsed time since success without estimating missed transfers. Local backend python -m pytest -q tests/test_monitor*.py passed 81 with one Starlette deprecation warning. node --check frontend/monitoring-health.js passed. node --test scripts/tests/test_monitor*.cjs passed 18. Fixtures cover partial history, recovery and cross-tenant denial. PR #649 follow-up e2df150b adds a tenant- and owner-scoped summary for the newest 100 watches, including a truncation notice, affected addresses, disabled watches and unknown baselines. Local backend python -m pytest -q tests/test_monitor*.py passed 82 with one Starlette deprecation warning. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 19. 40b44bc5 adds owner-scoped cursor pagination, 100 watches per page, previous and next navigation and recovery from unavailable cursors. Local backend python -m pytest -q tests/test_monitor*.py passed 83 with one Starlette deprecation warning, including 101 tied timestamps, insertion between pages and cross-tenant denial. node --check passed on frontend/monitoring.js and frontend/monitoring-health.js. node --test scripts/tests/test_monitor*.cjs passed 20. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_monitoring.py, backend/tests/test_monitoring_recovery.py, scripts/tests/test_monitoring_health_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the health of the QA watch 2cac35fc… on the exchange hot wallet 0xa9d1e08c… (named as a test) showed outage impact 'no_disruption_reported' with 0 unresolved gap alerts and the time since the last success.",
+              "next": ""
             }
           ],
           "verified_checkpoints": [
@@ -6418,21 +6418,21 @@
         {
           "id": "S8.14",
           "title": "Evidence manifest and selective disclosure",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "",
           "subtasks": [
             {
               "id": "S8.14.01",
               "title": "Evidence tampering and manifest verification",
-              "status": "TESTING",
-              "evidence": "evidence_manifest.py signs a manifest of intact files; report_signing.verify_document detects altered content or a foreign signature block. tests/test_evidence_manifest.py, tests/test_report_signing.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "evidence_manifest.py signs a manifest of intact files; report_signing.verify_document detects altered content or a foreign signature block. tests/test_evidence_manifest.py, tests/test_report_signing.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the manifest of QA case AML-20261231-41EED9B2 (named as a test) was signed (report MAN-10E9ED85C290); the public verify endpoint answered valid with the current key, and invalid after the content hash was changed.",
+              "next": ""
             }
           ],
           "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads.",
-          "evidence": "2026-12-18: app/evidence_manifest.py: investigator selects evidence files; manifest lists only those (optionally with names withheld) with size, SHA-256, upload time and a fresh integrity check; content hash and Ed25519 signature (same key and /verify-report as reports) for offline verification; redaction preview (S8.17.05) covers text redaction; 'Evidence manifest' panel in the case view. Tests: backend/tests/test_evidence_manifest.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: app/evidence_manifest.py: investigator selects evidence files; manifest lists only those (optionally with names withheld) with size, SHA-256, upload time and a fresh integrity check; content hash and Ed25519 signature (same key and /verify-report as reports) for offline verification; redaction preview (S8.17.05) covers text redaction; 'Evidence manifest' panel in the case view. Tests: backend/tests/test_evidence_manifest.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a manifest of one selected evidence file of QA case AML-20261231-41EED9B2 (named as a test), with the name withheld, lists size, SHA-256 b90ce35a…, upload time and a fresh integrity check 'intact', with a content hash, Ed25519 signature and how to verify."
         },
         {
           "id": "S8.15",
@@ -7565,20 +7565,20 @@
         {
           "id": "S9.9",
           "title": "Analyst handover summary (done, open questions, next steps)",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Production check with a signed-in owner",
+          "next": "",
           "subtasks": [
             {
               "id": "S9.9.01",
               "title": "Investigation handover checklist",
-              "status": "TESTING",
-              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed. 2026-12-24: the tracker was out of date: the pull request has been on main since December. backend/tests/test_case_management.py and test_llm.py passed: open questions and next steps cite stored case evidence. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check in a real case."
+              "status": "ACCEPTED",
+              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed. 2026-12-24: the tracker was out of date: the pull request has been on main since December. backend/tests/test_case_management.py and test_llm.py passed: open questions and next steps cite stored case evidence. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the handover of QA case AML-20261231-41EED9B2 (named as a test) lists open questions and next steps, each citing a stored evidence item, and keeps recorded activity apart from decisions.",
+              "next": ""
             }
           ],
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_case_management.py, backend/tests/test_llm.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_case_management.py, backend/tests/test_llm.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:05-08:15 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the handover of QA case AML-20261231-41EED9B2 (named as a test) returned recorded activity (case created, evidence added, snapshot frozen, report generated, file downloaded, disposition recorded) with evidence IDs, open questions, next steps, uncertainty and limitations.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -10438,22 +10438,22 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 85.35,
+    "parent_weighted_completion_pct": 85.73,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 79.74,
+    "v2_parent_weighted_completion_pct": 80.26,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 76.86,
+    "subtask_weighted_completion_pct": 77.1,
     "parent_status_counts": {
-      "ACCEPTED": 98,
-      "TESTING": 98,
+      "ACCEPTED": 102,
+      "TESTING": 94,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 263,
+      "TESTING": 259,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 19,
+      "ACCEPTED": 23,
       "BLOCKED": 3,
       "IN PROGRESS": 3
     }
