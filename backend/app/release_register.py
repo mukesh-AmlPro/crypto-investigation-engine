@@ -69,7 +69,8 @@ def view(db) -> dict:
     status = {e["id"]: e["status"] for e in entries}
     return {"updated": data["updated"], "total": len(entries), "status_counts": data["status_counts"], "status_meaning": data["status_meaning"], "needs": NEEDS, "need_counts": counts,
             "decided_here": sum(bool(e["decision"]) for e in entries), "record_gaps": sum(bool(e["flags"]) for e in entries), "sections": data["sections"], "entries": entries,
-            "release": [{**r, "status": status.get(r["id"])} for r in data["release"]], "deferred": data["deferred"], "note": NOTE}
+            "release": [{**r, "status": status.get(r["id"])} for r in data["release"]], "deferred": data["deferred"],
+            "completion_metrics": data.get("completion_metrics"), "note": NOTE}
 
 
 @router.get("")
