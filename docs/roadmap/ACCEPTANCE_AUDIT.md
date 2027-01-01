@@ -4,17 +4,17 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 392 (CODE COMPLETE 55, TESTING 337), parents and subtasks.
+Audited entries: 390 (CODE COMPLETE 55, TESTING 335), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 392 |
+| Cited regression tests exist and run in hosted CI | 390 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 38 |
+| Production observation written down (owner to confirm) | 36 |
 | No production observation written down | 354 |
 
 ## Next step by batch
@@ -24,8 +24,8 @@ Audited entries: 392 (CODE COMPLETE 55, TESTING 337), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 287 |
-| Engineering (no owner step named) | 40 |
+| Owner production check | 286 |
+| Engineering (no owner step named) | 39 |
 
 ## Consolidated owner acceptance checklist
 
@@ -145,7 +145,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.12.03 Hidden permission changes: Production check after the approved merge.
 - [ ] S4.12.04 Intent mismatch detector: Production check after the approved merge.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
-- [ ] S4.13.01 EIP-7702 delegation history: The history covers one explorer page and says so; check it on production.
 - [ ] S4.13.03 Bundler paymaster beneficiary separation: Check a real bundler that calls through a router on production.
 - [ ] S4.14 Historical portfolio and contract similarity: Production check. Old states depend on free nodes; past values in US dollars are not given.
 
@@ -533,7 +532,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
-| S4.14.02 | TESTING | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
 | S5.12.01 | TESTING | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
