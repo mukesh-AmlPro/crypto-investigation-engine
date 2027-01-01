@@ -7738,9 +7738,9 @@
             {
               "id": "S9.11.01",
               "title": "Evidence contradiction checker",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): with a supported hypothesis holding one contradicting fact, GET /multi-review reported under Contradiction \"Hypothesis '…' (supported) has 1 contradicting fact(s)\" with severity high; after version 3 (inconclusive, no contradicting fact) it reported 'No contradictions found'. The same review listed the OFAC SDN match as critical and the GraphSense hack label as a threat lead, each with its source and the stated limits.",
+              "next": ""
             },
             {
               "id": "S9.11.02",
@@ -7812,23 +7812,23 @@
             {
               "id": "S9.14.01",
               "title": "Investigation checklist",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/intel/playbooks listed ten checklists; 'stolen-funds' (required information, workflow) was added to the case as a note (201, event playbook_added); an unknown playbook answered 404. The incident checklist of S8.15.01 on QA case AML-20270101-E68F18F9 is in use as dated tasks (see S8.17.03).",
+              "next": ""
             },
             {
               "id": "S9.14.02",
               "title": "Alternative hypotheses",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the existing hypothesis gained version 2 (supported, with one contradicting note) and version 3 (inconclusive); history returned v1 supported, v2 supported with 1 contradicting fact, v3 inconclusive; the same fact as both support and contradiction was refused with 422, and evidence from outside the case with 422 'is not part of this case'; the Findings tab shows the hypothesis as 'inconclusive (v3)' with supporting facts, plausible alternatives and open questions.",
+              "next": ""
             },
             {
               "id": "S9.14.03",
               "title": "Report quality review",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /quality-review returned nine fixed checks, overall warn: 'No decision recorded' and, after a note with a synthetic identifier was added, '1 possible secret or personal identifier(s) in notes' with 'Remove or redact them before export'; the other seven passed (subject, evidence, file integrity, conclusions, hypotheses, sanctions list current, deadlines). The Findings tab shows 'Report quality review' with the same checks and 'Fixed checklist, no AI… does not change the case or block export.'",
+              "next": ""
             },
             {
               "id": "S9.14.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 85.51,
+    "subtask_weighted_completion_pct": 85.74,
     "parent_status_counts": {
       "ACCEPTED": 121,
       "TESTING": 76,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 218,
-      "ACCEPTED": 118,
+      "TESTING": 214,
+      "ACCEPTED": 122,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

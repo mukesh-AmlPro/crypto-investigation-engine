@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 295 (CODE COMPLETE 1, TESTING 294), parents and subtasks.
+Audited entries: 291 (CODE COMPLETE 1, TESTING 290), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 295 |
+| Cited regression tests exist and run in hosted CI | 291 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 270 |
+| No production observation written down | 266 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 295 (CODE COMPLETE 1, TESTING 294), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 31 |
-| Owner production check | 212 |
+| Owner production check | 208 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -285,7 +285,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
 - [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
-- [ ] S9.11.01 Evidence contradiction checker: Owner production check
 - [ ] S9.11.02 Independent hypothesis reviewer: Check with a second-source result on production.
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
@@ -293,9 +292,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.13.03 Uncertainty explanation: Owner production check: open a case handover and confirm the section
 - [ ] S9.13.04 Analyst feedback rule improvement: Owner production check: rate one check and see it in the admin summary
 - [ ] S9.14 Guided investigator workflow and report quality review: Owner production check
-- [ ] S9.14.01 Investigation checklist: Owner production check
-- [ ] S9.14.02 Alternative hypotheses: Owner production check
-- [ ] S9.14.03 Report quality review: Owner production check
 
 ### S10 OSINT engine (AMLPro OSINT Engine)
 
