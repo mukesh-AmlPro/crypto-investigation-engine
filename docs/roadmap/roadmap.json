@@ -2498,10 +2498,10 @@
         {
           "id": "S3.18",
           "title": "Temporal graph and similarity analytics",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "No real similar pair seen yet; limits are not calibrated. Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Transaction fingerprints, wallet-pair relationships, temporal clusters, hidden intermediary candidates and cross-case path comparison.",
+          "next": "Limits are not calibrated on labelled cases.",
           "subtasks": [
             {
               "id": "S3.18.01",
@@ -2518,7 +2518,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs. 2026-12-25: the wallet comparison looks for the same steps in the same order and counts them only when they beat 20 shuffled orders; a path says for each step what is certain, what is an upper bound and what was not read, with one statement and no probability. Real data: 20 comparisons of TRON wallets found no similar order; of 40 real two-step paths 23 were impossible in time and 17 got an upper bound. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs. 2026-12-25: the wallet comparison looks for the same steps in the same order and counts them only when they beat 20 shuffled orders; a path says for each step what is certain, what is an upper bound and what was not read, with one statement and no probability. Real data: 20 comparisons of TRON wallets found no similar order; of 40 real two-step paths 23 were impossible in time and 17 got an upper bound. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 18:10 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the first real similar pair was seen. Comparing four wallets that received ETH from the Ronin exploiter (0x08723392…7243, 0x3e37627d…55e9, 0xf7b31119…f1be, 0x35fb6f6d…d4b1) gave 3 of 6 pairs 'similar order' (for example 0x08723392…7243 and 0x3e37627d…55e9: '6 steps of 3 kinds come in the same order in both wallets; the best of 20 shuffled orders reached 5. A lead, not proof of common control.', with the matching steps, their transactions and times) and 3 'no similar order', plus 8 shared counterparties and the written rule. The time-aware relationships (S3.18.01) and the timing heat map (S3.18.02) were accepted earlier the same day."
         },
         {
           "id": "S3.19",
@@ -10452,14 +10452,14 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 87.51,
+    "parent_weighted_completion_pct": 87.61,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 82.73,
+    "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
     "subtask_weighted_completion_pct": 85.1,
     "parent_status_counts": {
-      "ACCEPTED": 120,
-      "TESTING": 77,
+      "ACCEPTED": 121,
+      "TESTING": 76,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1
