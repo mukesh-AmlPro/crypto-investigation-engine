@@ -3654,30 +3654,30 @@
             {
               "id": "S4.12.01",
               "title": "Permit and Permit2 risk",
-              "status": "TESTING",
-              "evidence": "2026-12-24: token approvals, EIP-2612 and DAI permits and Permit2 (calldata and typed data), including the second Permit2 contract on zkSync Era, which the token permission scan had left out until now. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_approvals.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check after the approved merge."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: token approvals, EIP-2612 and DAI permits and Permit2 (calldata and typed data), including the second Permit2 contract on zkSync Era, which the token permission scan had left out until now. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_approvals.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:20 UTC, the owner's investigator account; real contracts, real addresses and the live Ethereum state; nothing was signed or sent; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): an unsigned USDC approve(Permit2, unlimited) from Binance 14 gave token_approval_unlimited (high) and 'Stop and check before you sign'; a Permit2 PermitSingle typed-data request (domain Permit2, chain 1, verifying contract 0x000000000022d473030f116ddee9f6b43ac78ba3, unlimited USDC, one-year expiry, spender 0x098b716b…2f96) gave permit2_permit_unlimited (high), long_validity (medium), and sanctions_match (critical) plus high-risk labels for the spender.",
+              "next": ""
             },
             {
               "id": "S4.12.02",
               "title": "Expected versus simulated balance changes",
-              "status": "TESTING",
-              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated. 2026-12-25: \"Explain and simulate\": the free node of the network tries the unsigned transaction (eth_simulateV1) on a copy of the current state; the sender's balances are read before and after in the same run, receivers and new permissions are listed and compared with the request and with what the person expects. Checked with real nodes: 14 of 22 EVM networks answer; on the others the page says that nothing was simulated. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chrome at 360 and 1280 px. 2026-12-25, production after #794: a swap whose output goes to a stranger is answered in 0.8 s with \"nothing comes back\"; Scroll says that nothing was simulated. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. A signature request (EIP-712) cannot be simulated."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: effects decoded from the request only; the page says that nothing was simulated. 2026-12-25: \"Explain and simulate\": the free node of the network tries the unsigned transaction (eth_simulateV1) on a copy of the current state; the sender's balances are read before and after in the same run, receivers and new permissions are listed and compared with the request and with what the person expects. Checked with real nodes: 14 of 22 EVM networks answer; on the others the page says that nothing was simulated. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chrome at 360 and 1280 px. 2026-12-25, production after #794: a swap whose output goes to a stranger is answered in 0.8 s with \"nothing comes back\"; Scroll says that nothing was simulated. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:20 UTC, the owner's investigator account; real contracts, real addresses and the live Ethereum state; nothing was signed or sent; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 'Explain and simulate' on the live Ethereum state: 10 USDC from 0xa9d1e08c…3e43 to 0x4d30a06e…b5b7 would succeed at block 26757657 with the measured change USDC out 10 (10000000 smallest units, named by the issuer list), the receiver matching the expected one and no warning; the same transfer from Binance 14 0x28c6c062…1d60, which Circle froze, would fail with 'Blacklistable: account is blacklisted' (simulation_fails, with the note that a failed transaction still costs the fee).",
+              "next": "A signature request (EIP-712) cannot be simulated; 14 of 22 EVM networks answer the simulation."
             },
             {
               "id": "S4.12.03",
               "title": "Hidden permission changes",
-              "status": "TESTING",
-              "evidence": "2026-12-24: ownership, upgrade, admin, role, Safe owner/threshold/module/guard changes and delegatecall, also inside batches. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check after the approved merge."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: ownership, upgrade, admin, role, Safe owner/threshold/module/guard changes and delegatecall, also inside batches. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:20 UTC, the owner's investigator account; real contracts, real addresses and the live Ethereum state; nothing was signed or sent; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a call to the real Safe 0xbbf3f142…012c (the Compound V3 pause guardian, 5 signatures) adding 0x098b716b…2f96 as owner with threshold 1 was flagged multisig_owner_added (high), with sanctions_match (critical) for the new owner.",
+              "next": ""
             },
             {
               "id": "S4.12.04",
               "title": "Intent mismatch detector",
-              "status": "TESTING",
-              "evidence": "2026-12-24: compares action, recipient or spender, token and highest amount with what the person expects; undecoded parts are listed as not compared. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check after the approved merge."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: compares action, recipient or spender, token and highest amount with what the person expects; undecoded parts are listed as not compared. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:20 UTC, the owner's investigator account; real contracts, real addresses and the live Ethereum state; nothing was signed or sent; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a USDC transfer of 1,000 to 0x098b716b…2f96 while the person expected to send at most 10 USDC to 0x4d30a06e…b5b7 gave intent_other_recipient (high) and intent_amount_higher (high), besides the sanctions match of the real recipient.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px. 2026-12-25: simulated balance changes added (.02). 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 79.62,
+    "subtask_weighted_completion_pct": 79.85,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 213,
+      "TESTING": 209,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 70,
+      "ACCEPTED": 74,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
