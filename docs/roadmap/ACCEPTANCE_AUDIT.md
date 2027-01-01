@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 404 (CODE COMPLETE 55, TESTING 349), parents and subtasks.
+Audited entries: 402 (CODE COMPLETE 55, TESTING 347), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 404 |
+| Cited regression tests exist and run in hosted CI | 402 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 37 |
-| No production observation written down | 367 |
+| No production observation written down | 365 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 404 (CODE COMPLETE 55, TESTING 349), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 293 |
+| Owner production check | 291 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -375,8 +375,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.5 Natural-language query to structured investigation ("transfers over 10 ETH to exchanges after 1 March"): Owner production check; querying live transfers ('over 10 ETH to exchanges') needs a transaction index and is future scope
 - [ ] S9.6 Explain a wallet, transaction or selected graph path with evidence IDs: Production check with a signed-in owner
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
-- [ ] S9.7 Next-step suggestions from evidence gaps: Production check with a signed-in owner
-- [ ] S9.7.01 Missing path detection: Production check.
 - [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
 - [ ] S9.11.01 Evidence contradiction checker: Owner production check
