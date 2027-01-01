@@ -21,7 +21,7 @@ from app.chains.registry import UnknownNetwork, get_adapter
 
 API = "https://coins.llama.fi/prices/historical"
 CURRENT_API = "https://coins.llama.fi/prices/current"
-SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi",
+SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi", "website": "https://defillama.com",
           "documentation": "https://api-docs.defillama.com/",
           "terms": "https://enterprise.defillama.com/terms"}
 SEARCH_WIDTH = "6h"   # how far from the transaction time a price may be

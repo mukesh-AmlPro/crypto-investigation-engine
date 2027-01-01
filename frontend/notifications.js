@@ -64,8 +64,19 @@
     byId('notifBell').setAttribute('aria-expanded', String(open));
     if (open) {
       byId('notifAll').focus({preventScroll: true});
+      showWholePanel();
       refresh();
     }
+  }
+
+  // On short screens the panel hangs from a tall, wrapped header; once the page has scrolled a little, its top sat above the screen.
+  function showWholePanel() {
+    const panel = byId('notifPanel');
+    if (!panel.getBoundingClientRect || !panel.scrollIntoView) return;
+    const r = panel.getBoundingClientRect();
+    // 'nearest' does nothing when the panel and its margin exactly fill a short screen, so a top above the screen aligns the top.
+    if (r.top < 0) panel.scrollIntoView({block: 'start', inline: 'nearest', behavior: 'instant'});
+    else if (r.bottom > window.innerHeight) panel.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
   }
 
   function item(n) {

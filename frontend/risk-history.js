@@ -138,9 +138,66 @@
       }
       if (entry.overrides.length) li.appendChild(textNode('p', 'Recorded overrides: ' + JSON.stringify(entry.overrides), 'hint'));
       if (entry.floors.length) li.appendChild(textNode('p', 'Recorded floors: ' + JSON.stringify(entry.floors), 'hint'));
+      if (LEVELS.includes(entry.band) && entry.id !== unavailable && typeof api === 'function') li.appendChild(reviewForm(entry));
       list.appendChild(li);
     });
     container.appendChild(list);
+  }
+
+  const LEVELS = ['Low', 'Medium', 'High', 'Critical'];
+
+  // S7.23: the request body of a review of one stored score, or the reason it cannot be sent. The server checks the same rules.
+  function reviewBody(entry, verdict, proposedBand, reason) {
+    if (!entry || !LEVELS.includes(entry.band)) return {error: 'This assessment has no band to review.'};
+    const text = String(reason || '').trim();
+    if (text.length < 10) return {error: 'Say why, in at least 10 characters.'};
+    if (verdict === 'agree') return {body: {assessment_id: entry.id, verdict, reason: text}};
+    if (verdict !== 'too_high' && verdict !== 'too_low') return {error: 'Choose whether you agree, or whether the band is too high or too low.'};
+    const from = LEVELS.indexOf(entry.band), to = LEVELS.indexOf(proposedBand);
+    if (to < 0) return {error: 'Name the band you would give.'};
+    if (verdict === 'too_high' ? to >= from : to <= from) return {error: 'The band you name must be ' + (verdict === 'too_high' ? 'below ' : 'above ') + entry.band + '.'};
+    return {body: {assessment_id: entry.id, verdict, proposed_band: proposedBand, reason: text}};
+  }
+
+  function reviewForm(entry) {
+    const details = document.createElement('details');
+    details.appendChild(textNode('summary', 'Review this score'));
+    const form = document.createElement('form');
+    form.className = 'formrow mt';
+    const select = (name, label, options) => {
+      const el = document.createElement('select');
+      el.className = 'field'; el.name = name; el.setAttribute('aria-label', label);
+      options.forEach(([value, text]) => { const o = textNode('option', text); o.value = value; el.appendChild(o); });
+      return el;
+    };
+    const verdict = select('verdict', 'Does the band fit the evidence?', [['agree', 'The band fits'], ['too_high', 'Too high'], ['too_low', 'Too low']]);
+    const band = select('band', 'Band you would give', [['', 'Band you would give'], ...LEVELS.filter(b => b !== entry.band).map(b => [b, b])]);
+    const reason = document.createElement('input');
+    reason.className = 'field'; reason.name = 'reason'; reason.maxLength = 1000; reason.placeholder = 'Why, on what evidence';
+    reason.setAttribute('aria-label', 'Reason for your review');
+    const submit = textNode('button', 'Record review', 'btn secondary');
+    submit.type = 'submit';
+    const message = textNode('p', 'A different band waits for a second person. The stored score is not changed.', 'hint');
+    message.setAttribute('role', 'status');
+    form.append(verdict, band, reason, submit);
+    details.append(form, message);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const checked = reviewBody(entry, verdict.value, band.value, reason.value);
+      if (checked.error) { message.textContent = checked.error; message.className = 'message error'; return; }
+      submit.disabled = true;
+      try {
+        const saved = await api('/api/v1/risk-models/reviews', {method: 'POST', body: JSON.stringify(checked.body)});
+        message.textContent = saved.status === 'awaiting_second_review' ? 'Recorded. It waits for a second person of your organisation.' : 'Recorded.';
+        message.className = 'message success';
+        form.remove();
+      } catch (error) {
+        message.textContent = error && error.message ? error.message : 'The review could not be recorded.';
+        message.className = 'message error';
+        submit.disabled = false;
+      }
+    });
+    return details;
   }
 
   function profileNow() {
@@ -232,7 +289,7 @@
     details.addEventListener('toggle', () => { if (details.open && !loaded) load(); });
   }
 
-  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install, attachTransaction};
+  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install, attachTransaction, reviewBody};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
