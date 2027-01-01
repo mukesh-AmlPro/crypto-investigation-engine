@@ -4127,9 +4127,9 @@
             {
               "id": "S5.11.03",
               "title": "Bridge reserve reconciliation",
-              "status": "TESTING",
-              "evidence": "2026-12-25: for a bridged token on OP Mainnet, Arbitrum One or Polygon, the amount locked on Ethereum against the amount minted, with both blocks and times; the pair is confirmed from the operator's own contracts, otherwise no difference is given. Read live from this machine: OP USDT +16.754%, OP WBTC +1.057%, Arbitrum WBTC +0.169%, Polygon USDC +0.010%; four other tokens were not compared, with the reason. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: OP WBTC: 465.24 locked against 460.28 minted, +1.079%, the two blocks 32 s apart, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: for a bridged token on OP Mainnet, Arbitrum One or Polygon, the amount locked on Ethereum against the amount minted, with both blocks and times; the pair is confirmed from the operator's own contracts, otherwise no difference is given. Read live from this machine: OP USDT +16.754%, OP WBTC +1.057%, Arbitrum WBTC +0.169%, Polygon USDC +0.010%; four other tokens were not compared, with the reason. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: OP WBTC: 465.24 locked against 460.28 minted, +1.079%, the two blocks 32 s apart, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 14:05 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): OP Mainnet USDT 0x94b008aa…8e58: minted 171,954,707.48 on OP (block 161606773) against 194,715,365.59 locked in the standard bridge's own books on Ethereum (block 26757889, 24 s apart), pair confirmed from both contracts, state LOCKED_COVERS_MINTED, difference +13.236%; Arbitrum WBTC 0x2f2a2543…5b0f: minted 8,126.23 against 8,129.73 in the gateway on Ethereum, +0.043%, with the note that a difference is a fact at two moments, not a verdict.",
+              "next": ""
             },
             {
               "id": "S5.11.04",
@@ -4174,9 +4174,9 @@
             {
               "id": "S5.12.04",
               "title": "Timelock execution",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts. Production 2026-12-25 (#781): a real transaction showed its five steps in 1 s. 2026-12-31: all waiting operations of one timelock. The planned, carried-out and cancelled events of one OpenZeppelin TimelockController or Compound Timelock are replayed (explorer full history, else bounded node windows); operations still planned are listed newest first with their calls, and each is checked with the contract (state now, when it can run, minimum wait). A partial read, unreadable events, more than 30 waiting operations or a contract that disagrees with its events are said; nothing read is an error, not an empty list. On the DAO governance card. Tests: backend/tests/test_timelock_pending.py (6), scripts/tests/test_timelock_pending_ui.cjs (2). Fixture data. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Read a real timelock with waiting operations on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the transaction page shows timelock steps (planned, carried out, cancelled) of OpenZeppelin and Compound timelocks: the call, its target, the wait, and the state the contract reports now; a contract that does not answer like a timelock is marked unconfirmed. Tests: backend/tests/test_timelock.py. Read live: 178 of 178 steps in 60 Ethereum transactions, all confirmed by their contracts. Production 2026-12-25 (#781): a real transaction showed its five steps in 1 s. 2026-12-31: all waiting operations of one timelock. The planned, carried-out and cancelled events of one OpenZeppelin TimelockController or Compound Timelock are replayed (explorer full history, else bounded node windows); operations still planned are listed newest first with their calls, and each is checked with the contract (state now, when it can run, minimum wait). A partial read, unreadable events, more than 30 waiting operations or a contract that disagrees with its events are said; nothing read is an error, not an empty list. On the DAO governance card. Tests: backend/tests/test_timelock_pending.py (6), scripts/tests/test_timelock_pending_ui.cjs (2). Fixture data. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 14:05 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the ENS timelock 0xfe89cc7a…44b7 (OpenZeppelin TimelockController, all 73 operations read from block 0 through the Etherscan API V2) has 1 waiting operation 0x7a3cabae…0a43, planned in transaction 0x855a95c0…a747 at block 24490295, 4 calls to 0x57f1887a…ea85 with selectors and arguments, minimum delay 172,800 s, ready since 2026-02-21, state checked with the contract 'waiting or ready'; the Uniswap timelock (203 operations, complete) has none.",
+              "next": ""
             },
             {
               "id": "S5.12.05",
@@ -4202,9 +4202,9 @@
             {
               "id": "S5.12.08",
               "title": "DAO treasury reconciliation report",
-              "status": "TESTING",
-              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice. Production 2026-12-25 (#784): Uniswap: both paid-out assets agree with the chain, among them UNI (384.3 million opening, 262.3 million closing); 14 tokens that were only received differ; 49 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_treasury.py, scripts/tests/test_treasury_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Only Ethereum was tried; check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: opening + in - out - fees compared with the balance a node gives, as CSV and JSON. Of 37 paid-out assets of six real treasuries 27 agree and 10 differ; the two differences traced fully are transfers that Routescan lists twice. Production 2026-12-25 (#784): Uniswap: both paid-out assets agree with the chain, among them UNI (384.3 million opening, 262.3 million closing); 14 tokens that were only received differ; 49 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_treasury.py, scripts/tests/test_treasury_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 14:05 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): reconciliation report of the Uniswap timelock treasury (treasury-reconciliation-1, content SHA-256 included): of 20 assets 5 agree with the chain, 14 differ and 1 could not be checked (ETH inside contract calls was not read); both paid-out assets agree, for example UNI opening 384,299,633.53 + in 29,413,321.27 (13) − out 151,440,848 (29) = 262,272,106.80, equal to the closing balance; 140 more tokens not checked, with the period and sources stated.",
+              "next": ""
             }
           ]
         }
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 79.97,
+    "subtask_weighted_completion_pct": 80.15,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 207,
+      "TESTING": 204,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 76,
+      "ACCEPTED": 79,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
