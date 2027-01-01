@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 272 (CODE COMPLETE 1, TESTING 271), parents and subtasks.
+Audited entries: 267 (CODE COMPLETE 1, TESTING 266), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 272 |
+| Cited regression tests exist and run in hosted CI | 267 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 247 |
+| No production observation written down | 242 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 272 (CODE COMPLETE 1, TESTING 271), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 29 |
-| Owner production check | 191 |
+| Owner production check | 186 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -240,12 +240,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.19.03 Receipt extraction: Owner/production: read one real receipt on a case, prefill a loss entry and check it on-chain.
 - [ ] S8.19.04 On-chain verification: Owner/production: check one real loss entry's transaction on Ethereum or TRON; then client intake (S8.19.01).
 - [ ] S8.19.09 Authority response tracking: Owner/production: record a real referral and its updates; then police referral documentation (S8.19.08).
-- [ ] S8.19.10 Report revisions: Owner production check
-- [ ] S8.19.11 Investigation report comparison: Owner production check
 - [ ] S8.19.12 Investigation scope and engagement record: Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16).
 - [ ] S8.19.13 Confirmed estimated and unknown loss reconciliation: Owner/production check; include the schedule in the case report with S8.19.10 report revisions.
-- [ ] S8.19.14 Public report authenticity checker: Owner/production: verify one real signed export at /verify-report; then remaining S8.19 subtasks.
-- [ ] S8.19.15 Exchange preservation priority queue: Owner production check
 - [ ] S8.19.16 Counsel referral tracker: Owner/production: record a real counsel referral; then client intake (S8.19.01).
 - [ ] S8.20 Authorised message and screenshot evidence extraction: Production check.
 - [ ] S8.20.02 Screenshot extraction: Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked.
@@ -274,7 +270,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
-- [ ] S9.13.03 Uncertainty explanation: Owner production check: open a case handover and confirm the section
 - [ ] S9.13.04 Analyst feedback rule improvement: Owner production check: rate one check and see it in the admin summary
 - [ ] S9.14 Guided investigator workflow and report quality review: Owner production check
 
