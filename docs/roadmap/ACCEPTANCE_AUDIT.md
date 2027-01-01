@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 427 (CODE COMPLETE 55, TESTING 372), parents and subtasks.
+Audited entries: 423 (CODE COMPLETE 55, TESTING 368), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 427 |
+| Cited regression tests exist and run in hosted CI | 423 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 40 |
-| No production observation written down | 387 |
+| Production observation written down (owner to confirm) | 39 |
+| No production observation written down | 384 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 427 (CODE COMPLETE 55, TESTING 372), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 42 |
-| Owner production check | 315 |
+| Owner production check | 311 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -79,7 +79,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.7.01 Cross-network address format and checksum validation: Owner-approved merge, then a production check
 - [ ] S2.8 Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs: Production check with a signed-in owner
 - [ ] S2.8.01 Evidence freshness indicator: Owner review.
-- [ ] S2.9 OFAC last-successful-sync time and failed-sync warning in screening results and reports: Owner review.
 - [ ] S2.10 Reorg and finality handling in history and monitoring (confirmations per network): Production check with a signed-in owner
 - [ ] S2.12 Provider failover, deduplication and permitted caching: Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.
 - [ ] S2.12.01 Incremental transaction synchronisation: Use the synced copy in wallet profiles and monitoring; owner production check
@@ -397,7 +396,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
 - [ ] S9.11.01 Evidence contradiction checker: Owner production check
 - [ ] S9.11.02 Independent hypothesis reviewer: Check with a second-source result on production.
-- [ ] S9.12 Alert triage and victim guidance: Owner review of the checklist wording; production check of the triage button and /report guidance
+- [ ] S9.12 Alert triage and victim guidance: Production check of the 'How to triage' button on a real monitoring alert.
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
@@ -498,7 +497,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.13 Simpler navigation with three entry paths: Investigate, Screen, Build a case: Check signed-in destination, global search and retained context for all three paths.
 - [ ] S12.13.01 Explorer Trace Risk Cases handoff: Owner check on live data. A transaction cannot be watched.
 - [ ] S12.13.02 Unified screening, monitoring and case workspace: Owner check on live data.
-- [ ] S12.14 Public safety portal using existing eight tools: Owner reads the page.
 - [ ] S12.16.02 Individual feature acceptance matrix: The owner's decisions per feature.
 - [ ] S12.17.01 Premium landing: Owner review.
 - [ ] S12.17.02 Interactive blockchain background: Owner review.
@@ -540,9 +538,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S13.1 Financial-crime knowledge base: typologies, investigation guides and lessons, kept separate from case evidence: Owner/compliance review of guide wording; add guides as new typologies are needed
 - [ ] S13.2.01 Public scam pattern reports: Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment.
-- [ ] S13.5 Community contribution: verified scam reports and attribution references through quarantine and review: Owner reads the wording on /report.
 - [ ] S13.8.05 Behavioural detection benchmark: Check the new score on production.
 - [ ] S13.13 Central Intelligence Database (Super Admin workspace and shared lookup layer): Owner review.
 
