@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 416 (CODE COMPLETE 55, TESTING 361), parents and subtasks.
+Audited entries: 408 (CODE COMPLETE 55, TESTING 353), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 416 |
+| Cited regression tests exist and run in hosted CI | 408 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 39 |
-| No production observation written down | 377 |
+| Production observation written down (owner to confirm) | 38 |
+| No production observation written down | 370 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 416 (CODE COMPLETE 55, TESTING 361), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
-| Real labelled data or calibration | 42 |
-| Owner production check | 304 |
+| Real labelled data or calibration | 41 |
+| Owner production check | 297 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -75,8 +75,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S2.7 Per-network capability matrix (address, balance, history, tokens, trace, call trace, decoding, cross-chain, monitoring) driven by tests: Production check with a signed-in owner
-- [ ] S2.7.01 Cross-network address format and checksum validation: Owner-approved merge, then a production check
 - [ ] S2.8 Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs: Production check with a signed-in owner
 - [ ] S2.8.01 Evidence freshness indicator: Owner review.
 - [ ] S2.10 Reorg and finality handling in history and monitoring (confirmations per network): Production check with a signed-in owner
@@ -195,8 +193,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S6.7 In-app notification bell for every user (open alerts; sign-up requests for admins): Owner production check with the authorized test account; verify ordinary user alerts and Super Admin sign-up requests without exposing private case data.
-- [ ] S6.8 Monitoring health centre: last and next check, missed runs, retries, measured alert delay: Production check with a signed-in owner
-- [ ] S6.8.01 Monitoring outage impact assessment: Production check with a watch, an alert or a case of the owner.
 - [ ] S6.9 Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override: Production check with a signed-in owner
 - [ ] S6.10 Sanctions-change alert: a new designation matches a watched or previously screened address: Owner production check after the next OFAC update that adds an address
 - [ ] S6.11 Risk-change alert when new evidence moves a watched wallet to a higher band: Owner production check on a watched wallet whose risk band rises
@@ -331,8 +327,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.13 Reproducible evidence dependency graph: Owner production check
 - [ ] S8.13.01 Independent report reproduction package: Check the signature page with a real bundle on production; the PowerShell command was not run.
-- [ ] S8.14 Evidence manifest and selective disclosure: Owner production check
-- [ ] S8.14.01 Evidence tampering and manifest verification: Owner production check
 - [ ] S8.15 Incident and victim response workspace: Owner production check
 - [ ] S8.15.01 Emergency incident checklist: Owner production check
 - [ ] S8.15.02 Recovery outcome ledger: Owner production check
@@ -376,7 +370,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S9.9.01 Investigation handover checklist: Production check in a real case.
 - [ ] S9.10.01 Local deterministic investigation agents: Try one checklist on a real case.
 - [ ] S9.14.04 Client-friendly explanation: Read by an investigator and a client on a real case. English only.
 - [ ] S9.14.05 Analyst-approved reusable playbooks: Use one checklist on a real case.
@@ -388,7 +381,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
 - [ ] S9.7 Next-step suggestions from evidence gaps: Production check with a signed-in owner
 - [ ] S9.7.01 Missing path detection: Production check.
-- [ ] S9.9 Analyst handover summary (done, open questions, next steps): Production check with a signed-in owner
 - [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
 - [ ] S9.11.01 Evidence contradiction checker: Owner production check
