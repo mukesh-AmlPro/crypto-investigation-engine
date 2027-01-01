@@ -49,10 +49,12 @@ class Graph:
 
 
 def _day(value) -> str | None:
-    """A date as YYYY-MM-DD. Some lists write MM/DD/YYYY; anything else is kept as the source wrote it."""
+    """A date as YYYY-MM-DD. Some lists write MM/DD/YYYY or add a time; anything else is kept as the source wrote it."""
     text = str(value or "").strip()
     if m := re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", text):
         return f"{m[3]}-{int(m[1]):02d}-{int(m[2]):02d}"
+    if m := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}(:\d{2})?\.?\d*(Z|[+-]\d{2}:?\d{2})?", text):
+        return m[1]   # a time, sometimes cut off ("2023-08-16 12:18:52."), adds nothing to a day
     return text or None
 
 

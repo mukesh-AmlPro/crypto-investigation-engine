@@ -350,3 +350,11 @@ def test_list_dates_are_days_and_issuer_freezes_are_linked(client):  # noqa: F81
     usdt, usdc = by["Tether USDT"], by["Circle USDC"]
     assert usdt["relation"] == "frozen by the issuer" and usdt["date"] == "2025-10-29" and usdt["state"] == "current" and usdt["source_url"].endswith("/0xfreeze")
     assert usdc["state"] == "removed" and usdc["facts"]["released_on"] == "2024-03-09"
+
+
+@pytest.mark.parametrize("raw, day", [("2023-08-16 12:18:52.", "2023-08-16"), ("2022-11-16T08:00:00Z", "2022-11-16"), ("2024-02-26 10:11", "2024-02-26"),
+                                      ("12/18/2026", "2026-12-18"), ("2025-05-05", "2025-05-05"), ("spring 2024", "spring 2024"), ("", None)])
+def test_label_dates_are_shown_as_days(raw, day):
+    """2027-01-01 production: a GraphSense label date read '2023-08-16 12:18:52.' in the knowledge graph."""
+    from app.intel.knowledge_graph import _day
+    assert _day(raw) == day
