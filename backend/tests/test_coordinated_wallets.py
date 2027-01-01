@@ -9,7 +9,9 @@ from app.intel.labels import add_label
 from test_monitoring import INV, INV2
 from test_monitoring import setup as monitoring_setup  # noqa: F401
 
-NOW = datetime.now(timezone.utc)
+# Noon of yesterday (UTC): every transfer below is at most 30 hours earlier and the checks that say "same day" stay on one
+# calendar day whatever time the suite runs (it failed between 00:00 and about 01:00 UTC when NOW was the real time).
+NOW = (datetime.now(timezone.utc) - timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
 
 
 @pytest.fixture(autouse=True)
