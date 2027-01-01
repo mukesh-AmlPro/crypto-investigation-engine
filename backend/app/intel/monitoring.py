@@ -1483,7 +1483,9 @@ def get_alert(alert_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         row = _get_alert(db, alert_id, user)
         extra = _alert_extras(db, [row["id"]]).get(row["id"], {})
-    return {**dict(row), "details": json.loads(row["details_json"]), **extra}
+        # The same deadline and escalation state as the list, so an alert opened from an e-mail link shows it too.
+        escalation = alert_escalation.for_alerts(db, [dict(row)])[row["id"]]
+    return {**dict(row), "details": json.loads(row["details_json"]), **extra, "escalation": escalation}
 
 
 def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=None):
