@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 332 (CODE COMPLETE 55, TESTING 277), parents and subtasks.
+Audited entries: 331 (CODE COMPLETE 55, TESTING 276), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 332 |
+| Cited regression tests exist and run in hosted CI | 331 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 28 |
-| No production observation written down | 304 |
+| No production observation written down | 303 |
 
 ## Next step by batch
 
@@ -23,7 +23,7 @@ Audited entries: 332 (CODE COMPLETE 55, TESTING 277), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 6 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 36 |
+| Real labelled data or calibration | 35 |
 | Owner production check | 242 |
 | Engineering (no owner step named) | 32 |
 
@@ -208,7 +208,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S7.12 Typology library: documented rules for scam, ransomware, layering and structuring-like patterns: Thresholds are documented, not calibrated on labelled cases.
 - [ ] S7.15.03 Authorised cross-case indicators: Check with several real cases.
-- [ ] S7.15.09 Behavioural baseline profiling: On the four real wallets tried, none had enough history on the first pages for the comparison; limits are not calibrated.
 - [ ] S7.17 Expanded crime typology tests: Production check of the round-trade card. The limits (3 trades each way, 5% kept) are not calibrated.
 
 **Owner production check**
