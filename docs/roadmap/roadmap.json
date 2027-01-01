@@ -4003,16 +4003,16 @@
             {
               "id": "S5.8.01",
               "title": "Protocol dependency graph",
-              "status": "TESTING",
-              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: Compound V3 on Ethereum: 66 addresses in 2 steps, 26 unknown, sanctions list checked, 9 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: from one contract, up to 3 steps and 40 addresses: proxy code, admins, timelocks, Safes, price feeds and tokens, read from the chain, as a picture and a table. Unread addresses stay unknown and the list is always marked incomplete. Read live from this machine: Compound V3 (Ethereum, Arbitrum) and Aave V3 (Ethereum). Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: Compound V3 on Ethereum: 66 addresses in 2 steps, 26 unknown, sanctions list checked, 9 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): dependency graph of the Compound V3 USDC market (0xc3d688b66703497daa19211eedff47f25384cdc3, Ethereum), 2 steps: 66 addresses (18 price feeds, 14 tokens, 2 timelocks, 2 Safes, 26 unknown), marked incomplete, sanctions list checked, with the notes that unread addresses stay unknown and a link is not responsibility; 10.9 s.",
+              "next": ""
             },
             {
               "id": "S5.8.02",
               "title": "Protocol contagion indicators",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the same card compares two protocols and lists shared contracts, admins, feeds and tokens with the role on each side; a shared dependency is a possible path, not a sign of a problem. Read live from this machine: Compound V3 and Aave V3 share 11 addresses. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. Dependencies beyond the limits can be missed; amounts at risk are not measured."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the same card compares two protocols and lists shared contracts, admins, feeds and tokens with the role on each side; a shared dependency is a possible path, not a sign of a problem. Read live from this machine: Compound V3 and Aave V3 share 11 addresses. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): Compound V3 USDC market compared with Aave V3 Pool (0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2): 11 shared addresses with the role on each side (for example the USDC and WBTC control addresses and wstETH as a listed token). In that two-protocol run the 1,000 provider-call limit stopped the control-change, feed and rule reads, and each gap was named.",
+              "next": ""
             },
             {
               "id": "S5.8.03",
@@ -4024,9 +4024,9 @@
             {
               "id": "S5.8.04",
               "title": "Protocol counterparty risk dashboard",
-              "status": "TESTING",
-              "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: Compound V3 on Ethereum answered in 19 s; the content was not read in detail. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check with a sanctions list. At most 40 addresses and 6 feeds; control events of about 50,000 blocks."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: one card per protocol with admins, recent control events, price feeds, stated rules, labels, sanctions, reviewed incident reports and a list of gaps; no score. Read live from this machine for Compound V3 and Aave V3 on Ethereum. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: Compound V3 on Ethereum answered in 19 s; the content was not read in detail. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): protocol card of the Compound V3 USDC market: controls (proxy admin, governor timelock with a minimum wait of 172,800 s, pause guardian Safe needing 5 signatures), no control changes in blocks 26736694-26756691, price feeds with price, age and longest past gap (USDC/USD 0.99978059, COMP/USD 10.112212), the reserves rule 'holds' (11,107,574.43 USDC) with its limit, sanctions checked, no incident reports, and gaps listed (26 of 66 addresses unidentified, 12 feeds not read); 26.3 s.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: dependencies, shared dependencies, contract checklist and the card for one protocol; liquidity is S5.9.01. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -4060,9 +4060,9 @@
             {
               "id": "S5.10.01",
               "title": "Tokenised real-world asset intelligence",
-              "status": "TESTING",
-              "evidence": "2026-12-25: eight tokens of funds, treasury bills and gold on Ethereum with supply, pause state and issuer powers read from the deployed code; unknown where the code is elsewhere (BUIDL). Read live from this machine. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. Compare the addresses with the issuers' documentation; other networks are not covered."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: eight tokens of funds, treasury bills and gold on Ethereum with supply, pause state and issuer powers read from the deployed code; unknown where the code is elsewhere (BUIDL). Read live from this machine. Tests: backend/tests/test_investigation_cards.py, scripts/tests/test_investigation_cards_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): real-world asset tokens on Ethereum at block 26756687: BUIDL, USDY, OUSG, USTB, USYC, TBILL, PAXG and XAUt with issuer, what each stands for, supply and pause state; issuer powers read for seven, and BUIDL shown as unknown because its functions live in other contracts.",
+              "next": ""
             },
             {
               "id": "S5.10.02",
@@ -4081,9 +4081,9 @@
             {
               "id": "S5.10.04",
               "title": "Stablecoin issuer control-event history",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the contract card of USDT and USDC on Ethereum lists recent issuer events (freeze, unfreeze, mint, burn, pause and others) with the blocks that were read; always marked incomplete. Read live for USDT: 13 events in about 50,000 blocks. Production 2026-12-25 (#780): the USDT card listed 13 issuer events in 2 s, newest block 26694050. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_control.py, scripts/tests/test_contract_control_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "A full history needs an explorer."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the contract card of USDT and USDC on Ethereum lists recent issuer events (freeze, unfreeze, mint, burn, pause and others) with the blocks that were read; always marked incomplete. Read live for USDT: 13 events in about 50,000 blocks. Production 2026-12-25 (#780): the USDT card listed 13 issuer events in 2 s, newest block 26694050. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_control.py, scripts/tests/test_contract_control_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the USDT contract card listed issuer events read in blocks 26706686-26756680 (AddedBlackList for 0xccf942db…d03f on 2026-12-30 and 0x8a7786cd…43d3 on 2026-12-29, DestroyedBlackFunds of 1,557,584.237597 USDT at 0xfb5031f0…b9be on 2026-12-28), state 'incomplete' with the note that earlier blocks were not read.",
+              "next": ""
             },
             {
               "id": "S5.10.05",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 77.35,
+    "subtask_weighted_completion_pct": 77.64,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 252,
+      "TESTING": 247,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 31,
+      "ACCEPTED": 36,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

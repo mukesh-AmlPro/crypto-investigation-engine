@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 398 (CODE COMPLETE 55, TESTING 343), parents and subtasks.
+Audited entries: 393 (CODE COMPLETE 55, TESTING 338), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 398 |
+| Cited regression tests exist and run in hosted CI | 393 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 38 |
-| No production observation written down | 360 |
+| Production observation written down (owner to confirm) | 37 |
+| No production observation written down | 356 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 398 (CODE COMPLETE 55, TESTING 343), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 291 |
-| Engineering (no owner step named) | 42 |
+| Owner production check | 287 |
+| Engineering (no owner step named) | 41 |
 
 ## Consolidated owner acceptance checklist
 
@@ -160,11 +160,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S5.8 Protocol dependency and security observatory: Owner review of one protocol.
-- [ ] S5.8.01 Protocol dependency graph: Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit.
-- [ ] S5.8.02 Protocol contagion indicators: Production check. Dependencies beyond the limits can be missed; amounts at risk are not measured.
-- [ ] S5.8.04 Protocol counterparty risk dashboard: Production check with a sanctions list. At most 40 addresses and 6 feeds; control events of about 50,000 blocks.
 - [ ] S5.10 Advanced protocol activity: Production check of the exact shares from the explorer.
-- [ ] S5.10.01 Tokenised real-world asset intelligence: Production check. Compare the addresses with the issuers' documentation; other networks are not covered.
 - [ ] S5.10.02 Restaking and liquid-staking exposure: Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols.
 - [ ] S5.10.03 Token vesting and unlock analysis: Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts.
 - [ ] S5.11 Protocol invariant and stablecoin monitoring: Production checks of the parts.
@@ -539,7 +535,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S4.14.02 | TESTING | Contract bytecode fingerprint comparison | Finding copies of a contract without a second address needs an index of all contracts, which has no free source. | — |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.10.04 | TESTING | Stablecoin issuer control-event history | A full history needs an explorer. | — |
 | S5.12.01 | TESTING | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
