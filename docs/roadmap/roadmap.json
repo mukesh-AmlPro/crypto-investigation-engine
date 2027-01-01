@@ -6389,9 +6389,9 @@
             {
               "id": "S8.11.02",
               "title": "Alert-to-case automatic grouping",
-              "status": "TESTING",
-              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 19:22 UTC: an open 'Large incoming transfer: 2303.99999039895057186 ETH' alert of the QA watch on the real busy Ethereum wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 listed the open QA case AML-20270101-C3EDEC38 as related with the reasons 'the case is about this wallet' and 'an earlier alert on this wallet is in the case', and 50 other open alerts marked 'same wallet', with the note that sharing a wallet is not proof of one event; grouping it with two of them into that case answered 201 (added 3, event alerts_added with the three alert IDs); grouping it again answered 409 'Already in a case: …' and a case that does not exist 404.",
+              "next": ""
             }
           ]
         },
@@ -6498,8 +6498,8 @@
               "id": "S8.17.01",
               "title": "Secure evidence requests",
               "status": "TESTING",
-              "evidence": "2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "evidence": "2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): a submission link was created (201, 1 hour, 2 files; the token is shown once in the path), its info answered 200 with the token and 404 with a wrong token, an upload without consent was refused with 422, and after revoking the link both info and upload answered 404. The upload itself answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked', so no file arrived. Not ACCEPTED until the scanner answers and one file is received.",
+              "next": "Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check."
             },
             {
               "id": "S8.17.02",
@@ -6511,44 +6511,44 @@
             {
               "id": "S8.17.03",
               "title": "Tasks and deadlines",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/case_tasks.py case tasks with assignee (same workspace), due date, status, case events; viewers read, editors change; 'Tasks and deadlines' panel in the case view; tests backend/tests/test_case_tasks.py, scripts/tests/case_members_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/case_tasks.py case tasks with assignee (same workspace), due date, status, case events; viewers read, editors change; 'Tasks and deadlines' panel in the case view; tests backend/tests/test_case_tasks.py, scripts/tests/case_members_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:13-19:20 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9 'QA test (Claude)'; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): added a task assigned to the investigator due 2027-01-03 (201) and marked it done (200, event task_updated); an impossible date 2027-02-30 was refused with 422 'Due date must be a real date' and an assignee outside the workspace with 400 'Assignee must be an active user in this tenant'; the case's Tasks tab lists every task with kind, status, due date, assignee, 'overdue' and 'Mark done'. Events task_added and task_updated are in the case history.",
+              "next": ""
             },
             {
               "id": "S8.17.04",
               "title": "Analyst time records",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/case_time.py time entries (own time on editable cases, no future dates, billable flag) listed with totals; 'Time and billing records' panel; tests backend/tests/test_case_time.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/case_time.py time entries (own time on editable cases, no future dates, billable flag) listed with totals; 'Time and billing records' panel; tests backend/tests/test_case_time.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:13-19:20 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9 'QA test (Claude)'; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): recorded 45 billable minutes and 15 non-billable minutes on 2027-01-01 (201 each); a future date was refused with 422 'Time cannot be recorded for a future date' and 0 minutes with 422; the list gave total 60 minutes and the case's Tasks tab showed 'Total 1.00 h · billable not yet invoiced 0.75 h' with both entries and '(not billable)'. Events time_recorded are in the case history.",
+              "next": ""
             },
             {
               "id": "S8.17.05",
               "title": "Evidence redaction preview",
               "status": "TESTING",
-              "evidence": "2026-12-18: app/redaction.py redaction preview of verified text evidence (keys, seed-like runs, API keys, passwords, PAN, Aadhaar, card, phone, e-mail) reusing app.sensitive_scan detectors; wallet addresses and tx hashes kept; original unchanged, nothing exported, audited; 'Redaction preview' panel in the case view. Tests: backend/tests/test_redaction.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "evidence": "2026-12-18: app/redaction.py redaction preview of verified text evidence (keys, seed-like runs, API keys, passwords, PAN, Aadhaar, card, phone, e-mail) reusing app.sensitive_scan detectors; wallet addresses and tx hashes kept; original unchanged, nothing exported, audited; 'Redaction preview' panel in the case view. Tests: backend/tests/test_redaction.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): no text evidence file could be added: every evidence upload on production answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked' (signed-in and through a submission link); the panel says 'No text evidence files to preview.' Not ACCEPTED until the scanner answers.",
+              "next": "Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check."
             },
             {
               "id": "S8.17.06",
               "title": "Investigation Kanban board",
-              "status": "TESTING",
-              "evidence": "2026-12-18: 'Show case board' on the Cases page: four status columns; moving a card uses PATCH /api/v1/cases/{id} with existing permissions and events; frontend/workspace-search.js, test scripts/tests/workspace_search_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: 'Show case board' on the Cases page: four status columns; moving a card uses PATCH /api/v1/cases/{id} with existing permissions and events; frontend/workspace-search.js, test scripts/tests/workspace_search_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:13-19:20 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9 'QA test (Claude)'; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): Cases page → 'Show case board' showed four columns (Open 3, In progress 0, Pending review 0, Closed 0); pressing ▶ on the QA case moved it to In progress (the case API then returned in_progress and the card stood in that column) and ◀ moved it back to open; no browser errors.",
+              "next": ""
             },
             {
               "id": "S8.17.07",
               "title": "Legal deadline calendar",
-              "status": "TESTING",
-              "evidence": "2026-12-18: tasks of kind legal_deadline and GET /api/v1/case-deadlines listing the user's open tasks and legal deadlines across visible cases, overdue first ('Your open deadlines' on the Cases page); dates are entered by the team, never calculated; tests backend/tests/test_case_tasks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: tasks of kind legal_deadline and GET /api/v1/case-deadlines listing the user's open tasks and legal deadlines across visible cases, overdue first ('Your open deadlines' on the Cases page); dates are entered by the team, never calculated; tests backend/tests/test_case_tasks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:13-19:20 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9 'QA test (Claude)'; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a legal deadline due 2026-12-31 was listed first in GET /api/v1/case-deadlines with overdue=true and overdue count 1, followed by the open tasks by date; a task marked done left the list; the note says deadlines are dates the team entered and are not calculated; the Cases page showed 'Your open deadlines (1 overdue)' with the overdue legal deadline first and the home summary '12 open, 1 overdue'.",
+              "next": ""
             },
             {
               "id": "S8.17.08",
               "title": "Client billing and invoice records",
-              "status": "TESTING",
-              "evidence": "2026-12-18: invoice records from billable uninvoiced time (owner/Super Admin, rate and currency entered, Decimal amounts), draft -> issued/void (void frees the time); records only, no payments or client sending; tests backend/tests/test_case_time.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: invoice records from billable uninvoiced time (owner/Super Admin, rate and currency entered, Decimal amounts), draft -> issued/void (void frees the time); records only, no payments or client sending; tests backend/tests/test_case_time.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:13-19:20 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9 'QA test (Claude)'; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): with 45 billable minutes an invoice record was created at a synthetic rate of 100 USD/h: AML-20270101-E68F18F9-INV-001, 75.00 USD, draft (201); a second one was refused with 409 'No billable time left to invoice' and currency 'usd' with 422; draft → issued (200), issued → issued refused with 409, issued → void (200), after which the 45 minutes were billable again; events invoice_record_created/issued/void are in the case history and the panel shows the record as void with 'Billing records only. AMLPro takes no payments and sends nothing to clients.'",
+              "next": ""
             },
             {
               "id": "S8.17.09",
@@ -7738,9 +7738,9 @@
             {
               "id": "S9.11.01",
               "title": "Evidence contradiction checker",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: multi_review.py contradiction perspective (conflicting labels, contradicted hypotheses, decisions against findings); tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): with a supported hypothesis holding one contradicting fact, GET /multi-review reported under Contradiction \"Hypothesis '…' (supported) has 1 contradicting fact(s)\" with severity high; after version 3 (inconclusive, no contradicting fact) it reported 'No contradictions found'. The same review listed the OFAC SDN match as critical and the GraphSense hack label as a threat lead, each with its source and the stated limits.",
+              "next": ""
             },
             {
               "id": "S9.11.02",
@@ -7812,23 +7812,23 @@
             {
               "id": "S9.14.01",
               "title": "Investigation checklist",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/playbooks.py evidence checklists that can be added to a case; tests/test_completeness_playbooks.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/intel/playbooks listed ten checklists; 'stolen-funds' (required information, workflow) was added to the case as a note (201, event playbook_added); an unknown playbook answered 404. The incident checklist of S8.15.01 on QA case AML-20270101-E68F18F9 is in use as dated tasks (see S8.17.03).",
+              "next": ""
             },
             {
               "id": "S9.14.02",
               "title": "Alternative hypotheses",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: case_hypotheses.py records alternative explanations and open questions with version history; tests/test_case_hypotheses.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the existing hypothesis gained version 2 (supported, with one contradicting note) and version 3 (inconclusive); history returned v1 supported, v2 supported with 1 contradicting fact, v3 inconclusive; the same fact as both support and contradiction was refused with 422, and evidence from outside the case with 422 'is not part of this case'; the Findings tab shows the hypothesis as 'inconclusive (v3)' with supporting facts, plausible alternatives and open questions.",
+              "next": ""
             },
             {
               "id": "S9.14.03",
               "title": "Report quality review",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: report_quality.py fixed pre-release checklist; tests/test_report_quality.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 19:19-19:25 UTC, the owner's investigator account, QA case AML-20261231-41EED9B2 on the OFAC-listed Ronin bridge exploiter address 0x098b716b8aaf21512996dc57eb0615e2383e2f96; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /quality-review returned nine fixed checks, overall warn: 'No decision recorded' and, after a note with a synthetic identifier was added, '1 possible secret or personal identifier(s) in notes' with 'Remove or redact them before export'; the other seven passed (subject, evidence, file integrity, conclusions, hypotheses, sanctions list current, deadlines). The Findings tab shows 'Report quality review' with the same checks and 'Fixed checklist, no AI… does not change the case or block export.'",
+              "next": ""
             },
             {
               "id": "S9.14.04",
@@ -8376,9 +8376,9 @@
             {
               "id": "S11.9.03",
               "title": "Saved investigations",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 19:25 UTC: GET /api/v1/workspace/investigations listed the saved investigation INV-20270101-85A3C526 (QA test (Claude): Ronin exploiter canvas, Ethereum 0x098b716b8aaf21512996dc57eb0615e2383e2f96); search 'Ronin' found it and a non-matching search returned total 0; opening it returned snapshot_integrity 'intact', retention until 2033-12-30 and no legal hold; an ID that is not the user's answered 404 'Investigation not found'; the home summary showed saved_investigations_count 1 with it under recent investigations (no notes or snapshot in that list).",
+              "next": ""
             },
             {
               "id": "S11.9.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 85.22,
+    "subtask_weighted_completion_pct": 85.86,
     "parent_status_counts": {
       "ACCEPTED": 121,
       "TESTING": 76,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 223,
-      "ACCEPTED": 113,
+      "TESTING": 212,
+      "ACCEPTED": 124,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
