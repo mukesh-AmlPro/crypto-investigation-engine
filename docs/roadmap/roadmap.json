@@ -4255,7 +4255,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account. 2026-12-16: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1; `node --check frontend/notifications.js` passed. The prior owner deployment evidence is retained. The authorized test-account production check remains outstanding, so status stays TESTING.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account. 2026-12-16: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1; `node --check frontend/notifications.js` passed. The prior owner deployment evidence is retained. The authorized test-account production check remains outstanding, so status stays TESTING. 2027-01-01 production check: the bell's feed for the investigator (GET /api/v1/monitoring/alerts?status=open&limit=8) returned 8 of 28 open alerts from a QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test). The Super Admin half (sign-up requests) still needs the owner's check.",
           "next": "Owner production check with the authorized test account; verify ordinary user alerts and Super Admin sign-up requests without exposing private case data."
         },
         {
@@ -4737,7 +4737,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Owner production check: Control centre → Data shows Alert delay once alerts exist",
-          "evidence": "2026-12-18: per-network alert latency (count, median, 90th percentile, worst; unmeasurable alerts counted separately) over the stored alert_delay_seconds (observed transfer timestamp to alert insertion) at GET /api/v1/admin/alert-latency and in the Control centre Data card. Tests: backend/tests/test_alert_latency.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: per-network alert latency (count, median, 90th percentile, worst; unmeasurable alerts counted separately) over the stored alert_delay_seconds (observed transfer timestamp to alert insertion) at GET /api/v1/admin/alert-latency and in the Control centre Data card. Tests: backend/tests/test_alert_latency.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check: the QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test) recorded a measured alert delay of 280.6 s at 07:30:51 UTC (block time to alert). Still open: the owner's view of Control centre → Data."
         },
         {
           "id": "S6.13",
@@ -7748,11 +7748,11 @@
         {
           "id": "S9.12",
           "title": "Alert triage and victim guidance",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check of the 'How to triage' button on a real monitoring alert.",
-          "evidence": "2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 owner review: the owner approved the production victim-guidance wording on /report (five steps and the official reporting list reviewed 2026-12-18). It stays TESTING until the 'How to triage' button is checked on a real monitoring alert."
+          "next": "",
+          "evidence": "2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 owner review: the owner approved the production victim-guidance wording on /report (five steps and the official reporting list reviewed 2026-12-18). It stays TESTING until the 'How to triage' button is checked on a real monitoring alert. 2027-01-01 production check (07:30-07:45 UTC, the owner's investigator account): a real 'large_transaction' alert from a QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test) (alert 26be8887…, 9,999.99 USDC in, tx 0xffffb8e2…) opened its triage checklist: family behaviour, why, what to verify first, what not to do, what to preserve and when to escalate. With the owner's approval of the wording on 2027-01-01, proposed for acceptance, pending the owner's approval of this pull request."
         },
         {
           "id": "S9.13",
@@ -10438,14 +10438,14 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 84.79,
+    "parent_weighted_completion_pct": 84.88,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 78.96,
+    "v2_parent_weighted_completion_pct": 79.09,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 76.86,
     "parent_status_counts": {
-      "ACCEPTED": 92,
-      "TESTING": 104,
+      "ACCEPTED": 93,
+      "TESTING": 103,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1

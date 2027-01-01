@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 422 (CODE COMPLETE 55, TESTING 367), parents and subtasks.
+Audited entries: 421 (CODE COMPLETE 55, TESTING 366), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 422 |
+| Cited regression tests exist and run in hosted CI | 421 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 39 |
-| No production observation written down | 383 |
+| No production observation written down | 382 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 422 (CODE COMPLETE 55, TESTING 367), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 42 |
-| Owner production check | 310 |
+| Owner production check | 309 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -396,7 +396,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.11 Multi-perspective evidence review: Owner production check
 - [ ] S9.11.01 Evidence contradiction checker: Owner production check
 - [ ] S9.11.02 Independent hypothesis reviewer: Check with a second-source result on production.
-- [ ] S9.12 Alert triage and victim guidance: Production check of the 'How to triage' button on a real monitoring alert.
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
