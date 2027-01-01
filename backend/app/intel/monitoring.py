@@ -1408,7 +1408,8 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
                 overdue: bool = False, limit: int = Query(default=100, ge=1, le=500),
                 cursor: str | None = Query(default=None, max_length=512), user=Depends(get_current_user)):
     where, params = _alert_scope(user)
-    late, late_params = alert_escalation.overdue_clause()
+    evaluated_at = datetime.now(timezone.utc)
+    late, late_params = alert_escalation.overdue_clause(evaluated_at)
     if overdue:
         where += f" AND {late}"; params.extend(late_params)
     if status:
@@ -1436,7 +1437,7 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
                                        (*counts_params, *late_params)).fetchone()[0]
         has_more = len(rows) > limit
         page = rows[:limit]
-        escalations = alert_escalation.for_alerts(db, [dict(r) for r in page])
+        escalations = alert_escalation.for_alerts(db, [dict(r) for r in page], now=evaluated_at)
         extra = _alert_extras(db, [r["id"] for r in page])
     next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
     return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {}),
