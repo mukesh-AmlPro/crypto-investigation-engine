@@ -6453,9 +6453,9 @@
             {
               "id": "S8.15.01",
               "title": "Emergency incident checklist",
-              "status": "TESTING",
-              "evidence": "incident_response.py: optional incident kind adds first-hours steps (paid a scammer, stolen key, malicious approval, account takeover) as tasks due today; tests/test_incident_response.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "incident_response.py: optional incident kind adds first-hours steps (paid a scammer, stolen key, malicious approval, account takeover) as tasks due today; tests/test_incident_response.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 18:04 UTC, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a QA case for the public Ronin bridge incident (AML-20270101-E68F18F9, 'QA test (Claude)…') was set up as incident kind wallet_compromised with the real loss transaction 0xc28fad5e…d0b7 and destination 0x098b716b…2f96: 2 references linked, an invalid address rejected with its reason, 11 tasks created (4 'First hours' steps due today, then the 7 standard steps with their due dates), next steps and the note that AMLPro never contacts exchanges, police or the counterparty; a second setup was refused with 409; the incident status listed the checklist with status and due date.",
+              "next": ""
             },
             {
               "id": "S8.15.02",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.73,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 85.04,
+    "subtask_weighted_completion_pct": 85.1,
     "parent_status_counts": {
       "ACCEPTED": 120,
       "TESTING": 77,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 226,
-      "ACCEPTED": 110,
+      "TESTING": 225,
+      "ACCEPTED": 111,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

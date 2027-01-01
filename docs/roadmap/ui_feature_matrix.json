@@ -5196,7 +5196,7 @@
       "sub_tab": "Cases workspace",
       "feature": "Emergency incident checklist",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map",
       "controls": "drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare",
       "data_source": "/api/v1/cases, /api/v1/osint",

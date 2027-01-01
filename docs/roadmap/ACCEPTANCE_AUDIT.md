@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 304 (CODE COMPLETE 1, TESTING 303), parents and subtasks.
+Audited entries: 303 (CODE COMPLETE 1, TESTING 302), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 304 |
+| Cited regression tests exist and run in hosted CI | 303 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 24 |
-| No production observation written down | 280 |
+| No production observation written down | 279 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 304 (CODE COMPLETE 1, TESTING 303), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 32 |
-| Owner production check | 220 |
+| Owner production check | 219 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -245,7 +245,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.15 Incident and victim response workspace: Owner production check
-- [ ] S8.15.01 Emergency incident checklist: Owner production check
 - [ ] S8.15.02 Recovery outcome ledger: Owner production check
 - [ ] S8.16 Forensic interoperability: Owner production check: open a downloaded GraphML in Gephi or yEd
 - [ ] S8.16.01 Offline forensic case bundles: Owner review: viewers of a case may download it, as they may already download the report and the evidence.
