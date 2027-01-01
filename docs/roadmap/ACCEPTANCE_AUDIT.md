@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 286 (CODE COMPLETE 1, TESTING 285), parents and subtasks.
+Audited entries: 285 (CODE COMPLETE 1, TESTING 284), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 286 |
+| Cited regression tests exist and run in hosted CI | 285 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 261 |
+| No production observation written down | 260 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 286 (CODE COMPLETE 1, TESTING 285), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 31 |
-| Owner production check | 203 |
+| Owner production check | 202 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -94,7 +94,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
-- [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
 
 ### S4 AMLPro Explorer

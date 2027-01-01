@@ -636,7 +636,7 @@
       "sub_tab": "Fund flow canvas",
       "feature": "Saved views",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Sankey of value by hop and interactive relationship graph",
       "controls": "hop depth slider, direction toggle, asset filter, node drill-down",
       "data_source": "/api/v1/intel/trace",

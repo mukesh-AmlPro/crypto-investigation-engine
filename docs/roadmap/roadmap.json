@@ -2539,9 +2539,9 @@
             {
               "id": "S3.19.02",
               "title": "Saved views",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a saved canvas reopens with its layout, notes, filters, highlight and position. Tests: scripts/tests/test_flow_studio_ui.cjs. 2026-12-31 reconciliation: the Next note was out of date. Up to 12 named views per canvas (position, filters, folded branches, layout), kept with the saved canvas, are built since 2026-12-25 (frontend/canvasviews.js, recorded under S3.19); tests: scripts/tests/test_canvas_views_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check of named views with a real saved canvas."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a saved canvas reopens with its layout, notes, filters, highlight and position. Tests: scripts/tests/test_flow_studio_ui.cjs. 2026-12-31 reconciliation: the Next note was out of date. Up to 12 named views per canvas (position, filters, folded branches, layout), kept with the saved canvas, are built since 2026-12-25 (frontend/canvasviews.js, recorded under S3.19); tests: scripts/tests/test_canvas_views_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, ~20:05 UTC, the owner's investigator account in headless Chromium; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the saved canvas INV-20270101-85A3C526 (47 addresses around the OFAC-listed Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96) opened with 'Views (0)'; after one address was moved, '+ Keep the present view…' kept 'QA test (Claude) view' ('Save the canvas to store it') and Save investigation answered 'Canvas saved to INV-20270101-85A3C526'; after a page reload the canvas came back with 'Views (1)' and the named view; with the address moved elsewhere, choosing the view put it back at the kept position (133.4, -38.6); 'Remove a view…' and a second save left the canvas with 0 views again; no browser errors.",
+              "next": ""
             },
             {
               "id": "S3.19.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 86.03,
+    "subtask_weighted_completion_pct": 86.09,
     "parent_status_counts": {
       "ACCEPTED": 121,
       "TESTING": 76,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 209,
-      "ACCEPTED": 127,
+      "TESTING": 208,
+      "ACCEPTED": 128,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
