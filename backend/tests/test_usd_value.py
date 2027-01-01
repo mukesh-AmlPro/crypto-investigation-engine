@@ -241,3 +241,9 @@ def test_current_prices_use_the_same_host_and_reject_bad_answers(body):
     with pytest.raises(ChainError):
         asyncio.run(usd_value.fetch_prices(["coingecko:bitcoin"], None, client))
     assert calls[0].startswith("https://coins.llama.fi/prices/current/coingecko:bitcoin?")
+
+
+def test_the_source_names_defillamas_site_for_the_credit_on_every_price():
+    from app.intel import usd_value
+    assert usd_value.SOURCE["name"] == "DefiLlama coins API" and usd_value.SOURCE["website"] == "https://defillama.com"
+    assert usd_value.SOURCE["url"] == "https://coins.llama.fi"

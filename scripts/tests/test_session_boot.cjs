@@ -136,3 +136,53 @@ test('recent tabs survive a refresh only for the same user and tenant', () => {
   ctx.restoreTabs();
   assert.equal(ctx.tabs.length, 0, 'legacy tabs have no verified owner');
 });
+
+// The wallet and its keyboard path must be usable before an unrelated catalogue answers.
+function intelBoot() {
+  const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/intel.js'), 'utf8');
+  const nodes = {}, log = [];
+  const $ = id => nodes[id] ||= {id, innerHTML: '', requestSubmit: () => log.push('search')};
+  let labels, chains;
+  const catalogue = new Promise(resolve => { labels = resolve; });
+  const networks = new Promise(resolve => { chains = resolve; });
+  const ctx = {
+    $, signedInUser: {role: 'analyst'}, esc: String, Event, window: new EventTarget(),
+    document: {querySelectorAll: () => [{classList: {toggle: (_, hidden) => log.push('hidden=' + hidden)}}]},
+    location: {}, sessionStorage: {getItem: () => 'sample', removeItem: () => log.push('consumed')},
+    api: path => path === '/api/v1/chains' ? networks : catalogue,
+    fillNetworkSelect: id => log.push(id), showPage: () => log.push('route'), notify: () => log.push('error')
+  };
+  vm.runInNewContext(js.slice(js.indexOf('async function initIntel()'), js.indexOf('async function loadOverview()')), ctx);
+  return {ctx, $, log, boot: ctx.initIntel(), chains: () => chains({networks: [{id: 'bitcoin'}]}),
+    labels: () => labels({classifications: ['Community'], categories: ['Sample']})};
+}
+
+test('network ready routes once, hides admin controls and runs the pending search while labels wait', async () => {
+  const {log, $, boot, chains, labels} = intelBoot();
+  chains();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(log.slice(-5), ['walletNetwork', 'hidden=true', 'route', 'consumed', 'search']);
+  assert.equal($('lbClass').innerHTML, '');
+  labels();
+  await boot;
+  assert.match($('lbClass').innerHTML, /Community/);
+  assert.equal(log.filter(entry => entry === 'route').length, 1);
+});
+
+test('a prior account cannot populate label selectors or consume the next search', async () => {
+  for (const beforeChains of [true, false]) {
+    const {ctx, $, log, boot, chains, labels} = intelBoot();
+    if (!beforeChains) {
+      chains();
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    ctx.signedInUser = {role: 'super_admin'};
+    const previous = log.slice();
+    if (beforeChains) chains();
+    labels();
+    await boot;
+    assert.deepEqual(log, previous);
+    assert.equal($('lbCategory').innerHTML, '');
+    if (beforeChains) assert.deepEqual(log, []);
+  }
+});

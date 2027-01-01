@@ -39,8 +39,10 @@ async def _text(adapter: EVMChain, contract: str, selector: str) -> str | None:
 
 
 async def _explorer(adapter: EVMChain, contract: str) -> tuple[dict, dict | None, str | None, str | None]:
-    """(token record, holder page, source name, why not). Only Blockscout; the same base URLs and key as history."""
-    reason = "No Blockscout source is configured for this network."
+    """(token record, holder page, source name, why not). Only Blockscout; the same base URLs and key as history.
+    When no source gives a holder list, why not names what each source answered, so a refusal by one operator
+    (for example bot protection on the public server) does not hide what the keyed server said."""
+    reasons: list[str] = []
     token_only = {}
     for kind, base in adapter.history_candidates():
         if kind != "blockscout":
@@ -52,18 +54,18 @@ async def _explorer(adapter: EVMChain, contract: str) -> tuple[dict, dict | None
             token = await adapter.request("GET", f"{base}/tokens/{contract}", params=params, not_found_ok=True,
                                           source=source, attempts=2)
             if not isinstance(token, dict):
-                reason = f"{source} returned no token record for this contract."
+                reasons.append(f"{source} returned no token record for this contract.")
                 continue
             token_only = token
             page = await adapter.request("GET", f"{base}/tokens/{contract}/holders", params=params, not_found_ok=True,
                                          source=source, attempts=2)
         except ChainError as exc:
-            reason = str(exc)[:200]
+            reasons.append(f"{source}: {str(exc)[:200]}")
             continue
         if isinstance(page, dict) and isinstance(page.get("items"), list):
             return token, page, source, None
-        reason = f"{source} returned no holder list for this contract."
-    return token_only, None, None, reason
+        reasons.append(f"{source} returned no holder list for this contract.")
+    return token_only, None, None, " ".join(reasons) if reasons else "No Blockscout source is configured for this network."
 
 
 def parse_holders(items: list) -> tuple[list[dict], int]:

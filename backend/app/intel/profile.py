@@ -9,7 +9,7 @@ from app.chains import replaced
 from app.chains.base import CACHE, ChainError, NotSupported, address_key, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
+from app.intel import dna, timing, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
 from app.intel.fund_models import _instrument
 from app.intel.poisoning import _identity, is_noise, is_unsettled
 from app.intel.labels import labels_for
@@ -303,6 +303,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "behaviour_profile": dna.profile(real, a),
+        "timing": timing.view(real),   # S3.18.02: 7×24 UTC grid and gap statistics per transfer or transaction
         "time_view": wallet_time.view(real, a, value_complete),
         "exposure_breakdown": exposure_breakdown.breakdown(real, a, cp_labels, cp_screens, tier_map),
         "workspace_risk_tier": tier_map.get(a),

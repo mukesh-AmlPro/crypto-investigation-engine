@@ -27,3 +27,17 @@ test('hostile text stays text, and the page is wired', () => {
   assert.doesNotMatch(html(data({updated: BAD, note: BAD, sections: {S1: BAD}, entries: [entry({id: BAD, title: BAD, next: BAD, evidence: BAD, evidence_length: 999, flags: [BAD], status: BAD, need: BAD, pull_requests: [BAD]})], release: [{topic: BAD, id: BAD, status: BAD, gaps: [BAD]}], deferred: [{id: BAD, title: BAD, next: BAD, deferred_reason: BAD}]})), /<img/);
   const page = read('index.html'); for (const id of ['relrCard', 'relrOut', 'relrRefresh', 'relrcsv', 'relrjson']) assert.match(page, new RegExp(`id="${id}"`)); assert.ok(page.includes('src="releaseregister.js"'));
 });
+test('the four completion measures stay apart and never claim launch readiness while a gate fails', () => {
+  const {metricsHtml} = ctx.releaseRegisterUi;
+  const m = {canonical_roadmap_completion: {pct: 85.73, denominator: 213, definition: 'weighted'}, granular_feature_coverage: {pct: 81.15, accepted_pct: 2.09, numerator: 155, denominator: 191, definition: 'features'},
+    production_acceptance: {pct: 22.48, numerator: 125, denominator: 556, parents_pct: 47.89, definition: 'accepted'},
+    commercial_launch_readiness: {pct: 13.33, passed: 2, gates: 15, ready: false, definition: 'gates'},
+    history: {baseline_date: '2026-12-31', baseline_canonical_pct: 69.3, denominator_note: 'stays 213'}};
+  const h = metricsHtml(m);
+  for (const label of ['Canonical roadmap completion', 'Granular feature coverage', 'Production acceptance', 'Commercial launch readiness']) assert.ok(h.includes(label), label);
+  assert.match(h, /Not launch-ready<\/span> 2 of 15 critical launch gates pass/); assert.doesNotMatch(h, /Every launch gate passes/);
+  assert.match(metricsHtml({...m, commercial_launch_readiness: {...m.commercial_launch_readiness, ready: true}}), /Every launch gate passes/);
+  assert.match(h, /Baseline 2026-12-31: 69.3%/); assert.equal(metricsHtml(null), '');
+  assert.doesNotMatch(metricsHtml({...m, history: {...m.history, denominator_note: BAD}}), /<img/);
+  assert.match(html(data({completion_metrics: m})), /Four completion measures/);
+});
