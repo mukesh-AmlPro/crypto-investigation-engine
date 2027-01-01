@@ -4170,7 +4170,7 @@
       "sub_tab": "Labels and entities",
       "feature": "Attribution expiry and historical risk reconstruction",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Relationship map with entity grouping; Score gauge with contribution waterfall",
       "controls": "group by entity, expand node, filter by label; factor expand, model version selector",
       "data_source": "/api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/intel/wallet (risk), /api/v1/risk-models",

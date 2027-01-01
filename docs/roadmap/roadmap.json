@@ -5983,10 +5983,10 @@
         {
           "id": "S7.19",
           "title": "Attribution expiry and historical risk reconstruction",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check of the validity lines and the past-date answer on the wallet page after deployment.",
+          "next": "",
           "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence.",
           "subtasks": [
             {
@@ -6011,7 +6011,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01: the wallet page now shows the validity of saved assessments ('The newest saved assessment is still valid. Saved assessments are valid for 30 days.' or that it has expired, and 'Valid until' or 'Expired on' on each entry of the risk history) and offers 'Sanctions status on a past date', which answers listed, not on the lists AMLPro had read, or unknown before AMLPro's first list sync, with the note that the answer follows AMLPro's list syncs. Tests: scripts/tests/test_risk_history_ui.cjs (3 new). All three subtasks were accepted on production on 2027-01-01."
+          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01: the wallet page now shows the validity of saved assessments ('The newest saved assessment is still valid. Saved assessments are valid for 30 days.' or that it has expired, and 'Valid until' or 'Expired on' on each entry of the risk history) and offers 'Sanctions status on a past date', which answers listed, not on the lists AMLPro had read, or unknown before AMLPro's first list sync, with the note that the answer follows AMLPro's list syncs. Tests: scripts/tests/test_risk_history_ui.cjs (3 new). All three subtasks were accepted on production on 2027-01-01. 2027-01-01 production check after #892 was deployed (https://amlpro-intelligence.up.railway.app/dashboard/#wallet, about 12:15 UTC, Chromium 1280 px, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the wallet page of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (Risk tab) showed in its risk history 'The newest saved assessment is still valid. Saved assessments are valid for 30 days.' and on the newest entry (score 90, Critical, risk-0.6-issuer-freeze) 'Valid until 2027-01-31T12:15:06…' with its recorded changes; 'Sanctions status on a past date' answered 2026-12-31 'Listed on 2026-12-31: OFAC SDN List (LAZARUS GROUP), seen by AMLPro from 2026-12-11…' and 2022-01-01 'Unknown: 2022-01-01 is before AMLPro first read the lists…', each with the sync note; no page errors. All three subtasks were accepted earlier the same day."
         },
         {
           "id": "S7.20",
@@ -10452,14 +10452,14 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 86.01,
+    "parent_weighted_completion_pct": 86.1,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 80.65,
+    "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
     "subtask_weighted_completion_pct": 79.39,
     "parent_status_counts": {
-      "ACCEPTED": 105,
-      "TESTING": 91,
+      "ACCEPTED": 106,
+      "TESTING": 90,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
