@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 301 (CODE COMPLETE 1, TESTING 300), parents and subtasks.
+Audited entries: 300 (CODE COMPLETE 1, TESTING 299), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 301 |
+| Cited regression tests exist and run in hosted CI | 300 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 24 |
-| No production observation written down | 277 |
+| No production observation written down | 276 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 301 (CODE COMPLETE 1, TESTING 300), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 31 |
-| Owner production check | 218 |
+| Owner production check | 217 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -382,7 +382,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
-- [ ] S12.12.01 Public platform status and incident history: Owner production check: open /status
 - [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
 - [ ] S12.16.02 Individual feature acceptance matrix: The owner's decisions per feature.
 - [ ] S12.17.01 Premium landing: Owner review.
