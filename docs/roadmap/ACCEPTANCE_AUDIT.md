@@ -14,8 +14,8 @@ Audited entries: 363 (CODE COMPLETE 55, TESTING 308), parents and subtasks.
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 34 |
-| No production observation written down | 329 |
+| Production observation written down (owner to confirm) | 35 |
+| No production observation written down | 328 |
 
 ## Next step by batch
 
@@ -251,7 +251,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
 - [ ] S7.17.01 Configurable jurisdiction policy templates: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
-- [ ] S7.19 Attribution expiry and historical risk reconstruction: Owner production checks; UI display of validity and as-of answers
+- [ ] S7.19 Attribution expiry and historical risk reconstruction: Production check of the validity lines and the past-date answer on the wallet page after deployment.
 - [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
 - [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
