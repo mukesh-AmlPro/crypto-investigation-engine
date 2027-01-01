@@ -5862,9 +5862,9 @@
             {
               "id": "S7.15.09",
               "title": "Behavioural baseline profiling",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the newest 30 days are compared with the same wallet's own past (transfers a day, usual amount, new addresses, hours); changes of three times or more are named, and too little history says so. A lead, not a score. Tests: backend/tests/test_wallet_time.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "On the four real wallets tried, none had enough history on the first pages for the comparison; limits are not calibrated."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the newest 30 days are compared with the same wallet's own past (transfers a day, usual amount, new addresses, hours); changes of three times or more are named, and too little history says so. A lead, not a score. Tests: backend/tests/test_wallet_time.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 16:25 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the wallet page of the Compound timelock 0x6d903f6003cca6255d85cca4d3b5e5146dc33925 compared its newest 30 days (10 transfers, 0.333 a day, 0% sent, 9 addresses, 77.8% new, 30% at night) with its own past since 2021 (288 transfers over 1,808 days, 0.159 a day, 18.4% sent, 116 addresses, 44.1% at night), split at 2026-10-19; no change of three times or more was named. Five other real wallets (Aave collector, Uniswap and ENS timelocks, a Safe, the Ronin exploiter) said exactly which minimum was not met, for example 'Read: 335 and 1, over 294 days.'",
+              "next": ""
             }
           ],
           "evidence": "2026-12-18: app/intel/dna.py behavioural profile added to every wallet profile (behaviour_profile): hour-of-day and weekday activity, night share, asset mix, counterparty count, Herfindahl concentration and top-3 share, transfers per active day, flow by asset, median hours before the next outgoing transfer, plain observations; descriptive only, not a score; 'Profile' line in the wallet behaviour section. Peer-group comparison uses fixed reference ranges, not other customers' data. Tests: backend/tests/test_dna.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.91,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 84.23,
+    "subtask_weighted_completion_pct": 84.29,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 91,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 240,
-      "ACCEPTED": 96,
+      "TESTING": 239,
+      "ACCEPTED": 97,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
