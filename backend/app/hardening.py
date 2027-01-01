@@ -15,7 +15,7 @@ from fastapi import Depends, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app import audit
+from app import audit, malware
 from app.auth import COOKIE_NAME, CSRF_COOKIE_NAME, get_current_user
 from app.crypto_utils import (AUDIT_SIGNING_KEY_ENV, ENCRYPTION_KEY_ENV, is_production,
                               validate_fernet_key)
@@ -232,8 +232,9 @@ def validate_runtime_config() -> dict[str, list[str]]:
             warnings.append("AMLPRO_ALLOWED_HOSTS is not set; Host header validation is disabled")
         if os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD"):
             warnings.append("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD is still set; remove it after the first administrator exists")
-        if os.getenv("AMLPRO_EVIDENCE_SCANNER", "none").strip().lower() in ("", "none"):
-            warnings.append("AMLPRO_EVIDENCE_SCANNER is not configured; evidence uploads are not malware-scanned")
+        scanner_warning = malware.configuration_warning()
+        if scanner_warning:
+            warnings.append(scanner_warning)
         if not os.getenv("AMLPRO_SMTP_HOST") or not os.getenv("AMLPRO_PASSWORD_RESET_URL"):
             warnings.append("SMTP/password reset URL not configured; password recovery emails will not be delivered")
         if os.getenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", ""):

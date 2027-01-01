@@ -13,6 +13,24 @@ def _token(resp):
     return resp.json()["path"].split("#", 1)[1]
 
 
+def test_scanner_outage_preserves_submission_allowance(client, monkeypatch):
+    case_id = client.post("/api/v1/cases", json={"title": "Scan outage"}).json()["id"]
+    link = client.post(f"/api/v1/cases/{case_id}/submission-links", json={"max_files": 1})
+    headers = {"X-Submission-Token": _token(link)}
+    public = TestClient(app)
+    path = "/api/v1/public/evidence-submissions"
+    monkeypatch.setenv("AMLPRO_EVIDENCE_SCAN_REQUIRED", "true")
+    monkeypatch.setenv("AMLPRO_EVIDENCE_SCANNER", "none")
+    files = {"file": ("chat.txt", b"synthetic export", "text/plain")}
+    failed = public.post(path, headers=headers, files=files, data={"consent": "true"})
+    assert failed.status_code == 503
+    assert public.get(path, headers=headers).json()["files_remaining"] == 1
+    assert client.get(f"/api/v1/cases/{case_id}/evidence/files").json()["items"] == []
+    assert "external_evidence_submitted" not in {
+        e["event_type"] for e in client.get(f"/api/v1/cases/{case_id}/events").json()
+    }
+
+
 def test_link_upload_limits_and_revocation(client):
     case_id = client.post("/api/v1/cases", json={"title": "Victim case"}).json()["id"]
     r = client.post(f"/api/v1/cases/{case_id}/submission-links", json={"max_files": 1, "instructions": "Upload the chat export"})

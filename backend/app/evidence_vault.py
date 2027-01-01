@@ -251,7 +251,7 @@ async def store_evidence_upload(case_id: str, case, file: UploadFile, label: str
                                 target_id=case_id, details={"sha256": digest, "filename": filename,
                                                             "signature": scan["signature"], "scanner": scan["scanner"]})
         raise HTTPException(status_code=422, detail=f"File rejected: malware detected ({scan['signature']})")
-    if scan["status"] == "scan_error" and malware.scan_required():
+    if scan["status"] != "clean" and malware.scan_required():
         audit.record_standalone("evidence.scan_unavailable", actor=user, outcome="failure", target_type="case",
                                 target_id=case_id, details={"sha256": digest, "error": scan.get("error")})
         raise HTTPException(status_code=503, detail="Malware scanner unavailable; evidence upload is temporarily blocked")
