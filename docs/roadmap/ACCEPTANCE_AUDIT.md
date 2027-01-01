@@ -14,8 +14,8 @@ Audited entries: 393 (CODE COMPLETE 55, TESTING 338), parents and subtasks.
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 37 |
-| No production observation written down | 356 |
+| Production observation written down (owner to confirm) | 38 |
+| No production observation written down | 355 |
 
 ## Next step by batch
 
