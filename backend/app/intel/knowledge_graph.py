@@ -17,7 +17,7 @@ from app.case_campaign import _host
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
-from app.intel import directory, documented_incidents, open_lists, sanctions
+from app.intel import directory, documented_incidents, issuer_freezes, open_lists, sanctions
 from app.intel.early_warning import ILLICIT
 from app.intel.incidents import _evidence_urls
 from app.intel.labels import ensure_schema as ensure_labels, norm
@@ -48,6 +48,20 @@ class Graph:
         return node
 
 
+def _day(value) -> str | None:
+    """A date as YYYY-MM-DD. Some lists write MM/DD/YYYY; anything else is kept as the source wrote it."""
+    text = str(value or "").strip()
+    if m := re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", text):
+        return f"{m[3]}-{int(m[1]):02d}-{int(m[2]):02d}"
+    return text or None
+
+
+def _version_day(db, version_id) -> str | None:
+    """When AMLPro read the list version that last named the address. A version is an id, not a date."""
+    row = db.execute("SELECT retrieved_at FROM sanctions_versions WHERE id=?", (version_id,)).fetchone() if version_id else None
+    return (row[0] or "")[:10] or None if row else None
+
+
 def _rows(db, sql: str, params: tuple) -> list[dict]:
     return [dict(r) for r in db.execute(sql, params)]
 
@@ -70,7 +84,7 @@ def _wallet(db, g: Graph, network: str, address: str, tenant: str) -> list[dict]
     current: list[dict] = []
     for r in _rows(db, "SELECT * FROM address_labels WHERE network=? AND address=? AND active=1 AND review_status='approved' AND (tenant_id IS NULL OR tenant_id=?) ORDER BY retrieved_at DESC", (network, key, tenant)):
         expired = bool(r["expires_at"]) and datetime.fromisoformat(r["expires_at"].replace("Z", "+00:00")) <= now
-        written = r["publication_date"] or None
+        written = _day(r["publication_date"])
         g.link("organisation" if r["entity"] else "label", r["entity"] or r["label"], f"labelled as {r['category']}", source=r["source"], url=r["source_url"], date=written or (r["retrieved_at"] or "")[:10] or None,
                date_means="published on" if written else "added on", confidence=r["confidence"], basis=r["classification"], expires=r["expires_at"], state="expired" if expired else "current", facts={"label": r["label"], "own_workspace": r["tenant_id"] is not None})
         if not expired:
@@ -80,8 +94,16 @@ def _wallet(db, g: Graph, network: str, address: str, tenant: str) -> list[dict]
         nets, person = json.loads(r["networks"] or "[]"), (r["entity_type"] or "").lower() != "entity"
         name = f"{r['source']} listing ({'person or not stated, name left out' if person else r['entity_name']})"
         fits = network in nets
-        g.link("sanctions listing", name, "listed address" if fits else "the same address is listed for another network", source=r["source"], url=sanctions.SOURCE_PAGES.get(r["source"], sanctions.SOURCE_PAGE), date=r["last_version"], date_means="list version",
-               confidence="high" if fits else "medium", basis="Official list", state="current" if r["active"] else "removed", facts={"programmes": json.loads(r["programs"] or "[]"), "removed_in": r["removed_version"]})
+        g.link("sanctions listing", name, "listed address" if fits else "the same address is listed for another network", source=r["source"], url=sanctions.SOURCE_PAGES.get(r["source"], sanctions.SOURCE_PAGE), date=_version_day(db, r["last_version"]),
+               date_means="list read on", confidence="high" if fits else "medium", basis="Official list", state="current" if r["active"] else "removed",
+               facts={"programmes": json.loads(r["programs"] or "[]"), "list_version": r["last_version"], "removed_in": r["removed_version"]})
+    # Freezes that Tether and Circle wrote in their own token contracts (S7.18.03); a freeze is no sanctions listing and no court finding.
+    for rows in issuer_freezes.lookup(db, network, [key]).values():
+        for r in rows:
+            label = issuer_freezes.as_label(r)
+            g.link("issuer freeze", f"{issuer_freezes._ISSUERS.get((r['network'], r['token']), 'Issuer')} {r['token']}", "frozen by the issuer" if not r["released_at"] else "was frozen by the issuer, later released",
+                   source=label["source"], url=label["source_url"], date=issuer_freezes.day(r["frozen_at"]), date_means="frozen on", confidence="high", basis="Event of the token contract",
+                   state="current" if not r["released_at"] else "removed", facts={"transaction": r["frozen_tx"], "released_on": issuer_freezes.day(r["released_at"])})
     _reports(g, _rows(db, "SELECT * FROM public_scam_reports WHERE status='accepted' AND network=? AND lower(address)=lower(?) ORDER BY reviewed_at DESC LIMIT 20", (network, address)), wallets=False, txs=True, sites=True)
     good, ill = sorted({r["category"] for r in current} & SERVICE_CATEGORIES), sorted({r["category"] for r in current} & ILLICIT)
     if good and ill:
