@@ -14,8 +14,8 @@ Audited entries: 302 (CODE COMPLETE 1, TESTING 301), parents and subtasks.
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 24 |
-| No production observation written down | 278 |
+| Production observation written down (owner to confirm) | 25 |
+| No production observation written down | 277 |
 
 ## Next step by batch
 
