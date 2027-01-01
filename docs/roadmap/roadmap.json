@@ -380,9 +380,9 @@
             {
               "id": "S1.18.01",
               "title": "Plan entitlements",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py plans enforced by the API; tests/test_entitlements.py (tenant scope, audit, offered plans) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py plans enforced by the API; tests/test_entitlements.py (tenant scope, audit, offered plans) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:12 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the plan the owner assigned in Super Admin on 2026-12-31 (free to pro, both changes listed in the plan history with what happens on a change) is enforced: /api/v1/entitlements/me shows plan pro for 2027-01 with 500 wallet and 1,000 transaction searches, downloads and reports allowed, dataset browsing not allowed, and 'Paid plan checkout is not enabled'.",
+              "next": ""
             },
             {
               "id": "S1.18.02",
@@ -408,9 +408,9 @@
             {
               "id": "S1.18.05",
               "title": "Usage limits",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py atomic monthly search quotas; tests/test_entitlements.py (enforcement, concurrency, release on failure, period rollover) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: entitlements.py atomic monthly search quotas; tests/test_entitlements.py (enforcement, concurrency, release on failure, period rollover) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 10:12 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): monthly usage counts on the server: a contract lookup moved wallet searches from 26 to 27 used, a second lookup to 28 (472 left); a transaction search for a hash that does not exist answered 404 and the transaction count stayed at 1 used, so a failed search was given back; nothing was left reserved.",
+              "next": ""
             },
             {
               "id": "S1.18.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 77.81,
+    "subtask_weighted_completion_pct": 77.93,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 244,
+      "TESTING": 242,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 39,
+      "ACCEPTED": 41,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

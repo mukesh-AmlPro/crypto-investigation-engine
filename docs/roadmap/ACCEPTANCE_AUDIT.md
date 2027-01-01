@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 390 (CODE COMPLETE 55, TESTING 335), parents and subtasks.
+Audited entries: 388 (CODE COMPLETE 55, TESTING 333), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 390 |
+| Cited regression tests exist and run in hosted CI | 388 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 36 |
-| No production observation written down | 354 |
+| No production observation written down | 352 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 390 (CODE COMPLETE 55, TESTING 335), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 286 |
+| Owner production check | 284 |
 | Engineering (no owner step named) | 39 |
 
 ## Consolidated owner acceptance checklist
@@ -56,11 +56,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.16 Hard zero-spend quotas and abuse prevention: Owner: confirm a 429 after AMLPRO_API_RATE_LIMIT_PER_MINUTE requests (or accept the CI evidence) to move S1.16 to ACCEPTED
 - [ ] S1.17.01 Cryptographic agility: After this version has run on production, write the higher password round count at sign-in.
 - [ ] S1.18 Membership entitlements and commercially safe case access: Owner check on production with a Free account.
-- [ ] S1.18.01 Plan entitlements: Owner production check
 - [ ] S1.18.02 Organisation seats: Owner decides whether to set a number; seat billing is not built.
 - [ ] S1.18.03 Cancellation and export: Owner review: account deletion by the person is not offered.
 - [ ] S1.18.04 Upgrade downgrade lifecycle: Payment-driven changes only after an owner decision.
-- [ ] S1.18.05 Usage limits: Owner production check
 - [ ] S1.18.06 Per-case investigation quotas: Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required.
 
 ### S2 Data engine and networks
