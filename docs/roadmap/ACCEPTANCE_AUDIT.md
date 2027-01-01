@@ -4,27 +4,27 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 341 (CODE COMPLETE 55, TESTING 286), parents and subtasks.
+Audited entries: 338 (CODE COMPLETE 55, TESTING 283), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 341 |
+| Cited regression tests exist and run in hosted CI | 338 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 29 |
-| No production observation written down | 312 |
+| No production observation written down | 309 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
-| Permission, licence or outside source | 7 |
+| Permission, licence or outside source | 6 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 37 |
-| Owner production check | 246 |
+| Owner production check | 244 |
 | Engineering (no owner step named) | 34 |
 
 ## Consolidated owner acceptance checklist
@@ -111,7 +111,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.19.05 Transaction split-view investigation: Owner check on production.
 - [ ] S3.22 Investigator source/use-of-funds productivity: Owner production check
 - [ ] S3.22.04 Exchange endpoint confidence: Owner production check
-- [ ] S3.22.05 Private wallet tags: Owner production check
 
 ### S4 AMLPro Explorer
 
@@ -203,10 +202,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 ### S7 AMLPro Risk
 
-**Permission, licence or outside source**
-
-- [ ] S7.22.02 Exchange protocol directory: More names only from licensed or official lists; most entries are mining pools.
-
 **Independent person or investigator review**
 
 - [ ] S7.15.01 Risk factor evidence: Review wording with investigators.
@@ -224,7 +219,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
-- [ ] S7.15.06 P2P behavioural indicators: The limits are untested because no known trader wallet was available. Production check.
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
 - [ ] S7.16.03 Exchange context never automatically reduces risk: Owner production check
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
