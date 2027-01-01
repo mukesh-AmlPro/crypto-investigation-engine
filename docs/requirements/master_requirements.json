@@ -1236,16 +1236,14 @@
    "requirement": "Hour/day view — On the already fetched canonical transfer sample, Fixed fixture has exactly S3.18.01 bucket UTC hour 0–23 and weekday 0–6; show 7x24 expected bins; UTC heatmap, count table and denominator. Toggle unchanged under host TZ. transaction vs transfer grain.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S3.18.01"
+    "S3.18.01",
+    "S3.18.02"
    ],
    "priority": "P0",
    "provenance_required": false,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
-   "assessment": {
-    "classification": "Partial",
-    "basis": "2027-01-01 code check: hour and weekday counts exist (backend/app/intel/dna.py) and an hour × weekday UTC heatmap exists (frontend/explorerviz.js). No transaction-versus-transfer grain toggle, 7×24 denominator table or host-time-zone fixture was found."
-   },
-   "gap_task": "S3.18.02"
+   "gap_task": "S3.18.02",
+   "implementation_note": "2027-01-01: implemented in S3.18.02 (backend/app/intel/timing.py, frontend/intel.js timingHtml); production check open."
   },
   {
    "id": "IOC-T02",
@@ -1269,16 +1267,14 @@
    "requirement": "Gap stats — S7.15.09 Sort valid timestamps; nonnegative consecutive gaps. Even sample median and Min/max/mean/median and P90; first/last activity. repeated timestamp tests. One sample = N/A, not 0.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S7.15.09"
+    "S7.15.09",
+    "S3.18.02"
    ],
    "priority": "P0",
    "provenance_required": false,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
-   "assessment": {
-    "classification": "Partial",
-    "basis": "2027-01-01 code check: only the median hold time is computed (backend/app/intel/dna.py). Min/max/mean/median/P90 of consecutive gaps, first/last activity and 'one sample = N/A' were not found."
-   },
-   "gap_task": "S3.18.02"
+   "gap_task": "S3.18.02",
+   "implementation_note": "2027-01-01: implemented in S3.18.02 (backend/app/intel/timing.py, frontend/intel.js timingHtml); production check open."
   },
   {
    "id": "IOC-T04",

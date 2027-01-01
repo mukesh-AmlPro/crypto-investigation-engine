@@ -2513,9 +2513,9 @@
             {
               "id": "S3.18.02",
               "title": "Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03)",
-              "status": "NOT STARTED",
-              "evidence": "2027-01-01 requirements audit (docs/roadmap/REQUIREMENTS_TRACEABILITY.md): hour and weekday counts (backend/app/intel/dna.py) and an hour × weekday UTC heatmap (frontend/explorerviz.js) exist; a transaction-versus-transfer grain toggle, a 7×24 denominator table, host-time-zone fixtures and min/max/mean/median/P90 gap statistics with first/last activity are missing.",
-              "next": "Add gap statistics and the grain toggle on the cached transfer sample; fixtures for UTC boundaries, repeated timestamps, an even sample and one sample (N/A, not 0)."
+              "status": "CODE COMPLETE",
+              "evidence": "2027-01-01 requirements audit (docs/roadmap/REQUIREMENTS_TRACEABILITY.md): hour and weekday counts (backend/app/intel/dna.py) and an hour × weekday UTC heatmap (frontend/explorerviz.js) exist; a transaction-versus-transfer grain toggle, a 7×24 denominator table, host-time-zone fixtures and min/max/mean/median/P90 gap statistics with first/last activity are missing. 2027-01-01: backend/app/intel/timing.py adds a 7×24 UTC grid with its denominator and gap statistics (min, max, mean, true median, nearest-rank P90, first and last activity; one event = not available, never 0) for two grains kept apart: per transfer and per transaction (each hash once, at its earliest time). Times are converted to UTC whatever the input or host zone. The wallet page's behaviour card shows it with a per transfer / per transaction switch (frontend/intel.js). Tests: backend/tests/test_timing.py (grid, host time zones, even median, P90, repeated timestamps, one event), scripts/tests/test_timing_ui.cjs.",
+              "next": "Production check on a real wallet: compare counts with the transfer list for both grains."
             }
           ],
           "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs. 2026-12-25: the wallet comparison looks for the same steps in the same order and counts them only when they beat 20 shuffled orders; a path says for each step what is certain, what is an upper bound and what was not read, with one statement and no probability. Real data: 20 comparisons of TRON wallets found no similar order; of 40 real two-step paths 23 were impossible in time and 17 got an upper bound. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.52,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 76.76,
+    "subtask_weighted_completion_pct": 76.94,
     "parent_status_counts": {
       "ACCEPTED": 104,
       "TESTING": 92,
@@ -10466,9 +10466,9 @@
     },
     "subtask_status_counts": {
       "TESTING": 257,
-      "CODE COMPLETE": 53,
+      "CODE COMPLETE": 54,
       "ACCEPTED": 25,
-      "NOT STARTED": 2,
+      "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
     }

@@ -21,15 +21,15 @@ This matrix changes no status. A requirement is implemented only through its map
 | Classification | Requirements |
 |---|---|
 | Accepted | 4 |
-| Implemented but Unverified | 151 |
-| Partial | 29 |
+| Implemented but Unverified | 153 |
+| Partial | 27 |
 | Planned | 0 |
 | Missing | 7 |
 | Duplicate | 0 |
 | Deferred | 3 |
 | Not Applicable | 1 |
 
-Granular feature coverage: **81.15%** (155 of 191 applicable); accepted with requirement-level production evidence: 2.09%.
+Granular feature coverage: **82.2%** (157 of 191 applicable); accepted with requirement-level production evidence: 2.09%.
 
 ## Matrix
 
@@ -157,9 +157,9 @@ Granular feature coverage: **81.15%** (155 of 191 applicable); accepted with req
 
 | ID | Priority | Requirement | Acceptance | Tasks (status) | Classification | Basis | Provenance |
 |---|---|---|---|---|---|---|---|
-| IOC-T01 | P0 | **Hour/day view**: Hour/day view — On the already fetched canonical transfer sample, Fixed fixture has exactly S3.18.01 bucket UTC hour 0–23 and weekday 0–6; show 7x24 expected b… | As written in the requirement (method and acceptance columns of the PDF row). | S3.18.01 (TESTING) | **Partial** | 2027-01-01 code check: hour and weekday counts exist (backend/app/intel/dna.py) and an hour × weekday UTC heatmap exists (frontend/explorerviz.js). No transaction-versus-transfer … | — |
+| IOC-T01 | P0 | **Hour/day view**: Hour/day view — On the already fetched canonical transfer sample, Fixed fixture has exactly S3.18.01 bucket UTC hour 0–23 and weekday 0–6; show 7x24 expected b… | As written in the requirement (method and acceptance columns of the PDF row). | S3.18.01 (TESTING); S3.18.02 (CODE COMPLETE) | **Implemented but Unverified** | Mapped tasks are built (CODE COMPLETE, TESTING); production acceptance is open. | — |
 | IOC-T02 | P0 | **Timeline**: Timeline — S3.18.01 Group by UTC day, week or month, count and value Empty periods shown separately; include missing-history periods as gaps. only if coverage … | As written in the requirement (method and acceptance columns of the PDF row). | S3.18.01 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (TESTING); production acceptance is open. | — |
-| IOC-T03 | P0 | **Gap stats**: Gap stats — S7.15.09 Sort valid timestamps; nonnegative consecutive gaps. Even sample median and Min/max/mean/median and P90; first/last activity. repeated tim… | As written in the requirement (method and acceptance columns of the PDF row). | S7.15.09 (TESTING) | **Partial** | 2027-01-01 code check: only the median hold time is computed (backend/app/intel/dna.py). Min/max/mean/median/P90 of consecutive gaps, first/last activity and 'one sample = N/A' we… | — |
+| IOC-T03 | P0 | **Gap stats**: Gap stats — S7.15.09 Sort valid timestamps; nonnegative consecutive gaps. Even sample median and Min/max/mean/median and P90; first/last activity. repeated tim… | As written in the requirement (method and acceptance columns of the PDF row). | S7.15.09 (TESTING); S3.18.02 (CODE COMPLETE) | **Implemented but Unverified** | Mapped tasks are built (CODE COMPLETE, TESTING); production acceptance is open. | — |
 | IOC-T04 | P0 | **Direction**: Direction — S3.18 Separate incoming/outgoing/self/unknown; no double Multi-log and self count from duplicated event, same tx with several transfer fixtures rec… | As written in the requirement (method and acceptance columns of the PDF row). | S3.18 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (TESTING); production acceptance is open. | — |
 | IOC-T05 | P0 | **Comparison**: Comparison — Compare two approved wallets using normalised time Unrelated wallets with S3.18/13 distributions, shared observation window, sample similar hours … | As written in the requirement (method and acceptance columns of the PDF row). | S3.18 (TESTING); S3.13 (ACCEPTED) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
 | IOC-T06 | P0 | **Export**: Export — S3.12/19 Freeze chart settings, coverage, source, raw evidence Independent reproduction IDs; export CSV/JSON/PDF with exact dates and gives identical … | As written in the requirement (method and acceptance columns of the PDF row). | S3.12 (ACCEPTED); S3.19 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
@@ -365,7 +365,6 @@ Only Missing, Partial and Planned requirements. Rows that share a mapped task or
 | S13.12, S13.13 | IOC-L05, PL-01 | P0 | Partial 2 |
 | S13.7, S1.15 | PL-03 | P0 | Partial 1 |
 | S13.8 | PL-07 | P0 | Partial 1 |
-| S3.18.02 | IOC-T01, IOC-T03 | P0 | Partial 2 |
 | S10.1, S10.11, S13.7 | MR-078 | P1 | Partial 1 |
 | S10.11, S10.15 | MR-075 | P1 | Partial 1 |
 | S10.14 | IOC-O03 | P1 | Partial 1 |
