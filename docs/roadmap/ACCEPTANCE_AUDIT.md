@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 349 (CODE COMPLETE 55, TESTING 294), parents and subtasks.
+Audited entries: 343 (CODE COMPLETE 55, TESTING 288), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 349 |
+| Cited regression tests exist and run in hosted CI | 343 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 30 |
-| No production observation written down | 319 |
+| Production observation written down (owner to confirm) | 29 |
+| No production observation written down | 314 |
 
 ## Next step by batch
 
@@ -23,9 +23,9 @@ Audited entries: 349 (CODE COMPLETE 55, TESTING 294), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
-| Real labelled data or calibration | 41 |
-| Owner production check | 249 |
-| Engineering (no owner step named) | 35 |
+| Real labelled data or calibration | 39 |
+| Owner production check | 246 |
+| Engineering (no owner step named) | 34 |
 
 ## Consolidated owner acceptance checklist
 
@@ -84,10 +84,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.15.04 Consolidated wallet balance and volume snapshots: Check time and tokens of a busy wallet on production.
 - [ ] S2.16 Provider schema regression and partial coverage confidence: Owner production check of provider agreement, completeness and token anomaly results
 - [ ] S2.16.01 Independent provider disagreement: Owner production check on an EVM network after adding a free Blockscout PRO or Etherscan key
-- [ ] S2.16.02 Historical data completeness calculator: Owner production check on a Bitcoin address with long history
 - [ ] S2.16.03 Token decimal and denomination anomalies: Owner production check on a wallet that received an impostor USDT
-- [ ] S2.17.01 Missing transaction reconciliation: Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).
-- [ ] S2.17.02 Duplicate fund accounting: Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).
 - [ ] S2.17.03 Source provenance: Owner review.
 
 ### S3 AMLPro Trace
@@ -99,7 +96,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Real labelled data or calibration**
 
 - [ ] S3.9 Typed pattern findings: peel chain, fan-in, fan-out, dusting: Thresholds are not calibrated on labelled cases.
-- [ ] S3.11.02 Path confidence propagation: The rule is documented, not calibrated on labelled cases. Production check after the approved merge.
 - [ ] S3.18 Temporal graph and similarity analytics: No real similar pair seen yet; limits are not calibrated. Production check.
 
 **Owner production check**
@@ -146,7 +142,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S5.9.01 Suspicious liquidity withdrawal evidence: Production check. No Uniswap V4, Balancer or Curve; LP locks not checked; the 10% limit is not calibrated; old blocks depend on public nodes.
 - [ ] S5.10.05 NFT mint and privileged-control monitoring: The limit is fixed and not calibrated; ERC-1155 mints are not counted.
 - [ ] S5.11.02 Stablecoin peg and supply anomalies: The supply comparison starts one day after the first reading. Limits are not calibrated.
 
@@ -493,7 +488,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
-| S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
 | S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
