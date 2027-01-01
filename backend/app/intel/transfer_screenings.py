@@ -26,7 +26,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app import audit
+from app import audit, travel_rule
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotSupported
 from app.chains.registry import ALL_NETWORKS
@@ -246,7 +246,8 @@ async def screen_deposit(payload: DepositIn, user=Depends(get_current_user)):
                 "tx_hash": tx.get("tx_hash") or payload.tx_hash.strip(),
                 "transaction": {k: tx.get(k) for k in ("timestamp", "block", "status", "source", "source_url")},
                 "received": received, "senders_found": len(senders), "senders_truncated": truncated,
-                "invalid_senders": invalid, "results": results, "overall": overall, "scope": DEPOSIT_SCOPE, "note": NOTE}
+                "invalid_senders": invalid, "results": results, "overall": overall, "scope": DEPOSIT_SCOPE, "note": NOTE,
+                "travel_rule": travel_rule.reference(overall.get("policy_jurisdiction"))}
     return _finish("deposit", response, user)
 
 
@@ -274,7 +275,8 @@ async def screen_withdrawal(payload: WithdrawalIn, user=Depends(get_current_user
     audit.record_standalone("screening.withdrawal_run", actor=user, target_type="network", target_id=payload.network,
                             details={"status": overall["status"], "review_required": overall["review_required"]})
     response = {"direction": "withdrawal", "network": payload.network, "address": address, "tx_hash": None,
-                "results": [result], "overall": overall, "scope": WITHDRAWAL_SCOPE, "note": NOTE}
+                "results": [result], "overall": overall, "scope": WITHDRAWAL_SCOPE, "note": NOTE,
+                "travel_rule": travel_rule.reference(overall.get("policy_jurisdiction"))}
     return _finish("withdrawal", response, user)
 
 
