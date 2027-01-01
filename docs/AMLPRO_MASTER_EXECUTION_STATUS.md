@@ -1,5 +1,17 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-01 12:45 UTC (Claude session)
+
+Base: main `729d3cd3` (after #893). Overall 86.10%; production acceptance 175 of 556 entries ACCEPTED, 31.47% (LAUNCH_READINESS.md). Launch-ready: NO (2 of 15 gates). No open PRs from this session.
+
+- Merged today after 01:10: #870-#893. Acceptance PRs are merged without asking each time under the owner's standing instruction of 2027-01-01 ("yr baar baat mt pucho jo krna h kro"); each still needs green required CI and a dated production check with real data.
+- Fixes found by production checks: #890 (GraphSense tags from Etherscan's "market" label page were stored as darknet; one fake-token warning per token instead of one per transfer), #892 (wallet page shows the validity of saved risk assessments and the sanctions status on a past date). S7.19 ACCEPTED after #892 was checked on production.
+- QA artefacts on production (all named "QA test (Claude)"): cases AML-20261231-41EED9B2 and AML-20270101-C3EDEC38 (the second holds two screening evidence entries), watch 2cac35fc… (ends 2027-01-01), support request SUP-165DBA0A76, entity group 221b6ffc…, KYT decisions hold and reject on deposit screening bdb05f30…. The workspace tier entry was removed again.
+- Needs the owner (Super Admin or outside): answer and close SUP-165DBA0A76 (S11.9.02); read the audit entries of the two KYT decisions (S7.21.08); save a workspace policy (S7.17.01); Central Intelligence sources view (S6.17.01); S5.8 review of one protocol; DefiLlama reply (S2.15); launch gates LG-01…LG-12 and LG-14.
+- Still without a real example: S7.15.04 (a truncated transaction), S2.16.03 (exact-symbol impostor USDT), S5.10.02 (EigenLayer depositor), S5.10.03 (OpenZeppelin VestingWallet), S4.11.04 (EIP-2309 collection), S4.10.01 (EVM speed-up), S7.21.05 (incomplete screening), S6.18.04 (a configured delivery channel).
+- Reminder set: 2027-01-02 00:30 UTC check of the S6.15.01 watch expiry.
+- Next eligible task: remaining subtasks whose Next asks for an owner production check that the investigator account can do (S6.14.x with the QA watch alerts, S3.17.x, S5.11.x, S5.12.x, S4.12.x), each accepted through a PR after a dated check.
+
 ## Recovery checkpoint 2027-01-01 01:10 UTC (Claude session)
 
 Base: main `9c07a104` (after #867). Overall 84.23% (from 69.30% on 2026-12-31). No open PRs from this session.

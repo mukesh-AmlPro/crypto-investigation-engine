@@ -889,7 +889,7 @@ async function investigateTx(network, hash) {
       vis.limits.map(l => `<p>${esc(l.text)}${l.addresses ? ' ' + l.addresses.map(a => txAddr(a)).join(', ') : ''}</p>`).join('') + `<p class="hint">${esc(vis.note)}</p></div>`);
     const ts = t.token_safety;
     if (ts && ts.warnings.length) $('txAssistant').insertAdjacentHTML('afterbegin', '<div class="notice"><b>Possible fake token</b>' +
-      ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
+      ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.transfers > 1 ? ` (in ${Number(w.transfers)} transfers)` : ''}${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
       `<p class="hint">${esc(ts.note)}</p></div>`);
     if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
       globalThis.riskHistoryUi.attachTransaction(t);

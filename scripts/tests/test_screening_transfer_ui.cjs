@@ -88,3 +88,25 @@ test('transfer history distinguishes unavailable and legacy evidence and escapes
   assert.match(html, /legacy · OFAC snapshot: not recorded per address/);
   assert.doesNotMatch(html, /<fixture>/);
 });
+
+test('S7.23 Travel Rule reference is shown escaped, links only https sources and states no unverified threshold', () => {
+  const ux = load();
+  const ref = {jurisdiction: 'us', name: 'US <rule>', rule: 'Transmittals of $3,000 or more', reviewed: '2027-01-01',
+    threshold: {amount: 3000, currency: 'USD', verified: true}, self_hosted: null, status_notes: ['Proposal <withdrawn>'],
+    sources: [{title: 'FinCEN', url: 'https://www.fincen.gov/x', checked: '2027-01-01'},
+      {title: 'Bad', url: 'javascript:alert(1)', checked: null}],
+    note: 'AMLPro does not collect, verify, store or transmit Travel Rule information.'};
+  const html = ux.resultHtml({...deposit, travel_rule: ref});
+  assert.match(html, /Travel Rule reference: US &lt;rule&gt;/);
+  assert.match(html, /Amount threshold: 3,000 USD\./);
+  assert.match(html, /Proposal &lt;withdrawn&gt;/);
+  assert.match(html, /href="https:\/\/www\.fincen\.gov\/x" target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /href="javascript/);
+  assert.match(html, /Bad \(not read by AMLPro\)/);
+  assert.match(html, /does not collect, verify, store or transmit/);
+  const unverified = ux.travelRuleHtml({...ref, threshold: {amount: 1000, currency: 'EUR', verified: false}, self_hosted: 'Over EUR 1,000'});
+  assert.match(unverified, /No amount threshold is stated here/);
+  assert.match(unverified, /Self-hosted addresses: Over EUR 1,000/);
+  assert.equal(ux.travelRuleHtml(null), '');
+  assert.doesNotMatch(ux.resultHtml(deposit), /Travel Rule/);  // generic policy: nothing shown
+});
