@@ -6298,7 +6298,7 @@
       "sub_tab": "Assistant workspace",
       "feature": "Alert triage and victim guidance",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Alert funnel and severity heatmap; per-wallet activity sparkline",
       "controls": "severity filter, status tabs, bulk actions",
       "data_source": "/api/v1/monitoring/alerts/{id}/triage, /api/v1/public/victim-guidance",
