@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 263 (CODE COMPLETE 1, TESTING 262), parents and subtasks.
+Audited entries: 261 (CODE COMPLETE 1, TESTING 260), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 263 |
+| Cited regression tests exist and run in hosted CI | 261 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 238 |
+| No production observation written down | 236 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 263 (CODE COMPLETE 1, TESTING 262), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 27 |
-| Owner production check | 184 |
+| Owner production check | 182 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -168,8 +168,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.17.01 Threat feed freshness: Owner production check
 - [ ] S6.17.02 Campaign alert deduplication: Production check with a real campaign; repeats on the same wallet alone are still sent.
 - [ ] S6.18 Response and delivery reliability: Owner production check with a real Slack, Discord, Telegram or webhook channel
-- [ ] S6.18.01 Alert acknowledgement and escalation: Owner production check
-- [ ] S6.18.02 Case-specific alert escalation: Owner check on production.
 - [ ] S6.18.03 Microsoft Teams integration: Send one test alert to a real Teams channel; the owner has to make the link.
 - [ ] S6.18.04 Monitoring evidence delivery history: Owner production check
 - [ ] S6.19 KYT rescreening, low-noise alerts and evidence-first analyst loop: Owner production check of rescreening, digest, monitor-after-screening and reconciliation

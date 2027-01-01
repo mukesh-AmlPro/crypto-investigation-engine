@@ -4975,16 +4975,16 @@
             {
               "id": "S6.18.01",
               "title": "Alert acknowledgement and escalation",
-              "status": "TESTING",
-              "evidence": "alert_escalation.py: critical alerts due in 4 hours and high in 24; overdue alerts marked and escalated once with one e-mail per person per run; manual escalation with a reason; audited. tests/test_alert_escalation.py, scripts/tests/test_alert_mutes_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "alert_escalation.py: critical alerts due in 4 hours and high in 24; overdue alerts marked and escalated once with one e-mail per person per run; manual escalation with a reason; audited. tests/test_alert_escalation.py, scripts/tests/test_alert_mutes_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 21:01-21:17 UTC, the owner's investigator account, real alerts of the QA watch on the busy wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): manual escalation of the open real alert 'Large outgoing transfer: 101.999979 ETH' with a reason answered 200 (escalated_at, kind manual, reason, by the investigator; 0 e-mails, since the author is not mailed and e-mail is not configured); a reason shorter than 5 characters was refused with 422 and a second escalation with 409 'This alert is already escalated'; the automatic escalation of an overdue alert ran once under a case deadline (S6.18.02), and alerts were acknowledged singly and in bulk on 2027-01-01. Limit: no real high or critical alert existed, so the default 4-hour and 24-hour deadlines were not seen live; the same escalation code ran under the case deadline. The single-alert view lacked the escalation state; #936 adds it.",
+              "next": ""
             },
             {
               "id": "S6.18.02",
               "title": "Case-specific alert escalation",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a case can have its own alert deadline and an escalation person who can open the case, checked again before each reminder; only the existing opt-in e-mail is used. Alerts in closed cases no longer escalate. Tests: backend/tests/test_case_alert_rules.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a case can have its own alert deadline and an escalation person who can open the case, checked again before each reminder; only the existing opt-in e-mail is used. Alerts in closed cases no longer escalate. Tests: backend/tests/test_case_alert_rules.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 21:01-21:17 UTC, the owner's investigator account, real alerts of the QA watch on the busy wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): on QA case AML-20270101-C3EDEC38 a case rule was saved (PUT /alert-rule: acknowledge within 0.25 h from medium, escalation person the investigator; event alert_rule_saved); an unknown person was refused with 422 'Choose an active member of your organisation who can open this case' and 0.1 h with 422. The open real alert 'Large outgoing transfer: 50 ETH' (raised 19:27:39) was added to the case and stayed open (the rule covers it), due 19:42:39 and overdue; after the next monitoring run it was escalated automatically once at 21:12:08 (kind overdue, 'Not acknowledged within 0.25 hours (this case's deadline).', by system:monitoring); acknowledging it from the case answered 200 (event alert_acknowledged) and a second acknowledgement 409 'This alert is no longer open'. No e-mail was sent because alert e-mail is not configured.",
+              "next": ""
             },
             {
               "id": "S6.18.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 87.14,
+    "subtask_weighted_completion_pct": 87.26,
     "parent_status_counts": {
       "ACCEPTED": 125,
       "TESTING": 72,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 190,
-      "ACCEPTED": 146,
+      "TESTING": 188,
+      "ACCEPTED": 148,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
