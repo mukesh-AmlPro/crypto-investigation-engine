@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: "22"
       - name: Set up Python for roadmap consistency
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Regenerate roadmap and verify committed output
@@ -33,7 +33,7 @@ jobs:
       - name: Run curated incident examples UI regressions
         run: node --test scripts/tests/test_incident_examples_ui.cjs
       - name: Set up Python for roadmap consistency
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Regenerate roadmap and verify committed output
