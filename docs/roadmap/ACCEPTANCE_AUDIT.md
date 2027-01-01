@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 331 (CODE COMPLETE 1, TESTING 330), parents and subtasks.
+Audited entries: 330 (CODE COMPLETE 1, TESTING 329), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 331 |
+| Cited regression tests exist and run in hosted CI | 330 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 28 |
-| No production observation written down | 303 |
+| No production observation written down | 302 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 331 (CODE COMPLETE 1, TESTING 330), parents and subtasks.
 | Permission, licence or outside source | 6 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 35 |
-| Owner production check | 242 |
+| Owner production check | 241 |
 | Engineering (no owner step named) | 32 |
 
 ## Consolidated owner acceptance checklist
@@ -425,7 +425,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.18.02 Automatic system theme: Owner review; production check in a browser set to light and to dark.
 - [ ] S12.18.03 Typography: Owner review of the larger small labels and of 12 px main text on phones; production check after the merge.
 - [ ] S12.18.05 2D optional 3D: Check 3D on a phone without strong graphics.
-- [ ] S12.18.06 Empty error states: Production check after the approved merge.
 - [ ] S12.19.01 Membership comparison: Owner production check
 - [ ] S12.19.02 Onboarding: Owner production check
 - [ ] S12.20.01 Mobile: Owner review.

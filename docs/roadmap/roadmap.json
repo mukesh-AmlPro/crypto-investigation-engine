@@ -9886,9 +9886,9 @@
             {
               "id": "S12.18.06",
               "title": "Empty error states",
-              "status": "TESTING",
-              "evidence": "2026-12-24: a request that failed no longer looks like zero, \"none yet\" or a blank box: dashboards, overview, watchlist, sanctions, labels, investigations and case pages say what could not be loaded and what to do. Administrator pages say when the role has no access. Tests: scripts/tests/test_failed_states_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check after the approved merge."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: a request that failed no longer looks like zero, \"none yet\" or a blank box: dashboards, overview, watchlist, sanctions, labels, investigations and case pages say what could not be loaded and what to do. Administrator pages say when the role has no access. Tests: scripts/tests/test_failed_states_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app/dashboard/, about 16:45 UTC, Chromium 1280 px, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): with the alerts request answered by a 503 in the browser (a simulated outage; the server was not touched), the Watchlist page said 'Alerts could not be loaded, so alert activity is unknown. Open this page again to retry.' and the Open alerts tile showed '—' instead of 0; the Control centre, Users and Audit trail pages each said 'Only the Super Admin can open this page, so nothing here is loaded. Ask your administrator if you need it.'; no script errors.",
+              "next": ""
             },
             {
               "id": "S12.18.07",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.91,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 84.29,
+    "subtask_weighted_completion_pct": 84.34,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 91,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 239,
-      "ACCEPTED": 97,
+      "TESTING": 238,
+      "ACCEPTED": 98,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
