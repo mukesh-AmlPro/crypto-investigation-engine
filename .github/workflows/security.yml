@@ -83,7 +83,7 @@ jobs:
 
       - name: Keep the runtime SBOM with this run
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: amlpro-backend-sbom
           path: ${{ runner.temp }}/amlpro-backend-sbom.cdx.json
