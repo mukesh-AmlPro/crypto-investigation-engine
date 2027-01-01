@@ -8,7 +8,7 @@ import json
 import os
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -33,6 +33,18 @@ CAPABILITIES = {
 }
 RETIRED_PLANS = ("business", "enterprise")
 METRICS = ("wallet_searches", "transaction_searches")
+
+
+# A search reserves its allowance first and settles it when the request ends. A request cut off by a restart or a
+# deploy never settles, so its reservation is released after this long; no search is allowed to run this long.
+STALE_RESERVATION = timedelta(hours=1)
+
+
+def release_stale_reservations(db) -> int:
+    cutoff = (datetime.now(timezone.utc) - STALE_RESERVATION).isoformat()
+    cur = db.execute("UPDATE search_usage SET status='released', completed_at=? WHERE status='reserved' AND created_at<?",
+                     (datetime.now(timezone.utc).isoformat(), cutoff))
+    return cur.rowcount
 
 
 def period_key():
@@ -107,6 +119,7 @@ def initialize_entitlements():
     with connect() as db:
         ensure_schema(db)
         retire_unoffered_plans(db)
+        release_stale_reservations(db)
 
 
 def _assigned_plan(db, user_id: str) -> str:
@@ -142,6 +155,7 @@ def reserve(user: dict, metric: str, case_id: str | None = None) -> str:
                                                             "towards it, or choose another case. No search was made.")
         db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
         db.execute("BEGIN IMMEDIATE")
+        release_stale_reservations(db)
         plan = _assigned_plan(db, user["id"])
         limit_col = metric
         limit_row = db.execute(f"SELECT {limit_col} AS quota FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
@@ -173,6 +187,7 @@ def snapshot(user: dict):
     period = period_key()
     with connect() as db:
         ensure_schema(db)
+        release_stale_reservations(db)
         plan = _assigned_plan(db, user["id"])
         limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         usage = {}
