@@ -1,4 +1,4 @@
-// S10.8.02. Only the selected network, address and local record reference cross the API boundary.
+// S10.8.02. Local public records and one optional authorised document, handled separately.
 'use strict';
 (function () {
   const el = id => document.getElementById(id);
@@ -54,17 +54,42 @@
       d.items.length ? 'Only ambiguous mentions found.' : 'No match in the sources searched.';
     return `${found} ${d.coverage.sources} local ${d.coverage.sources === 1 ? 'source' : 'sources'} searched.${d.status === 'partial' ? ' Coverage is partial.' : ''}`;
   }
-  globalThis.walletMentionsUx = {summary, resultHtml, listHtml, citation, sourceLink};
+  function documentHtml(r) {
+    const info = `<p class="hint">${e(r.note)} ${e(r.coverage)}</p>
+      <p class="mono">Document SHA-256 ${e(r.sha256)}</p><p class="hint">Read ${e(r.retrieved_at)}</p>`;
+    const limits = r.limits.map(t => `<p class="message error">${e(t)}</p>`).join('');
+    if (r.match !== 'ambiguous') return `${limits}<p>No match in the portion read.</p>${info}`;
+    return `<article data-wm-row="document"><h3>Authorised document · network unconfirmed</h3>
+      <span class="mono">${e(r.address)}</span>
+      <p>${e(r.occurrences)} ${r.occurrences === 1 ? 'occurrence' : 'occurrences'}. First locations include ${e(r.locations.join(', '))}.</p>
+      ${limits}${info}<p class="hint">Adding this to a case sends the same file again for verification. Only the address, file digest, locations and coverage are saved as unverified evidence.</p>
+      <button type="button" class="btn secondary sm" data-wm-cite aria-expanded="false" aria-controls="wmCaseFile">Add document reference to case</button>
+      <div class="formrow mt" id="wmCaseFile" role="status"></div></article>`;
+  }
+  function upload(query, file, caseId, digest) {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('authorised', 'true');
+    body.append('network', query.network);
+    body.append('address', query.address);
+    if (caseId) {
+      body.append('case_id', caseId);
+      body.append('sha256', digest);
+    }
+    return api('/api/v1/osint/wallet-mentions/document' + (caseId ? '/cite' : ''), {method: 'POST', body});
+  }
+  globalThis.walletMentionsUx = {summary, resultHtml, listHtml, citation, sourceLink, documentHtml};
   if (typeof document === 'undefined') return;
 
   document.addEventListener('DOMContentLoaded', () => {
     const form = el('wmForm'), network = el('wmNetwork'), address = el('wmAddress'), results = el('wmResult');
     if (!form) return;
-    let generation = 0, result = null, owner = null;
+    let generation = 0, result = null, owner = null, documentVersion = 0, documentHit = null;
     const saved = new Set(), saving = new Set();
     function clear() {
       ++generation;
-      result = owner = null;
+      ++documentVersion;
+      result = owner = documentHit = null;
       results.replaceChildren();
       el('wmStatus').textContent = '';
       el('wmSubmit').disabled = false;
@@ -96,21 +121,62 @@
       try {
         const d = await api('/api/v1/osint/wallet-mentions', {method: 'POST', body: JSON.stringify(query)});
         if (!active()) return;
-        results.innerHTML = resultHtml(d);
+        results.innerHTML = resultHtml(d) + `<details id="wmPrivate" class="mt"><summary>Compare one authorised document</summary>
+<p class="hint">Choose a text, CSV, Word (.docx) or Excel (.xlsx) file up to 2 MB. AMLPro checks this address in memory. The file stays out of the public index. The audit records the file digest, type, size and counts.</p>
+<form id="wmDocForm" autocomplete="off">
+<label>Document<input id="wmFile" class="field" type="file" accept=".txt,.csv,.docx,.xlsx" required></label>
+<label class="wm-consent"><input type="checkbox" id="wmAuthorised" required>I am authorised to use this document for this investigation.</label>
+<button class="btn secondary" type="submit" id="wmCompare">Compare address</button>
+</form>
+<p class="hint" role="status" id="wmDocStatus"></p>
+<div id="wmDocResult"></div></details>`;
         result = d;
         el('wmStatus').textContent = summary(d);
       } catch (err) {
         if (active()) el('wmStatus').textContent = err.message || 'Search failed. Try again.';
       } finally { if (seq === generation) el('wmSubmit').disabled = false; }
     });
+    results.addEventListener('submit', async ev => {
+      if (ev.target.id !== 'wmDocForm') return;
+      ev.preventDefault();
+      if (!owner || owner !== signedInUser || !result) return;
+      const file = el('wmFile').files[0], seq = ++documentVersion;
+      const active = () => documentVersion === seq && owner === signedInUser && el('wmFile')?.files[0] === file;
+      documentHit = null;
+      el('wmDocResult').replaceChildren();
+      if (!file || !el('wmAuthorised').checked) return;
+      if (file.size > 2 * 1024 * 1024) { el('wmDocStatus').textContent = 'Choose a file up to 2 MB.'; return; }
+      el('wmDocStatus').textContent = 'Checking the address…';
+      el('wmCompare').disabled = true;
+      try {
+        const r = await upload(result, file);
+        if (!active()) return;
+        el('wmDocResult').innerHTML = documentHtml(r);
+        el('wmDocStatus').textContent = r.complete ? 'Comparison complete.' : 'Partial comparison. See the limits below.';
+        if (r.match === 'ambiguous') documentHit = {file, sha256: r.sha256, reference: 'file-' + r.sha256};
+      } catch (err) { if (active()) el('wmDocStatus').textContent = err.message || 'Could not read this document.'; }
+      finally { if (active()) el('wmCompare').disabled = false; }
+    });
     results.addEventListener('change', ev => {
+      if (ev.target.closest('#wmDocForm')) {
+        ++documentVersion;
+        documentHit = null;
+        el('wmDocResult').replaceChildren();
+        el('wmDocStatus').textContent = '';
+        el('wmCompare').disabled = false;
+        if (ev.target.id === 'wmFile') el('wmAuthorised').checked = false;
+        return;
+      }
       if (!result || !ev.target.closest('#wmFilters')) return;
       el('wmList').innerHTML = listHtml(result.items, el('wmClass').value, el('wmYear').value, el('wmMatch').value);
     });
     results.addEventListener('click', async ev => {
       const article = ev.target.closest('[data-wm-row]'), button = ev.target.closest('button');
       if (!owner || owner !== signedInUser || !result || !article || !button || button.disabled) return;
-      const row = result.items[Number(article.dataset.wmRow)], box = article.querySelector('[role="status"]');
+      const isFile = article.dataset.wmRow === 'document';
+      const row = isFile ? documentHit : result.items[Number(article.dataset.wmRow)];
+      if (!row || (isFile && (!el('wmAuthorised').checked || el('wmFile').files[0] !== row.file))) return;
+      const box = article.querySelector('[role="status"]');
       const seq = generation, current = () => generation === seq && owner === signedInUser && box.isConnected;
       if (button.hasAttribute('data-wm-cite')) {
         if (button.getAttribute('aria-expanded') === 'true') {
@@ -145,7 +211,8 @@
       button.disabled = select.disabled = toggle.disabled = true;
       notice.textContent = 'Saving citation…';
       try {
-        await api(`/api/v1/cases/${encodeURIComponent(id)}/evidence`, {method: 'POST', body: JSON.stringify(citation(row))});
+        if (isFile) await upload(result, row.file, id, row.sha256);
+        else await api(`/api/v1/cases/${encodeURIComponent(id)}/evidence`, {method: 'POST', body: JSON.stringify(citation(row))});
         if (seq === generation && owner === signedInUser) saved.add(key);
         if (current()) {
           notice.textContent = 'Added as unverified evidence.';

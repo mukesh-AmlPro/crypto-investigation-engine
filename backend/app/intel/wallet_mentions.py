@@ -188,10 +188,48 @@ def citation(reference: str, disabled: set[str]) -> dict:
     # Publication dates in these packs have day precision only. Do not invent a time of day.
     return {"evidence_type": "osint wallet mention", "label": f"Wallet mention in {row['source_class'].lower()}",
             "reference": reference, "source": row["title"], "source_url": row["url"],
-            "captured_at": datetime.fromisoformat(result["retrieved_at"]),
             "description": (f"Query: {network} {result['address']}\nSource network: {row['network'] or 'unstated'} "
                             f"({row['match']})\n{row['label']}\n{row['locator']}\nPublished: {row['published_on'] or 'unknown'}\n"
                             f"Source: {row['source_id']} / {row['version']}\nRecord SHA-256: {digest}\n"
                             f"Last checked: {row['checked_on'] or 'unknown'}. Records grouped: {row['copies']}.\n"
                             f"Review: {row['review']}. Source confidence: {row['reliability']}. {row['licence']}"),
             "limitations": f"{row['scope']} {NOTE}"}
+
+
+DOCUMENT_NOTE = ("Only the address was compared. The document's network was not established. "
+                 "A matching format does not prove ownership or wrongdoing. Check the original file and its context.")
+
+
+async def compare_document(network: str, address: str, file, authorised: bool, user: dict) -> dict:
+    """Return just the matching address locations from one explicitly authorised, in-memory upload."""
+    from app.intel import document_addresses
+
+    network, address = _pair(network, address)
+    doc = await document_addresses.document_addresses(file=file, authorised=authorised, user=user)
+    hits = [r for r in doc["addresses"] if r["address"] == address and network in r["networks"]]
+    locations = []
+    for hit in hits:
+        for place in hit["locations"]:
+            # A worksheet title can contain a person's name. Do not return or save it.
+            if doc["kind"] == "xlsx":
+                place = "cell " + place.rsplit("!", 1)[-1] + " (sheet name omitted)"
+            if place not in locations:
+                locations.append(place)
+    return {**{k: doc[k] for k in ("kind", "sha256", "complete", "limits", "coverage")},
+            "network": network, "address": address, "retrieved_at": datetime.now(timezone.utc).isoformat(),
+            "match": "ambiguous" if hits else "none", "locations": locations[:document_addresses.MAX_LOCATIONS],
+            "occurrences": sum(h["occurrences"] for h in hits),
+            "note": DOCUMENT_NOTE + (" The same text could be a transaction hash." if any(
+                h["could_be_transaction_hash"] for h in hits) else "")}
+
+
+def document_citation(result: dict, expected: str) -> dict:
+    if result["match"] == "none" or expected != result["sha256"]:
+        raise HTTPException(409, "The file or match has changed. Compare the document again.")
+    return {"evidence_type": "osint wallet document", "label": "Address in an authorised document",
+            "reference": f"{result['network']}:{result['address']}:{expected}",
+            "source": f"Analyst-provided {result['kind']} document, authorisation confirmed by uploader",
+            "description": (f"Query: {result['network']} {result['address']}\nDocument SHA-256: {expected}\n"
+                            f"Occurrences: {result['occurrences']}. First locations: {', '.join(result['locations'])}.\n"
+                            "Address only. Network unconfirmed. The file was not saved with this citation."),
+            "limitations": " ".join([result["note"], result["coverage"], *result["limits"]])}

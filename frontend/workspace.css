@@ -157,6 +157,8 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 #osMentions label{display:grid;gap:5px;flex:1 1 11rem}
 #osMentions label.wm-address{flex:3 1 19rem}
 #osMentions .field{width:100%;min-width:0}
+#osMentions .wm-consent{display:flex;align-items:flex-start;gap:8px;margin:12px 0}
+#osMentions #wmFile{min-width:0;max-width:100%;height:auto}
 #osMentions article{border-top:1px solid var(--line);margin-top:18px;padding:16px 0 0}
 #osMentions summary{cursor:pointer;padding-block:10px}
 #osMentions dl{display:grid;grid-template-columns:minmax(5rem,25%) minmax(0,1fr);gap:6px 12px}

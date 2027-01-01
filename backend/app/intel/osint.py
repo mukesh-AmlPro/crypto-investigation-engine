@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app import audit
 from app.auth import get_current_user
@@ -335,7 +335,9 @@ def _check_rate(user) -> None:
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     with connect() as db:
         audit.ensure_audit_schema(db)
-        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action IN ('osint.domain_lookup','osint.certificate_links','osint.wallet_mentions') AND created_at>=?",
+        n = db.execute("""SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND created_at>=?
+                          AND action IN ('osint.domain_lookup','osint.certificate_links','osint.ip_lookup',
+                                         'osint.wallet_ioc_lookup','osint.wallet_mentions')""",
                        (user["id"], since)).fetchone()[0]
     if n >= HOURLY_LIMIT:
         raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} public-source lookups per hour")
@@ -455,6 +457,35 @@ def local_wallet_mentions(query: wallet_mentions.WalletQuery, user=Depends(get_c
     audit.record_standalone("osint.wallet_mentions", actor=user, target_type="network", target_id=result["network"],
                             details={"status": result["status"], "matches": len(result["items"])})
     return result
+
+
+async def _compare_file(network, address, file, authorised, user):
+    _check_rate(user)
+    result = await wallet_mentions.compare_document(network, address, file, authorised, user)
+    audit.record_standalone("osint.wallet_mentions", actor=user, target_type="network", target_id=result["network"],
+                            details={"status": "document", "matches": result["occurrences"]})
+    return result
+
+
+@router.post("/wallet-mentions/document")
+async def compare_wallet_document(network: str = Form(..., max_length=40), address: str = Form(..., max_length=130),
+                                  file: UploadFile = File(...), authorised: bool = Form(False),
+                                  user=Depends(get_current_user)):
+    return await _compare_file(network, address, file, authorised, user)
+
+
+@router.post("/wallet-mentions/document/cite", status_code=201)
+async def cite_wallet_document(network: str = Form(..., max_length=40), address: str = Form(..., max_length=130),
+                               file: UploadFile = File(...), authorised: bool = Form(False),
+                               sha256: str = Form(..., pattern="^[0-9a-f]{64}$"), case_id: str = Form(..., max_length=128),
+                               user=Depends(get_current_user)):
+    from app import case_management
+
+    # Verify case access before parsing and again in the evidence write transaction.
+    with connect() as db:
+        case_management.ensure_case(db, case_id, user)
+    result = await _compare_file(network, address, file, authorised, user)
+    return case_management.add_wallet_document(case_id, result, sha256, user)
 
 
 @router.get("/wallet-ioc")

@@ -101,6 +101,7 @@ def test_case_citation_is_reconstructed_and_bound_to_the_network(client):
     assert evidence["verification_status"] == "unverified" and evidence["source_url"] == item["url"]
     assert item["sha256"] in evidence["description"] and "2025-02-26" in evidence["description"]
     assert "forged" not in str(evidence) and evidence["retrieved_at"]
+    assert evidence["captured_at"] is None and evidence["published_at"] is None
     assert len(client.get(path.rsplit("/", 1)[0]).json()["evidence"]) == 1
     with connect() as db:
         db.execute("UPDATE cases SET status='closed' WHERE id=?", (case_id,))
@@ -200,3 +201,101 @@ def test_all_bundled_mentions_point_to_a_valid_original_and_cite_without_guessin
                 proof = EvidenceCreate(**m.citation(r["reference"], set()))
                 assert proof.source_url == r["url"] and r["sha256"] in proof.description
                 assert r["scope"] in proof.limitations and r["licence"] in proof.description
+
+
+def compare_document(client, payload, data, suffix="", filename="TEST PRIVATE NAME.txt"):
+    return client.post(URL + "/document" + suffix, data=payload,
+                       files={"file": (filename, data, "application/octet-stream")})
+
+
+def test_document_match_needs_consent_and_hides_other_content(client):
+    import hashlib
+
+    q = query()
+    unrelated = "0x" + "ac" * 20
+    content = f"TEST PRIVATE DATA\n{unrelated}\n{q['address']}\n{q['address']}".encode()
+    assert compare_document(client, q, content).status_code == 422
+    params = {**q, "authorised": "true"}
+    result = compare_document(client, params, content)
+    assert result.status_code == 200
+    r = result.json()
+    assert r["match"] == "ambiguous" and r["occurrences"] == 2 and r["locations"] == ["line 3", "line 4"]
+    assert r["sha256"] == hashlib.sha256(content).hexdigest() and r["complete"] and r["retrieved_at"]
+    assert r["address"] == q["address"].lower() and r["coverage"] and r["note"]
+    assert "TEST PRIVATE" not in result.text and unrelated not in result.text
+    with connect() as db:
+        audit = str([dict(r) for r in db.execute("SELECT * FROM audit_log")])
+        assert "TEST PRIVATE" not in audit and unrelated not in audit and q["address"].lower() not in audit.lower()
+    assert compare_document(client, {**params, "network": "bitcoin"}, content).status_code == 422
+    miss = compare_document(client, params, (q["address"] + "1").encode()).json()
+    assert miss["match"] == "none" and not miss["locations"]
+    assert compare_document(client, params, b"\x89PNG\r\n\x1a\n", filename="bad.png").status_code == 415
+    assert compare_document(client, params, b"A" * (2 * 1024 * 1024 + 1)).status_code == 413
+
+
+def test_document_coverage_and_file_identity_are_bound_to_citation(client, monkeypatch):
+    from app.intel import document_addresses
+
+    q = query()
+    params = {**q, "authorised": "true"}
+    content = f"TEST PRIVATE\n{q['address']}\n0x{'bc' * 20}".encode()
+    monkeypatch.setattr(document_addresses, "MAX_ADDRESSES", 1)
+    result = compare_document(client, params, content).json()
+    assert result["limits"] and result["complete"] is False
+    case_id = client.post("/api/v1/cases", json={"title": "TEST FIXTURE private location"}).json()["id"]
+    path = f"/api/v1/cases/{case_id}"
+    request = {**params, "case_id": case_id, "sha256": result["sha256"]}
+    assert compare_document(client, request, content + b"\n", "/cite").status_code == 409
+    miss = {**request, "address": "0x" + "cd" * 20}
+    assert compare_document(client, miss, content, "/cite").status_code == 409
+    assert not client.get(path).json()["evidence"]
+    response = compare_document(client, request, content, "/cite")
+    assert response.status_code == 201
+    saved = response.json()
+    assert saved["verification_status"] == "unverified" and "TEST PRIVATE" not in response.text
+    assert saved["retrieved_at"] and not saved["captured_at"] and not saved["published_at"]
+    assert result["sha256"] in saved["description"] and "line 2" in saved["description"]
+    assert result["limits"][0] in saved["limitations"] and "network" in saved["limitations"]
+    forged = {"label": "forged", "evidence_type": saved["evidence_type"], "reference": saved["reference"]}
+    assert client.post(path + "/evidence", json=forged).status_code == 422
+    with connect() as db:
+        db.execute("UPDATE cases SET status='closed' WHERE id=?", (case_id,))
+    assert compare_document(client, request, content, "/cite").status_code == 409
+    with connect() as db:
+        db.execute("UPDATE cases SET tenant_id='other' WHERE id=?", (case_id,))
+    assert compare_document(client, request, content, "/cite").status_code == 404
+    monkeypatch.setenv("AMLPRO_DISABLED_MODULES", "osint")
+    assert compare_document(client, params, content).status_code == 403
+    assert compare_document(client, request, content, "/cite").status_code == 403
+
+
+def test_spreadsheet_locations_do_not_copy_private_sheet_titles(client):
+    import io
+    import openpyxl
+
+    q = query()
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "TEST PRIVATE NAME"
+    sheet["C2"] = q["address"]
+    buf = io.BytesIO()
+    workbook.save(buf)
+    result = compare_document(client, {**q, "authorised": "true"}, buf.getvalue(), filename="TEST PRIVATE.xlsx")
+    assert result.status_code == 200
+    assert result.json()["locations"] == ["cell C2 (sheet name omitted)"]
+    assert "TEST PRIVATE" not in result.text
+
+
+@pytest.mark.parametrize("prior", ["osint.ip_lookup", "osint.wallet_ioc_lookup",
+                                   "osint.certificate_links", "osint.domain_lookup"])
+def test_shared_limit_counts_other_public_source_lookups(client, monkeypatch, prior):
+    from app import audit
+    from app.auth import get_current_user
+    from app.intel import osint
+
+    monkeypatch.setattr(osint, "HOURLY_LIMIT", 2)
+    q = query()
+    find(client, q)
+    audit.record_standalone(prior, actor=app.dependency_overrides[get_current_user](),
+                            target_type="fixture", target_id="TEST FIXTURE")
+    assert client.post(URL, json=q).status_code == 429

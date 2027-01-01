@@ -50,3 +50,18 @@ test('untrusted text stays inert, and source links are HTTPS and free of credent
   for (const url of ['data:,oops','http://example.test/', 'https://me@example.test/', 'https://example.test/?key=bad',
     'https://example.test/#unsafe', 'not a URL']) assert.equal(sourceLink(url, 'bad'), '');
 });
+
+test('document matches remain separate from source-stated networks and expose partial coverage', () => {
+  const {documentHtml} = globalThis.walletMentionsUx;
+  const d = {address: first.address, sha256: first.sha256, match: 'ambiguous', limits: ['Reached limit'],
+    note: 'Review source', coverage: 'Visible text only', locations: ['line 2', '<img src=x>'], occurrences: 2};
+  const html = documentHtml(d);
+  assert.match(html, /network unconfirmed/);
+  assert.match(html, /line 2/);
+  assert.match(html, /Reached limit/);
+  assert.match(html, /data-wm-cite/);
+  assert.doesNotMatch(html, /<img|Exact network/);
+  const miss = documentHtml({...d, match: 'none'});
+  assert.match(miss, /No match in the portion read/);
+  assert.doesNotMatch(miss, /data-wm-cite/);
+});

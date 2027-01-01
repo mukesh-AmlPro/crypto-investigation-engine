@@ -79,6 +79,31 @@ async function checkWalletMentions(page) {
   await evidence.first().waitFor();
   assert.equal(await evidence.count(), 1);
   assert.match(await evidence.first().innerText(), /unverified/);
+  await navigate('Wallet mentions');
+  await page.locator('#wmNetwork').selectOption(wallet.network);
+  await page.locator('#wmSubmit').click();
+  await page.locator('#wmPrivate summary').click();
+  const file = page.locator('#wmFile'), consent = page.locator('#wmAuthorised');
+  await file.setInputFiles({name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('TEST PRIVATE\n' + wallet.address)});
+  assert.equal(await consent.isChecked(), false);
+  await consent.check();
+  await page.locator('#wmCompare').click();
+  await page.locator('#wmDocResult [data-wm-cite]').waitFor();
+  assert.match(await page.locator('#wmDocResult').innerText(), /line 2/);
+  assert.doesNotMatch(await page.locator('#wmDocResult').innerText(), /TEST PRIVATE|fixture.txt/);
+  await page.locator('#wmDocResult [data-wm-cite]').click();
+  await page.locator('#wmCaseFile select').selectOption(id);
+  await page.setViewportSize({width: 320, height: 900});
+  assert.ok(await page.locator('#osMentions').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await page.locator('#wmCaseFile [data-wm-save]').click();
+  await page.locator('#wmCaseFile').getByText('Added as unverified evidence.', {exact: true}).waitFor();
+  await file.setInputFiles([]);
+  assert.equal(await consent.isChecked(), false);
+  assert.equal(await page.locator('#wmDocResult').innerText(), '');
+  await page.setViewportSize({width: 1440, height: 900});
+  await navigate('Case evidence');
+  await page.locator('#osEvOut tbody tr').filter({hasText: 'osint wallet document'}).first().waitFor();
+  assert.doesNotMatch(await page.locator('#osEvOut').innerText(), /TEST PRIVATE|fixture.txt/);
   await navigate('Websites');
 }
 
