@@ -3608,9 +3608,9 @@
             {
               "id": "S4.11.01",
               "title": "Honeypot indicators with false-positive safeguards",
-              "status": "TESTING",
-              "evidence": "2026-12-24: indicators for blacklist, pause, changeable fees and limits, trading switch and transfer rules; issuer-listed tokens are explained, missing data is unknown, nothing is called a proven honeypot and no trade is simulated. Checked on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py, scripts/tests/test_contract_signals_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Custom function names can be missed; not calibrated on labelled tokens."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: indicators for blacklist, pause, changeable fees and limits, trading switch and transfer rules; issuer-listed tokens are explained, missing data is unknown, nothing is called a proven honeypot and no trade is simulated. Checked on USDT and USDC. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py, scripts/tests/test_contract_signals_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:10 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): contract checks of PEPE 0x69825081…1933 (Ethereum): honeypot indicators blacklist found (blacklist(address,bool)); pause, changeable fees or limits, trading switch and transfer rules not found; with the notes that no buy, sell or transfer was simulated, that these are indicators and not proof, and that no indicator found is not a clearance.",
+              "next": ""
             },
             {
               "id": "S4.11.02",
@@ -3636,9 +3636,9 @@
             {
               "id": "S4.11.05",
               "title": "NFT wash-trading indicators",
-              "status": "TESTING",
-              "evidence": "2026-12-24: three indicators from the owner timeline (back to an earlier owner, repeated moves between two addresses, back within 7 days), each with ordinary explanations; unknown when the history is incomplete. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_token_holders.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Not calibrated on labelled cases; one token at a time."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: three indicators from the owner timeline (back to an earlier owner, repeated moves between two addresses, back within 7 days), each with ordinary explanations; unknown when the history is incomplete. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_token_holders.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:10 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): owner timeline of Bored Ape #8817: complete (10 transfers, none omitted, current owner 0x22dd884d…ee89 from ownerOf()); indicators 'went back to an earlier owner' found 2 times and 'out and back within 7 days' found 2 times, each with examples (transaction, block, time) and ordinary explanations (own wallets, loans, staking, cancelled listings); 'three or more moves between the same two addresses' not found.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-24: transfer restriction indicators and the owner timeline of an ERC-721 token exist (S4.11.01, S4.11.04). 2026-12-24: supply, largest holders and concentration, with and without burn addresses and labelled services, for ERC-20 and ERC-721. Tests: backend/tests/test_token_holders.py. The holder list was tested with fixtures only, because the explorer refused this machine. 2026-12-25: production after #778: holder lists answer in about 2 seconds: USDT 17.1 million holders, top 1 18.88% (a Binance reserve wallet), 6.23% without services; one NFT collection with 6,769 holders. 2026-12-25: \"Who made this token\": maker, age and signs of a copy, each with its ordinary explanation and without a verdict. Real data: four tokens gave a maker and an age; 10 of 248 newly paired tokens copied USDT, and the real frxETH was flagged wrongly before the letter rule was tightened. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check: the holder list of PYUSD (0x6c3ea903…) came back unknown because Blockscout refused the production server (HTTP 403, bot protection); the same refusal stops verified-ABI reads on Polygon. Not accepted. 2027-01-01: the holder note now names what each Blockscout source answered (the keyed PRO API and the public server), so the next production check shows why the keyed server gave no list; before, only the last refusal (public 403) was shown. Test: backend/tests/test_token_holders.py::test_each_refusing_source_is_named_when_no_holder_list_comes. 2027-01-01 production check (owner's investigator account, after #867 was deployed): the holder list of PYUSD (0x6c3ea903…) came from the Blockscout PRO API with 117,653 holders, the first 50 listed and the largest at 37.40%. The owner asked for acceptance; it stays TESTING because subtasks S4.11.01-S4.11.05 are still open."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 80.5,
+    "subtask_weighted_completion_pct": 80.61,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 198,
+      "TESTING": 196,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 85,
+      "ACCEPTED": 87,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

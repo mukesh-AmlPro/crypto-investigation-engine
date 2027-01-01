@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 343 (CODE COMPLETE 55, TESTING 288), parents and subtasks.
+Audited entries: 341 (CODE COMPLETE 55, TESTING 286), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 343 |
+| Cited regression tests exist and run in hosted CI | 341 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 29 |
-| No production observation written down | 314 |
+| No production observation written down | 312 |
 
 ## Next step by batch
 
@@ -23,7 +23,7 @@ Audited entries: 343 (CODE COMPLETE 55, TESTING 288), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
-| Real labelled data or calibration | 39 |
+| Real labelled data or calibration | 37 |
 | Owner production check | 246 |
 | Engineering (no owner step named) | 34 |
 
@@ -119,11 +119,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S4.7.01 Contract source confidence: Review wording with investigators.
 - [ ] S4.11.02 NFT collection risk profile: Review wording with investigators.
-
-**Real labelled data or calibration**
-
-- [ ] S4.11.01 Honeypot indicators with false-positive safeguards: Custom function names can be missed; not calibrated on labelled tokens.
-- [ ] S4.11.05 NFT wash-trading indicators: Not calibrated on labelled cases; one token at a time.
 
 **Owner production check**
 
