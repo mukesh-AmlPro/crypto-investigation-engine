@@ -61,3 +61,87 @@ def test_admin_tabs_and_consolidated_counts(client, tmp_path, monkeypatch):
     assert any(c["check"].startswith("Addresses labelled both") and c["value"] == 1 for c in q)
     for tab in ("sanctions", "coverage", "sources", "imports", "backup"):
         assert client.get(f"/api/v1/admin/central-intel/{tab}").status_code == 200, tab
+
+
+def _shared_labels():
+    from datetime import datetime, timezone
+
+    with connect() as db:
+        def add(address, source="TEST FIXTURE shared A", **changes):
+            vals = dict(network="ethereum", address=address, label="TEST FIXTURE indicator", category="scam",
+                        classification="INDEPENDENTLY VERIFIED", source=source, evidence_reference="ref", origin="import")
+            add_label(db, **{**vals, **changes})
+
+        add(ETH)
+        add(ETH, "TEST FIXTURE shared B", classification="PUBLICLY REPORTED")
+        db.execute("UPDATE address_labels SET address=? WHERE source='TEST FIXTURE shared B'", (ETH.upper(),))
+        add(ETH, network="polygon", evidence_reference="")  # same text on a different network
+        for digit, changes in enumerate([
+            {"tenant_id": "other-workspace"}, {"review_status": "pending"}, {"review_status": "rejected"},
+            {"expires_at": datetime(2001, 1, 1, tzinfo=timezone.utc)}, {"classification": "USER-ADDED NOTE"},
+        ]):
+            add("0x" + str(digit) * 40, label="TEST FIXTURE withheld", **changes)
+
+
+def test_shared_recount_never_treats_private_pending_or_expired_labels_as_current(client):
+    _shared_labels()
+    d = ci.compute()
+    assert d["verified_label_addresses"] == 2
+    assert d["by_network"] == {"ethereum": 1, "polygon": 1}
+    assert d["unique_addresses_by_layer"] == {"labels": 2}
+    assert d["shared_label_records"] == 3 and d["referenced_verified_addresses"] == 1
+    assert d["multi_layer_addresses"] == 0
+    with connect() as db:
+        assert ci.latest(db)["referenced_verified_addresses"] == 1
+
+
+def test_aggregates_deduplicate_across_sources_and_classifications(client, monkeypatch):
+    from app import count_cache
+
+    _shared_labels()
+    for k in list(count_cache.memory):
+        if k.startswith("central:"):
+            monkeypatch.delitem(count_cache.memory, k)
+    ci.compute()
+    base = "/api/v1/admin/central-intel/"
+    assert client.get(base + "overview").json()["live"]["label_records"] == 3
+    assert client.get(base + "coverage").json()["label_audit"] == {
+        "shared_label_records": 3, "labelled_addresses": 2, "verified_label_addresses": 2,
+        "referenced_verified_addresses": 1, "multi_layer_addresses": 0,
+    }
+    assert client.get(base + "entities", params={"q": "withheld"}).json()["attributed"] == []
+    rows = client.get(base + "categories").json()["categories"]
+    cat = next(c for c in rows if c["category"] == "scam")
+    assert cat["attributed_addresses"] == 2
+    assert cat["attributed_by_classification"] == {"INDEPENDENTLY VERIFIED": 2, "PUBLICLY REPORTED": 1}
+    datasets = client.get(base + "sources").json()["datasets"]
+    labels = next(r for r in datasets if r["dataset"] == "Analyst and curated labels")
+    assert labels["records"] == 3 and labels["unique_addresses"] == 2
+
+
+def test_shared_recount_separates_observation_and_unverified_rows_from_referenced_labels(client, tmp_path, monkeypatch):
+    from app.intel.bitcoinheist import ensure_observed_schema
+
+    _seed(tmp_path, monkeypatch)
+    with connect() as db:
+        ensure_observed_schema(db)
+        for address in ("1BoatSLRHtKNngkdXEeobR76b53LETtpyT", "1BoatSLRHtKNngkdXEeobR76b53LETtpyt"):
+            db.execute("INSERT INTO bitcoinheist_observed VALUES (?, '2020', '2021', 1, 0, 0, 0)", (address,))
+    d = ci.compute()
+    assert d["consolidated_unique_addresses"] == 3
+    assert d["unique_addresses_by_layer"] == {"labels": 1, "unverified": 1, "research": 2}
+    assert d["multi_layer_addresses"] == 1
+    assert d["verified_label_addresses"] == d["referenced_verified_addresses"] == 1
+    assert d["shared_label_records"] == 2
+
+def test_prior_snapshot_remains_on_disk_without_publishing_its_private_total(client):
+    import json
+
+    with connect() as db:
+        ci.ensure_schema(db)
+        data = json.dumps({"by_network": {"bitcoin": 8}, "verified_label_addresses": 17})
+        db.execute("INSERT INTO central_intel_snapshots (computed_at, seconds, data_json) VALUES ('2026-12-18', 1, ?)", (data,))
+        latest = ci.latest(db)
+        assert latest["verified_label_addresses"] is None and latest["by_network"] == {"bitcoin": 8}
+        assert db.execute("SELECT data_json FROM central_intel_snapshots ORDER BY id DESC LIMIT 1").fetchone()[0] == data
+    assert client.get("/api/v1/admin/central-intel/coverage").json()["label_audit"] is None

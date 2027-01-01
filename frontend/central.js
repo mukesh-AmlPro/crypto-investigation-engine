@@ -87,7 +87,19 @@
     },
     async coverage() {
       const d = await api(`${B}/coverage`);
-      return `<p class="hint">From the recount at ${e(d.snapshot_at || '—')}. AMLPro supports ${n(d.supported_networks)} networks for live data; the datasets below cover these.</p>` +
+      const audit = d.label_audit;
+      const details = audit ? '<h3>Shared labels and overlap</h3>' +
+        tbl(['Measure', 'Count'], [
+          ['Approved shared label records in effect', n(audit.shared_label_records)],
+          ['Distinct network and address pairs with a shared label', n(audit.labelled_addresses)],
+          ['Pairs with an official or independently verified label', n(audit.verified_label_addresses)],
+          ['Verified pairs with a recorded source and reference', n(audit.referenced_verified_addresses)],
+          ['Pairs present in more than one layer', n(audit.multi_layer_addresses)]]) +
+        '<p class="hint">Each pair counts once per measure. These figures overlap. A reference records the basis for a label. Check reuse rights separately.</p>' :
+        '<p class="hint">Shared label counts are unavailable for this snapshot. Choose Recount now on Overview to refresh them.</p>';
+      return details + '<h3>Coverage by network</h3>' +
+        '<p class="hint">' + (d.snapshot_at ? 'Recounted ' + e(d.snapshot_at) + '. ' : 'No recount yet. ') +
+        'AMLPro has ' + n(d.supported_networks) + ' enabled networks. Stored observations can also cover disabled networks.</p>' +
         tbl(['Network', 'Unique addresses', 'Attributed labels', 'Unverified (MBAL)', 'Research'], Object.entries(d.by_network).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
           const l = d.layers_by_network[k] || {}; return [e(k), n(v), n(l.labels), n(l.unverified), n(l.research)]; }));
     },
