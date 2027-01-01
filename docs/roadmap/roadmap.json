@@ -5895,9 +5895,9 @@
             {
               "id": "S7.16.03",
               "title": "Exchange context never automatically reduces risk",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account, real wallets; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the wallet 0x82c705d7b532316e5b767df60d3be151b670aa1a, which sent ETH to Coinbase 1 (0x71660c4005ba85c37ccec55d0c4493e66fe775d3, labelled exchange), showed that transfer in the direct exposure breakdown as its own 'service' category (Coinbase 1, 100% of sampled outgoing ETH, with the stated denominator), exchange_reduces_risk false and the note 'Service context (for example an exchange) is shown separately and never lowers risk. Unknown means no label, not clean.'; no risk factor had a negative contribution. The address-poisoning wallet 0x28c62ae5ad89faf45ee8d1d29d211c1cbd89c260 sent a zero-value transfer to Binance 14, which carries Binance exchange labels and is frozen by Tether and Circle: that transfer was counted as issuer-freeze (high risk), not as service, so the exchange labels did not lower it, and Binance 14 was listed under direct high-risk exposure.",
+              "next": ""
             },
             {
               "id": "S7.16.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 87.32,
+    "subtask_weighted_completion_pct": 87.38,
     "parent_status_counts": {
       "ACCEPTED": 125,
       "TESTING": 72,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 187,
-      "ACCEPTED": 149,
+      "TESTING": 186,
+      "ACCEPTED": 150,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

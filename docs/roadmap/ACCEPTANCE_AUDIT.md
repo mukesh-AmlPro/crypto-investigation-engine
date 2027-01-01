@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 260 (CODE COMPLETE 1, TESTING 259), parents and subtasks.
+Audited entries: 259 (CODE COMPLETE 1, TESTING 258), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 260 |
+| Cited regression tests exist and run in hosted CI | 259 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 235 |
+| No production observation written down | 234 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 260 (CODE COMPLETE 1, TESTING 259), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 27 |
-| Owner production check | 181 |
+| Owner production check | 180 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -191,7 +191,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
-- [ ] S7.16.03 Exchange context never automatically reduces risk: Owner production check
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
 - [ ] S7.17.01 Configurable jurisdiction policy templates: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.

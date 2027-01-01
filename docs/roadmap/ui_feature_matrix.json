@@ -3961,7 +3961,7 @@
       "sub_tab": "Exposure",
       "feature": "Exchange context never automatically reduces risk",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Score gauge with contribution waterfall",
       "controls": "factor expand, model version selector",
       "data_source": "/api/v1/intel/wallet (risk), /api/v1/risk-models",
