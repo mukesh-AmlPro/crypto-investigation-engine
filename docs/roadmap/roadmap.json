@@ -5813,9 +5813,9 @@
             {
               "id": "S7.15.02",
               "title": "First funder risk",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: intel/funding.py first funder with labels, sanctions result and sample scope; tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: intel/funding.py first funder with labels, sanctions result and sample scope; tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the wallet profile of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 names its first funder 0x1a2a1c93…54f2 (Axie Infinity: Ronin Bridge, GraphSense, category other), transaction 0xc28fad5e…d0b7 of 2022-03-23, 173,600 ETH, sanctions 'No match found', scope 'earliest funder in the sample (history not fully read)', and the note that a first funder is a lead, not ownership.",
+              "next": ""
             },
             {
               "id": "S7.15.03",
@@ -5855,9 +5855,9 @@
             {
               "id": "S7.15.08",
               "title": "New-wallet uncertainty",
-              "status": "TESTING",
-              "evidence": "history_notice.py: new or little-used wallets and wallets of unknown age carry a plain notice beside the score and in the PDF; the score is unchanged. tests/test_history_notice.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "history_notice.py: new or little-used wallets and wallets of unknown age carry a plain notice beside the score and in the PDF; the score is unchanged. tests/test_history_notice.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the profile of 0x087238209bac1d2985b12d7a4be5bd75daa17243 (2 transfers in its whole history) carries history_notice new_or_little_used: 'The full history is only 2 transfers, the first 158 days ago. A low score here means little is known, not that the wallet is safe.'; an old, busy wallet (0x098b716b…2f96) carries none.",
+              "next": ""
             },
             {
               "id": "S7.15.09",
@@ -5952,16 +5952,16 @@
             {
               "id": "S7.18.01",
               "title": "Concept drift monitoring",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs. 2026-12-25 production after #788: 8 wallets under risk-0.4 and 2 under risk-0.5, none under both, so no change can be shown yet. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Read it on production after wallets were checked with risk-0.5."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Score changes over time\" beside the breach report (`GET /api/v1/risk-models/drift`, `backend/app/intel/score_drift.py`) shows stored wallet scores by month and model version, marks a change of 15 points or more between groups of at least 30 wallets, and lists separately how the same wallets moved after a change of the model. It does not say which score is right. Tests: backend/tests/test_score_drift.py, scripts/tests/test_score_drift_ui.cjs. 2026-12-25 production after #788: 8 wallets under risk-0.4 and 2 under risk-0.5, none under both, so no change can be shown yet. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/risk-models/drift listed stored wallet scores by month and model (2026-12: risk-0.4 8 wallets, risk-0.5 4, risk-0.6 8; 2027-01: risk-0.6 4) with bands, and the same wallets across model changes (0.4 → 0.5: 2 wallets, same band; 0.5 → 0.6: 1, same band; 0.4 → 0.6: 1 moved Low → High), with the note that shares are compared only between groups of at least 30 wallets, so no drift is marked yet.",
+              "next": ""
             },
             {
               "id": "S7.18.02",
               "title": "Risk-score sensitivity analysis",
-              "status": "TESTING",
-              "evidence": "risk.sensitivity: says whether one factor or a minimum rule decides the band, without changing the score; tests/test_risk_sensitivity.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "risk.sensitivity: says whether one factor or a minimum rule decides the band, without changing the score; tests/test_risk_sensitivity.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the risk result of 0x098b716b…2f96 (90, Critical) carries sensitivity decided_by 'minimum_rule': 'A minimum-score rule decides this result. The factors alone would average 80.8 (High).'",
+              "next": ""
             },
             {
               "id": "S7.18.03",
@@ -6187,16 +6187,16 @@
             {
               "id": "S7.22.06",
               "title": "Counterparty investigation dossier",
-              "status": "TESTING",
-              "evidence": "2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): dossier of 0x098b716b…2f96 with counterparty 0x1a2a1c93…54f2: 1 transfer (received 173,600 ETH on 2022-03-23, tx 0xc28fad5e…d0b7), first and last contact, totals per direction and asset, the counterparty's label with source, sanctions result and workspace tier, and the note that a relationship does not show control.",
+              "next": ""
             },
             {
               "id": "S7.22.07",
               "title": "Granular sub-entity exposure",
-              "status": "TESTING",
-              "evidence": "2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_exposure_breakdown.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): exposure categories carry by_entity shares: incoming ETH other-labelled split into Axie Infinity: Ronin Bridge 99.94% and FixedFloat 0.0%; outgoing ETH sanctioned LAZARUS GROUP 90.69%.",
+              "next": ""
             }
           ]
         },
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 78.86,
+    "subtask_weighted_completion_pct": 79.21,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 226,
+      "TESTING": 220,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 57,
+      "ACCEPTED": 63,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 372 (CODE COMPLETE 55, TESTING 317), parents and subtasks.
+Audited entries: 366 (CODE COMPLETE 55, TESTING 311), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 372 |
+| Cited regression tests exist and run in hosted CI | 366 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 34 |
-| No production observation written down | 338 |
+| No production observation written down | 332 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 372 (CODE COMPLETE 55, TESTING 317), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 270 |
+| Owner production check | 264 |
 | Engineering (no owner step named) | 37 |
 
 ## Consolidated owner acceptance checklist
@@ -245,17 +245,13 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
-- [ ] S7.15.02 First funder risk: Owner production check
 - [ ] S7.15.06 P2P behavioural indicators: The limits are untested because no known trader wallet was available. Production check.
-- [ ] S7.15.08 New-wallet uncertainty: Owner production check
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
 - [ ] S7.16.03 Exchange context never automatically reduces risk: Owner production check
 - [ ] S7.16.04 Custom risk-tier address lists: Owner production check
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
 - [ ] S7.17.01 Configurable jurisdiction policy templates: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
-- [ ] S7.18.01 Concept drift monitoring: Read it on production after wallets were checked with risk-0.5.
-- [ ] S7.18.02 Risk-score sensitivity analysis: Owner production check
 - [ ] S7.19 Attribution expiry and historical risk reconstruction: Owner production checks; UI display of validity and as-of answers
 - [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
@@ -270,8 +266,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.22.01 Entity dashboard: Owner production check
 - [ ] S7.22.03 Private entity groups: Owner production check
 - [ ] S7.22.04 Confidence history: Owner production check
-- [ ] S7.22.06 Counterparty investigation dossier: Owner production check
-- [ ] S7.22.07 Granular sub-entity exposure: Owner production check
 
 ### S8 AMLPro Cases and workspace (AMLPro Cases and Workspace)
 
