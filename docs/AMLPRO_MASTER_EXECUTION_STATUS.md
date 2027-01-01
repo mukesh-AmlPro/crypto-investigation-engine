@@ -1,5 +1,14 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-01 22:10 UTC (Claude scheduled run)
+
+Base: main `ed5d783c` (after #911). Branch `tracker/code-complete-to-testing-2027-01-01`. Overall 86.10% → 86.20%.
+
+- Change: S2.15 and 53 CODE COMPLETE subtasks → TESTING by the #854 rule (no open child; cited tests exist and run in hosted CI per ACCEPTANCE_AUDIT.md). S10.9 stays CODE COMPLETE (S10.9.01 blocked); its Next no longer lists the watch list panel, which exists (frontend/domainwatch.js).
+- Local evidence on main `ed5d783c`: backend pytest 2053 + 2114 passed (two halves, separate DBs, no -n); node --check frontend/*.js clean; node --test 995/995; unittest 47 OK; register tests 36 passed on the branch; roadmap.py --check and acceptance_audit.py --check OK.
+- Not touched: #904 and #905 (another agent's open PRs; #904 waits for a green ChainGate live check), #912 (owner acceptance PR), Dependabot #888/#889 (ChainGate Arbitrum receipts HTTP 500).
+- Every remaining open item needs the owner, an outside person, real labelled data, a licence reply or a production check (see ACCEPTANCE_AUDIT.md). Next eligible task: none without the owner.
+
 ## Recovery checkpoint 2027-01-01 12:45 UTC (Claude session)
 
 Base: main `729d3cd3` (after #893). Overall 86.10%; production acceptance 175 of 556 entries ACCEPTED, 31.47% (LAUNCH_READINESS.md). Launch-ready: NO (2 of 15 gates). No open PRs from this session.
