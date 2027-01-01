@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 354 (CODE COMPLETE 55, TESTING 299), parents and subtasks.
+Audited entries: 352 (CODE COMPLETE 55, TESTING 297), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 354 |
+| Cited regression tests exist and run in hosted CI | 352 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 33 |
-| No production observation written down | 321 |
+| Production observation written down (owner to confirm) | 32 |
+| No production observation written down | 320 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 354 (CODE COMPLETE 55, TESTING 299), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 253 |
-| Engineering (no owner step named) | 36 |
+| Owner production check | 252 |
+| Engineering (no owner step named) | 35 |
 
 ## Consolidated owner acceptance checklist
 
@@ -160,7 +160,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.11.03 Bridge reserve reconciliation: Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
 - [ ] S5.12.04 Timelock execution: Read a real timelock with waiting operations on production.
-- [ ] S5.12.05 Voting concentration: Check on production.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
 - [ ] S5.12.07 Multisig threshold alerts: Review with a real Safe.
 - [ ] S5.12.08 DAO treasury reconciliation report: Only Ethereum was tried; check on production.
@@ -499,7 +498,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.12.01 | TESTING | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | TESTING | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
