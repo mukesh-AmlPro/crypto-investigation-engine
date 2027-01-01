@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 388 (CODE COMPLETE 55, TESTING 333), parents and subtasks.
+Audited entries: 386 (CODE COMPLETE 55, TESTING 331), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 388 |
+| Cited regression tests exist and run in hosted CI | 386 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 36 |
-| No production observation written down | 352 |
+| Production observation written down (owner to confirm) | 35 |
+| No production observation written down | 351 |
 
 ## Next step by batch
 
@@ -25,7 +25,7 @@ Audited entries: 388 (CODE COMPLETE 55, TESTING 333), parents and subtasks.
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
 | Owner production check | 284 |
-| Engineering (no owner step named) | 39 |
+| Engineering (no owner step named) | 37 |
 
 ## Consolidated owner acceptance checklist
 
@@ -525,7 +525,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
-| S3.19.01 | TESTING | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
 | S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
@@ -540,7 +539,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.8.01 | TESTING | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
 | S7.15.04 | TESTING | Data completeness | None beyond S7.15. | — |
-| S7.15.05 | TESTING | Stablecoin-specific risk | These are shown next to the score; they do not change it. | — |
 | S7.15.07 | TESTING | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
 | S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
