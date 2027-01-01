@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 402 (CODE COMPLETE 55, TESTING 347), parents and subtasks.
+Audited entries: 400 (CODE COMPLETE 55, TESTING 345), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 402 |
+| Cited regression tests exist and run in hosted CI | 400 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 37 |
-| No production observation written down | 365 |
+| Production observation written down (owner to confirm) | 36 |
+| No production observation written down | 364 |
 
 ## Next step by batch
 
@@ -25,7 +25,7 @@ Audited entries: 402 (CODE COMPLETE 55, TESTING 347), parents and subtasks.
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
 | Owner production check | 291 |
-| Engineering (no owner step named) | 46 |
+| Engineering (no owner step named) | 44 |
 
 ## Consolidated owner acceptance checklist
 
@@ -532,7 +532,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
-| S3.18.01 | TESTING | Time-aware wallet relationships | The 30 day limit is a design choice. | — |
 | S3.19.01 | TESTING | Bounded intelligent graph expansion | Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced. | no production observation written down |
 | S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
@@ -557,7 +556,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S7.22.05 | TESTING | Dated public regulatory references | Add new texts when the lists are updated. | no production observation written down |
-| S9.5.01 | TESTING | Investigation query cost estimator | Check after live traces; earlier use is recorded only from deployment on. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
 | S10.15.03 | CODE COMPLETE | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
