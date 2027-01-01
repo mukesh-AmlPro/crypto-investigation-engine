@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 423 (CODE COMPLETE 55, TESTING 368), parents and subtasks.
+Audited entries: 422 (CODE COMPLETE 55, TESTING 367), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 423 |
+| Cited regression tests exist and run in hosted CI | 422 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 39 |
-| No production observation written down | 384 |
+| No production observation written down | 383 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 423 (CODE COMPLETE 55, TESTING 368), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 42 |
-| Owner production check | 311 |
+| Owner production check | 310 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -491,7 +491,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.8 Public methodology, data-source and limitations pages, plus "How to read AMLPro findings" panel: Production check with a signed-in owner
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
-- [ ] S12.11 Public "Report incorrect attribution" form feeding the correction centre (S7.13): Owner production check: Control centre → Attribution correction reports, open COR-20270101-2F0E0A and reject it as a QA test.
 - [ ] S12.12.01 Public platform status and incident history: Owner production check: open /status
 - [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
 - [ ] S12.13 Simpler navigation with three entry paths: Investigate, Screen, Build a case: Check signed-in destination, global search and retained context for all three paths.
