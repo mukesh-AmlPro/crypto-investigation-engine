@@ -49,7 +49,7 @@ test('each investigator sidebar link selects only its own page and title, includ
   const tools = {
     flow: 'Fund flow canvas', wallet: 'Wallet intelligence', safe: 'Safe multisig monitor',
     watchlist: 'Watchlist', screen: 'Address screening', cases: 'Cases',
-    assistant: 'Investigation assistant', osint: 'OSINT: domains'
+    assistant: 'Investigation assistant', osint: 'OSINT: public sources'
   };
   for (const [route, label] of Object.entries(tools)) {
     const link = links.find(a => a.dataset.page === route);
