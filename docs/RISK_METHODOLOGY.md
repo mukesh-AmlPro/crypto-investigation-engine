@@ -20,9 +20,11 @@ Score = Σ(factor score × weight) rescaled over the factors that have data.
 
 ### Trace-weighted indirect exposure (provisional)
 
-The wallet profile only performs the additional trace when the investigator requests it. For each indirect flagged path, AMLPro calculates a per-asset share using the amount on the terminal sampled transfer divided by the seed wallet's sampled outgoing amount for that same asset. The maximum supported signal score multiplied by that share is used for the exposure factor; direct exposure scoring remains unchanged and takes precedence. Confirmed sanctions match = 100, potential match = 70, historical exposure = 40; verified label signals use category score × label reliability. Amounts are deduplicated by transaction and asset, and percentages are capped at 100%.
+The wallet profile runs an additional trace only when an investigator requests one. For a flagged indirect path, AMLPro divides the terminal sample amount by the seed wallet's sampled outgoing amount for the same asset, contract and token ID. Both samples count the largest eligible movement per transaction and instrument. Shares are capped at 100%. The exposure factor uses the strongest supported signal multiplied by its share. Direct exposure continues to take precedence. Signal scores remain 100 for a confirmed sanctions match, 70 for a potential match and 40 for historical exposure. Label signals use the category score multiplied by classification reliability.
 
-This is a bounded sample heuristic. It does not account for mixing, UTXO coin selection, fee changes, intermediate retained balances, swaps, price conversion, or shared liquidity. It must not be described as exact fund attribution or proof of control. Missing comparable amounts produce no weighted indirect score; partial trace coverage is disclosed.
+Each hop needs a positive transfer of that instrument in the direction of the path. Known failed or unsettled movements, suspected spam and zero-value transfers are excluded. A missing leg, contradictory times or a verified shared service between the endpoints prevents weighting. When a timestamp is missing, the sample can still be weighted and the evidence identifies the unverified order. The finding includes transaction references for the path, terminal sample and seed outflows.
+
+This bounded comparison cannot establish ownership, retained balances or how much of the terminal transfer came from the seed. It does not model mixing, UTXO coin selection, fees, swaps, price conversion or shared liquidity. Unavailable or incomplete history can hide other paths.
 
 ## Overrides
 - Confirmed sanctions match → minimum 90 (Critical).
