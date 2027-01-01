@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 352 (CODE COMPLETE 55, TESTING 297), parents and subtasks.
+Audited entries: 349 (CODE COMPLETE 55, TESTING 294), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 352 |
+| Cited regression tests exist and run in hosted CI | 349 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 32 |
-| No production observation written down | 320 |
+| Production observation written down (owner to confirm) | 30 |
+| No production observation written down | 319 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 352 (CODE COMPLETE 55, TESTING 297), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 252 |
+| Owner production check | 249 |
 | Engineering (no owner step named) | 35 |
 
 ## Consolidated owner acceptance checklist
@@ -157,12 +157,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.10.02 Restaking and liquid-staking exposure: Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols.
 - [ ] S5.10.03 Token vesting and unlock analysis: Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts.
 - [ ] S5.11 Protocol invariant and stablecoin monitoring: Production checks of the parts.
-- [ ] S5.11.03 Bridge reserve reconciliation: Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
-- [ ] S5.12.04 Timelock execution: Read a real timelock with waiting operations on production.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
 - [ ] S5.12.07 Multisig threshold alerts: Review with a real Safe.
-- [ ] S5.12.08 DAO treasury reconciliation report: Only Ethereum was tried; check on production.
 
 ### S6 AMLPro Monitor
 
