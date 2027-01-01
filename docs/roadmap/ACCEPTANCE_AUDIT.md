@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 322 (CODE COMPLETE 55, TESTING 267), parents and subtasks.
+Audited entries: 322 (CODE COMPLETE 1, TESTING 321), parents and subtasks.
 
 ## Summary
 
@@ -337,7 +337,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.6.01 Public company due-diligence dossier: Owner production check
 - [ ] S10.6.02 Crypto business licence evidence register: Owner production check
 - [ ] S10.8 IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs): Owner: add the free abuse.ch Auth-Key in Control centre → Data providers, then production check
-- [ ] S10.9 OSINT monitoring: alert when a watched domain changes (DNS, certificates): Owner production check: watch a test domain; a UI panel for the watch list is a follow-up
+- [ ] S10.9 OSINT monitoring: alert when a watched domain changes (DNS, certificates): Owner production check: watch a test domain. The watch list panel is on the OSINT page (frontend/domainwatch.js, scripts/tests/test_domainwatch_packs_ui.cjs); it stays CODE COMPLETE while S10.9.01 is blocked.
 - [ ] S10.10 Independent crypto crime knowledge graph: Check on production labels.
 - [ ] S10.10.01 Indicator expiry: Owner production check
 - [ ] S10.11 Intelligence fusion and campaign correlation: Owner production check; campaign-level correlation across addresses is future scope
@@ -474,15 +474,15 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
-| S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
-| S10.15.03 | CODE COMPLETE | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
+| S10.14.02 | TESTING | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
+| S10.15.03 | TESTING | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |
 | S13.2 | TESTING | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
-| S13.9.01 | CODE COMPLETE | Emerging threat register | Next review by the end of March 2027. | no production observation written down |
-| S13.9.02 | CODE COMPLETE | Academic research register | Next review by the end of March 2027. | no production observation written down |
-| S13.9.03 | CODE COMPLETE | Feature gap register | Next review by the end of March 2027. | no production observation written down |
-| S13.9.04 | CODE COMPLETE | Regulatory and behavioural rule register | Next review by the end of March 2027. | no production observation written down |
+| S13.9.01 | TESTING | Emerging threat register | Next review by the end of March 2027. | no production observation written down |
+| S13.9.02 | TESTING | Academic research register | Next review by the end of March 2027. | no production observation written down |
+| S13.9.03 | TESTING | Feature gap register | Next review by the end of March 2027. | no production observation written down |
+| S13.9.04 | TESTING | Regulatory and behavioural rule register | Next review by the end of March 2027. | no production observation written down |
 | S13.10 | TESTING | Competitor feature parity and commercial permission register | Public statements only, no hands-on test. Read prices again before use. | no production observation written down |
 | S13.10.01 | TESTING | Independent competitor comparison | Statements of the makers, not a test of their products. | no production observation written down |
 | S13.10.02 | TESTING | Membership pricing comparison | Read prices again before use. | no production observation written down |

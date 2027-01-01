@@ -6,14 +6,14 @@ Generated from the tracker of 2027-01-01 by `scripts/requirements_trace.py`. Do 
 
 | Metric | Value | Numerator / denominator | Definition |
 |---|---|---|---|
-| Canonical roadmap completion | 86.85% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
+| Canonical roadmap completion | 86.95% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
 | Granular feature coverage | 82.2% | 157 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
 | Production acceptance | 38.13% | 212 / 556 entries (parents only: 53.52%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
 | Commercial launch readiness | 13.33% | 2 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
 
 ## History and denominators
 
-Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 86.85% over 213 parents, 556 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 556 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
+Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 86.95% over 213 parents, 556 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 556 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
 
 ## Critical launch gates
 
@@ -24,7 +24,7 @@ Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 86.85%
 | LG-03 Operator identity and grievance officer published | **no** | S12.5 is DEFERRED; S12.12 is IN PROGRESS | Registered operator details live on production. |
 | LG-04 Dependency, SBOM and licence gate | **no** | S1.15 is IN PROGRESS | A person's licence review of the SBOM findings. |
 | LG-05 Data permissions for every published label source | **no** | S13.7 is IN PROGRESS; S13.12 is IN PROGRESS | Written permission or licence per dataset in the register. |
-| LG-06 Price data licence | **no** | S2.15 is CODE COMPLETE | Written permission from the price provider, or a source whose terms allow use in a paid product. |
+| LG-06 Price data licence | **no** | S2.15 is TESTING | Written permission from the price provider, or a source whose terms allow use in a paid product. |
 | LG-07 Public service legal and capacity gate | **no** | S12.16 is IN PROGRESS | Terms, privacy, fair use, notices and capacity accepted. |
 | LG-08 Privacy minimisation, redaction and deletion | **no** | S1.14 is TESTING | Production check on an invented case. |
 | LG-09 Security disclosure and AI boundaries | **no** | S1.17 is TESTING | One check with a real free model before AI is switched on. |
