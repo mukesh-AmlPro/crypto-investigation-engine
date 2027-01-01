@@ -491,7 +491,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.8 Public methodology, data-source and limitations pages, plus "How to read AMLPro findings" panel: Production check with a signed-in owner
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
-- [ ] S12.11 Public "Report incorrect attribution" form feeding the correction centre (S7.13): Owner production check: submit a test report at /correction and review it
+- [ ] S12.11 Public "Report incorrect attribution" form feeding the correction centre (S7.13): Owner production check: Control centre → Attribution correction reports, open COR-20270101-2F0E0A and reject it as a QA test.
 - [ ] S12.12.01 Public platform status and incident history: Owner production check: open /status
 - [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
 - [ ] S12.13 Simpler navigation with three entry paths: Investigate, Screen, Build a case: Check signed-in destination, global search and retained context for all three paths.
