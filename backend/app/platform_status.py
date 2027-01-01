@@ -52,6 +52,14 @@ def component_checks() -> list[dict]:
             "detail": "Available" if checks.get("database") == "ok" else "Not available"},
            {"id": "evidence_storage", "name": "Evidence storage", "status": "ok" if checks.get("evidence_storage") == "ok" else "down",
             "detail": "Available" if checks.get("evidence_storage") == "ok" else "Not available"}]
+    from app import malware
+    scanner = malware.reachable()
+    if scanner is not None:   # uploads wait for the scanner only when one is configured and required
+        blocked = not scanner and malware.scan_required()
+        out.append({"id": "evidence_scanner", "name": "Evidence upload scanning", "status": "degraded" if not scanner else "ok",
+                    "detail": ("Evidence uploads are paused until file scanning is available; cases and reports still work"
+                               if blocked else "Files are accepted without a malware scan until scanning is available"
+                               if not scanner else "Available")})
     paused = sum(1 for s in breaker_state().values() if s["open"])
     out.append({"id": "blockchain_data", "name": "Public blockchain data sources", "status": "degraded" if paused else "ok",
                 "detail": (f"{paused} data source{'s' if paused != 1 else ''} temporarily paused after errors; others are used instead"
@@ -81,7 +89,7 @@ def _incident(db, row) -> dict:
 
 
 PUBLIC_COMPONENTS = (("website", "Website and sign-in", ("api", "database")), ("investigations", "Blockchain investigations", ("blockchain_data",)),
-                     ("screening", "Sanctions screening", ("sanctions_lists",)), ("cases", "Cases and evidence", ("database", "evidence_storage")))
+                     ("screening", "Sanctions screening", ("sanctions_lists",)), ("cases", "Cases and evidence", ("database", "evidence_storage", "evidence_scanner")))
 
 
 def public_components() -> list[dict]:
@@ -93,7 +101,8 @@ def public_components() -> list[dict]:
     if 4 * sum(1 for s in breaker_state().values() if s["open"]) < len(ORDER):
         checks["blockchain_data"] = "ok"
     order = ("ok", "degraded", "down")
-    return [{"id": cid, "name": name, "status": max((checks[p] for p in parts), key=order.index)} for cid, name, parts in PUBLIC_COMPONENTS]
+    return [{"id": cid, "name": name, "status": max((checks[p] for p in parts if p in checks), key=order.index)}
+            for cid, name, parts in PUBLIC_COMPONENTS]
 
 
 @public_router.get("/status")
