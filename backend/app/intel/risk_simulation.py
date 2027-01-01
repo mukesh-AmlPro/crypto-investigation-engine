@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
-from app.intel import risk, risk_history
+from app.intel import risk, risk_history, risk_reviews
 
 router = APIRouter(prefix="/api/v1/risk-models", tags=["Risk models"])
 MAX_ROWS, EXAMPLES = 20_000, 25
@@ -167,6 +167,88 @@ def simulate(db, tenant: str, candidate: dict) -> dict:
             "uncertain_note": ("Wallets with a label or an exposure and no stored minimum whose score the candidate lowers: a minimum that did not apply "
                                "when the score was stored was not saved, so their simulated score can be too low."),
             "note": NOTE}
+
+
+BACKTEST_NOTE = ("Compares a policy with the bands people gave stored wallet scores of your organisation: an agreement keeps the stored band, a "
+                 "disagreement counts only once a second person confirmed it. These judgements are few, chosen by the reviewers and not a random "
+                 "sample; a policy that matches them better is not proven right. Scores stay leads for an investigator, never proof.")
+
+
+def judged_assessments(db, tenant: str) -> list[dict]:
+    """The final human judgement on each reviewed wallet assessment of the organisation (the latest one counts, like the review summary)."""
+    risk_history.ensure_schema(db)
+    risk_reviews.ensure_schema(db)
+    rows = db.execute("""SELECT r.assessment_id, r.verdict, r.proposed_band, a.network, a.address, a.methodology_version AS version,
+                                a.band, a.assessment_json, a.created_at
+                         FROM risk_score_reviews r JOIN wallet_risk_assessments a ON a.id=r.assessment_id AND a.tenant_id=r.tenant_id
+                         WHERE r.tenant_id=? AND r.scope='wallet' AND r.status IN (?, ?)
+                         ORDER BY r.created_at, r.rowid""", (tenant, risk_reviews.RECORDED, risk_reviews.CONFIRMED)).fetchall()
+    final = {}
+    for r in rows:
+        final[r["assessment_id"]] = {**dict(r), "human_band": r["band"] if r["verdict"] == "agree" else r["proposed_band"]}
+    return list(final.values())
+
+
+def backtest(db, tenant: str, candidate: dict) -> dict:
+    """How often the running policy and a candidate give the band people confirmed, on stored assessments of the running version."""
+    running, rank = running_policy(), {b: i for i, b in enumerate(BAND_NAMES)}
+    counts = Counter()
+    examples = []
+    for j in judged_assessments(db, tenant):
+        if j["version"] != risk.METHODOLOGY_VERSION:
+            counts["other_versions"] += 1
+            continue
+        try:
+            assessment = json.loads(j["assessment_json"])
+            now_score, now_band, _ = rescore(assessment, running)
+            new_score, new_band, unknown = rescore(assessment, candidate)
+        except (TypeError, ValueError, KeyError, AttributeError):
+            counts["unreadable"] += 1
+            continue
+        human = j["human_band"]
+        counts["judged"] += 1
+        counts["running_match"] += now_band == human
+        counts["candidate_match"] += new_band == human
+        counts["uncertain"] += bool(unknown and new_score is not None and now_score is not None and new_score < now_score)
+        if new_band not in rank:
+            counts["candidate_insufficient"] += 1
+        elif rank[new_band] > rank[human]:
+            counts["candidate_higher"] += 1
+        elif rank[new_band] < rank[human]:
+            counts["candidate_lower"] += 1
+        fixed, broken = now_band != human and new_band == human, now_band == human and new_band != human
+        counts["fixed"] += fixed
+        counts["broken"] += broken
+        if (fixed or broken or new_band != human) and len(examples) < EXAMPLES:
+            examples.append({"network": j["network"], "address": j["address"], "assessment_id": j["assessment_id"], "assessed_at": j["created_at"],
+                             "stored_band": j["band"], "verdict": j["verdict"], "human_band": human, "running_band": now_band,
+                             "running_score": now_score, "candidate_band": new_band, "candidate_score": new_score})
+    judged = counts["judged"]
+    share = (lambda n: round(100 * n / judged, 1)) if judged >= risk_reviews.MIN_JUDGED else (lambda n: None)
+    out = {"model": "AWRM", "version": risk.METHODOLOGY_VERSION, "running": running, "candidate": candidate, "judged": judged,
+           "min_judged": risk_reviews.MIN_JUDGED,
+           "running_policy": {"match": counts["running_match"], "match_percent": share(counts["running_match"])},
+           "candidate_policy": {"match": counts["candidate_match"], "match_percent": share(counts["candidate_match"]),
+                                "higher": counts["candidate_higher"], "lower": counts["candidate_lower"],
+                                "insufficient": counts["candidate_insufficient"]},
+           "fixed": counts["fixed"], "broken": counts["broken"], "uncertain": counts["uncertain"],
+           "other_versions": counts["other_versions"], "unreadable": counts["unreadable"], "examples": examples, "note": BACKTEST_NOTE}
+    if judged < risk_reviews.MIN_JUDGED:
+        out["why_no_share"] = f"Fewer than {risk_reviews.MIN_JUDGED} wallet assessments of version {risk.METHODOLOGY_VERSION} have a final judgement."
+    return out
+
+
+@router.post("/awrm/backtest")
+def backtest_policy(payload: SimulationIn, user=Depends(get_current_user)):
+    tenant = str(user.get("tenant_id") or "default")
+    candidate = payload.candidate.model_dump()
+    with connect() as db:
+        result = backtest(db, tenant, candidate)
+        audit.record(db, "risk_model.backtested", actor=user, tenant_id=tenant, target_type="risk_model",
+                     target_id=f"AWRM:{risk.METHODOLOGY_VERSION}",
+                     details={"candidate": candidate, "judged": result["judged"], "running_match": result["running_policy"]["match"],
+                              "candidate_match": result["candidate_policy"]["match"]})
+    return result
 
 
 @router.post("/awrm/simulate")

@@ -165,25 +165,48 @@ def profile_versions(profile_id: str, user=Depends(get_current_user)):
             "versions": list(reversed(versions)), "note": NOTE}
 
 
+def _saved_version(db, tenant: str, profile_id: str, version: int) -> tuple[dict, dict]:
+    profile = _profile(db, tenant, profile_id)
+    row = db.execute("SELECT * FROM risk_profile_versions WHERE profile_id=? AND version=?", (profile_id, version)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Risk profile version not found")
+    saved = _version(row)
+    if policy_hash(saved["policy"]) != saved["policy_sha256"]:  # pragma: no cover - rows are append-only; a mismatch means tampering
+        raise HTTPException(status_code=500, detail="The saved policy does not match its fingerprint")
+    if set(saved["policy"]["weights"]) != set(risk.WEIGHTS):
+        raise HTTPException(status_code=409, detail="The running wallet model uses other factors than this profile; save a new version for it")
+    return profile, saved
+
+
+def _profile_facts(profile: dict, saved: dict, version: int) -> dict:
+    return {"id": profile["id"], "name": profile["name"], "version": version, "policy_sha256": saved["policy_sha256"],
+            "saved_with_version": saved["saved_with_version"], "same_model_version": saved["saved_with_version"] == risk.METHODOLOGY_VERSION}
+
+
 @router.post("/{profile_id}/versions/{version}/simulate")
 def run_profile(profile_id: str, version: int, user=Depends(get_current_user)):
     tenant = _tenant(user)
     with connect() as db:
         ensure_schema(db)
-        profile = _profile(db, tenant, profile_id)
-        row = db.execute("SELECT * FROM risk_profile_versions WHERE profile_id=? AND version=?", (profile_id, version)).fetchone()
-        if row is None:
-            raise HTTPException(status_code=404, detail="Risk profile version not found")
-        saved = _version(row)
-        if policy_hash(saved["policy"]) != saved["policy_sha256"]:  # pragma: no cover - rows are append-only; a mismatch means tampering
-            raise HTTPException(status_code=500, detail="The saved policy does not match its fingerprint")
-        if set(saved["policy"]["weights"]) != set(risk.WEIGHTS):
-            raise HTTPException(status_code=409, detail="The running wallet model uses other factors than this profile; save a new version for it")
+        profile, saved = _saved_version(db, tenant, profile_id, version)
         result = risk_simulation.simulate(db, tenant, saved["policy"])
-        result["profile"] = {"id": profile_id, "name": profile["name"], "version": version, "policy_sha256": saved["policy_sha256"],
-                             "saved_with_version": saved["saved_with_version"],
-                             "same_model_version": saved["saved_with_version"] == risk.METHODOLOGY_VERSION}
+        result["profile"] = _profile_facts(profile, saved, version)
         audit.record(db, "risk_profile.simulated", actor=user, tenant_id=tenant, target_type="risk_profile", target_id=profile_id,
                      details={"version": version, "policy_sha256": saved["policy_sha256"], "wallets": result["wallets"],
                               "moved": sum(m["wallets"] for m in result["moved"])})
+    return result
+
+
+@router.post("/{profile_id}/versions/{version}/backtest")
+def backtest_profile(profile_id: str, version: int, user=Depends(get_current_user)):
+    """Run exactly one saved profile version against the confirmed human judgements of the organisation (see risk_simulation.backtest)."""
+    tenant = _tenant(user)
+    with connect() as db:
+        ensure_schema(db)
+        profile, saved = _saved_version(db, tenant, profile_id, version)
+        result = risk_simulation.backtest(db, tenant, saved["policy"])
+        result["profile"] = _profile_facts(profile, saved, version)
+        audit.record(db, "risk_profile.backtested", actor=user, tenant_id=tenant, target_type="risk_profile", target_id=profile_id,
+                     details={"version": version, "policy_sha256": saved["policy_sha256"], "judged": result["judged"],
+                              "candidate_match": result["candidate_policy"]["match"]})
     return result
