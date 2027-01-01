@@ -2563,20 +2563,20 @@
         {
           "id": "S3.20",
           "title": "Stolen-fund response workflow",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check",
+          "next": "",
           "subtasks": [
             {
               "id": "S3.20.01",
               "title": "Case-linked Live Pursuit",
-              "status": "TESTING",
-              "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:15-08:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): Live Pursuit on QA case AML-20261231-41EED9B2 (named as a test) from the Ronin bridge exploiter (0x098b716b…, 2 hops; 341 addresses, coverage PARTIAL) chose 16 destinations with reasons and next steps, watched 10 (service 3, hop limit 6, not moved on 1) and linked them to the case; sanctioned and bridge endpoints (4 risk endpoints, 2 bridges) were listed but not watched. The 10 QA watches were removed after the check.",
+              "next": ""
             }
           ],
-          "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:15-08:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the stolen-fund response started from QA case AML-20261231-41EED9B2 (named as a test): a bounded forward trace, destinations where funds can still be frozen or requested, preservation next steps, watches linked to the case, and the note that destinations are leads, not proof."
         },
         {
           "id": "S3.21",
@@ -6400,20 +6400,20 @@
         {
           "id": "S8.13",
           "title": "Reproducible evidence dependency graph",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Reproducible investigation replay, SHA-256 manifests, digital signature verification and evidence dependency graph.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Evidence chain of custody, authorized forensic file import and offline case export.\n2026-12-30 owner-approved database and intelligence quality roadmap: Evidence hashes, source snapshot/version, review history, correction and reproducible historical exports; authorized case records isolated by tenant and access controls.\n2026-12-30 owner-approved worldwide specialist research (deduplicate and verify before implementation): W01–W05,W12–W13,W15: hypotheses, custody, hashes, evidence versions, replay, redaction, offline archive and manifest.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: WS09–WS14,WS19,WS26–WS28,WS30: evidence vault, hashes, custody, versions, timeline/replay, authorized files, manifests, redaction, offline archive and audit trail; evaluate CASE/UCO/W3C PROV.\nProposed regression checks (30 Dec, #144). (1) Detect a changed attachment on replay. (2) Preserve transaction citations through export. (3) Identify a withdrawn source in dependent findings. (4) Rebuild the evidence timeline in UTC.\nCrystal review 27/40 · Evidence-linked reports. Resolve every material claim to a dated source or mark it as inference. Flag invalidated sources.\nCrystal review 29/40 · Investigation versions. Reopen a frozen graph and linked checks as of the decision date. Compare later findings without overwriting the snapshot.",
+          "next": "",
           "subtasks": [
             {
               "id": "S8.13.01",
               "title": "Independent report reproduction package",
-              "status": "TESTING",
-              "evidence": "2026-12-25: one ZIP per case: report, evidence register, decision log, cited transactions, a signed list of all files with SHA-256, plain instructions and a small script that checks everything without AMLPro. A colleague gets only the summary of an investigation that someone else saved. Tests: backend/tests/test_case_bundle.py. Production 2026-12-25 (#780): the button is live. No bundle was downloaded there, because that would add an export record to a real case. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check the signature page with a real bundle on production; the PowerShell command was not run."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: one ZIP per case: report, evidence register, decision log, cited transactions, a signed list of all files with SHA-256, plain instructions and a small script that checks everything without AMLPro. A colleague gets only the summary of an investigation that someone else saved. Tests: backend/tests/test_case_bundle.py. Production 2026-12-25 (#780): the button is live. No bundle was downloaded there, because that would add an export record to a real case. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:15-08:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the offline bundle of QA case AML-20261231-41EED9B2 (named as a test) (BUNDLE-20270101-84279F07, 10 files: report in HTML, JSON and PDF, evidence register, decision log, transactions, signed manifest, SHA256SUMS, README and verify.py) was downloaded; verify.py (identical to backend/app/case_bundle_verify.py) answered 'OK: every file listed in manifest.json matches'; after one file was changed it answered 'CHANGED transactions.csv, NOT OK'; the manifest signature verified valid with the current key. The PowerShell command in the README was not run.",
+              "next": ""
             }
           ],
-          "evidence": "2026-12-18: app/evidence_graph.py GET /api/v1/cases/{id}/evidence-graph builds the case's dependency graph only from recorded links: files->evidence items (SHA-256, integrity), linked wallets/transactions/investigations, notes by kind, hypotheses with supporting/contradicting facts, current decision; flags conclusions with no recorded link; content SHA-256 stays identical for the same case state (replay check); JSON or GraphML; download link in the quality panel. Tests: backend/tests/test_evidence_graph.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: app/evidence_graph.py GET /api/v1/cases/{id}/evidence-graph builds the case's dependency graph only from recorded links: files->evidence items (SHA-256, integrity), linked wallets/transactions/investigations, notes by kind, hypotheses with supporting/contradicting facts, current decision; flags conclusions with no recorded link; content SHA-256 stays identical for the same case state (replay check); JSON or GraphML; download link in the quality panel. Tests: backend/tests/test_evidence_graph.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 08:15-08:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the evidence dependency graph of QA case AML-20261231-41EED9B2 (named as a test) answered with nodes and edges from recorded links only, a content hash and no unlinked conclusions; the reproduction package is checked under S8.13.01."
         },
         {
           "id": "S8.14",
@@ -10438,22 +10438,22 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 85.73,
+    "parent_weighted_completion_pct": 85.92,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 80.26,
+    "v2_parent_weighted_completion_pct": 80.52,
     "subtasks": 341,
-    "subtask_weighted_completion_pct": 77.1,
+    "subtask_weighted_completion_pct": 77.21,
     "parent_status_counts": {
-      "ACCEPTED": 102,
-      "TESTING": 94,
+      "ACCEPTED": 104,
+      "TESTING": 92,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 259,
+      "TESTING": 257,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 23,
+      "ACCEPTED": 25,
       "BLOCKED": 3,
       "IN PROGRESS": 3
     }

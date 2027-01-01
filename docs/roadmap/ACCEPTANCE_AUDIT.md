@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 408 (CODE COMPLETE 55, TESTING 353), parents and subtasks.
+Audited entries: 404 (CODE COMPLETE 55, TESTING 349), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 408 |
+| Cited regression tests exist and run in hosted CI | 404 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 38 |
-| No production observation written down | 370 |
+| Production observation written down (owner to confirm) | 37 |
+| No production observation written down | 367 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 408 (CODE COMPLETE 55, TESTING 353), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 297 |
+| Owner production check | 293 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -115,8 +115,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
 - [ ] S3.19.05 Transaction split-view investigation: Owner check on production.
-- [ ] S3.20 Stolen-fund response workflow: Owner production check
-- [ ] S3.20.01 Case-linked Live Pursuit: Owner production check
 - [ ] S3.22 Investigator source/use-of-funds productivity: Owner production check
 - [ ] S3.22.04 Exchange endpoint confidence: Owner production check
 - [ ] S3.22.05 Private wallet tags: Owner production check
@@ -325,8 +323,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.9.02 Risk policy breach report: Check on production.
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
-- [ ] S8.13 Reproducible evidence dependency graph: Owner production check
-- [ ] S8.13.01 Independent report reproduction package: Check the signature page with a real bundle on production; the PowerShell command was not run.
 - [ ] S8.15 Incident and victim response workspace: Owner production check
 - [ ] S8.15.01 Emergency incident checklist: Owner production check
 - [ ] S8.15.02 Recovery outcome ledger: Owner production check
