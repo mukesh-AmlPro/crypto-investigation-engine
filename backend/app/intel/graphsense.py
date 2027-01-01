@@ -39,10 +39,25 @@ NETWORKS = {"BTC": "bitcoin", "ETH": "ethereum", "TRX": "tron", "LTC": "litecoin
 ABUSE = {"sextortion": "scam", "phishing": "scam", "scam": "scam", "ponzi_scheme": "scam", "pyramid_scheme": "scam",
          "investment_fraud": "scam", "ransomware": "ransomware", "service_hack": "hack"}
 CATEGORY = {"exchange": "exchange", "coinjoin": "mixer", "mixing_service": "mixer", "gambling": "gambling", "defi": "defi",
-            "defi_lending": "defi", "defi_dex": "defi", "market": "darknet", "wallet_service": "custodian"}
+            "defi_lending": "defi", "defi_dex": "defi", "market": "darknet", "dark_market": "darknet", "wallet_service": "custodian"}
+# Packs copied from Etherscan's "market" label page use "market" for ordinary on-chain marketplaces and contracts (for
+# example the Ronin Bridge), not for darknet markets, so they must not be stored as darknet (S7.16.01, 2027-01-01).
+ETHERSCAN_MARKET = "etherscan.io/accounts/label/market"
 CONFIDENCE = {"ownership": "high", "forensic": "medium", "service_data": "medium", "authority_data": "high"}
 MAX_DOWNLOAD = 100 * 1024 * 1024
 router = APIRouter(prefix="/api/v1/admin/datasets/graphsense", tags=["Address intelligence"])
+
+
+def correct_stored_categories(db) -> int:
+    """Labels imported before the Etherscan "market" fix still say darknet; give them the category a new import gives."""
+    ensure_label_schema(db)
+    changed = db.execute("""UPDATE address_labels SET category='other' WHERE origin='graphsense' AND category='darknet'
+                            AND lower(source_url) LIKE ?""", (f"%{ETHERSCAN_MARKET}%",)).rowcount
+    if changed:
+        from app import audit
+        audit.record(db, "dataset.graphsense_category_corrected", actor=None, target_type="dataset",
+                     target_id=COMMIT, details={"from": "darknet", "to": "other", "source_url_contains": ETHERSCAN_MARKET, "labels": changed})
+    return changed
 
 
 def _loader():
@@ -69,7 +84,9 @@ def parse_pack(name: str, text: str) -> tuple[list[dict], dict]:
             stats["invalid"] += 1
             continue
         abuse = str(m.get("abuse") or "").strip().lower()
-        category = ABUSE.get(abuse) or CATEGORY.get(str(m.get("category") or "").strip().lower(), "other")
+        raw = str(m.get("category") or "").strip().lower()
+        category = ABUSE.get(abuse) or ("other" if raw == "market" and ETHERSCAN_MARKET in str(m.get("source") or "").lower()
+                                        else CATEGORY.get(raw, "other"))
         out.append({"network": network, "address": address, "label": str(m.get("label") or header.get("title") or "GraphSense tag")[:150],
                     "category": category, "abuse": abuse or None, "source": str(m.get("source") or "")[:400],
                     "confidence": CONFIDENCE.get(str(m.get("confidence") or "").strip().lower(), "low"),

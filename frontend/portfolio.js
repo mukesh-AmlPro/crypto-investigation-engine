@@ -2,6 +2,8 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
+  // The price source is named and linked wherever a price is shown (credit promised to DefiLlama, 2027-01-01).
+  const priceSource = s => s && typeof s === 'object' ? (/^https:\/\//i.test(String(s.website || s.url || '')) ? `<a href="${e(s.website || s.url)}" target="_blank" rel="noopener noreferrer">${e(s.name)}</a>` : e(s.name)) : e(s || 'unknown');
   const usd = v => v == null ? '—' : '$' + String(v).replace(/\B(?=(\d{3})+(?!\d))(?=[^.]*\.)/g, ',');
   let seq = 0;
   const HEAD = '<div class="sectionhead"><div><h2>Same address on other networks</h2><small>Balance and use on every EVM network that AMLPro reads</small></div>' +
@@ -20,7 +22,7 @@
   function html(d) {
     const seen = d.networks.filter(n => n.state !== 'empty'), empty = d.networks.filter(n => n.state === 'empty');
     return `<p><b>Used on ${e(d.counts.used)} of ${e(d.networks_checked)} networks.</b> ${d.counts.unknown ? `<b>${e(d.counts.unknown)} did not answer, so they are unknown.</b> ` : ''}` +
-      `${d.total_usd == null ? 'No value available.' : `Value of the coins read here: ${e(usd(d.total_usd))}${d.total_is_partial ? ' (partly unknown)' : ''}.`} <span class="hint">Prices: ${e(d.prices.source.name)}. Read ${e(fmtTime(d.retrieved_at))}.</span></p>` +
+      `${d.total_usd == null ? 'No value available.' : `Value of the coins read here: ${e(usd(d.total_usd))}${d.total_is_partial ? ' (partly unknown)' : ''}.`} <span class="hint">Prices: ${priceSource(d.prices.source)}. Read ${e(fmtTime(d.retrieved_at))}.</span></p>` +
       (d.prices.error ? `<p class="hint">${e(d.prices.error)}</p>` : '') +
       (seen.length ? '<div class="tablewrap">' + table(['Network', 'Held', 'Value now', 'Sent transactions', 'Type', ''], seen.map(n => [e(n.network_name),
         (n.assets.map(a => `${e(a.amount)} ${e(a.asset)}`).join('<br>') || (n.missing.length ? '' : 'nothing')) + (n.missing.length ? `<div class="hint">Not read: ${e(n.missing.join(', '))}</div>` : '') + otherHtml(n.other_tokens),

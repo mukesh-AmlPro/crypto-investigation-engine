@@ -113,7 +113,7 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .notif-item{scroll-margin-top:60px}
 /* Keep content reachable below a wrapped header on short screens and at high zoom. */
 @media(max-height:540px){
-  .notif-panel{top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+  .notif-panel{top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);scroll-margin:12px}
 }
 .notif-sum{padding:8px 14px 0;font-size:12px;opacity:.75}
 .notif-list{padding:4px 0 8px}

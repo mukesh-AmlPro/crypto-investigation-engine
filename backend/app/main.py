@@ -48,6 +48,7 @@ from app.intel.osint import router as osint_router
 from app.intel.domain_watch import router as domain_watch_router
 from app.intel.stablecoin_health import router as stablecoins_router
 from app.intel.usd_value import router as usd_router
+from app.intel.onchain_price import router as onchain_price_router
 from app.intel.llm import router as llm_router
 from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
 from app.activity_statement import router as activity_statement_router
@@ -191,6 +192,9 @@ from app.intel.trace_cost import router as trace_cost_router
 from app.intel.trace_templates import router as trace_templates_router
 from app.intel.risk_models import router as risk_models_router
 from app.intel.score_drift import router as score_drift_router
+from app.intel.risk_reviews import router as risk_reviews_router
+from app.intel.risk_simulation import router as risk_simulation_router
+from app.intel.risk_profiles import router as risk_profiles_router
 from app.intel.entity_groups import router as entity_groups_router
 from app.intel.mbal import router as mbal_router
 from app.db_intelligence import router as db_intel_router
@@ -240,8 +244,10 @@ def startup_stores():
     initialize_entitlements()
     from app.db import connect
     from app.intel.labels import load_official_packs
+    from app.intel.graphsense import correct_stored_categories
     with connect() as db:
         load_official_packs(db)
+        correct_stored_categories(db)
     record_source_versions()
 
 
@@ -345,6 +351,7 @@ app.include_router(cert_links_router, prefix=settings.API_PREFIX, dependencies=[
 app.include_router(entity_profile_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(onchain_price_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(llm_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
 app.include_router(ai_feedback_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
 app.include_router(ai_feedback_admin_router)
@@ -475,6 +482,9 @@ app.include_router(support_admin_router)
 app.include_router(trace_templates_router)
 app.include_router(risk_models_router)
 app.include_router(score_drift_router)
+app.include_router(risk_reviews_router)
+app.include_router(risk_simulation_router)
+app.include_router(risk_profiles_router)
 app.include_router(entity_groups_router)
 app.include_router(mbal_router)
 app.include_router(db_intel_router)

@@ -65,6 +65,7 @@ coins.llama.fi
 cosmos-rest.publicnode.com
 crt.sh
 data.sec.gov
+defillama.com
 dev.blockscout.com
 developers.cloudflare.com
 developers.google.com
@@ -162,6 +163,7 @@ soneium-rpc.publicnode.com
 soneium.blockscout.com
 sonic-rpc.publicnode.com
 sonicscan.org
+sourcify.dev
 stellar.expert
 stellar.org
 storage.googleapis.com

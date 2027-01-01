@@ -15,6 +15,8 @@ async function checkInbox(page, admin, signupRequests) {
   await bell.waitFor();
   for (const [width, height] of [[320, 320], [360, 740], [768, 900], [1440, 900]]) {
     await page.setViewportSize({width, height});
+    // A short screen scrolled a little: the inbox must still open fully inside it.
+    if (height < 540) await page.evaluate(() => scrollTo(0, 40));
     await bell.press('Enter');
     await panel.waitFor();
     if (admin) {
@@ -25,12 +27,15 @@ async function checkInbox(page, admin, signupRequests) {
     }
     assert.equal(await bell.getAttribute('aria-expanded'), 'true');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'notifAll');
-    const fits = await panel.evaluate(el => {
+    const box = await panel.evaluate(el => {
       const r = el.getBoundingClientRect();
-      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+      const fits = r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
         el.scrollWidth <= el.clientWidth + 1 && el.clientHeight > el.querySelector('.notif-head').offsetHeight;
+      return {fits, left: r.left, right: r.right, top: r.top, bottom: r.bottom, scrollY,
+        scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, clientHeight: el.clientHeight,
+        head: el.querySelector('.notif-head').offsetHeight};
     });
-    assert.ok(fits, 'Notification inbox clipped at ' + width + ' x ' + height);
+    assert.ok(box.fits, 'Notification inbox clipped at ' + width + ' x ' + height + ': ' + JSON.stringify(box));
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'notifClose');
     await page.keyboard.press(width === 320 ? 'Enter' : 'Escape');
