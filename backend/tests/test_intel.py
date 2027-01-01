@@ -778,7 +778,7 @@ def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs
     assert collected["duplicates_removed"] == 1
 
 
-def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing():
+def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing(monkeypatch):
     from app.chains.base import transfer
 
     def movement(token_id):
@@ -802,6 +802,15 @@ def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing():
     ))
     assert [item["token_id"] for item in collected["items"]] == ["10", "11", "12"]
     assert collected["duplicates_removed"] == 1
+
+    class ZeroIdHistory(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            return self.history_result(address, [movement(0), movement("9" * 72)], complete=True)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: ZeroIdHistory())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert [(edge["token_id"], edge["token_standard"]) for edge in result["edges"]] == [
+        (0, "ERC-721"), ("9" * 72, "ERC-721")]
 
 
 def test_trace_history_collector_reports_provider_record_limit():
