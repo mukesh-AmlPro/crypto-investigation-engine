@@ -1,4 +1,6 @@
 """S6.18.02 case-specific alert deadlines and escalation. TEST FIXTURE cases and alerts; e-mail is captured, never sent."""
+from datetime import datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -86,8 +88,38 @@ def test_the_python_and_sql_deadlines_agree():
     with connect() as db:
         rows = [dict(r) for r in db.execute("SELECT * FROM monitor_alerts")]
         late = {r[0] for r in db.execute(f"SELECT id FROM monitor_alerts WHERE {clause}", params)}
-        states = esc.for_alerts(db, rows)
+        states = esc.for_alerts(db, rows, now=NOW)
     assert late == {i for i, s in states.items() if s["overdue"]} and 0 < len(late) < len(names)
+
+
+def test_alert_page_keeps_one_cutoff_when_an_alert_falls_due_during_the_read(monkeypatch):
+    from app.intel import monitoring
+
+    save(ack_hours=3, min_severity="high")
+    _alert("crossing-case", "high", 2.9)
+    _alert("crossing-default", "critical", 3.9)
+    _alert("already-late", "critical", 5)
+    link("crossing-case")
+
+    class Clock(datetime):
+        reads = 0
+
+        @classmethod
+        def now(cls, tz=None):
+            cls.reads += 1
+            return NOW if cls.reads == 1 else NOW + timedelta(minutes=8)
+
+    monkeypatch.setattr(esc, "datetime", Clock)
+    monkeypatch.setattr(monitoring, "datetime", Clock)
+    page = client.get("/api/v1/monitoring/alerts").json()
+    late = {a["id"] for a in page["items"] if a["escalation"]["overdue"]}
+    assert late == {"already-late"}
+    assert page["overdue_count"] == len(late)
+    # A fresh read picks up both deadlines that have since passed.
+    updated = client.get("/api/v1/monitoring/alerts", params={"overdue": True}).json()
+    assert updated["overdue_count"] == 3
+    assert {a["id"] for a in updated["items"]} == {"crossing-case", "crossing-default", "already-late"}
+    assert all(a["escalation"]["overdue"] for a in updated["items"])
 
 
 def test_closed_cases_stop_escalating_and_reopening_resumes(records):
