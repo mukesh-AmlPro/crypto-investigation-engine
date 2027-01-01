@@ -4,17 +4,17 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 302 (CODE COMPLETE 1, TESTING 301), parents and subtasks.
+Audited entries: 301 (CODE COMPLETE 1, TESTING 300), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 302 |
+| Cited regression tests exist and run in hosted CI | 301 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 25 |
+| Production observation written down (owner to confirm) | 24 |
 | No production observation written down | 277 |
 
 ## Next step by batch
@@ -24,7 +24,7 @@ Audited entries: 302 (CODE COMPLETE 1, TESTING 301), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 31 |
-| Owner production check | 219 |
+| Owner production check | 218 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -77,7 +77,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.15.03 Historical valuation source comparison: Production check: open an ETH transfer's USD panel, press the compare button and confirm both prices, the pool and the difference.
 - [ ] S2.15.04 Consolidated wallet balance and volume snapshots: Check time and tokens of a busy wallet on production.
 - [ ] S2.16 Provider schema regression and partial coverage confidence: Owner production check of provider agreement, completeness and token anomaly results
-- [ ] S2.16.01 Independent provider disagreement: Owner production check on an EVM network after adding a free Blockscout PRO or Etherscan key
 - [ ] S2.16.03 Token decimal and denomination anomalies: Owner production check on a wallet that received an impostor USDT
 - [ ] S2.17.03 Source provenance: Owner review.
 
