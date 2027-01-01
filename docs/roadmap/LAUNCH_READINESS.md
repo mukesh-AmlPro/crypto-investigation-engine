@@ -8,7 +8,7 @@ Generated from the tracker of 2027-01-01 by `scripts/requirements_trace.py`. Do 
 |---|---|---|---|
 | Canonical roadmap completion | 87.61% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
 | Granular feature coverage | 82.2% | 157 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
-| Production acceptance | 44.06% | 245 / 556 entries (parents only: 56.81%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
+| Production acceptance | 44.6% | 248 / 556 entries (parents only: 56.81%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
 | Commercial launch readiness | 20.0% | 3 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
 
 ## History and denominators

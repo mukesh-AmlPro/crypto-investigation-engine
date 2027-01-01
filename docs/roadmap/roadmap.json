@@ -4911,9 +4911,9 @@
             {
               "id": "S6.16.01",
               "title": "Configurable behavioural rule builder",
-              "status": "TESTING",
-              "evidence": "custom_rules.py and monitor-custom-rules.js: up to 10 investigator-written rules per watched wallet over direction, amount, asset, sourced label and new counterparty; one custom_rule alert lists every match; saved as a set and audited. tests/test_custom_rules.py, scripts/tests/test_custom_rules_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "custom_rules.py and monitor-custom-rules.js: up to 10 investigator-written rules per watched wallet over direction, amount, asset, sourced label and new counterparty; one custom_rule alert lists every match; saved as a set and audited. tests/test_custom_rules.py, scripts/tests/test_custom_rules_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): on the QA watch 2cac35fc… of the real busy Ethereum wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43, two rules were saved as a set with PUT /api/v1/monitoring/watches/{id}/custom-rules (200; read back unchanged with 'max_rules 10' and the 15 label categories); an unknown label category and a negative amount were refused with 422. From the next checks (19:34-19:51 UTC) the rule 'small outgoing' (outgoing AND amount at most 0.5) raised one custom_rule alert per matching real transfer, titled 'Your rule matched: …', each listing the rule and the matched conditions ['outgoing', 'amount at most 0.5'], the counterparty, amount, block, confirmation depth and alert delay (about 51-65 s): 0.01646262, 0.0521162, 0.0096482, 0.00998326 and 0.02002196 ETH.",
+              "next": ""
             },
             {
               "id": "S6.16.02",
@@ -7910,9 +7910,9 @@
             {
               "id": "S10.6.01",
               "title": "Public company due-diligence dossier",
-              "status": "TESTING",
-              "evidence": "company_dossier.py: analyst-supplied dated references with allegation, charge, conviction and correction kept apart. tests/test_company_dossier.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "company_dossier.py: analyst-supplied dated references with allegation, charge, conviction and correction kept apart. tests/test_company_dossier.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): POST /api/v1/osint/company-dossier with one real public reference, the U.S. Department of Justice press release 'Binance and CEO Plead Guilty to Federal Charges in $4B Resolution' of 2023-11-21 (https://www.justice.gov/opa/pr/binance-and-ceo-plead-guilty-federal-charges-4b-resolution; title, date and the company's plea to Bank Secrecy Act, money-transmitting registration and IEEPA violations confirmed from the page, a stored copy of 2026-12-31, which DOJ now keeps under /archives/), kind conviction, returned the dossier with the reference unchanged, superseded false, coverage analyst_supplied_only, verification_status unverified, review_required true and the note that allegations, charges and convictions stay separate; an observation date in the future, an http:// link, a correction without the entry it corrects and a missing confirmation that the sources are public and permitted each answered 422. Nothing is stored by this endpoint. The registry number was entered as 'not recorded by the investigator'.",
+              "next": ""
             },
             {
               "id": "S10.6.02",
@@ -8362,9 +8362,9 @@
             {
               "id": "S11.9.01",
               "title": "Membership consumption",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: home shows consumed, reserved and remaining monthly allowance; scripts/tests/test_membership_consumption_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: home shows consumed, reserved and remaining monthly allowance; scripts/tests/test_membership_consumption_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/home and /api/v1/entitlements/me showed the Pro plan for UTC month 2027-01 with wallet searches used, in progress and remaining out of 500 and transaction searches out of 1,000, with 'Paid plan checkout is not enabled'; one real balance lookup of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 raised used from 109 to 110 and a refused lookup (invalid address, 422) changed nothing. The check also showed one wallet search 'in progress' for hours with none running (a reservation cut off by a restart); #930 releases such reservations after an hour, and after its deployment (main afc05019) the figures read used 110, in progress 0, remaining 390.",
+              "next": ""
             },
             {
               "id": "S11.9.02",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 85.86,
+    "subtask_weighted_completion_pct": 86.03,
     "parent_status_counts": {
       "ACCEPTED": 121,
       "TESTING": 76,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 212,
-      "ACCEPTED": 124,
+      "TESTING": 209,
+      "ACCEPTED": 127,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
