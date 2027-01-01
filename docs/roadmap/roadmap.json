@@ -4918,9 +4918,9 @@
             {
               "id": "S6.16.02",
               "title": "AND/OR rule combinations",
-              "status": "TESTING",
-              "evidence": "custom_rules.py: AND within a group, OR between groups; missing amounts never match. tests/test_custom_rules.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "custom_rules.py: AND within a group, OR between groups; missing amounts never match. tests/test_custom_rules.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 20:50-21:13 UTC, the owner's investigator account, QA watch 2cac35fc… on the real busy Ethereum wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the rule 'QA test (Claude): large ETH in, or any USDT' has two groups joined by OR: (incoming AND amount at least 100 AND asset ETH) OR (asset USDT). The real incoming transfer of 2,745.167713618362463031 ETH (tx 0xad7899f72fb3fe8a5987016045a6dab23e63def790b37a46681b5c98f64f1b2e, 21:10:35 UTC) raised one custom_rule alert at 21:12:07 listing the matched group ['incoming', 'amount at least 100', 'asset ETH']; the real outgoing transfer of 101.999979 ETH at 21:06:11 (amount and asset met, direction not) and the small outgoing transfers in the same period raised no custom_rule alert, so every condition of a group had to hold; a rule with two groups fired through one of them. Limit: the second group (USDT) could not fire on this watch, whose asset filter is ETH and applies first.",
+              "next": ""
             },
             {
               "id": "S6.16.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 87.26,
+    "subtask_weighted_completion_pct": 87.32,
     "parent_status_counts": {
       "ACCEPTED": 125,
       "TESTING": 72,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 188,
-      "ACCEPTED": 148,
+      "TESTING": 187,
+      "ACCEPTED": 149,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
