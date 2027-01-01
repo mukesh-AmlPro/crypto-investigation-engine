@@ -2560,9 +2560,9 @@
             {
               "id": "S3.19.05",
               "title": "Transaction split-view investigation",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the transaction page compares the open transaction with another one side by side: status, time, fee, amounts, and the addresses, assets and time they share, with exact decimal differences. Tests: scripts/tests/test_tx_compare_ui.cjs. Viewed with two real Ethereum transactions at 1280 and 360 px. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the transaction page compares the open transaction with another one side by side: status, time, fee, amounts, and the addresses, assets and time they share, with exact decimal differences. Tests: scripts/tests/test_tx_compare_ui.cjs. Viewed with two real Ethereum transactions at 1280 and 360 px. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 17:30 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): on the production transaction page (Chromium at 1280 and 360 px) the fake-USDT airdrop 0xb753fee2…f755 was compared side by side with 0x513d0210…1164: status, block, time, sender, called address, fee and risk of each, the amounts summed exactly ('200.4201 USDT解冻TG : usdtbtcb in 200 transfers' and '10 CASH in 2 transfers'), 'The second was 1548 days earlier than the first.', and 1 address in both (0x098b716b…2f96, 'paid to' in the first and 'paid from' in the second, with its labels); no horizontal overflow at 360 px and no script errors.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-25: the offline workspace (S3.19.04) is code complete. 2026-12-25: up to 12 named views per canvas (position, filters, folded branches, layout), kept with the saved canvas. Dragging moves only what is dragged: on a browser slowed down four times, one step takes 4 ms instead of about 670 ms with 300 addresses, and 35 ms with 2,000; a full redraw takes 0.5 s and 2 s. Tests: scripts/tests/test_canvas_views_ui.cjs; local Chrome run. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -2627,9 +2627,9 @@
             {
               "id": "S3.22.04",
               "title": "Exchange endpoint confidence",
-              "status": "TESTING",
-              "evidence": "2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 17:30 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the wallet page of 0x28c62ae5ad89faf45ee8d1d29d211c1cbd89c260, which sent to Binance 14, listed the exchange endpoint 0x28c6c062…1d60 named 'Binance', 'Binance 14', 'binance reserve wallets BUSD' with 1 deposit from the wallet, 0 withdrawals, asset ETH, confidence high and the basis '2 source(s); strongest: OFFICIALLY CONFIRMED'; exchange_reduces_risk false. (That deposit was 1 wei, so this wallet is most likely an address-poisoning sender imitating Binance 14's first characters.)",
+              "next": ""
             },
             {
               "id": "S3.22.05",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 81.95,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 84.34,
+    "subtask_weighted_completion_pct": 84.46,
     "parent_status_counts": {
       "ACCEPTED": 114,
       "TESTING": 83,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 238,
-      "ACCEPTED": 98,
+      "TESTING": 236,
+      "ACCEPTED": 100,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
