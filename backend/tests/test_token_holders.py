@@ -190,3 +190,20 @@ def test_route(chain):
     body = client.get(f"/api/v1/intel/contract/ethereum/{A}?section=holders")
     assert body.status_code == 200 and body.json()["concentration"]["all"]["top1"] == "50.00"
     assert client.get(f"/api/v1/intel/contract/ethereum/{A}?section=owners").status_code == 422
+
+
+def test_each_refusing_source_is_named_when_no_holder_list_comes(chain, monkeypatch):
+    """Production 2026-12-31: the public Blockscout server refused the server with 403, and only its reason was shown."""
+    monkeypatch.setenv("AMLPRO_BLOCKSCOUT_API_KEY", "test-only-key")
+    inner = base.TRANSPORT
+
+    def handler(request):
+        if "/tokens/" in request.url.path:
+            if request.url.host == "api.blockscout.com":
+                return httpx.Response(402, json={"error": "payment required"})
+            return httpx.Response(403, json={"message": "forbidden"})
+        return inner.handle_request(request)
+    monkeypatch.setattr(base, "TRANSPORT", httpx.MockTransport(handler))
+    note = read()["holders"]["note"]
+    assert "Blockscout PRO API:" in note and "Blockscout:" in note and "403" in note
+    assert "test-only-key" not in note

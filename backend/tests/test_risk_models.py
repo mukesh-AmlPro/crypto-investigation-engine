@@ -138,3 +138,34 @@ def test_replay_needs_sign_in(monkeypatch):
     monkeypatch.delitem(app.dependency_overrides, get_current_user, raising=False)
     anon = TestClient(app)
     assert anon.post("/api/v1/risk-models/atrm/replay", json={"inputs": TX}).status_code in (401, 403)
+
+
+def test_weight_sensitivity_applies_each_weight_and_puts_the_running_ones_back():
+    """S7.23 (R14): one weight changes at a time, a moved band is named, and the running weights are the same object afterwards."""
+    import importlib.util
+    from pathlib import Path
+
+    from app.intel import risk
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("risk_model_evidence", root / "backend" / "scripts" / "risk_model_evidence.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    running, seen = risk.WEIGHTS, []
+
+    def run(case):  # a stand-in scorer that reads the weights the way the real one does
+        seen.append(dict(risk.WEIGHTS))
+        score = 24 + risk.WEIGHTS["recency"] - 5 if case["id"] == "near" else 10
+        return {"band": risk.band(score), "score": score, "overrides": ["rule"] if case["id"] == "fixed" else []}
+
+    cases = [{"id": "near", "expect": ["Low"]}, {"id": "fixed", "expect": ["Low"]}]
+    out = script.weight_sensitivity(cases, run)
+    assert risk.WEIGHTS is running and out["set_by_minimum_rule"] == ["fixed"] and out["cases"] == 2
+    recency = {v["change_percent"]: v for v in next(f for f in out["factors"] if f["factor"] == "recency")["variants"]}
+    assert recency[20]["band_changed"] == ["near"] and recency[20]["outside_expected"] == ["near"] and recency[20]["weight"] == 6
+    assert recency[-20]["band_changed"] == [] and recency[50]["largest_score_change"] == 2.5
+    assert all(sum(w[k] != running[k] for k in running) <= 1 for w in seen), "only one weight may change at a time"
+    assert [f["factor"] for f in out["factors"]] == list(running)
+
+    stored = script.collect()["weight_sensitivity"]
+    assert stored["changes_percent"] == [-50, -20, 20, 50] and "not real outcomes" in stored["note"]
+    assert any(v["largest_score_change"] > 0 for f in stored["factors"] for v in f["variants"]), "a changed weight must change some weighted score"

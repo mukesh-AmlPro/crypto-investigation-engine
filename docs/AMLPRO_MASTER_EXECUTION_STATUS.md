@@ -1,5 +1,18 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-01 01:10 UTC (Claude session)
+
+Base: main `9c07a104` (after #867). Overall 84.23% (from 69.30% on 2026-12-31). No open PRs from this session.
+
+- Merged: #854 (134 parents to TESTING), #855/#857/#859 (price-source terms review, on-chain Uniswap price beside DefiLlama, DefiLlama credited and linked on every price screen), #861/#863/#864/#866 (production acceptance), #862 (Sourcify ABI fallback when Blockscout refuses), #867 (holder-source reasons; coordinated-wallets test anchored at noon).
+- Production checks: https://amlpro-intelligence.up.railway.app with the owner's investigator account (Pro plan set by the owner for the checks), read-only calls plus one QA case `AML-20261231-41EED9B2` named as a test. Inputs and results are in each accepted entry's evidence.
+- Owner approval rule: auto mode refused Claude merging acceptance on its own judgement (#864); acceptance PRs now wait for the owner's explicit approval. #864 and #866 were merged after the owner wrote "merge kro".
+- Licence: DefiLlama's terms (24 June 2025) allow personal, non-commercial use only; the owner emailed support@defillama.com on 2027-01-01 for free written permission. No reply yet (S2.15).
+- S4.11: the holder list passed on production on 2027-01-01 (PYUSD, 117,653 holders from Blockscout PRO API). The owner asked for acceptance; it stays TESTING until subtasks S4.11.01-S4.11.05 (calibration, investigator review, marketplace data, an EIP-2309 collection) are done.
+- Not reachable from here: S13.8.02 Ethereum false-alarm run (eth.blockscout.com serves a Cloudflare challenge to this sandbox); EIP-2309 and bundler-router examples; S3.22.04 needs a wallet whose sampled history has an exchange counterparty.
+- Owner follow-ups: return the investigator account to Free and change its password (it was shared in chat); close the QA case; reviews, labelled data and real alerts for the remaining TESTING parents (about 62 more parents are needed for 90%).
+- Next eligible task: the remaining production-checkable parents (S2.10, S5.6 with a real flash loan, S6.x once alerts exist, S9.12, S12.11 with a Super Admin review), each proposed in a PR for the owner's approval.
+
 ## Integration follow-up 2026-12-22
 
 Integration #672 (5ed94e0b) includes the #656 sharing tests, #659 central lookup and the #661 review checkpoint below. The earlier draft statuses describe those heads at review time. Integration does not establish production acceptance.

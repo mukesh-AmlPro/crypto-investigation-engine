@@ -101,25 +101,35 @@ document.addEventListener('click', e => {
 });
 
 async function initIntel() {
+  const account = signedInUser;
   const lists = api('/api/v1/labels?limit=0'); lists.catch(() => {});  // asked for together with the networks; used below
   try {
     const d = await api('/api/v1/chains');
+    if (account !== signedInUser) return;
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
     window.dispatchEvent(new Event('amlpro:networks-ready'));
     $('apiState').textContent = 'API connected';
     ['txNetwork', 'trNetwork', 'ccSrcNet', 'ccDstNet', 'wlNetwork', 'lbNetwork', 'snNetwork'].forEach(id => fillNetworkSelect(id, false));
     fillNetworkSelect('walletNetwork', true);
     if (typeof initFlowCanvas === 'function') initFlowCanvas();
-  } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
-  try { const l = await lists; CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
-    $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
-    $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
+  } catch (e) {
+    if (account !== signedInUser) return;
+    $('apiState').textContent = 'API unavailable'; notify(e.message, 'error');
+  }
+  // Only the label editor needs the catalogue. A slow response must not delay routing or keyboard access.
   const admin = signedInUser && signedInUser.role === 'super_admin';
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
   showPage();
   // A search started on the public website continues here after sign-in.
   let pending = null; try { pending = sessionStorage.getItem('amlpro_pending_search'); sessionStorage.removeItem('amlpro_pending_search'); } catch {}
   if (pending) { location.hash = '#overview'; $('quickInput').value = pending; $('quickForm').requestSubmit(); }
+  try {
+    const l = await lists;
+    if (account !== signedInUser) return;
+    CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+    $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
+    $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join('');
+  } catch {}
 }
 
 // ------------------------------------------------------------------ overview + quick search
@@ -508,6 +518,9 @@ function renderWallet(p) {
     `${dp.median_hours_before_next_out === null ? 'no in→out pairs' : 'funds typically leave after ' + esc(dp.median_hours_before_next_out) + ' h'} · ` +
     `${esc(Math.round(dp.night_share_utc_00_06 * 100))}% between 00:00 and 06:00 UTC${(dp.observations || []).length ? ' · ' + dp.observations.map(esc).join(' ') : ''} ` +
     `<span title="${esc(dp.note)}">(context only)</span></p>`);
+  // S3.18.02: timing workbench, per transfer or per transaction (grains kept apart), UTC
+  globalThis.lastWalletProfile = p;
+  if (p.timing && typeof timingHtml === 'function') $('wBehaviour').insertAdjacentHTML('beforeend', timingHtml(p.timing, 'transfer'));
   // Investigation assistant
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
   $('wAsstBadge').textContent = `${ast.findings.length} ${ast.findings.length === 1 ? 'lead' : 'leads'}`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
@@ -892,7 +905,7 @@ async function investigateTx(network, hash) {
       vis.limits.map(l => `<p>${esc(l.text)}${l.addresses ? ' ' + l.addresses.map(a => txAddr(a)).join(', ') : ''}</p>`).join('') + `<p class="hint">${esc(vis.note)}</p></div>`);
     const ts = t.token_safety;
     if (ts && ts.warnings.length) $('txAssistant').insertAdjacentHTML('afterbegin', '<div class="notice"><b>Possible fake token</b>' +
-      ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
+      ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.transfers > 1 ? ` (in ${Number(w.transfers)} transfers)` : ''}${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
       `<p class="hint">${esc(ts.note)}</p></div>`);
     if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
       globalThis.riskHistoryUi.attachTransaction(t);
@@ -2115,3 +2128,26 @@ $('txContractBtn').addEventListener('click', async () => {
     if (TX === transaction) button.disabled = false;
   }
 });
+
+// S3.18.02: 7×24 UTC grid and gap statistics. One event has no gap: statistics say "not available", never 0.
+function timingHtml(t, grain) {
+  const g = t[grain] || t.transfer, gp = g.gaps, span = v => v === null || v === undefined ? 'not available' :
+    v < 60 ? `${v} s` : v < 3600 ? `${(v / 60).toFixed(1)} min` : v < 86400 ? `${(v / 3600).toFixed(1)} h` : `${(v / 86400).toFixed(1)} days`;
+  const pick = ['transfer', 'transaction'].map(k => `<label><input type="radio" name="timingGrain" value="${k}"${k === grain ? ' checked' : ''}> per ${k}</label>`).join(' ');
+  const head = '<tr><th scope="col">UTC</th>' + g.grid.hours.map(h => `<th scope="col">${h}</th>`).join('') + '</tr>';
+  const body = g.grid.weekdays.map((d, i) => `<tr><th scope="row">${esc(d)}</th>` + g.grid.counts[i].map(n => `<td>${n || ''}</td>`).join('') + '</tr>').join('');
+  return `<details class="mt" id="wTiming" data-grain="${esc(grain)}"><summary>Timing (UTC), ${esc(g.grid.denominator)} ${esc(grain)}s</summary>` +
+    `<fieldset class="formrow" style="border:0;padding:0"><legend class="hint">Count</legend>${pick}</fieldset>` +
+    `<p class="hint">Gaps between consecutive ${esc(grain)}s (${esc(gp.gaps)}): shortest ${esc(span(gp.min))}, median ${esc(span(gp.median))}, mean ${esc(span(gp.mean))}, ` +
+    `90% within ${esc(span(gp.p90))}, longest ${esc(span(gp.max))}. First ${esc(gp.first_activity || 'not available')}, last ${esc(gp.last_activity || 'not available')}.` +
+    `${gp.not_available ? ' ' + esc(gp.not_available) : ''}</p>` +
+    `<div class="tablewrap"><table class="compact"><caption class="hint">${esc(grain)}s by weekday and hour, UTC (of ${esc(g.grid.denominator)})</caption>${head}${body}</table></div>` +
+    `<p class="hint">${esc(t.note)} ${esc(t.methodology)}</p></details>`;
+}
+document.addEventListener('change', ev => {
+  if (ev.target && ev.target.name === 'timingGrain' && globalThis.lastWalletProfile && globalThis.lastWalletProfile.timing) {
+    const box = document.getElementById('wTiming');
+    if (box) { box.outerHTML = timingHtml(globalThis.lastWalletProfile.timing, ev.target.value); const again = document.getElementById('wTiming'); if (again) again.open = true; }
+  }
+});
+globalThis.timingHtml = timingHtml;

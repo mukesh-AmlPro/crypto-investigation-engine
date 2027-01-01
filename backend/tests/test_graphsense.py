@@ -72,3 +72,38 @@ def test_import_refuses_when_disk_would_be_too_full(monkeypatch):
     monkeypatch.setattr(shutil, "disk_usage", lambda p: U(500 * 1048576, 400 * 1048576, 100 * 1048576))
     r = TestClient(app).post("/api/v1/admin/datasets/graphsense/import", json={"max_tags": 300000})
     assert r.status_code == 507 and "Nothing imported" in r.json()["detail"]
+
+
+def test_etherscan_market_pack_is_not_darknet_and_stored_rows_are_corrected():
+    """S7.16.01 (2027-01-01): Etherscan's "market" label page is not a list of darknet markets. TEST FIXTURE data."""
+    bridge, shop = "0x" + "1a" * 20, "0x" + "2b" * 20
+    pack = f"""title: Etherscan market labels
+category: market
+source: https://etherscan.io/accounts/label/market
+tags:
+- address: '{bridge}'
+  currency: ETH
+  label: Test bridge
+- address: '{shop}'
+  currency: ETH
+  label: Test darknet shop
+  source: https://example.test/darknet
+- address: '{shop}'
+  currency: ETH
+  label: Test dark market concept
+  category: dark_market
+"""
+    tags, _ = graphsense.parse_pack("p.yaml", pack)
+    assert [(t["label"], t["category"]) for t in tags] == [("Test bridge", "other"), ("Test darknet shop", "darknet"),
+                                                            ("Test dark market concept", "darknet")]
+    from app.intel.labels import add_label
+    with connect() as db:
+        old = add_label(db, network="ethereum", address=bridge, label="Old bridge", category="darknet", classification="PUBLICLY REPORTED",
+                        source=graphsense.SOURCE, source_url="https://etherscan.io/accounts/label/market", origin="graphsense")
+        keep = add_label(db, network="ethereum", address=shop, label="Old shop", category="darknet", classification="PUBLICLY REPORTED",
+                         source=graphsense.SOURCE, source_url="https://example.test/darknet", origin="graphsense")
+        assert graphsense.correct_stored_categories(db) == 1
+        assert graphsense.correct_stored_categories(db) == 0
+        cats = dict(db.execute("SELECT id, category FROM address_labels WHERE id IN (?,?)", (old["id"], keep["id"])).fetchall())
+        audited = db.execute("SELECT COUNT(*) FROM audit_log WHERE action='dataset.graphsense_category_corrected'").fetchone()[0]
+    assert cats == {old["id"]: "other", keep["id"]: "darknet"} and audited >= 1

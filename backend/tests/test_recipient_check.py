@@ -85,3 +85,13 @@ def test_failed_receipts_neither_plant_an_address_nor_hide_real_dust():
     dust["status"] = "success"
     profile["transfers"].append(dict(dust, status="pending", amount="1000", flags=[]))
     assert warning in {w["code"] for w in assess(profile, FAKE, [], None)["warnings"]}
+
+
+def test_token_safety_gives_one_warning_per_token_with_a_count():
+    """A spam airdrop repeats one fake token in hundreds of transfers (seen on production 2027-01-01). TEST FIXTURE data."""
+    from app.intel.recipient_check import token_safety
+    fake = {"kind": "token", "asset": "USD\u0422", "contract": "0x" + "6a" * 20}
+    other = {"kind": "token", "asset": "U\u0405DC", "contract": "0x" + "7b" * 20}
+    r = token_safety("ethereum", [fake] * 200 + [other, {**fake, "contract": fake["contract"].upper().replace("0X", "0x")}])
+    assert r["token_transfers_checked"] == 202
+    assert [(w["contract"], w["transfers"]) for w in r["warnings"]] == [(fake["contract"], 201), (other["contract"], 1)]

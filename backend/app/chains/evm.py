@@ -1183,12 +1183,60 @@ class EVMChain(ChainAdapter):
                             "note": "Provider-reported deployment metadata; creator does not establish beneficial ownership or control."}
         return evidence
 
+    SOURCIFY = "https://sourcify.dev/server/v2/contract"
+    SOURCIFY_FIELDS = "abi,compilation,runtimeMatch,creationMatch,proxyResolution"
+
+    @staticmethod
+    def _abi_entries(abi: list) -> list[dict]:
+        entries = []
+        for item in abi[:500]:
+            if not isinstance(item, dict):
+                continue
+            entry = dict(item)
+            if entry.get("type") == "function":
+                try:
+                    signature = function_signature(entry)
+                    entry["signature"] = signature
+                    entry["selector"] = function_selector(signature)
+                except (TypeError, ValueError):
+                    entry["selector"] = None
+            entries.append(entry)
+        return entries
+
+    async def _sourcify_contract(self, address: str) -> dict | None:
+        """Verified ABI from Sourcify (free, no key; one contract per request, as its usage rules ask), or None when it has no match."""
+        url = f"{self.SOURCIFY}/{self.chain_id}/{address}"
+        data = await self.request("GET", url, params={"fields": self.SOURCIFY_FIELDS}, not_found_ok=True, source="Sourcify", attempts=1)
+        abi = data.get("abi") if isinstance(data, dict) else None
+        runtime, creation = (data or {}).get("runtimeMatch"), (data or {}).get("creationMatch")
+        if not isinstance(abi, list) or not abi or not ({runtime, creation} & {"match", "exact_match"}):
+            return None
+        entries = self._abi_entries(abi)
+        compilation = data.get("compilation") if isinstance(data.get("compilation"), dict) else {}
+        optimizer = ((compilation.get("compilerSettings") or {}).get("optimizer") or {}) if isinstance(compilation.get("compilerSettings"), dict) else {}
+        proxy = data.get("proxyResolution") if isinstance(data.get("proxyResolution"), dict) else {}
+        exact = "exact_match" in (runtime, creation)
+        return {
+            "network": self.id, "address": address, "provider_verified": True,
+            "contract_name": compilation.get("name") if isinstance(compilation.get("name"), str) else None,
+            "compiler_version": compilation.get("compilerVersion") if isinstance(compilation.get("compilerVersion"), str) else None,
+            "match_flags": {"is_partially_verified": not exact, "is_fully_verified": exact},
+            "optimization_enabled": optimizer.get("enabled") if isinstance(optimizer.get("enabled"), bool) else None,
+            "proxy_type": proxy.get("proxyType") if proxy.get("isProxy") is True and isinstance(proxy.get("proxyType"), str) else None,
+            "implementations": [{"address_hash": i.get("address"), "name": i.get("name")} for i in (proxy.get("implementations") or [])[:20]
+                                if isinstance(i, dict) and isinstance(i.get("address"), str)] if proxy.get("isProxy") is True else [],
+            "abi": entries, "abi_entries": len(entries), "abi_truncated": len(abi) > 500,
+            "creation_evidence": await self.creation_evidence(address),
+            "verification_source": "Sourcify",
+            "verification_note": ("Verification status and ABI are reported by Sourcify (runtime match: "
+                                  f"{runtime or 'none'}, creation match: {creation or 'none'}); AMLPro has not independently audited the source code."),
+            "source": "Sourcify", "source_url": url, "retrieved_at": now_iso(),
+        }
+
     async def inspect_contract(self, address: str) -> dict:
-        """Fetch verified contract ABI metadata from an available Blockscout API."""
+        """Fetch verified contract ABI metadata from an available Blockscout API, then Sourcify when Blockscout has none or refuses."""
         address = self.validate(address)
         candidates = [(kind, url) for kind, url in self.history_candidates() if kind == "blockscout"]
-        if not candidates:
-            raise NotConfigured(f"{self.name} contract ABI lookup needs a Blockscout API source; configure a Blockscout URL or key.")
         errors = []
         for _, api_base in candidates:
             is_pro = "api.blockscout.com" in api_base
@@ -1197,7 +1245,7 @@ class EVMChain(ChainAdapter):
             url = f"{api_base}/smart-contracts/{address}"
             try:
                 data = await self.request("GET", url, params=params, not_found_ok=True, source=source)
-            except SourceUnavailable as exc:
+            except (SourceUnavailable, NotConfigured, RateLimited) as exc:  # a 403 from bot protection arrives as NotConfigured
                 errors.append(str(exc))
                 continue
             if not data or data.get("is_verified") is not True:
@@ -1210,19 +1258,7 @@ class EVMChain(ChainAdapter):
                     abi = None
             if not isinstance(abi, list) or not abi:
                 continue
-            entries = []
-            for item in abi[:500]:
-                if not isinstance(item, dict):
-                    continue
-                entry = dict(item)
-                if entry.get("type") == "function":
-                    try:
-                        signature = function_signature(entry)
-                        entry["signature"] = signature
-                        entry["selector"] = function_selector(signature)
-                    except (TypeError, ValueError):
-                        entry["selector"] = None
-                entries.append(entry)
+            entries = self._abi_entries(abi)
             creation_evidence = await self.creation_evidence(address)
             return {
                 "network": self.id, "address": address,
@@ -1241,6 +1277,15 @@ class EVMChain(ChainAdapter):
                 "verification_note": "Verification status and ABI are reported by the explorer provider; AMLPro has not independently audited the source code.",
                 **self.provenance(url), "source": source,
             }
+        try:
+            found = await self._sourcify_contract(address)
+        except (SourceUnavailable, NotConfigured, RateLimited) as exc:
+            errors.append(str(exc))
+            found = None
+        if found:
+            if errors:
+                found["verification_note"] += " The explorer could not be read, so Sourcify was used."
+            return found
         if errors:
             raise SourceUnavailable(f"{self.name} contract ABI provider unavailable: {'; '.join(errors)[:400]}")
-        raise NotFound("No verified contract ABI was returned by the configured Blockscout source.")
+        raise NotFound("No verified contract ABI was returned by Blockscout or Sourcify.")
