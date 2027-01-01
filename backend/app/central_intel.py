@@ -21,7 +21,9 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from app.chains.evm_config import EVM_CONFIG
 from app.db import connect
+from app.intel.labels import CURRENT_LABEL
 
 EVM_NETS = {"ethereum", "bnb-smart-chain", "polygon", "avalanche-c", "arbitrum-one", "optimism", "base"}
 STRONG = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
@@ -151,17 +153,33 @@ def ensure_schema(db):
                   seconds REAL NOT NULL, data_json TEXT NOT NULL)""")
 
 
+# Use the same active, approved, unexpired shared rows for the recount and all its breakdowns.
+# Fold EVM and Bitcoin Bech32 in SQLite, including older imports. Preserve case in Base58.
+_EVM_SQL = ", ".join(f"'{network}'" for network in sorted(EVM_CONFIG))
+SHARED_LABELS = f"""SELECT network,
+    CASE WHEN network IN ({_EVM_SQL}) OR (network = 'bitcoin' AND address LIKE 'bc1%')
+         THEN lower(trim(address)) ELSE trim(address) END AS address,
+    label, category, classification, entity, source, evidence_reference, source_url
+    FROM address_labels WHERE {CURRENT_LABEL} AND tenant_id IS NULL AND review_status='approved'
+    AND classification<>'USER-ADDED NOTE' AND trim(network)<>'' AND trim(address)<>''"""
+
+
 def _union_sql(tables: set) -> str:
     parts = []
     if "address_labels" in tables:
-        parts.append("SELECT network AS n, address AS a, 'labels' AS layer FROM address_labels WHERE active=1 "
-                     "AND classification<>'USER-ADDED NOTE' AND tenant_id IS NULL")
+        parts.append(f"""SELECT network AS n, address AS a, 'labels' AS layer,
+            CASE WHEN classification IN ('OFFICIALLY CONFIRMED','INDEPENDENTLY VERIFIED')
+                 THEN CASE WHEN trim(source)<>'' AND (trim(evidence_reference)<>'' OR trim(source_url)<>'')
+                           THEN 2 ELSE 1 END
+                 ELSE 0 END AS verified
+            FROM ({SHARED_LABELS})""")
     if "mbal_labels" in tables:
         parts.append("SELECT CASE net WHEN 1 THEN 'ethereum' WHEN 2 THEN 'bitcoin' WHEN 3 THEN 'bnb-smart-chain' WHEN 4 THEN 'polygon' "
                      "WHEN 5 THEN 'avalanche-c' END, CASE WHEN typeof(address)='blob' THEN '0x'||lower(hex(address)) ELSE address END, "
-                     "'unverified' FROM mbal_labels")
+                     "'unverified', 0 FROM mbal_labels")
     if "bitcoinheist_observed" in tables:
-        parts.append("SELECT 'bitcoin', address, 'research' FROM bitcoinheist_observed")
+        parts.append("SELECT 'bitcoin', CASE WHEN address LIKE 'bc1%' THEN lower(address) ELSE address END, "
+                     "'research', 0 FROM bitcoinheist_observed")
     return " UNION ALL ".join(parts)
 
 
@@ -175,24 +193,41 @@ def compute() -> dict:
         union = _union_sql(tables)
         per_net = {}
         layers_per_net = {}
+        verified = referenced = label_rows = overlap = 0
         if union:
-            for r in db.execute(f"SELECT n, COUNT(*) FROM (SELECT DISTINCT n, a FROM ({union})) GROUP BY n ORDER BY 2 DESC"):
-                per_net[r[0]] = r[1]
-            for r in db.execute(f"SELECT n, layer, COUNT(*) FROM (SELECT DISTINCT n, a, layer FROM ({union})) GROUP BY n, layer"):
-                layers_per_net.setdefault(r[0], {})[r[1]] = r[2]
+            # One grouping of the union replaces two disk sorts. A pair may occur in many layers
+            # or carry several classifications, but has only one strongest reference status.
+            query = f"""WITH records(n, a, layer, verified) AS ({union}),
+                pairs AS (
+                    SELECT n, a, SUM(layer='labels') AS labels, MAX(layer='unverified') AS unverified,
+                           MAX(layer='research') AS research, MAX(verified) AS strongest
+                    FROM records WHERE n IS NOT NULL AND a IS NOT NULL AND a<>''
+                    GROUP BY n, a
+                )
+                SELECT n, COUNT(*), SUM(labels>0), SUM(unverified), SUM(research), SUM(labels),
+                       SUM(strongest>0), SUM(strongest=2), SUM((labels>0)+unverified+research>1)
+                FROM pairs GROUP BY n ORDER BY 2 DESC, n"""
+            for network, total, labelled, unverified, research, rows, strong, cited, shared in db.execute(query):
+                per_net[network] = total
+                layers = {"labels": labelled, "unverified": unverified, "research": research}
+                layers_per_net[network] = {k: v for k, v in layers.items() if v}
+                label_rows += rows
+                verified += strong
+                referenced += cited
+                overlap += shared
         layer_totals = {}
         for net in layers_per_net.values():
             for k, v in net.items():
                 layer_totals[k] = layer_totals.get(k, 0) + v
         sanc = {r[0]: r[1] for r in db.execute("SELECT source, COUNT(DISTINCT address_key) FROM sanctions_addresses WHERE active=1 GROUP BY source")} \
             if "sanctions_addresses" in tables else {}
-        verified = db.execute("SELECT COUNT(DISTINCT network||':'||address) FROM address_labels WHERE active=1 AND classification IN "
-                              "('OFFICIALLY CONFIRMED','INDEPENDENTLY VERIFIED')").fetchone()[0] if "address_labels" in tables else 0
         data = {"consolidated_unique_addresses": sum(per_net.values()), "by_network": per_net, "layers_by_network": layers_per_net,
                 "unique_addresses_by_layer": layer_totals, "official_sanctions_unique_addresses": sanc,
-                "verified_label_addresses": verified,
-                "note": "Unique (network, address) pairs across labels, MBAL and research observations, with EVM case folded. "
-                        "An address in several layers counts once in the total and once in each layer."}
+                "shared_label_records": label_rows, "multi_layer_addresses": overlap,
+                "verified_label_addresses": verified, "referenced_verified_addresses": referenced,
+                "note": "Each network and address counts once across current approved shared labels, MBAL and research. "
+                        "Addresses can appear in multiple layers. Only confirmed or independently verified shared labels "
+                        "count toward the verified subset. A recorded reference does not establish reuse rights."}
         secs = round(time.time() - t0, 1)
         ensure_schema(db)
         db.execute("INSERT INTO central_intel_snapshots (computed_at, seconds, data_json) VALUES (?,?,?)",
@@ -204,7 +239,14 @@ def latest(db) -> dict | None:
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='central_intel_snapshots'").fetchone():
         return None
     r = db.execute("SELECT * FROM central_intel_snapshots ORDER BY id DESC LIMIT 1").fetchone()
-    return {"computed_at": r["computed_at"], "seconds": r["seconds"], **json.loads(r["data_json"])} if r else None
+    if not r:
+        return None
+    data = json.loads(r["data_json"])
+    if "referenced_verified_addresses" not in data:
+        # Preserve the historical snapshot on disk. The old verified total included private labels.
+        data["verified_label_addresses"] = None
+        data["note"] = "This snapshot predates shared label checks. Run a recount before using these totals."
+    return {"computed_at": r["computed_at"], "seconds": r["seconds"], **data}
 
 
 def recount_background() -> bool:
