@@ -2634,9 +2634,9 @@
             {
               "id": "S3.22.05",
               "title": "Private wallet tags",
-              "status": "TESTING",
-              "evidence": "2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from test contents; run in hosted CI): backend/tests/test_threat_sharing.py, backend/tests/test_risk_golden.py, backend/tests/test_ai_permissions.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from test contents; run in hosted CI): backend/tests/test_threat_sharing.py, backend/tests/test_risk_golden.py, backend/tests/test_ai_permissions.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a private note 'QA test (Claude): address-poisoning sender…' was added on 0x087238209bac1d2985b12d7a4be5bd75daa17243: stored as USER-ADDED NOTE, low confidence, source 'User note by podarmukesh1996@gmail.com', workspace tenant default; it showed on the wallet page and the risk result stayed 60 before and after (notes are not used for risk); the note was then deleted (200 removed).",
+              "next": ""
             },
             {
               "id": "S3.22.06",
@@ -5841,9 +5841,9 @@
             {
               "id": "S7.15.06",
               "title": "P2P behavioural indicators",
-              "status": "TESTING",
-              "evidence": "2026-12-25: four facts over USDT and USDC with value, limit, result and other explanations; under 20 transfers gives no result; not calibrated, no statement about a person. Nine real TRON wallets read: three with too few transfers, six met one or two facts. Route GET /api/v1/intel/p2p-indicators/{network}/{address}. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_token_identity.py, scripts/tests/test_identity_cards_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "The limits are untested because no known trader wallet was available. Production check."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: four facts over USDT and USDC with value, limit, result and other explanations; under 20 transfers gives no result; not calibrated, no statement about a person. Nine real TRON wallets read: three with too few transfers, six met one or two facts. Route GET /api/v1/intel/p2p-indicators/{network}/{address}. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_token_identity.py, scripts/tests/test_identity_cards_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): P2P indicators for the Tron address TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs: 156 USDT/USDC transfers read (enough), 1 of 4 facts fits ('Money in both directions'); 'many one-off counterparties' (34 addresses, 23%, limit 15 and 70%), 'round amounts of a similar size' and 'money stays only a short time' do not, each with value, limit and result, and the statement that this is not a finding because other uses leave the same picture. The limits remain uncalibrated: no known trader wallet was available.",
+              "next": "Limits are not calibrated: no known trader wallet was available."
             },
             {
               "id": "S7.15.07",
@@ -6159,9 +6159,9 @@
             {
               "id": "S7.22.02",
               "title": "Exchange protocol directory",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a directory of 122 names from the bundled lists (exchanges, protocols, bridges, one mixer, mining pools, companies behind a brand), each with source and date; licence status is always \"not known\" (`backend/app/intel/directory.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "More names only from licensed or official lists; most entries are mining pools."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a directory of 122 names from the bundled lists (exchanges, protocols, bridges, one mixer, mining pools, companies behind a brand), each with source and date; licence status is always \"not known\" (`backend/app/intel/directory.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the directory listed all 122 names from the bundled lists (kinds exchange, DeFi protocol, bridge, mixer, mining pool, company behind a brand; 50 shown per page), each with networks, wallet count and sources with date (for example Binance: 39 wallets on bitcoin, BNB Smart Chain, Ethereum and Tron from Binance's proof-of-reserves list, with its legal names BAM Trading Services Inc and BAM Management US Holdings Inc); a search for Binance found it; the note says a missing name says nothing and a listed name is not approved or safe.",
+              "next": ""
             },
             {
               "id": "S7.22.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 80.61,
+    "subtask_weighted_completion_pct": 80.79,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 196,
+      "TESTING": 193,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 87,
+      "ACCEPTED": 90,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
