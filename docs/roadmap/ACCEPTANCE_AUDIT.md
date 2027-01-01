@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 421 (CODE COMPLETE 55, TESTING 366), parents and subtasks.
+Audited entries: 416 (CODE COMPLETE 55, TESTING 361), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 421 |
+| Cited regression tests exist and run in hosted CI | 416 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 39 |
-| No production observation written down | 382 |
+| No production observation written down | 377 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 421 (CODE COMPLETE 55, TESTING 366), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 42 |
-| Owner production check | 309 |
+| Owner production check | 304 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -112,7 +112,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
-- [ ] S3.16 Bitcoin clustering and dynamic entity profiles: Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
 - [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
@@ -164,7 +163,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S5.4 Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence: Production check with a signed-in owner
 - [ ] S5.8 Protocol dependency and security observatory: Owner review of one protocol.
 - [ ] S5.8.01 Protocol dependency graph: Production check. Roles, mappings and unusual getters are not found; large protocols reach the 40-address limit.
 - [ ] S5.8.02 Protocol contagion indicators: Production check. Dependencies beyond the limits can be missed; amounts at risk are not measured.
@@ -257,7 +255,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S7.8 Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status: Production check with a signed-in owner
-- [ ] S7.11 Risk-change history: why and when a score changed: Production check with a signed-in owner
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
@@ -420,7 +417,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S10.5 IP and ASN context (public, rate-limited): Owner production check with a public IP
 - [ ] S10.6 Company registry and adverse media from public sources (dated, with corrections): Owner check with live news. Company records are not yet in the case report.
 - [ ] S10.6.01 Public company due-diligence dossier: Owner production check
 - [ ] S10.6.02 Crypto business licence evidence register: Owner production check
@@ -487,7 +483,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S12.8 Public methodology, data-source and limitations pages, plus "How to read AMLPro findings" panel: Production check with a signed-in owner
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
 - [ ] S12.12.01 Public platform status and incident history: Owner production check: open /status

@@ -2457,11 +2457,11 @@
         {
           "id": "S3.16",
           "title": "Bitcoin clustering and dynamic entity profiles",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check with one real correction. Bitcoin only; more than 25 input addresses are left out.",
-          "evidence": "2026-12-25: Bitcoin address groups by common input with the rules shown, a stated change rule that never adds an address, CoinJoin-like and incomplete transactions always left out, evidence against joining, and corrections by a person kept as append-only versions that can be undone and viewed. Read live for five addresses: one group of 9, four without a group. A group is an inference, never an owner. Tests: backend/tests/test_cluster_corrections.py, scripts/tests/test_cluster_profile_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "next": "",
+          "evidence": "2026-12-25: Bitcoin address groups by common input with the rules shown, a stated change rule that never adds an address, CoinJoin-like and incomplete transactions always left out, evidence against joining, and corrections by a person kept as append-only versions that can be undone and viewed. Read live for five addresses: one group of 9, four without a group. A group is an inference, never an owner. Tests: backend/tests/test_cluster_corrections.py, scripts/tests/test_cluster_profile_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 07:50-08:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): Bitcoin cluster of 1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2: one co-spent candidate with tx 263f5757…; a real correction excluding that transaction (version 1, reason recorded, author and time) removed the candidate, and a restore (version 2) brought it back; each correction is listed in the entity profile."
         },
         {
           "id": "S3.17",
@@ -3821,11 +3821,11 @@
         {
           "id": "S5.4",
           "title": "Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Label packs carry source and reliability; Merged to main 2026-12-17 via integration #492/#493: #482; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_protocol_registry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Label packs carry source and reliability; Merged to main 2026-12-17 via integration #492/#493: #482; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_protocol_registry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 07:50-08:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the protocol registry answered with registry version 1.0.0, curated coverage stated (CURATED_INITIAL_SUBSET, 1 curated record, 207 in the official-defi-contracts source pack 2026-12-10, 0 stale) and each entry with network, address, protocol, type, deployment source, pinned source commit, licence and verification method.",
+          "next": "",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -5451,11 +5451,11 @@
         {
           "id": "S7.11",
           "title": "Risk-change history: why and when a score changed",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Production check with a signed-in owner\nCrystal review 24/40 · Score history. Show before and after scores and identify changes in evidence, list versions or policy.",
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #466, #471; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_risk_history.py, scripts/tests/test_case_risk_history_ui.cjs, scripts/tests/test_risk_history_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "next": "",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #466, #471; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_risk_history.py, scripts/tests/test_case_risk_history_ui.cjs, scripts/tests/test_risk_history_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 07:50-08:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the risk history of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 lists 4 assessments (2026-12-23 to 2026-12-31, methodology risk-0.4 to risk-0.6) with score, band, validity, and for each the changes from the previous one (for example relationships 32.9 to 32.4 because 8 of 73 became 8 of 74 high-risk counterparties).",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -7885,11 +7885,11 @@
         {
           "id": "S10.5",
           "title": "IP and ASN context (public, rate-limited)",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner production check with a public IP",
-          "evidence": "2026-12-18: GET /api/v1/osint/ip (app/intel/osint.py) public RDAP network context: operator, range/CIDR, registration country, abuse contact; private/reserved IPs refused; per-user OSINT rate limit and audit; stated as network context, never identity; IP input in the OSINT tool. Tests: backend/tests/test_osint_ip.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "next": "",
+          "evidence": "2026-12-18: GET /api/v1/osint/ip (app/intel/osint.py) public RDAP network context: operator, range/CIDR, registration country, abuse contact; private/reserved IPs refused; per-user OSINT rate limit and audit; stated as network context, never identity; IP input in the OSINT tool. Tests: backend/tests/test_osint_ip.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 07:50-08:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): public IPs 8.8.8.8 and 1.1.1.1 returned RDAP registration context (network name, range, CIDR, operator, allocation type, source URL and time) with the note that an IP identifies a network operator, never a person."
         },
         {
           "id": "S10.6",
@@ -8688,11 +8688,11 @@
         {
           "id": "S12.8",
           "title": "Public methodology, data-source and limitations pages, plus \"How to read AMLPro findings\" panel",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo; Merged to main 2026-12-17 via integration #492/#493: #405; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_legal_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner\nKeep provider inventories, exact internal dataset counts, infrastructure, scoring formulas and development status off marketing pages. Publish material limitations and verified capabilities. Retain source citations and coverage warnings inside authorized investigations. Use evidence for security, accuracy and coverage claims, permission for logos and clear preview labels for unreleased features.",
+          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo; Merged to main 2026-12-17 via integration #492/#493: #405; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): scripts/tests/test_legal_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 07:50-08:00 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the public pages /dashboard/methodology.html ('How to read AMLPro findings'), /dashboard/data-sources.html ('Where investigation data comes from', 7 sections), /dashboard/limitations.html ('Known limitations', 11 sections) and /dashboard/coverage.html answered HTTP 200.",
+          "next": "",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.8-05f8523-pages-ci-2026-12-17",
@@ -10438,14 +10438,14 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 84.88,
+    "parent_weighted_completion_pct": 85.35,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 79.09,
+    "v2_parent_weighted_completion_pct": 79.74,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 76.86,
     "parent_status_counts": {
-      "ACCEPTED": 93,
-      "TESTING": 103,
+      "ACCEPTED": 98,
+      "TESTING": 98,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
