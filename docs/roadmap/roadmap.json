@@ -9204,11 +9204,11 @@
         {
           "id": "S12.11",
           "title": "Public \"Report incorrect attribution\" form feeding the correction centre (S7.13)",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check: Control centre → Attribution correction reports, open COR-20270101-2F0E0A and reject it as a QA test.",
-          "evidence": "2026-12-18: public page /correction and POST /api/v1/public/attribution-corrections (honeypot, address validation, consent, 5 per hour per salted client hash) store reports for Super Admin review; GET /api/v1/admin/attribution-corrections shows each report with the address's current labels and POST .../{ref}/review accepts (linking the labels for the normal versioned correction) or rejects; no label changes automatically; linked from the home page footer and the legal page. Tests: backend/tests/test_public_corrections.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01: production check: a QA test report was sent through the public form (reference COR-20270101-2F0E0A, answered 'will be reviewed by a person. Nothing changes automatically'). The owner could not find where to review it: the admin API existed but the Control centre had no screen. Added frontend/correction-review.js: an 'Attribution correction reports' card for the Super Admin (waiting, accepted, rejected, all; facts, current labels, accept or reject with a note; accepting changes no label by itself). Test: scripts/tests/test_correction_review_ui.cjs."
+          "next": "",
+          "evidence": "2026-12-18: public page /correction and POST /api/v1/public/attribution-corrections (honeypot, address validation, consent, 5 per hour per salted client hash) store reports for Super Admin review; GET /api/v1/admin/attribution-corrections shows each report with the address's current labels and POST .../{ref}/review accepts (linking the labels for the normal versioned correction) or rejects; no label changes automatically; linked from the home page footer and the legal page. Tests: backend/tests/test_public_corrections.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01: production check: a QA test report was sent through the public form (reference COR-20270101-2F0E0A, answered 'will be reviewed by a person. Nothing changes automatically'). The owner could not find where to review it: the admin API existed but the Control centre had no screen. Added frontend/correction-review.js: an 'Attribution correction reports' card for the Super Admin (waiting, accepted, rejected, all; facts, current labels, accept or reject with a note; accepting changes no label by itself). Test: scripts/tests/test_correction_review_ui.cjs. 2027-01-01 owner production check: after #873 was deployed, the owner opened Control centre → Attribution correction reports as Super Admin, found the QA report COR-20270101-2F0E0A sent through the public /correction form and rejected it as a QA test (owner: 'done'). Proposed for acceptance, pending the owner's approval of this pull request."
         },
         {
           "id": "S12.12",
@@ -10438,14 +10438,14 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 84.69,
+    "parent_weighted_completion_pct": 84.79,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 78.83,
+    "v2_parent_weighted_completion_pct": 78.96,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 76.86,
     "parent_status_counts": {
-      "ACCEPTED": 91,
-      "TESTING": 105,
+      "ACCEPTED": 92,
+      "TESTING": 104,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
