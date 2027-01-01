@@ -5902,9 +5902,9 @@
             {
               "id": "S7.16.04",
               "title": "Custom risk-tier address lists",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/risk_tiers.py workspace risk-tier lists: GET/POST/DELETE /api/v1/intel/risk-tiers, tiers watch/elevated/high/block-review only (no lowering tier), workspace-private, validated addresses, 5,000-entry cap, audited set/remove, newest entry replaces the old one. Wallet profile shows workspace_risk_tier and the exposure breakdown files tiered counterparties as workspace-<tier> only where no sanctions or high-risk category applies. 'Set tier' form on the wallet page. Tests: backend/tests/test_risk_tiers.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/risk_tiers.py workspace risk-tier lists: GET/POST/DELETE /api/v1/intel/risk-tiers, tiers watch/elevated/high/block-review only (no lowering tier), workspace-private, validated addresses, 5,000-entry cap, audited set/remove, newest entry replaces the old one. Wallet profile shows workspace_risk_tier and the exposure breakdown files tiered counterparties as workspace-<tier> only where no sanctions or high-risk category applies. 'Set tier' form on the wallet page. Tests: backend/tests/test_risk_tiers.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the poisoning sender 0x087238209bac1d2985b12d7a4be5bd75daa17243 was put on the workspace tier 'watch' with a QA reason; the list showed it, its wallet profile showed workspace_risk_tier watch with the reason, a lowering tier ('low') was refused with 400, and the entry was removed again (list empty afterwards).",
+              "next": ""
             },
             {
               "id": "S7.16.05",
@@ -5935,7 +5935,7 @@
               "id": "S7.17.01",
               "title": "Configurable jurisdiction policy templates",
               "status": "TESTING",
-              "evidence": "2026-12-18: app/policy_templates.py workspace policy from jurisdiction templates (generic/IN/US/UK): review score threshold, categories always reviewed, authority, record-keeping period, notes; GET/PUT /api/v1/workspace/policy and /history, every save versioned and audited; template values are editable starting points, not legal thresholds. Every wallet profile carries policy_check (review required + reasons, policy version); 'No review trigger' is stated as not clearance. Shown in the wallet sanctions section. Tests: backend/tests/test_policy_templates.py; 'Review policy' editor on the Screening page (frontend/workspacepolicy.js): Super Admin edits, investigators see it read-only; PUT restricted to Super Admin (RBAC matrix). Tests: scripts/tests/test_workspace_policy_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-18: app/policy_templates.py workspace policy from jurisdiction templates (generic/IN/US/UK): review score threshold, categories always reviewed, authority, record-keeping period, notes; GET/PUT /api/v1/workspace/policy and /history, every save versioned and audited; template values are editable starting points, not legal thresholds. Every wallet profile carries policy_check (review required + reasons, policy version); 'No review trigger' is stated as not clearance. Shown in the wallet sanctions section. Tests: backend/tests/test_policy_templates.py; 'Review policy' editor on the Screening page (frontend/workspacepolicy.js): Super Admin edits, investigators see it read-only; PUT restricted to Super Admin (RBAC matrix). Tests: scripts/tests/test_workspace_policy_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): GET /api/v1/workspace/policy returned the current generic policy (review score 60, always review sanctioned, ransomware, darknet and hack, version 0, not saved yet) and the templates; wallet profiles carry policy_check. The organisation's policy was not changed, because a save applies to every user of the organisation. Still open: the owner saves a policy and reads its history.",
               "next": "Owner production check"
             }
           ],
@@ -6152,9 +6152,9 @@
             {
               "id": "S7.22.01",
               "title": "Entity dashboard",
-              "status": "TESTING",
-              "evidence": "2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address) 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_entity_profile.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address) 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_entity_profile.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the dashboard of the QA group 221b6ffc… ('QA test (Claude): Ronin exploiter and poisoning sender') listed both members with their labels (OFAC SDN, GraphSense hack label, issuer freezes by Circle USDC/EURC and Tether USDT), sanctions results (1 confirmed match) and workspace tier, totals (2 members, ethereum, label categories other 3, hack 1, sanctioned 1, issuer-freeze 3), source_conflicts none, and the note that a group is a working hypothesis.",
+              "next": ""
             },
             {
               "id": "S7.22.02",
@@ -6166,9 +6166,9 @@
             {
               "id": "S7.22.03",
               "title": "Private entity groups",
-              "status": "TESTING",
-              "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:45 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a workspace-private group was created (kind 'suspected operation') and two Ethereum members were added, each with its stated basis and the adding user and time.",
+              "next": ""
             },
             {
               "id": "S7.22.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 79.21,
+    "subtask_weighted_completion_pct": 79.39,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 220,
+      "TESTING": 217,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 63,
+      "ACCEPTED": 66,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
