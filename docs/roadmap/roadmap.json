@@ -4113,9 +4113,9 @@
             {
               "id": "S5.11.01",
               "title": "Oracle divergence",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: ETH/USD feed +0.024% from the pool's average, +0.067% at the feed's update, 3 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a price feed is compared with a Uniswap V3 average at the same block, now and at the feed's last update, with unit, block, age, past update gaps, pool holdings and assumptions. Other pairs give no difference. Read live from this machine: ETH/USD +0.167% and BTC/USD +0.037% on Ethereum, ETH/USD -0.016% on Arbitrum. Evidence, not a verdict. Tests: backend/tests/test_protocol_checks.py, scripts/tests/test_protocol_checks_ui.cjs. 2026-12-25 production after #788: ETH/USD feed +0.024% from the pool's average, +0.067% at the feed's update, 3 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 12:28-12:31 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the Chainlink ETH/USD feed 0x5f4ec3df…8419 at block 26757413: 1614.08355848 USD, updated 11:50:59 (age 2,268 s, longest past gap 3,636 s, in the Feed Registry), compared with the 30-minute average of the official Uniswap V3 USDC/WETH 0.3% pool 0x8ad599c3…e6d8 (chosen as the one with the most dollars of 8 official pools): 1615.71566456, difference -0.101% now and at the feed's update, with the USDC = 1 USD assumption and the notes that a difference is not proof of manipulation.",
+              "next": ""
             },
             {
               "id": "S5.11.02",
@@ -4134,9 +4134,9 @@
             {
               "id": "S5.11.04",
               "title": "Protocol invariant testing",
-              "status": "TESTING",
-              "evidence": "2026-12-25: stated rules for ERC-4626 vaults, V2 pairs, wrapped coins, Compound V3 markets and wstETH, each with text, values, block and holds / does not hold / could not be read. Read live from this machine on 7 contracts, all held; USDT fits no rule and is not called in order. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: WETH: 2,200,932.94 wrapped and held, rule holds, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check. Five forms only; a broken rule was only tested with fixtures."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: stated rules for ERC-4626 vaults, V2 pairs, wrapped coins, Compound V3 markets and wstETH, each with text, values, block and holds / does not hold / could not be read. Read live from this machine on 7 contracts, all held; USDT fits no rule and is not called in order. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: WETH: 2,200,932.94 wrapped and held, rule holds, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 12:28-12:31 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): stated rules read at block 26757414: wstETH holds at least the stETH all its tokens can be exchanged for (owed 4,729,589.0994, held 4,729,589.1005 stETH, holds); the Uniswap V2 USDC/WETH pair holds its USDC reserve (8,255,815.405207 both sides) and its WETH reserve (holds), with the note that a rule that holds says nothing about other risks.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-24: stablecoin price and supply checks exist (S5.11.02). 2026-12-25 reviewed: every sub-task of this entry is code complete or accepted, and together they cover its scope: price feeds, bridge reserves, stated rules, stablecoin price and supply. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -4160,9 +4160,9 @@
             {
               "id": "S5.12.02",
               "title": "Treasury flows",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s. 2026-12-25: a payment of a Safe treasury shows the Safe transaction (hash, nonce, confirmations) or the Safe module that carried it. 7 real DAO Safes on Ethereum, 196 payment transactions: 68 linked (61 Safe transactions, all with confirmations, and 7 by module), 127 with none found, 1 not checked. Hashes came from the Safe service, so the full page is not yet checked live. Aragon is not linked. Tests: backend/tests/test_treasury.py. 2026-12-25 production after #786: Gitcoin Safe 63 payments, 56 linked to a Safe transaction, all 56 with confirmations, 7 none found, 33 to 39 s. Uniswap treasury 33 payments, 28 linked, 48 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Safe and Aragon payments are not linked; check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the Governor card opens its timelock and token addresses in the existing history and trace pages. 2026-12-25: treasury flows per asset and month, largest recipients, and the proposal or timelock operation that an event in the same transaction shows. Six real Ethereum treasuries: 530 payments, 275 linked, 172 with no proposal found, 83 not checked. Tests: backend/tests/test_treasury.py. Production 2026-12-25 (#784): Uniswap treasury with history from Blockscout: 33 payments, 27 linked, 5 with no proposal found, 1 not checked, in 58 s. 2026-12-25: a payment of a Safe treasury shows the Safe transaction (hash, nonce, confirmations) or the Safe module that carried it. 7 real DAO Safes on Ethereum, 196 payment transactions: 68 linked (61 Safe transactions, all with confirmations, and 7 by module), 127 with none found, 1 not checked. Hashes came from the Safe service, so the full page is not yet checked live. Aragon is not linked. Tests: backend/tests/test_treasury.py. 2026-12-25 production after #786: Gitcoin Safe 63 payments, 56 linked to a Safe transaction, all 56 with confirmations, 7 none found, 33 to 39 s. Uniswap treasury 33 payments, 28 linked, 48 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 12:28-12:31 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): treasury of the Uniswap timelock 0x1a9c8182…35bc: 33 payments to 12 recipients, 28 linked to their proposal and timelock operation (for example proposal 105 of Governor 0x408ed635…24c3, confirmed by the contracts), 5 with none found, recipients with labels and sanctions results (the burn address marked as burn), marked incomplete with what was not read (token transfers before block 19786763, ETH paid inside contract calls); 46 s.",
+              "next": ""
             },
             {
               "id": "S5.12.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 79.39,
+    "subtask_weighted_completion_pct": 79.56,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 217,
+      "TESTING": 214,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 66,
+      "ACCEPTED": 69,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

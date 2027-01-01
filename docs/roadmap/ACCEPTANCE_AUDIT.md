@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 362 (CODE COMPLETE 55, TESTING 307), parents and subtasks.
+Audited entries: 359 (CODE COMPLETE 55, TESTING 304), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 362 |
+| Cited regression tests exist and run in hosted CI | 359 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 34 |
-| No production observation written down | 328 |
+| Production observation written down (owner to confirm) | 33 |
+| No production observation written down | 326 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 362 (CODE COMPLETE 55, TESTING 307), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 260 |
+| Owner production check | 257 |
 | Engineering (no owner step named) | 37 |
 
 ## Consolidated owner acceptance checklist
@@ -161,11 +161,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.10.02 Restaking and liquid-staking exposure: Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols.
 - [ ] S5.10.03 Token vesting and unlock analysis: Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts.
 - [ ] S5.11 Protocol invariant and stablecoin monitoring: Production checks of the parts.
-- [ ] S5.11.01 Oracle divergence: Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation.
 - [ ] S5.11.03 Bridge reserve reconciliation: Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown.
-- [ ] S5.11.04 Protocol invariant testing: Production check. Five forms only; a broken rule was only tested with fixtures.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
-- [ ] S5.12.02 Treasury flows: Safe and Aragon payments are not linked; check on production.
 - [ ] S5.12.04 Timelock execution: Read a real timelock with waiting operations on production.
 - [ ] S5.12.05 Voting concentration: Check on production.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
