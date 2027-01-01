@@ -5,8 +5,12 @@ validated scientific or regulatory standards (see RISK_METHODOLOGY.md).
 A score is a triage indicator, never proof of wrongdoing. Missing data never
 becomes Low risk: it is reported as insufficient data.
 """
+from collections import defaultdict
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, localcontext
+
+from app.intel.fund_models import _amount, _instrument
+from app.intel.poisoning import is_noise, is_unsettled
 
 METHODOLOGY_VERSION = "risk-0.6-issuer-freeze"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
@@ -74,38 +78,133 @@ def _factor(name, score, explanation, evidence=None, available=True):
             "available": available, "explanation": explanation, "evidence": evidence or []}
 
 
-def _amount(value):
-    try:
-        parsed = Decimal(str(value))
-        return parsed if parsed.is_finite() and parsed > 0 else None
-    except (InvalidOperation, TypeError, ValueError):
+def _verified_service(labels):
+    return next((label for label in labels if isinstance(label, dict) and label.get("category") in SERVICE_CATEGORIES
+                 and CLASSIFICATION_WEIGHT.get(label.get("classification"), 0) >= 0.9), None)
+
+
+def _trace_sample(edge):
+    """Identify a positive observed movement, without merging contracts or NFT IDs."""
+    asset, tx = edge.get("asset"), edge.get("tx_hash")
+    if not all(isinstance(x, str) and x.strip() for x in (asset, tx, edge.get("from"), edge.get("to"))):
         return None
+    flags = edge.get("flags")
+    if flags is not None and (not isinstance(flags, (list, tuple, set)) or not all(isinstance(f, str) for f in flags)):
+        return None
+    if edge["from"] == edge["to"] or is_unsettled(edge) or edge.get("block_unconfirmed") or is_noise(edge):
+        return None
+    if edge.get("contract") is not None and not isinstance(edge["contract"], str):
+        return None
+    if edge.get("token_id") is not None and type(edge["token_id"]) not in (int, str):
+        return None
+    contract, token_id = _instrument(edge)
+    if edge.get("token_id") is not None and (not token_id or token_id.startswith("-")):
+        return None
+    nft = edge.get("kind") in ("nft", "multi_token") or edge.get("token_standard") in ("ERC-721", "ERC-1155")
+    if (nft and not token_id) or ((nft or token_id or edge.get("kind") == "token") and not contract):
+        return None
+    try:
+        amount = _amount(edge.get("amount"))
+    except ValueError:
+        return None
+    if not amount:
+        return None
+    when = None
+    if edge.get("timestamp") is not None:
+        try:
+            when = datetime.fromisoformat(edge["timestamp"])
+            if when.tzinfo is None:
+                when = None
+        except (TypeError, ValueError):
+            return None
+    return (asset.strip(), contract, token_id), tx, amount, when
+
+
+def _trace_samples(edges, seed):
+    """Index by ordered pair, instrument and transaction. Keep the existing largest-per-tx rule."""
+    legs = defaultdict(lambda: defaultdict(dict))
+    outgoing = defaultdict(dict)
+    for edge in edges:
+        row = _trace_sample(edge)
+        if row is None:
+            continue
+        instrument, tx, amount, when = row
+        leg = legs[(edge["from"], edge["to"])][instrument]
+        if tx not in leg or amount > leg[tx][0]:
+            leg[tx] = amount, when
+        if edge["from"] == seed:
+            payments = outgoing[instrument]
+            payments[tx] = max(payments.get(tx, Decimal(0)), amount)
+    return legs, outgoing
+
+
+def _path_sample(path, legs, key, terminal, shared):
+    """Select one directed witness per earlier leg and the comparable terminal transactions."""
+    if shared:
+        return [], terminal, False, "A verified shared service breaks the link between customers."
+    previous, witness, dated = None, [], True
+    for a, b in zip(path[:-2], path[1:-1]):
+        payments = legs.get((a, b), {}).get(key, {})
+        if not payments:
+            return [], terminal, False, "A forward transfer of this instrument is missing from the path."
+        candidates = [(when, tx) for tx, (_, when) in payments.items()
+                      if when is not None and (previous is None or when >= previous)]
+        if candidates:
+            previous, tx = min(candidates)
+        else:
+            tx = min((tx for tx, (_, when) in payments.items() if when is None), default=None)
+            if tx is None:
+                return [], terminal, False, "Transfer times contradict the order of this path."
+            dated = False
+        witness.append(tx)
+    matches = {tx: row for tx, row in terminal.items()
+               if previous is None or row[1] is None or row[1] >= previous}
+    if not matches:
+        return [], terminal, False, "Terminal transfers predate the preceding transfer."
+    dated = dated and all(when is not None for _, when in matches.values())
+    return [*witness, min(matches)], matches, dated, None
+
+
+def _sample_values(path, legs, outgoing, nodes, base):
+    shared = any(_verified_service(nodes.get(a, {}).get("labels") or []) for a in path[1:-1])
+    values = []
+    for key, terminal in sorted(legs.get((path[-2], path[-1]), {}).items()):
+        asset, contract, token_id = key
+        witness, matches, dated, gap = _path_sample(path, legs, key, terminal, shared)
+        amount = sum(value for value, _ in matches.values())
+        payments = outgoing.get(key, {})
+        denominator = sum(payments.values(), Decimal(0))
+        share = min(Decimal(100), amount * 100 / denominator) if denominator and not gap else None
+        weighted = Decimal(str(base)) * share / 100 if share is not None else None
+        values.append({
+            "asset": asset, "amount": format(amount.normalize(), "f"),
+            **({"contract": contract} if contract else {}),
+            **({"token_id": token_id} if token_id else {}),
+            "seed_outgoing_sample": format(denominator.normalize(), "f") if denominator else None,
+            "value_weight_pct": round(float(share), 2) if share is not None else None,
+            "weighted_score": round(float(weighted), 2) if weighted is not None else None,
+            "tx_hashes": sorted(matches), "seed_tx_hashes": sorted(payments),
+            "path_tx_hashes": witness, "time_order_checked": dated,
+            **({"unweighted_reason": gap} if gap else {}),
+        })
+    return values
 
 
 def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
     """Summarise evidence-qualified indirect exposure from one explicit trace.
 
-    Value weighting is per asset and compares unique terminal transfer amounts
+    Value weighting is per instrument and compares sampled terminal amounts
     with the seed's sampled outgoing amount. It is a triage estimate, not
     fungible flow attribution or proof that value remains at the destination.
     """
     if not isinstance(trace_result, dict):
         return None
-    nodes = {n.get("address"): n for n in trace_result.get("nodes", []) if isinstance(n, dict)}
+    nodes = {n["address"]: n for n in trace_result.get("nodes", [])
+             if isinstance(n, dict) and isinstance(n.get("address"), str)}
     edges = [e for e in trace_result.get("edges", []) if isinstance(e, dict)]
     seed = trace_result.get("seed")
-    outgoing = {}
-    for edge in edges:
-        if edge.get("from") != seed:
-            continue
-        amount = _amount(edge.get("amount"))
-        asset = str(edge.get("asset") or "")
-        tx = edge.get("tx_hash")
-        if amount is not None and asset and tx:
-            outgoing[(asset, tx)] = max(outgoing.get((asset, tx), Decimal(0)), amount)
-    seed_totals = {}
-    for (asset, _tx), amount in outgoing.items():
-        seed_totals[asset] = seed_totals.get(asset, Decimal(0)) + amount
+    legs, outgoing = _trace_samples(edges, seed)
+    skipped_paths = 0
 
     findings = []
     weighted_scores = []
@@ -114,38 +213,25 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
             continue
         address = exposure.get("address")
         path = exposure.get("path") if isinstance(exposure.get("path"), list) else []
-        labels = nodes.get(address, {}).get("labels", [])
+        if (len(path) < 3 or not all(isinstance(a, str) and a for a in path)
+                or path[0] != seed or path[-1] != address or len(set(path)) != len(path)
+                or exposure.get("hop", len(path) - 1) != len(path) - 1):
+            skipped_paths += 1
+            continue
+        labels = nodes.get(address, {}).get("labels") or []
         base = {"Confirmed sanctions address match": 100, "Potential match": 70,
                 "Historical exposure": 40}.get(exposure.get("sanctions"), 0)
         for label in labels:
+            if not isinstance(label, dict):
+                continue
             category_score = exposure_base(label.get("category"))
             reliability = CLASSIFICATION_WEIGHT.get(label.get("classification"), 0)
             base = max(base, category_score * reliability)
-        terminal_from = path[-2] if len(path) > 1 else None
-        terminal_edges = [e for e in edges if e.get("from") == terminal_from and e.get("to") == address]
-        asset_values = {}
-        for edge in terminal_edges:
-            amount = _amount(edge.get("amount"))
-            asset, tx = str(edge.get("asset") or ""), edge.get("tx_hash")
-            if amount is None or not asset or not tx:
-                continue
-            key = (asset, tx)
-            asset_values[key] = max(asset_values.get(key, Decimal(0)), amount)
-        value_by_asset = []
-        for asset in sorted({key[0] for key in asset_values}):
-            amount = sum((v for (a, _tx), v in asset_values.items() if a == asset), Decimal(0))
-            denominator = seed_totals.get(asset)
-            share = min(Decimal(100), amount * Decimal(100) / denominator) if denominator else None
-            weighted = (Decimal(str(base)) * share / Decimal(100)) if share is not None else None
-            if weighted is not None:
-                weighted_scores.append(float(weighted))
-            value_by_asset.append({
-                "asset": asset, "amount": format(amount.normalize(), "f"),
-                "seed_outgoing_sample": format(denominator.normalize(), "f") if denominator else None,
-                "value_weight_pct": round(float(share), 2) if share is not None else None,
-                "weighted_score": round(float(weighted), 2) if weighted is not None else None,
-                "tx_hashes": sorted(tx for a, tx in asset_values if a == asset),
-            })
+        with localcontext() as ctx:
+            # fund_models bounds both sides of the decimal point to 255 places.
+            ctx.prec = 530
+            value_by_asset = _sample_values(path, legs, outgoing, nodes, base)
+        weighted_scores.extend(v["weighted_score"] for v in value_by_asset if v["weighted_score"] is not None)
         findings.append({
             "address": address, "classification": exposure.get("sanctions"),
             "labels": exposure.get("labels") or [], "hop": exposure.get("hop"),
@@ -153,18 +239,24 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
             "value_by_asset": value_by_asset,
             "source": trace_result.get("source"),
         })
+    # The wallet risk factor displays at most ten findings. Retain the one driving its score.
+    findings.sort(key=lambda f: max((v["weighted_score"] for v in f["value_by_asset"]
+                                     if v["weighted_score"] is not None), default=-1), reverse=True)
     coverage = trace_result.get("data_coverage") or {}
     status = coverage.get("status", "UNKNOWN")
     return {
         "status": status,
         "max_hops": trace_result.get("max_hops"),
         "findings": findings,
+        "skipped_paths": skipped_paths,
         "value_weighted_score": round(max(weighted_scores), 2) if weighted_scores else None,
         "successful_history_requests": coverage.get("successful_history_requests", 0),
         "sources": coverage.get("unique_sources", []),
         "note": ("Observed paths to flagged counterparties in the retrieved trace sample. Value shares compare "
-                 "terminal transfer amounts with sampled seed outflows per asset; they are not ownership, retained "
-                 "balance, or fungible fund attribution. Incomplete provider history can omit paths."),
+                 "terminal transfer amounts with sampled seed outflows for the same instrument and require a "
+                 "forward path. They are not ownership, retained balance, or fungible fund attribution. "
+                 "Incomplete provider history can omit paths." +
+                 (f" {skipped_paths} inconsistent path(s) omitted." if skipped_paths else "")),
     }
 
 
@@ -201,8 +293,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     factors.append(_factor("exposure", e, explanation, evidence,
                            available=coverage.get("transfers", 0) > 0 or trace_available))
     # Behaviour
-    service = next((l for l in labels if l.get("category") in SERVICE_CATEGORIES
-                    and CLASSIFICATION_WEIGHT.get(l.get("classification"), 0) >= 0.9), None)
+    service = _verified_service(labels)
     if service and behaviour and behaviour.get("sample_transfers", 0) >= 5:
         trig = behaviour.get("triggered", [])
         factors.append(_factor("behaviour", 0, f"Service wallet ({service.get('label')}, {service.get('classification')}): bulk "

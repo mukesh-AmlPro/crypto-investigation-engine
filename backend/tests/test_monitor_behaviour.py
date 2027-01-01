@@ -31,7 +31,8 @@ def test_dormant_wallet_waking_up_is_flagged_once():
     client, _ = _watch()
     client.post("/api/v1/monitoring/run")                                  # baseline remembers day -200
     FakeChain.rows.append(("wake1", "tb1-old-peer", W, "1"))
-    FakeChain.stamps["wake1"] = NOW.isoformat()
+    # Collection can precede watch creation by more than the 30-minute indexing grace.
+    FakeChain.stamps["wake1"] = datetime.now(timezone.utc).isoformat()
     client.post("/api/v1/monitoring/run")
     dormant = [a for a in alerts(client) if a["alert_type"] == "dormant_reactivated"]
     assert dormant[0]["details"]["minimum_idle_days"] == behaviour.dormant_days()
@@ -68,14 +69,16 @@ def test_two_near_threshold_transfers_are_not_structuring():
 def test_velocity_spike_needs_a_baseline_and_a_large_jump():
     client, wid = _watch()
     client.post("/api/v1/monitoring/run")
+    # Use one instant after watch creation, including when the suite crosses UTC midnight.
+    burst = datetime.now(timezone.utc)
     with connect() as db:
         behaviour.ensure_schema(db)
         for d in range(1, 9):                     # eight earlier active days with 2 transfers each
             db.execute("INSERT INTO monitor_daily_activity VALUES (?,?,?)",
-                       (wid, (NOW - timedelta(days=d)).date().isoformat(), 2))
+                       (wid, (burst - timedelta(days=d)).date().isoformat(), 2))
     FakeChain.rows += [(f"v{i}", f"tb1-v{i}", W, "1") for i in range(21)]
     for i in range(21):
-        FakeChain.stamps[f"v{i}"] = NOW.isoformat()
+        FakeChain.stamps[f"v{i}"] = burst.isoformat()
     client.post("/api/v1/monitoring/run")
     v = [a for a in alerts(client) if a["alert_type"] == "velocity_spike"]
     assert v[0]["details"]["baseline_days"] == 8

@@ -26,3 +26,25 @@ test('sample value display separates terminal amount from seed denominator and h
   assert.equal(format({amount: '8', asset: 'BTC', seed_outgoing_sample: null, value_weight_pct: null}),
     '8 BTC terminal-transfer sample / seed outgoing sample unavailable · unweighted');
 });
+
+
+test('the trace links include the ordered witness, terminal sample and denominator without losing NFT zero', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
+  const format = source.match(/function formatTraceSampleValue\(v\) \{[\s\S]*?\n\}/)[0];
+  const links = source.match(/function traceSampleLinks\(network, finding\) \{[\s\S]*?\n\}/)[0];
+  const render = runInNewContext(format + '\n' + links + ';traceSampleLinks', {
+    esc: value => String(value).replaceAll('<','&lt;'), addrLink: (_, a) => 'addr:' + a, txLink: (_, t) => 'tx:' + t
+  });
+  const html = render('ethereum', {path: ['start', 'middle', 'end'], value_by_asset: [
+    {asset: 'ART', amount: '2', contract: 'CaseSensitive', token_id: 0, seed_outgoing_sample: '4',
+      value_weight_pct: 50, path_tx_hashes: ['first','last'], tx_hashes: ['last'], seed_tx_hashes: ['first','extra']},
+    {asset: '<other>', amount: '8', unweighted_reason: 'Shared service <unsupported>'}
+  ]});
+  assert.match(html, /addr:start.*addr:middle.*addr:end/);
+  assert.match(html, /ART \(CaseSensitive\) #0/);
+  assert.match(html, /Supporting path: tx:first.*tx:last/);
+  assert.match(html, /Terminal sample: tx:last/);
+  assert.match(html, /Seed outflows: tx:first, tx:extra/);
+  assert.match(html, /unweighted.*Shared service &lt;unsupported>/);
+  assert.doesNotMatch(html, /<other>|<unsupported>/);
+});

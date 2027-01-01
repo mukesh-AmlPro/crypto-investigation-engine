@@ -1,0 +1,52 @@
+{
+  "reviewed": "2027-01-01",
+  "reviewed_by": "Claude session for roadmap S7.23 (reference only, not legal advice; a compliance officer or lawyer confirms before relying on it)",
+  "note": "Regulatory reference for the workspace policy's jurisdiction. AMLPro does not collect, verify, store or transmit Travel Rule information and does not decide whether the rule applies to a transfer. Check the current official text.",
+  "jurisdictions": {
+    "us": {
+      "name": "United States: funds transfer and travel rules (Bank Secrecy Act)",
+      "rule": "Transmittals of funds equal to or greater than $3,000 (or its foreign equivalent) must carry the transmittor's name, account number (if used), address, financial institution, amount, execution date and the recipient's financial institution, and the recipient's details if received.",
+      "threshold": {"amount": 3000, "currency": "USD", "verified": true},
+      "self_hosted": null,
+      "status_notes": [
+        "On 2026-11-09 FinCEN and the Federal Reserve withdrew the 2020 proposal that would have lowered the threshold to $250 for transfers that begin or end outside the United States and clarified that the rules cover convertible virtual currency. The $3,000 threshold stays.",
+        "Whether a particular crypto transfer is a transmittal of funds under these rules is for your compliance officer to decide."
+      ],
+      "sources": [
+        {"title": "FinCEN: Funds 'Travel' Regulations: Questions & Answers (FIN-2010-G004)", "url": "https://www.fincen.gov/resources/statutes-regulations/guidance/funds-travel-regulations-questions-answers", "checked": "2027-01-01"},
+        {"title": "Federal Register 2026-22809: threshold proposal withdrawn (FinCEN and Federal Reserve)", "url": "https://public-inspection.federalregister.gov/2026-22809.pdf", "checked": "2027-01-01"}
+      ]
+    },
+    "eu": {
+      "name": "European Union: Regulation (EU) 2023/1113 (transfers of funds and certain crypto-assets)",
+      "rule": "Applies from 30 December 2024. The originator's crypto-asset service provider ensures that all transfers are accompanied by details of the originator and the beneficiary; the regulation states no minimum amount for crypto-asset transfers between service providers.",
+      "threshold": null,
+      "self_hosted": "For transfers over EUR 1,000 to or from a self-hosted address, the service provider verifies (sending) or assesses (receiving) whether its customer owns or controls that address.",
+      "status_notes": ["The EBA Travel Rule Guidelines (EBA/GL/2024/11) also apply from 30 December 2024."],
+      "sources": [
+        {"title": "EUR-Lex summary: Information accompanying transfers of funds and certain crypto-assets", "url": "https://eur-lex.europa.eu/EN/legal-content/summary/information-accompanying-transfers-of-funds-and-certain-crypto-assets.html", "checked": "2027-01-01"},
+        {"title": "EBA Travel Rule Guidelines (EBA/GL/2024/11)", "url": "https://www.eba.europa.eu/sites/default/files/2024-07/6de6e9b9-0ed9-49cd-985d-c0834b5b4356/Travel%20Rule%20Guidelines.pdf", "checked": "2027-01-01"}
+      ]
+    },
+    "uk": {
+      "name": "United Kingdom: Part 7A of the Money Laundering, Terrorist Financing and Transfer of Funds (Information on the Payer) Regulations 2017",
+      "rule": "From 1 September 2023 UK cryptoasset businesses must collect, verify and share information about cryptoasset transfers. When sending to a firm that may not be able to receive it, the information must still be collected, verified and stored before the transfer; when receiving with missing information, the firm makes a risk-based assessment.",
+      "threshold": null,
+      "self_hosted": null,
+      "status_notes": ["The FCA statement reviewed does not give an amount threshold. Read Part 7A of the regulations for any amount-based differences."],
+      "sources": [
+        {"title": "FCA: expectations for UK cryptoasset businesses complying with the Travel Rule", "url": "https://www.fca.org.uk/news/statements/fca-sets-out-expectations-uk-cryptoasset-businesses-complying-travel-rule", "checked": "2027-01-01"}
+      ]
+    },
+    "in": {
+      "name": "India: FIU-IND AML/CFT guidelines for virtual digital asset service providers",
+      "rule": "According to published summaries of the FIU-IND guidelines for VDA service providers (first issued March 2023, updated 8 January 2026), originator and beneficiary information must accompany VDA transfers between reporting entities.",
+      "threshold": null,
+      "self_hosted": null,
+      "status_notes": ["AMLPro could not read the official guidelines text on 2027-01-01, so no amount threshold or self-hosted wallet rule is stated here. Read the official guidelines before relying on this."],
+      "sources": [
+        {"title": "FIU-IND: AML/CFT guidelines for VDA service providers (updated 08.01.2026)", "url": "https://fiuindia.gov.in/pdfs/downloads/VDA08012026.pdf", "checked": null}
+      ]
+    }
+  }
+}

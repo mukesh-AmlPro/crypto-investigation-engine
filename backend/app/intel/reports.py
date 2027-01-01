@@ -52,6 +52,10 @@ def _confidence_text(c: dict | None) -> str:
 
 def _format_trace_sample_value(value: dict) -> str:
     asset = value.get("asset") or "asset"
+    if value.get("contract"):
+        asset += f" ({value['contract']})"
+    if value.get("token_id") not in (None, ""):
+        asset += f" #{value['token_id']}"
     amount = value.get("amount")
     terminal = (f"{amount} {asset} terminal-transfer sample"
                 if amount is not None else f"terminal amount unavailable for {asset}")
@@ -60,7 +64,24 @@ def _format_trace_sample_value(value: dict) -> str:
                    if seed not in (None, "") else "seed outgoing sample unavailable")
     percentage = value.get("value_weight_pct")
     weight = f"{percentage}% per-asset sample weight" if percentage is not None else "unweighted"
-    return f"{terminal} / {denominator} ({weight})"
+    detail = value.get("unweighted_reason") or ("Timestamp order unverified." if value.get("time_order_checked") is False else "")
+    return f"{terminal} / {denominator} ({weight})" + (f" {detail}" if detail else "")
+
+
+def _trace_sample_rows(item: dict):
+    # Keep transaction lists in short rows so evidence can continue onto the next page.
+    path = " -> ".join(item.get("path") or [])
+    yield [f"Indirect exposure (hop {item.get('hop')})", f"{item.get('address')} | {item.get('classification')} | path {path}"]
+    if not item.get("value_by_asset"):
+        yield ["Sample amount", "No comparable terminal amount"]
+    for n, value in enumerate(item.get("value_by_asset") or [], 1):
+        yield [f"Sample {n}", _format_trace_sample_value(value)]
+        for label, field in (("Supporting path", "path_tx_hashes"), ("Terminal sample", "tx_hashes"),
+                             ("Seed outflows", "seed_tx_hashes")):
+            hashes = value.get(field) or []
+            separator = " -> " if field == "path_tx_hashes" else ", "
+            for pos in range(0, len(hashes), 6):
+                yield [f"{n}. {label}", separator.join(hashes[pos:pos + 6])]
 
 
 def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", analyst: str = "", reference: str | None = None) -> tuple[bytes, dict]:
@@ -120,14 +141,7 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
         rows.append(["Direct exposure", f"{d['address']} ({d['classification']}: {', '.join(d['entities'])})"])
     trace_exposure = profile.get("trace_exposure") or {}
     for item in trace_exposure.get("findings", []):
-        values = "; ".join(
-            _format_trace_sample_value(v)
-            for v in item.get("value_by_asset", [])
-        ) or "No comparable terminal amount"
-        evidence_txs = ", ".join(tx for v in item.get("value_by_asset", []) for tx in v.get("tx_hashes", []))
-        rows.append([f"Indirect exposure (hop {item.get('hop')})",
-                     f"{item.get('address')} | {item.get('classification')} | path {' → '.join(item.get('path') or [])} | "
-                     f"{values} | evidence tx: {evidence_txs or 'not available'}"])
+        rows.extend(_trace_sample_rows(item))
     if trace_exposure:
         rows.append(["Trace sources", "; ".join(
             f"{src.get('source')}: {src.get('source_url')}" if src.get("source_url") else str(src.get("source") or "source metadata unavailable")
