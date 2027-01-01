@@ -1,0 +1,3150 @@
+{
+ "schema": 1,
+ "title": "AMLPro V2 master requirements reconciliation",
+ "source_document": {
+  "name": "AMLPro_Combined_Global_Intelligence_IOC_Roadmap_2026-12-31.pdf",
+  "pages": 53,
+  "sha256": "dd2e32e898a1aef5594c0e78dc01349d16809e4d3ce6371212cc81c002da34ca",
+  "received": "2027-01-01"
+ },
+ "extracted_on": "2027-01-01",
+ "baseline": {
+  "date": "2026-12-31",
+  "canonical_pct": 69.3,
+  "parents": 213,
+  "task_ids": 554,
+  "note": "Figures quoted in the PDF on 2026-12-31. They are kept as the historical baseline and are never overwritten."
+ },
+ "classification_rules": [
+  "Not Applicable, Duplicate and Deferred are set by hand with a reason (assessment) and leave the denominator of granular feature coverage.",
+  "A hand assessment from a code check (Partial or Missing) overrides the mapped task status: the task may be finished while this finer requirement is not.",
+  "No mapped task: Missing.",
+  "Every mapped task ACCEPTED and requirement-specific production evidence recorded: Accepted.",
+  "Every mapped task ACCEPTED, TESTING or CODE COMPLETE: Implemented but Unverified (task acceptance alone does not prove this finer requirement).",
+  "Every mapped task NOT STARTED: Planned. Every mapped task owner-deferred or BLOCKED: Deferred.",
+  "Any other mix (IN PROGRESS, BLOCKED or NOT STARTED next to finished tasks): Partial."
+ ],
+ "requirements": [
+  {
+   "id": "MR-001",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 1",
+   "title": "Auto trace",
+   "requirement": "Rank top relevant evidence paths; cap expansion and show missing hops.",
+   "acceptance": "Known-path fixture, manual path comparison.",
+   "task_refs": [
+    "S3.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-002",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 2",
+   "title": "Cross-chain",
+   "requirement": "Expand verified bridge messages and asset continuity.",
+   "acceptance": "Known bridge pairs; no amount- only certainty.",
+   "task_refs": [
+    "S3.5",
+    "S3.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-003",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 3",
+   "title": "Clustering",
+   "requirement": "Show grouping method, confidence and counter-evidence.",
+   "acceptance": "Independent cluster holdout; reject shared custody.",
+   "task_refs": [
+    "S3.6",
+    "S3.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-004",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 4",
+   "title": "Attribution",
+   "requirement": "Compare FIFO/LIFO/proportional only where meaningful, reconcile totals.",
+   "acceptance": "No double count, no negative implied balances.",
+   "task_refs": [
+    "S3.15",
+    "S3.22"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-005",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 5",
+   "title": "Graph scale",
+   "requirement": "Progressive graph loading, search, saved views, responsive layout.",
+   "acceptance": "Measured large graph p95, no browser hang.",
+   "task_refs": [
+    "S3.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-006",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 6",
+   "title": "Victim view",
+   "requirement": "Identify shared destination and recoverable/unknown exposure.",
+   "acceptance": "Known multi-victim example, no fabricated ownership.",
+   "task_refs": [
+    "S3.10",
+    "S3.20"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-007",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 7",
+   "title": "Exchange IDs",
+   "requirement": "Separate deposit candidate from verified service wallet.",
+   "acceptance": "Verify seed provenance and reject customer wallets.",
+   "task_refs": [
+    "S3.6",
+    "S3.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-008",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 8",
+   "title": "Replay",
+   "requirement": "Timeline with time-specific entity state and history gaps.",
+   "acceptance": "Replay identical snapshot and evidence digest.",
+   "task_refs": [
+    "S3.18",
+    "S3.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-009",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 9",
+   "title": "Alternatives",
+   "requirement": "Compare distinct time-ordered routes side by side.",
+   "acceptance": "Verify paths against known transactions.",
+   "task_refs": [
+    "S3.7",
+    "S3.13"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-010",
+   "group": "Improvement register · TRACE",
+   "source": "PDF §10 row 10",
+   "title": "Independent",
+   "requirement": "Cross-check independent providers check",
+   "acceptance": "Show disagreement and unavailable where available. evidence.",
+   "task_refs": [
+    "S3.21"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "requirement_evidence": "2026-12-31 production: 3 trace transfers re-read from a second operator, 3 CONFIRMED (S3.21). Disagreement display was not exercised."
+  },
+  {
+   "id": "MR-011",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 11",
+   "title": "Wallet profile",
+   "requirement": "One profile for first funding, token balances, peers, labels, risk/history.",
+   "acceptance": "Compare with source for a known wallet.",
+   "task_refs": [
+    "S4.10",
+    "S4.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-012",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 12",
+   "title": "Decoder",
+   "requirement": "Readable English/Hinglish and raw event details.",
+   "acceptance": "Complex tx summaries map to event evidence.",
+   "task_refs": [
+    "S4.2",
+    "S4.6"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-013",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 13",
+   "title": "Simulation",
+   "requirement": "Pre-sign loss/approval/permission preview and uncertainty.",
+   "acceptance": "Known safe/unsafe fixture; no signing.",
+   "task_refs": [
+    "S4.3",
+    "S4.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-014",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 14",
+   "title": "NFT",
+   "requirement": "Mint/transfer timeline, permitted pricing and sale context.",
+   "acceptance": "Batch mint, ID zero, same symbol tests.",
+   "task_refs": [
+    "S4.8",
+    "S4.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-015",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 15",
+   "title": "Contract history",
+   "requirement": "Proxy, diamond facets, admin and upgrade timeline.",
+   "acceptance": "Known contract version and privilege checks.",
+   "task_refs": [
+    "S4.7",
+    "S4.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-016",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 16",
+   "title": "Comparison",
+   "requirement": "Compare behaviour, counterparties and common inputs.",
+   "acceptance": "Case-sensitive addresses and asset isolation.",
+   "task_refs": [
+    "S4.10"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-017",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 17",
+   "title": "Historical",
+   "requirement": "Balance at date with verified history balance",
+   "acceptance": "Compare snapshot with completeness. independent chain data.",
+   "task_refs": [
+    "S4.14",
+    "S2.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-018",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 18",
+   "title": "Token authenticity",
+   "requirement": "Flag confusing names and mismatched contracts.",
+   "acceptance": "Impostor token cannot inflate native asset total.",
+   "task_refs": [
+    "S4.11",
+    "S2.13"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-019",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 19",
+   "title": "Smart accounts",
+   "requirement": "Bundler/paymaster/beneficiary relations by op hash.",
+   "acceptance": "Nested calls and missing op match tests.",
+   "task_refs": [
+    "S4.13"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-020",
+   "group": "Improvement register · EXPLORER",
+   "source": "PDF §11 row 20",
+   "title": "Before/after",
+   "requirement": "Display actual balance/state/permission changes.",
+   "acceptance": "Compare with known execution diff.",
+   "task_refs": [
+    "S4.4",
+    "S4.9"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-021",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 21",
+   "title": "Multisig",
+   "requirement": "Historical owners, thresholds, signer changes and proposals.",
+   "acceptance": "Compare published Safe state; signer ≠ owner.",
+   "task_refs": [
+    "S5.3",
+    "S5.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-022",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 22",
+   "title": "Approvals",
+   "requirement": "Permission amount, spender and potential exposure.",
+   "acceptance": "Exact allowance, revocation and expired state tests.",
+   "task_refs": [
+    "S5.2"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-023",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 23",
+   "title": "Protocol map",
+   "requirement": "Dependencies, contract versions and risk evidence.",
+   "acceptance": "Verified registry and dependency trace.",
+   "task_refs": [
+    "S5.4",
+    "S5.8"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-024",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 24",
+   "title": "Liquidity",
+   "requirement": "Explain unusual withdrawals with baseline.",
+   "acceptance": "Verified pool event plus justified alert.",
+   "task_refs": [
+    "S5.9",
+    "S5.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-025",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 25",
+   "title": "Stablecoins",
+   "requirement": "Depeg/supply/bridge anomaly with source time.",
+   "acceptance": "Known historical event; partial coverage disclosed.",
+   "task_refs": [
+    "S5.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-026",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 26",
+   "title": "DAO",
+   "requirement": "Proposal, voting, queued operation, execution and payment.",
+   "acceptance": "Timelock state verified against contract.",
+   "task_refs": [
+    "S5.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-027",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 27",
+   "title": "Flash loan",
+   "requirement": "Borrow, intermediate routes and repayment narrative.",
+   "acceptance": "Compare real event order, no duplicate amount.",
+   "task_refs": [
+    "S5.6"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "requirement_evidence": "2027-01-01 production: Aave V3 flash-loan tx 0xd53b200f… decoded as flash_loan, borrow, swap and repay in event order with attribution levels (S5.6)."
+  },
+  {
+   "id": "MR-028",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 28",
+   "title": "DeFi position",
+   "requirement": "Lending, collateral, borrow and liquidation exposure.",
+   "acceptance": "Supported protocol reconciliation.",
+   "task_refs": [
+    "S5.10"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-029",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 29",
+   "title": "Incident history",
+   "requirement": "Evidence-linked exploit context, recovery status.",
+   "acceptance": "Original source and allegation status.",
+   "task_refs": [
+    "S5.7",
+    "S5.9"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-030",
+   "group": "Improvement register · DEFI",
+   "source": "PDF §12 row 30",
+   "title": "Treasury",
+   "requirement": "Concentration and unusual beneficiary change alerts.",
+   "acceptance": "Known DAO payout; reject normal rebalancing.",
+   "task_refs": [
+    "S5.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-031",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 31",
+   "title": "Real-time",
+   "requirement": "Per-network measured latency/health and freshness.",
+   "acceptance": "Measure block-to-alert p50/p95.",
+   "task_refs": [
+    "S6.5",
+    "S6.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-032",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 32",
+   "title": "Behaviour",
+   "requirement": "Multi-event deviations using bounded history.",
+   "acceptance": "Known anomalous and normal histories.",
+   "task_refs": [
+    "S6.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-033",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 33",
+   "title": "Prioritisation",
+   "requirement": "Rank amount, severity, evidence and urgency.",
+   "acceptance": "High severity not hidden or muted.",
+   "task_refs": [
+    "S6.9"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-034",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 34",
+   "title": "Dedup",
+   "requirement": "Group related campaign messages without losing records.",
+   "acceptance": "Duplicate and more-severe repeat tests.",
+   "task_refs": [
+    "S6.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-035",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 35",
+   "title": "Rescreen",
+   "requirement": "New labels/designations trigger relevant historical screening.",
+   "acceptance": "Updated list yields traceable alert.",
+   "task_refs": [
+    "S6.10",
+    "S6.11",
+    "S6.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-036",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 36",
+   "title": "Rule test",
+   "requirement": "Versioned historical backtest before activation.",
+   "acceptance": "Replay fixed evidence; record differences.",
+   "task_refs": [
+    "S6.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-037",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 37",
+   "title": "Feedback",
+   "requirement": "Measure confirmed/rejected alert dispositions.",
+   "acceptance": "False-positive delta and reviewer reason.",
+   "task_refs": [
+    "S6.16",
+    "S6.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-038",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 38",
+   "title": "Health",
+   "requirement": "Gap, retry, quota and last successful poll visibility.",
+   "acceptance": "Provider outage produces degraded state.",
+   "task_refs": [
+    "S6.8",
+    "S6.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-039",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 39",
+   "title": "Alert to case",
+   "requirement": "Draft case with related alert and evidence.",
+   "acceptance": "Permissions, dedup and case isolation.",
+   "task_refs": [
+    "S6.3",
+    "S6.19",
+    "S8.1"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-040",
+   "group": "Improvement register · MONITOR",
+   "source": "PDF §13 row 40",
+   "title": "Delivery",
+   "requirement": "Retry, acknowledge and track failed delivery.",
+   "acceptance": "Real authorised channel confirmation.",
+   "task_refs": [
+    "S6.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-041",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 41",
+   "title": "Wallet score",
+   "requirement": "Independently labelled cross-network calibration.",
+   "acceptance": "Held-out precision/recall and subgroup errors.",
+   "task_refs": [
+    "S7.4",
+    "S7.18",
+    "S7.23"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-042",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 42",
+   "title": "Tx score",
+   "requirement": "Explain transaction-specific vs wallet risk.",
+   "acceptance": "Same wallet, different transaction outcomes.",
+   "task_refs": [
+    "S7.23"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-043",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 43",
+   "title": "Exposure",
+   "requirement": "Trace value, distance and evidence strength.",
+   "acceptance": "No risk propagation on unsupported path.",
+   "task_refs": [
+    "S7.16",
+    "S3.8"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-044",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 44",
+   "title": "Historical risk",
+   "requirement": "As-of-date risk and label expiry.",
+   "acceptance": "Historical snapshot does not use future facts.",
+   "task_refs": [
+    "S7.11",
+    "S7.19"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-045",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 45",
+   "title": "Explanation",
+   "requirement": "Factor weights, version and evidence.",
+   "acceptance": "Recalculate from displayed contributing facts.",
+   "task_refs": [
+    "S7.3",
+    "S7.23"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-046",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 46",
+   "title": "Attribution",
+   "requirement": "Separate direct and inferred confidence.",
+   "acceptance": "Conflicts abstain or route for review.",
+   "task_refs": [
+    "S7.13",
+    "S7.14",
+    "S7.22"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-047",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 47",
+   "title": "False positives",
+   "requirement": "Measure normal wallets by chain/category.",
+   "acceptance": "Comparable-recall FP reduction.",
+   "task_refs": [
+    "S7.10",
+    "S7.18"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-048",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 48",
+   "title": "Rules by",
+   "requirement": "Controlled stricter risk settings for customer",
+   "acceptance": "Policy cannot weaken required permitted business types. protections.",
+   "task_refs": [
+    "S7.5",
+    "S7.21",
+    "S11.5"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-049",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 49",
+   "title": "Source conflict",
+   "requirement": "Show both conflicting sources and dates.",
+   "acceptance": "Contradiction fixture, review outcome.",
+   "task_refs": [
+    "S7.14"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "requirement_evidence": "2026-12-31 production: 0x098b716b… shown as CATEGORY_DIVERGENCE_REVIEW with all 8 sources side by side (S7.14)."
+  },
+  {
+   "id": "MR-050",
+   "group": "Improvement register · RISK",
+   "source": "PDF §14 row 50",
+   "title": "Governance",
+   "requirement": "Compare candidate model with running version.",
+   "acceptance": "Signed-off independent benchmark and rollback.",
+   "task_refs": [
+    "S7.23",
+    "S13.8"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-051",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 51",
+   "title": "Case lifecycle",
+   "requirement": "Intake, assignment, deadlines, review, disposition.",
+   "acceptance": "Case moves through authorised lifecycle.",
+   "task_refs": [
+    "S8.1",
+    "S8.17",
+    "S8.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-052",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 52",
+   "title": "Evidence",
+   "requirement": "Source, original record, hash, capture time, chain of custody.",
+   "acceptance": "Reverify evidence and access audit.",
+   "task_refs": [
+    "S8.6",
+    "S8.12",
+    "S8.13",
+    "S8.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-053",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 53",
+   "title": "Timeline",
+   "requirement": "On-chain and off-chain events plus analyst decisions.",
+   "acceptance": "Stable event order and time zones.",
+   "task_refs": [
+    "S8.7"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-054",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 54",
+   "title": "Cross-case",
+   "requirement": "Common wallet, domain and incident links.",
+   "acceptance": "Cross-tenant data never mixed.",
+   "task_refs": [
+    "S8.11",
+    "S10.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-055",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 55",
+   "title": "STR/SAR draft",
+   "requirement": "Editable, jurisdiction-aware facts with limitations.",
+   "acceptance": "Reviewer validates content; no automated filing.",
+   "task_refs": [
+    "S8.5",
+    "S8.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-056",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 56",
+   "title": "Collaboration",
+   "requirement": "Analyst, reviewer and approver with audit trail.",
+   "acceptance": "Role separation and access denial.",
+   "task_refs": [
+    "S8.8",
+    "S8.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-057",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 57",
+   "title": "Integrity",
+   "requirement": "Verify report digest; signed only if authorised configured.",
+   "acceptance": "Altered file fails verification.",
+   "task_refs": [
+    "S8.10",
+    "S8.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "requirement_evidence": "2026-12-31 production: report and manifest signatures verified valid, and invalid after the content hash was changed; an altered bundle file failed verify.py (S8.10, S8.14, S8.13.01)."
+  },
+  {
+   "id": "MR-058",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 58",
+   "title": "Victim response",
+   "requirement": "Loss schedule, evidence, recovery status.",
+   "acceptance": "Amounts reconcile; no recovery guarantee.",
+   "task_refs": [
+    "S8.15",
+    "S8.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-059",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 59",
+   "title": "Handover",
+   "requirement": "Done, open questions, next evidence.",
+   "acceptance": "New analyst can reproduce case.",
+   "task_refs": [
+    "S8.17",
+    "S9.9"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-060",
+   "group": "Improvement register · CASES",
+   "source": "PDF §15 row 60",
+   "title": "Quality gate",
+   "requirement": "Flag unsupported claims, missing exhibits and assumptions.",
+   "acceptance": "Review one realistic export.",
+   "task_refs": [
+    "S8.9",
+    "S8.17",
+    "S9.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-061",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 61",
+   "title": "Natural",
+   "requirement": "Query actual scoped data with parsed language",
+   "acceptance": "Compare against deterministic filters and coverage. query result.",
+   "task_refs": [
+    "S9.5",
+    "S13.4"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-062",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 62",
+   "title": "Hinglish",
+   "requirement": "Hindi/Hinglish commands mapped to clear structured intent.",
+   "acceptance": "Multilingual test; ask on ambiguous amount.",
+   "task_refs": [
+    "S9.5",
+    "S12.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-063",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 63",
+   "title": "Graph assistant",
+   "requirement": "Highlight evidence-backed relevant graph routes.",
+   "acceptance": "No invented path; bounded read- only tools.",
+   "task_refs": [
+    "S9.6",
+    "S9.10",
+    "S3.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-064",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 64",
+   "title": "Citation",
+   "requirement": "Each factual answer has usable evidence IDs.",
+   "acceptance": "Check cited evidence actually supports claim.",
+   "task_refs": [
+    "S9.3",
+    "S9.6"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-065",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 65",
+   "title": "Second review",
+   "requirement": "Find contradictions and plausible alternatives.",
+   "acceptance": "Independent labelled reports and errors.",
+   "task_refs": [
+    "S9.11",
+    "S9.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-066",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 66",
+   "title": "Next actions",
+   "requirement": "Suggest safe checks based on gaps.",
+   "acceptance": "No invented data or execution of sensitive actions.",
+   "task_refs": [
+    "S9.7",
+    "S9.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-067",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 67",
+   "title": "Narrative",
+   "requirement": "Draft evidence-grounded reports and handovers.",
+   "acceptance": "Reviewer and source verification.",
+   "task_refs": [
+    "S9.8",
+    "S9.9"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-068",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 68",
+   "title": "Uncertainty",
+   "requirement": "Abstain when evidence missing or conflicts.",
+   "acceptance": "Unsupported question and injection tests.",
+   "task_refs": [
+    "S9.4",
+    "S9.13"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-069",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 69",
+   "title": "Local models",
+   "requirement": "Compare optional licensed Ollama/llama.cpp; LM Studio development evaluation only.",
+   "acceptance": "Memory, latency, quality and deterministic fallback.",
+   "task_refs": [
+    "S9.2",
+    "S9.13"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-070",
+   "group": "Improvement register · AI ASSISTANT",
+   "source": "PDF §16 row 70",
+   "title": "Evaluation",
+   "requirement": "Held-out real-case grounding with citation accuracy.",
+   "acceptance": "Measure unsupported claims separately.",
+   "task_refs": [
+    "S9.4",
+    "S9.13",
+    "S13.8"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-071",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 71",
+   "title": "Wallet-domain",
+   "requirement": "Link exact published payment address with source/time.",
+   "acceptance": "Website mention vs actual control distinction.",
+   "task_refs": [
+    "S10.2",
+    "S10.7"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-072",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 72",
+   "title": "Company",
+   "requirement": "Legal entity context in case report.",
+   "acceptance": "Registration and wallet linkage cited separately.",
+   "task_refs": [
+    "S10.6",
+    "S10.15",
+    "S8.9"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-073",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 73",
+   "title": "Adverse media",
+   "requirement": "Collapse copies, original report and allegation status.",
+   "acceptance": "Same syndicated news counts once.",
+   "task_refs": [
+    "S10.6"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-074",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 74",
+   "title": "Resolution",
+   "requirement": "Canonical company IDs, aliases, domains and relation types.",
+   "acceptance": "Similar names do not auto-merge.",
+   "task_refs": [
+    "S10.7",
+    "S10.10"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-075",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 75",
+   "title": "Campaign",
+   "requirement": "Connect multiple wallets/domains from independent evidence.",
+   "acceptance": "Shared infrastructure is insufficient.",
+   "task_refs": [
+    "S10.11",
+    "S10.15"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-076",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 76",
+   "title": "History",
+   "requirement": "Time-versioned domain, wallet and label changes.",
+   "acceptance": "Old record remains auditable.",
+   "task_refs": [
+    "S10.9",
+    "S10.10"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-077",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 77",
+   "title": "Multilingual",
+   "requirement": "Extract permitted multi-language organisation/incident facts. 78 Reliability verification date. 79 Expiry",
+   "acceptance": "Verify translations against source text. S10.1/11/S13.7 Licence, source tier, independence and Reject absent permission and weak labels. S7.19/S10.12 Review stale/conflicting records and Correction flows to related",
+   "task_refs": [
+    "S10.6",
+    "S10.7",
+    "S12.15",
+    "S10.1",
+    "S10.11",
+    "S13.7",
+    "S10.12"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-078",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 78",
+   "title": "Reliability",
+   "requirement": "Licence, source tier, independence and verification date.",
+   "acceptance": "Reject absent permission and weak labels.",
+   "task_refs": [
+    "S10.1",
+    "S10.11",
+    "S13.7"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-079",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 79",
+   "title": "Expiry",
+   "requirement": "Review stale/conflicting records and corrections.",
+   "acceptance": "Correction flows to related users/cases.",
+   "task_refs": [
+    "S7.19",
+    "S10.12"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "MR-080",
+   "group": "Improvement register · OSINT",
+   "source": "PDF §17 row 80",
+   "title": "Knowledge graph",
+   "requirement": "Unified wallet-company-domain-contract-incident graph.",
+   "acceptance": "Each edge opens evidence; export reproduces it.",
+   "task_refs": [
+    "S10.10",
+    "S10.11",
+    "S10.13"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T01",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Hour/day view",
+   "requirement": "Hour/day view — On the already fetched canonical transfer sample, Fixed fixture has exactly S3.18.01 bucket UTC hour 0–23 and weekday 0–6; show 7x24 expected bins; UTC heatmap, count table and denominator. Toggle unchanged under host TZ. transaction vs transfer grain.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18.01"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Partial",
+    "basis": "2027-01-01 code check: hour and weekday counts exist (backend/app/intel/dna.py) and an hour × weekday UTC heatmap exists (frontend/explorerviz.js). No transaction-versus-transfer grain toggle, 7×24 denominator table or host-time-zone fixture was found."
+   },
+   "gap_task": "S3.18.02"
+  },
+  {
+   "id": "IOC-T02",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Timeline",
+   "requirement": "Timeline — S3.18.01 Group by UTC day, week or month, count and value Empty periods shown separately; include missing-history periods as gaps. only if coverage is Mark latest covered block and query range. complete; zeros not used for missing ranges.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18.01"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T03",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Gap stats",
+   "requirement": "Gap stats — S7.15.09 Sort valid timestamps; nonnegative consecutive gaps. Even sample median and Min/max/mean/median and P90; first/last activity. repeated timestamp tests. One sample = N/A, not 0.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.15.09"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Partial",
+    "basis": "2027-01-01 code check: only the median hold time is computed (backend/app/intel/dna.py). Min/max/mean/median/P90 of consecutive gaps, first/last activity and 'one sample = N/A' were not found."
+   },
+   "gap_task": "S3.18.02"
+  },
+  {
+   "id": "IOC-T04",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Direction",
+   "requirement": "Direction — S3.18 Separate incoming/outgoing/self/unknown; no double Multi-log and self count from duplicated event, same tx with several transfer fixtures reconcile transfers or internal trace. by grain.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T05",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Comparison",
+   "requirement": "Comparison — Compare two approved wallets using normalised time Unrelated wallets with S3.18/13 distributions, shared observation window, sample similar hours remain sizes, and alternative explanations. unlinked.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18",
+    "S3.13"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T06",
+   "group": "IOC supplement · Temporal intelligence: wallet activity workbench",
+   "source": "PDF §30",
+   "title": "Export",
+   "requirement": "Export — S3.12/19 Freeze chart settings, coverage, source, raw evidence Independent reproduction IDs; export CSV/JSON/PDF with exact dates and gives identical counts. values.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.12",
+    "S3.19"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T07",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Baseline shift",
+   "requirement": "Baseline shift — Use sufficient covered history and compare equal- Low-sample and missing- S7.15.09 length windows with robust median/IQR; expose days case abstains; absolute counts and denominators; no risk escalation normal payroll not solely on pattern. marked criminal.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.15.09"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T08",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Burst/dormancy",
+   "requirement": "Burst/dormancy — Use rule config, sample coverage and event evidence; Partial history suppresses S6.14, S7.15 distinguish no observed activity from a known dormancy; repeated alert complete quiet period. is grouped.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.14",
+    "S7.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T09",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Sequence similarity",
+   "requirement": "Sequence similarity Extend existing step_similarity.py with Negative controls reject — S3.18 asset/direction/amount buckets and waiting interval coincidental similarity; feature, bounded sample and comparison to shuffled randomized tests seeded. or benign sequences.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T10",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Shared timing",
+   "requirement": "Shared timing — Show overlap of activity windows across wallets, Same exchange schedules S3.18 paired with verified independent evidence, not a direct yield candidate context graph edge. only.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T11",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Event study",
+   "requirement": "Event study — Compare activity around an externally sourced public Fixture verifies dates and S10.14/S6.17 event with before/after UTC windows; note activity no claim of motive or coverage and no causation. identity.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.14",
+    "S6.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-T12",
+   "group": "IOC supplement · Temporal intelligence: behaviour and comparison",
+   "source": "PDF §31",
+   "title": "Alert integration",
+   "requirement": "Alert integration — Allow authorised analyst to use a reviewed Re-run historical S6.16/19 behavioural rule; version thresholds, record reason, synthetic data; no alert latency and FP disposition. duplicate or cross-tenant alerts.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.16",
+    "S6.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-E01",
+   "group": "IOC supplement · Instant exchange intelligence and endpoint hypotheses",
+   "source": "PDF §32",
+   "title": "Service role",
+   "requirement": "Service role — S7.22/ Use verified official service labels and dated source Unlabelled transfer into S3.22.04 registry. Distinguish user, deposit infrastructure, known service remains pooled service and unknown address; possible role is indirect lead. not ownership.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.22.04",
+    "S7.22"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-E02",
+   "group": "IOC supplement · Instant exchange intelligence and endpoint hypotheses",
+   "source": "PDF §32",
+   "title": "Transfer",
+   "requirement": "Transfer Canonical network, event ID, asset contract, integer Token decimal and normalization — S3.15/ units, decimals, UTC, source and coverage; historical missing-price fixtures; no S4.6 price only if permitted and timestamped. fabricated valuation.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.15",
+    "S4.6"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-E03",
+   "group": "IOC supplement · Instant exchange intelligence and endpoint hypotheses",
+   "source": "PDF §32",
+   "title": "Endpoint hypothesis",
+   "requirement": "Endpoint hypothesis Keep observed movement to known service separate Several possible outputs — S3.13/15.02 from candidate continuation. Rank hypotheses only remain unresolved, no where available permitted service/bridge evidence false certain path. supports; ambiguity, independent corroboration and alternatives visible.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.13",
+    "S3.15.02"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-E04",
+   "group": "IOC supplement · Instant exchange intelligence and endpoint hypotheses",
+   "source": "PDF §32",
+   "title": "Verification",
+   "requirement": "Verification — S3.21 Allow only authorised reference/receipt or official Coincidental timing/value bridge message evidence to confirm link; otherwise alone never creates use dashed edge and explicit missing records. confirmed edge.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.21"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-E05",
+   "group": "IOC supplement · Instant exchange intelligence and endpoint hypotheses",
+   "source": "PDF §32",
+   "title": "Case record",
+   "requirement": "Case record — Record known service, tx refs, chain, amounts, time, Report reproduces S8.19.07 data gaps and authorised referral requirement. observations; no unsupported identity or recovery claim.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.19.07"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-M01",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Registry",
+   "requirement": "Registry — S5.4/ Use existing official_mixers.json; verify chain, A contract with similar S3.15.03 address, source, contract version and event ABI. event signature is not Exclude unknown pools; no new network. accepted unless registry matches.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.15.03",
+    "S5.4"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-M02",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Observed activity",
+   "requirement": "Observed activity — Bounded query of public logs from supported, Known public/synthetic S5.1/ S4.6 permitted provider; normalise confirmed withdrawal event matches receipt; event, date, asset and evidence ID. reorg removes obsolete event.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.6",
+    "S5.1"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "2027-01-01 code check: no bounded observed-pool-activity query was found; the mixer registry (official_mixers.json) and privacy visibility exist."
+   }
+  },
+  {
+   "id": "IOC-M03",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Aggregates",
+   "requirement": "Aggregates — S5.5 Aggregate observed counts and totals for selected Per-pool sums reconcile; pool and time range. Show coverage, verified event partial coverage label. source and event grain.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S5.5"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "2027-01-01 code check: no per-pool observed aggregates were found. Parent S5.5 is ACCEPTED, so the owner chooses where this new scope goes."
+   }
+  },
+  {
+   "id": "IOC-M04",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Privacy boundary",
+   "requirement": "Privacy boundary — Use privacy_visibility.py: explain public observation UI draws no inferred S3.15.03 ends at privacy boundary; no source-to-recipient deposit-withdrawal linkage absent independent proof. connection.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.15.03"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-M05",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Reporting",
+   "requirement": "Reporting — S7.12/ Mention observed interaction, amount and context; Reviewer verifies S8.9 lawful use is possible, no criminal label merely language, no guilt by because a mixer is involved. association.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.12",
+    "S8.9"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-M06",
+   "group": "IOC supplement · Observed mixer activity and privacy boundaries",
+   "source": "PDF §33",
+   "title": "Export",
+   "requirement": "Export — S8.14 Case-scoped aggregate and authorised evidence Access test, hashed export; restrict publication, retention and tenant manifest and no isolation. unnecessary personal data.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.14"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-W01",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Query",
+   "requirement": "Query — S10.8/15 Accept only validated chain-address pair; search Invalid chain/address locally stored approved datasets, official advisories, rejected; same string on approved user-submitted documents and licensed two chains kept distinct. source packs.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.8",
+    "S10.15"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "2027-01-01 code check: no permitted wallet-mentions index exists; S10.8 covers IOC-to-wallet pivots from feeds only."
+   },
+   "gap_task": "S10.8.02"
+  },
+  {
+   "id": "IOC-W02",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Match",
+   "requirement": "Match — S10.8 Exact canonical address plus source-stated chain Near-match and when available; ambiguous mention marked ambiguous chain tests; ambiguous. No fuzzy identity matching or automatic exact evidence version. person name extraction.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.8"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+   },
+   "gap_task": "S10.8.02"
+  },
+  {
+   "id": "IOC-W03",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Evidence record",
+   "requirement": "Evidence record — Store source ID, original URL, publication/retrieval Every returned result S10.14.04 date, permitted excerpt, evidence digest, licence, opens evidence, not reliability, known gaps and review status. fabricated summary.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.14.04"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+   },
+   "gap_task": "S10.8.02"
+  },
+  {
+   "id": "IOC-W04",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Dedup",
+   "requirement": "Dedup — S10.12 Group mirrored sources by origin/hash; distinguish Ten copies of one independent corroboration from repeats; retain advisory count as one conflicting claims and corrections. origin.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.12"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+   },
+   "gap_task": "S10.8.02"
+  },
+  {
+   "id": "IOC-W05",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Search UI",
+   "requirement": "Search UI — S10.7 Search result cards with source class, date and No result means no match entity/role claim scope; filters and direct citation to in queried sources, not case. safe wallet.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.7"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Missing",
+    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+   },
+   "gap_task": "S10.8.02"
+  },
+  {
+   "id": "IOC-W06",
+   "group": "IOC supplement · Wallet Mentions: permitted public-source index",
+   "source": "PDF §34",
+   "title": "Optional AI",
+   "requirement": "Optional AI — S9.13 Local approved model summarises retrieved evidence Unsupported statement only, cites IDs; deterministic list always available, blocked; prompt injection raw evidence kept only if permitted. in source treated as data.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S9.13"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
+   "assessment": {
+    "classification": "Deferred",
+    "basis": "Optional AI summary of mentions: needs the index (IOC-W01) and an approved local model (S9.13); AI stays off until S1.17 is checked."
+   }
+  },
+  {
+   "id": "IOC-O01",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Domain profile",
+   "requirement": "Domain profile — Combine domain normalization, RDAP Known fixture returns S10.2 registration/expiry/status, DNS record types and actual source IDs; certificate dates; redact registrant details. contacts not collected.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.2"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-O02",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Passive infrastructure Compare dated DNS/certificate snapshots from",
+   "requirement": "Passive infrastructure Compare dated DNS/certificate snapshots from Shared hosting does not — S10.15.02/05 approved sources, display organisation/domain imply same owner, relationship with evidence and ambiguity. expired data flagged.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.15.02",
+    "S10.15.05"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-O03",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Approved advisory",
+   "requirement": "Approved advisory Import machine-readable permitted official advisories Corrections persist; stale — S10.14 or user-approved source evidence; check freshness record cannot silently and source removal. appear current.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.14"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-O04",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Offline capture",
+   "requirement": "Offline capture — User supplies lawful screenshot/PDF/HTML/CSV; Stored XSS, malicious S8.20 sandbox, file type/size, text extraction, hashes, attachment and cross- malware safeguards. Do not fetch arbitrary site or tenant tests. render active scripts.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.20"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-O05",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Company context",
+   "requirement": "Company context — Search approved company/LEI/regulatory references Common names do not S10.6 with legal entity ID, jurisdiction and source date. No auto-merge; verify person/PEP screening. registry identifiers.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.6"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-O06",
+   "group": "IOC supplement · Passive website and organisation intelligence",
+   "source": "PDF §35",
+   "title": "Link evidence",
+   "requirement": "Link evidence — Only explicit source-stated wallet-domain-company A domain shared by S10.7/11 linkage or independent corroboration; observed, many sites cannot candidate, disputed statuses. confirm wallet ownership.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.7",
+    "S10.11"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L01",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Record key",
+   "requirement": "Record key — Chain namespace and canonical address, entity ID or Same-chain duplicates S2/S13.12 role, status, validity dates, observed evidence, claim collapse; cross-chain source/rights, reviewer and version. address pairs separate.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S13.12"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L02",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Source hierarchy",
+   "requirement": "Source hierarchy — Official owner publication or verifiable entity/contract No unlicensed MBAL S7.22 registry as high-quality seed; independent sources import; public label is not corroborate; imported unverified claims quarantine. automatic accepted evidence.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.22"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L03",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Role vs ownership",
+   "requirement": "Role vs ownership — Deposit, service infrastructure, customer and Shared exchange/bridge S3.6/16 unknown kept distinct; cluster candidates do not never merges unrelated become confirmed entity ownership. clients.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.6",
+    "S3.16"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L04",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Dispute/retraction",
+   "requirement": "Dispute/retraction — Version changes, contradictory evidence, impact list, Correction propagates to S7.13/14 reviewer decision and appeal workflow; refresh time new results; old case and validity. remains reproducible.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.13",
+    "S7.14"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L05",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Count dashboard",
+   "requirement": "Count dashboard — Observed, role-labelled, named entity, eligible, Recount matches SQL S11/13.12 disputed, expired and quarantined counts per exact distinct keys and source/network; dedup and audit. status filters.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S13.12",
+    "S13.13"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-L06",
+   "group": "IOC supplement · Evidence-backed labels and wallet research",
+   "source": "PDF §36",
+   "title": "Quality",
+   "requirement": "Quality — S11.8 Blinded entity/cluster-disjoint holdout, 99.99% only if precision/recall by label class, UNKNOWN rate and independent confidence intervals. representative evidence supports it.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S11.8"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C01",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Case intake",
+   "requirement": "Case intake — Case ID, requestor authority, allegation narrative, Unknowns explicit; reject S8.19.01/12 transaction refs, network, loss currency, consent/scope seeds/private keys and and dates. Version intake without overwriting. unnecessary data.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.19.01",
+    "S8.12"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C02",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Triage",
+   "requirement": "Triage — S8.19.02 Use case_triage.py evidence gaps, urgency Rule decisions recommendation and analyst disposition; free explainable; no assessment bounded by available evidence. automated guilt or promise of recovery.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.19.02"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C03",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Case folder/export",
+   "requirement": "Case folder/export — Original own ZIP with JSON manifest, Markdown Portable offline bundle S8.16 narrative, CSV transaction table and graph/evidence validates digests; redacted references. Optional local note viewer import; no export respects role. required Obsidian licence.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.16"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C04",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Status/payment",
+   "requirement": "Status/payment — Use existing billing and client progress records; show Fee ledger can be manual; S8.17.08/09 offered scope and estimated turnaround, not payment no payment or paid gateway. service activation.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.17.08",
+    "S8.17.09"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C05",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Report generation",
+   "requirement": "Report generation — Deterministic template then optional local AI edit On/off AI outputs S8.9/S9.8 with human approval; separate fact, hypothesis and preserve figures and limitation. citations.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.9",
+    "S9.8"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-C06",
+   "group": "IOC supplement · Case Management: public utility versus our platform",
+   "source": "PDF §37",
+   "title": "Case review",
+   "requirement": "Case review — Audit event, reviewer role, version, scope, task Cross-tenant access S8.8/12 deadline and reproducibility. denied; no unlogged evidence removal.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.8",
+    "S8.12"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B01",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Contract review",
+   "requirement": "Contract review — Show verified source status, ABI, privileges, upgrade Fixture with missing S4.7/15 history and public audit-report references. Local static source outputs unknown; analysis only for authorised source. no audit certification.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.7",
+    "S4.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B02",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Safe simulation",
+   "requirement": "Safe simulation — Run read-only supported simulation or local synthetic No real transaction sent; S4.3/9/12 test; visualise expected balance/state changes and unknown if provider approvals. No signing, deployment or transaction cannot simulate. submission.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.3",
+    "S4.9",
+    "S4.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B03",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Protocol observatory",
+   "requirement": "Protocol observatory Compare already supported dependency, oracle, peg, Known-event replay and — S5.8/9/11 reserves and privilege signals; link evidence. benign counterpart examples.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S5.8",
+    "S5.9",
+    "S5.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B04",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Incident alerts",
+   "requirement": "Incident alerts — Confirmed-event alerts and pre-confirmation only Replay matches events; S6.13/14/17 where a permitted provider genuinely supports it; outage gap and false show exclusions and measured latency. positives visible.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.13",
+    "S6.14",
+    "S6.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B05",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Response playbook",
+   "requirement": "Response playbook Create evidence packet, human decision and approved No on-chain action, no — S8.15/S9.12 contacts for project/authority; no automated action. automated freeze or private key.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.15",
+    "S9.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-B06",
+   "group": "IOC supplement · BlockSec and AЯMRD: safe defensive equivalents",
+   "source": "PDF §38",
+   "title": "Forensic paths",
+   "requirement": "Forensic paths — Retain existing bridge message evidence, alternate Verify public permitted S3.5/17 fund routes and constraints. fixture, unsupported path stays unresolved.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.5",
+    "S3.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR01",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Endpoint panel",
+   "requirement": "Endpoint panel — Combine known dated service role, candidate reason, Known service, S3.22.04 endpoint type, exact evidence, and unknown/stop unlabelled address and reasons. Connect to Risk entity profile. ambiguous deposit fixtures.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.22.04"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR02",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Cross-chain",
+   "requirement": "Cross-chain — Show bridge source and destination message-ID Actual matching S3.5/17 evidence, asset and fee continuity; use independently message; unrelated checked provider when possible. similar transfers rejected.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.5",
+    "S3.17"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR03",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Alternative paths",
+   "requirement": "Alternative paths — Use current flow_hypotheses.py: alternative No impossible attribution S3.13/15 accounting assumptions, constraints and unresolved or double count; balance. hypothesis visibly dashed.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.13",
+    "S3.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR04",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Temporal sidebar",
+   "requirement": "Temporal sidebar — Show selected edge/wallet activity and candidate Counts linked to same S3.18 comparison from same cached snapshot. history window and source.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR05",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Multi-victim",
+   "requirement": "Multi-victim — Use scam_network.py for authorised victim seeds, Shared exchange does not S3.10/20 shared destination, path evidence and separate establish common legitimate pooled service alternatives. control.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.10",
+    "S3.20"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-TR06",
+   "group": "IOC supplement · Eight-tool execution register: TRACE",
+   "source": "PDF §39",
+   "title": "Trace export",
+   "requirement": "Trace export — Graph, transaction table, evidence digest, coverage Reopen reproduces exact S3.12/19/21 and assumptions in Cases; accessible timeline/Sankey graph, no wrong where valid. direction.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.12",
+    "S3.19",
+    "S3.21"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX01",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Wallet timeline",
+   "requirement": "Wallet timeline — Use T01–T04 charts; show first/last verified transfer, Reconciliation with S4.10/14 peers, source coverage, balance and risk link. fetched sample; missing history explicit.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.10",
+    "S4.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX02",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Temporal compare",
+   "requirement": "Temporal compare Side-by-side wallet activity, date/chain selectors and Comparable windows; — S4.10/S3.18 event counts; compare only authorised case inputs. timezone and count tests.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18",
+    "S4.10"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX03",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Transaction forensic Human-readable, technical and raw view; timestamp, Decode synthetic failure,",
+   "requirement": "Transaction forensic Human-readable, technical and raw view; timestamp, Decode synthetic failure, — S4.1/6 fees, assets, logs, status, exact units and report link. multiple token logs and self-transfer.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.1",
+    "S4.6"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX04",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Valuation",
+   "requirement": "Valuation — Use licensed dated price reference if available; value No assumed stablecoin S3.15/S4.10 basis and currency, exact atomic units. Missing parity; missing and stale historical price shows unknown. price tests.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.15",
+    "S4.10"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX05",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Service verification Label, evidence, contract source and privileged-",
+   "requirement": "Service verification Label, evidence, contract source and privileged- Registry provenance and — S4.7/15 control context; click through to case and entity. unsupported contract checks.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.7",
+    "S4.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-EX06",
+   "group": "IOC supplement · Eight-tool execution register: EXPLORER",
+   "source": "PDF §40",
+   "title": "Export",
+   "requirement": "Export — S4.10.02 Export transaction/wallet facts, coverage, chart data CSV/JSON and evidence and evidence IDs without raw third-party content hash reconcile with beyond permissions. visible UI.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.10.02"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-DF01",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Pool activity",
+   "requirement": "Pool activity — Read known verified protocol/mixer events; protocol Event aggregate S5.1/4/5 registry, chronological facts and explicit privacy reconciles, missing events boundary. flagged.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S5.1",
+    "S5.4",
+    "S5.5"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-DF02",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Health indicators",
+   "requirement": "Health indicators — Use documented protocol dependencies, observable Synthetic benign vs S5.8/9/11 peg/reserve or control events, evidence and public anomaly case; no audit references. grade.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S5.8",
+    "S5.9",
+    "S5.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-DF03",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Contract context",
+   "requirement": "Contract context — Expose treasury/multisig, proposals, timelock and Versioned history, no S5.12/S4.15 privilege evidence where observable. signing or change action.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.15",
+    "S5.12"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-MO01",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Stolen funds watch Authorised case-specific watch, supported networks,",
+   "requirement": "Stolen funds watch Authorised case-specific watch, supported networks, Dedup, stop when case — S6.13/14/15 expiry, endpoint and rule evidence. closed, gaps visible.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.13",
+    "S6.14",
+    "S6.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-MO02",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Behaviour alert",
+   "requirement": "Behaviour alert — T07–T12 with bounded windows, configurable Replay same events; S6.14/16 thresholds and reviewer disposition. legitimate high-volume activity tested.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.14",
+    "S6.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-MO03",
+   "group": "IOC supplement · Eight-tool execution register: DEFI and MONITOR",
+   "source": "PDF §41",
+   "title": "Incident response",
+   "requirement": "Incident response Human acknowledgement, escalation, retry, evidence Channels tested on — S6.18/S8.15 snapshot, alert latency and outage report. permitted fixtures, no automatic on-chain defence.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.18",
+    "S8.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK01",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "Entity context",
+   "requirement": "Entity context — Combine approved named/role labels, validity, Exchange customer and S7.22 confidence, source and contradictory evidence. shared service remain distinct.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.22"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK02",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "KYT workflow",
+   "requirement": "KYT workflow — Single and batch wallet/transaction checks; route to Unknown versus low S7.21 Cases with rationale, analyst disposition and data risk; same policy version coverage. reproduced.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.21"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK03",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "Sanctions",
+   "requirement": "Sanctions — S7.8/9 Exact chain-address match against official published Negative and stale lists, source date and list-version history independent fixtures; date verified. of behavioural risk.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.8",
+    "S7.9"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK04",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "Behaviour",
+   "requirement": "Behaviour — Temporal/graph signals are descriptive and calibrated; Benign exchange bot case S7.12/15/18 comparable recall target and reviewed false positives. not condemned.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.12",
+    "S7.15",
+    "S7.18"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK05",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "Correct label",
+   "requirement": "Correct label — Report dispute, source conflict, correction review, Retracted claim excluded S7.13/14 version history, expiry and notifications where from current view; old permitted. case traceable.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.13",
+    "S7.14"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-RK06",
+   "group": "IOC supplement · Eight-tool execution register: RISK",
+   "source": "PDF §42",
+   "title": "Disclosure",
+   "requirement": "Disclosure — Separate evidence, confidence, exposure grade, risk No unvalidated score S7.19/23 band, coverage and unresolved hypotheses in report. inflation; independent reviewer agreement.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S7.19",
+    "S7.23"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-CA01",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Client service flow",
+   "requirement": "Client service flow Intake, authority/scope, triage, loss schedule, Synthetic full case; — S8.17/19 evidence, deliverables, report and review; free duplicate intake and preliminary assessment separate. tenant checks.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.17",
+    "S8.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-CA02",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Evidence packet",
+   "requirement": "Evidence packet — Custody log, verified transaction references, manifest, Hash verify and access- S8.12/14/19 redaction and export to authorised reviewer. control test.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.12",
+    "S8.14",
+    "S8.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-CA03",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Professional report",
+   "requirement": "Professional report Executive summary, chronology, asset table, map, Values and citations — S8.9/18 confirmed/inferred/unknown, methodology and independently limitations. reproducible.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.9",
+    "S8.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-AI01",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Local summary",
+   "requirement": "Local summary — Use existing deterministic assistant; optional licence- Offline fallback; no paid S9.2/3/8 approved local model via existing abstraction if server keys; no hallucinated supports. facts.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S9.2",
+    "S9.3",
+    "S9.8"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-AI02",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Evidence review",
+   "requirement": "Evidence review — Evidence contradiction, unsupported claim check, Injected text, missing S9.11/13/14 next step and competing hypothesis; final human sources and unknown review mandatory. evidence abstention.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S9.11",
+    "S9.13",
+    "S9.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-AI03",
+   "group": "IOC supplement · Eight-tool execution register: CASES and AI",
+   "source": "PDF §43",
+   "title": "Export / explanation Explain findings in easy English/Hinglish, cite",
+   "requirement": "Export / explanation Explain findings in easy English/Hinglish, cite Compare with approved — S9.14 original exhibits; never guarantee recovery or claim report; numbers legal conclusions. unchanged.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S9.14"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS01",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Wallet mentions",
+   "requirement": "Wallet mentions — W01–W06 using permitted official source index and No personal lookup; S10.8/14/15 case documents. Search by chain-address and exact explicit source coverage. matches.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.8",
+    "S10.14",
+    "S10.15"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS02",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Website context",
+   "requirement": "Website context — Passive O01–O06 domain, DNS and certificate SSRF, XSS, private target S10.2/15 chronology. User-uploaded authorised exhibits rejection and no crawler. analysed offline.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.2",
+    "S10.15"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS03",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Company dossier",
+   "requirement": "Company dossier — Approved official company/licence references, source Ambiguous legal entities S10.6/7 dates, legal entity identifiers and evidence-linked remain separate. relationships.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.6",
+    "S10.7"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS04",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Campaign graph",
+   "requirement": "Campaign graph — Evidence graph connecting permitted wallet, Conflicting sources S10.10/11 organisation, service and domain references; edges by retained; no implied guilt. type and confidence.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.10",
+    "S10.11"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS05",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Source change",
+   "requirement": "Source change — Permitted feed refresh, hash/version diff, evidence Source failure shows last S10.14/15 expiry and disappearance warning. known date, not current.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.14",
+    "S10.15"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-OS06",
+   "group": "IOC supplement · Eight-tool execution register: OSINT",
+   "source": "PDF §44",
+   "title": "Evidence to case",
+   "requirement": "Evidence to case — Report source, usage permission, raw allowed exhibit, Evidence redaction, S8.20/S10.12 review and case links. tenant-safe export and review.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S10.12",
+    "S8.20"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G01",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Multi-seed import",
+   "requirement": "Multi-seed import — Validate authorised chain-address pairs in a case; start Duplicate and invalid S3.10/19 small bounded seed count, dedup and show rejected seeds rejected; no fetch values; use existing provider registry and partial for unsupported chain. coverage.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.10",
+    "S3.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G02",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Event families",
+   "requirement": "Event families — Adapter-specific normal/internal/token/NFT events Multi-asset event counts S4.1/8/11 only where supported. Avoid equating ERC-721 correct; unsupported ownership with fungible transfer value. family stated.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S4.1",
+    "S4.8",
+    "S4.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G03",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Shared counterparties Count common observed peers per seed and direction; Two independent",
+   "requirement": "Shared counterparties Count common observed peers per seed and direction; Two independent — S3.10/18 require evidence IDs. Shared exchange/bridge/service customers of same may be legitimate; rank only as descriptive query exchange remain results. separate.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.10",
+    "S3.18"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G04",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Graph metrics",
+   "requirement": "Graph metrics — Use existing graph_analytics.py degree and Known small graph S3.18/19 betweenness; expose expanded-node sample bias and metrics match hand graph bounds. Never label based on centrality. calculation.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S3.18",
+    "S3.19"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G05",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Local export",
+   "requirement": "Local export — Original graph note bundle or JSON/GraphML, Round-trip edge count, S8.16 data/evidence manifest and accessible table; optional direction, asset and offline viewer. No proprietary schema dependency. evidence IDs identical.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S8.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "IOC-G06",
+   "group": "IOC supplement · Advanced shared-counterparty and graph workbench",
+   "source": "PDF §50",
+   "title": "Quota budget",
+   "requirement": "Quota budget — Estimate bounded seeds x history page requests; fetch Quota exhaustion test S2/S6.15 once, cache and stop at limit. Show incomplete seed ensures no misleading coverage if queued. graph completeness.",
+   "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
+   "task_refs": [
+    "S6.15"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations."
+  },
+  {
+   "id": "PL-01",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Label inventory counters",
+   "requirement": "Report observed, category-labelled, named-entity, directly verified, validated inferred and quarantined chain-address pairs separately; observed never counts.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.12",
+    "S13.13"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-02",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "25 crore accepted labels (L1–L8 milestones)",
+   "requirement": "250,000,000 distinct eligible chain-address pairs with accepted evidence-backed labels; fresh recount before any milestone.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.12"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-03",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Source manifest and licence gate",
+   "requirement": "Every source has ID, exact version, licence and permitted uses, checksum, original reference, acquisition time, cadence and retention; no permission means no publication.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.7",
+    "S1.15"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-04",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Transparent correlation model (25 parameters)",
+   "requirement": "Exact, entity, source-specific, corroboration and conflict parameters with confidence classes kept separate from risk.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S7.22",
+    "S3.16"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-05",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Chain-specific clustering safeguards",
+   "requirement": "UTXO co-spend with CoinJoin rejection; EVM/TRON deposit sweeps without hub/router merging; Solana authority; bridge IDs only.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S3.6",
+    "S3.16"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-06",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Measured 100k then 1m label pilot",
+   "requirement": "Run permitted labels through the real importer and record unique labels, duplicates, bytes/row, RAM, throughput, p50/p95 lookup and restore.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.12"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-07",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "99.99% high-confidence attribution precision",
+   "requirement": "Independent, stratified, entity/cluster-disjoint holdout (about 29,956 correct assignments for a 0.01% bound); never from CI.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.8"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-08",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Fund-path precision 95%+",
+   "requirement": "Per supported trace benchmark, reconciled amounts and unresolved paths.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.8",
+    "S2.11"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-09",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "30% fewer false positives at comparable recall",
+   "requirement": "Against a frozen baseline, per category, network and confidence tier.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S7.18",
+    "S13.8"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-10",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Sanctions fixtures 100% exact match",
+   "requirement": "Supported official address lists, fresh and stale handling.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S2.6",
+    "S7.8"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-11",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Evidence and correction traceability 100%",
+   "requirement": "Every published label linked to evidence and method; corrections propagate.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S7.13",
+    "S7.19"
+   ],
+   "priority": "P0",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-12",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Zero cross-tenant leakage",
+   "requirement": "Security fixtures for tenant, session and case isolation.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S1.4",
+    "S1.12"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-13",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Super Admin data-quality counters",
+   "requirement": "Live counts with drill-down by chain, category and source with date; target and measured values apart.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S13.13",
+    "S2.8",
+    "S11.6",
+    "S11.8"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-14",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Network scope and capability truth",
+   "requirement": "Maximum 40 networks; actual capability, freshness, reorg, failover and limits per chain.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S2.7",
+    "S2.10",
+    "S2.12"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-15",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Four evidence-based completion metrics",
+   "requirement": "Canonical roadmap, granular feature coverage, production acceptance and commercial launch readiness, on the Super Admin dashboard.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S12.16",
+    "S11.8"
+   ],
+   "priority": "P0",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build.",
+   "assessment": {
+    "classification": "Partial",
+    "basis": "Implemented in this change (scripts/requirements_trace.py, Super Admin release register); production view still to be checked."
+   }
+  },
+  {
+   "id": "PL-16",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Shared evidence data contract",
+   "requirement": "Transfer event, coverage, evidence claim, analysis run, review/alert/export and quota records as in PDF §46.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S2.16",
+    "S2.17"
+   ],
+   "priority": "P1",
+   "provenance_required": true,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-17",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Golden synthetic QA cases",
+   "requirement": "EVM, UTXO, non-EVM, bridge match/non-match, ambiguous service, pool-only, truncated history, duplicate logs, UTC boundary, conflicting label, stale source, no price, 429, reorg.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [
+    "S2.11",
+    "S2.16"
+   ],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build."
+  },
+  {
+   "id": "PL-18",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Founder learning plan",
+   "requirement": "Daily reading plan outside the software; not an integrated Academy.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build.",
+   "assessment": {
+    "classification": "Not Applicable",
+    "basis": "Personal learning plan outside the product (PDF §18); no Academy by AGENTS.md scope."
+   }
+  },
+  {
+   "id": "PL-19",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Pricing and paid services",
+   "requirement": "Illustrative prices and IOC-style paid investigations; not activated.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build.",
+   "assessment": {
+    "classification": "Deferred",
+    "basis": "Commercial offers wait for production, legal, privacy and security gates and the owner's decision (PDF §21, §47)."
+   }
+  },
+  {
+   "id": "PL-20",
+   "group": "Programme and platform",
+   "source": "PDF §2–9, §18–20, §45–46, §48",
+   "title": "Owner-funded domain and server",
+   "requirement": "The only authorised new cost categories; no other purchase.",
+   "acceptance": "Measured value with sample, date and limits; target and measured kept apart.",
+   "task_refs": [],
+   "priority": "P1",
+   "provenance_required": false,
+   "production_check": "Dated production or pilot measurement recorded in the tracker with the data set and build.",
+   "assessment": {
+    "classification": "Deferred",
+    "basis": "An owner purchase decision; no code work."
+   }
+  }
+ ],
+ "launch_gates": [
+  {
+   "id": "LG-01",
+   "title": "External security review",
+   "checks": [
+    "S1.9"
+   ],
+   "evidence_needed": "An independent reviewer's report with findings closed or accepted by the owner.",
+   "critical": true
+  },
+  {
+   "id": "LG-02",
+   "title": "Lawyer review of legal text",
+   "checks": [
+    "S12.4"
+   ],
+   "evidence_needed": "Written legal review; AMLPRO_LEGAL_APPROVED=true set by the owner.",
+   "critical": true
+  },
+  {
+   "id": "LG-03",
+   "title": "Operator identity and grievance officer published",
+   "checks": [
+    "S12.5",
+    "S12.12"
+   ],
+   "evidence_needed": "Registered operator details live on production.",
+   "critical": true
+  },
+  {
+   "id": "LG-04",
+   "title": "Dependency, SBOM and licence gate",
+   "checks": [
+    "S1.15"
+   ],
+   "evidence_needed": "A person's licence review of the SBOM findings.",
+   "critical": true
+  },
+  {
+   "id": "LG-05",
+   "title": "Data permissions for every published label source",
+   "checks": [
+    "S13.7",
+    "S13.12"
+   ],
+   "evidence_needed": "Written permission or licence per dataset in the register.",
+   "critical": true
+  },
+  {
+   "id": "LG-06",
+   "title": "Price data licence",
+   "checks": [
+    "S2.15"
+   ],
+   "evidence_needed": "Written permission from the price provider, or a source whose terms allow use in a paid product.",
+   "critical": true
+  },
+  {
+   "id": "LG-07",
+   "title": "Public service legal and capacity gate",
+   "checks": [
+    "S12.16"
+   ],
+   "evidence_needed": "Terms, privacy, fair use, notices and capacity accepted.",
+   "critical": true
+  },
+  {
+   "id": "LG-08",
+   "title": "Privacy minimisation, redaction and deletion",
+   "checks": [
+    "S1.14"
+   ],
+   "evidence_needed": "Production check on an invented case.",
+   "critical": true
+  },
+  {
+   "id": "LG-09",
+   "title": "Security disclosure and AI boundaries",
+   "checks": [
+    "S1.17"
+   ],
+   "evidence_needed": "One check with a real free model before AI is switched on.",
+   "critical": true
+  },
+  {
+   "id": "LG-10",
+   "title": "Accessibility, performance and browser quality",
+   "checks": [
+    "S12.20"
+   ],
+   "evidence_needed": "Screen-reader pass, real phone, Safari.",
+   "critical": true
+  },
+  {
+   "id": "LG-11",
+   "title": "Independent accuracy benchmark",
+   "checks": [
+    "S13.8",
+    "S2.11"
+   ],
+   "evidence_needed": "Held-out real trace set with independent review.",
+   "critical": true
+  },
+  {
+   "id": "LG-12",
+   "title": "Risk model calibration and owner decision record",
+   "checks": [
+    "S7.23"
+   ],
+   "evidence_needed": "Calibration on real labelled cases and a signed decision record.",
+   "critical": true
+  },
+  {
+   "id": "LG-13",
+   "title": "Core security controls",
+   "checks": [
+    "S1.1",
+    "S1.4",
+    "S1.5",
+    "S1.6",
+    "S1.7"
+   ],
+   "evidence_needed": "MFA, RBAC and tenant isolation, secrets, branch protection, backup and restore drill.",
+   "critical": true
+  },
+  {
+   "id": "LG-14",
+   "title": "All eight tools production-accepted",
+   "checks": [
+    "SECTION:S3",
+    "SECTION:S4",
+    "SECTION:S5",
+    "SECTION:S6",
+    "SECTION:S7",
+    "SECTION:S8",
+    "SECTION:S9",
+    "SECTION:S10"
+   ],
+   "evidence_needed": "Every parent of the eight tool sections ACCEPTED, or owner-deferred with a reason.",
+   "critical": true
+  },
+  {
+   "id": "LG-15",
+   "title": "No person or PEP screening enabled",
+   "checks": [
+    "NOT_ENABLED:S10.3"
+   ],
+   "evidence_needed": "S10.3 stays deferred until lawful review.",
+   "critical": true
+  }
+ ],
+ "competitor_research": {
+  "note": "Research already in the repository is reconciled by reference, never re-scored: public vendor pages describe vendor-reported capabilities, not tested parity.",
+  "sources": [
+   "docs/COMPETITOR_REGISTER.md",
+   "S13.6 and S13.10 in docs/roadmap/roadmap.json",
+   "'Crystal review N/40' notes in task Next fields",
+   "PR #819 feedback mapping"
+  ]
+ }
+}

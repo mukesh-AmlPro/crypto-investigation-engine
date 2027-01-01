@@ -185,7 +185,8 @@ def release_register(data: dict) -> dict:
     return {"schema": 1, "updated": data["updated"], "sections": {s["id"]: s["name"] for s in data["sections"]}, "status_meaning": data["status_meaning"],
             "status_counts": dict(Counter(r["status"] for r in rows)), "entries": rows,
             "release": [{"topic": r["topic"], "id": r["id"], "gaps": r["gap_reasons"]} for r in readiness["records"]],
-            "deferred": [{k: str(d.get(k) or "") for k in ("id", "title", "next", "deferred_reason")} for d in data["deferred"]]}
+            "deferred": [{k: str(d.get(k) or "") for k in ("id", "title", "next", "deferred_reason")} for d in data["deferred"]],
+            "completion_metrics": _requirements_trace().metrics(_requirements_trace().load()[0], data)}
 
 
 def register_text(data: dict) -> str:
@@ -474,7 +475,9 @@ def main(argv: list[str]) -> int:
         if not REGISTER_TARGET.exists() or REGISTER_TARGET.read_text(encoding="utf-8") != register_text(data):
             print("backend/app/release_register.json is out of date: run python scripts/roadmap.py", file=sys.stderr)
             return 1
-        return _acceptance_audit().main(["--check"])
+        if _acceptance_audit().main(["--check"]):
+            return 1
+        return _requirements_trace().main(["--check"])
     data["progress_summary"] = progress_summary(data)
     SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     text = render(data)
@@ -491,7 +494,16 @@ def main(argv: list[str]) -> int:
     spec.loader.exec_module(matrix)
     matrix.main([])
     _acceptance_audit().main([])  # docs/roadmap/ACCEPTANCE_AUDIT.md: read-only audit of CODE COMPLETE and TESTING entries
+    _requirements_trace().main([])  # requirement matrix, launch readiness and the four metrics
     return 0
+
+
+def _requirements_trace():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("requirements_trace", Path(__file__).with_name("requirements_trace.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _acceptance_audit():

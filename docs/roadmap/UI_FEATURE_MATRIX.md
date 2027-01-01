@@ -8,14 +8,14 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 47 | 0 | 47 | 6.4% | 0 |
+| AMLPro Trace | 48 | 0 | 48 | 6.2% | 0 |
 | AMLPro Explorer | 41 | 0 | 41 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 0 | 35 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 0 | 55 | 0.0% | 0 |
 | AMLPro Risk | 70 | 2 | 68 | 0.0% | 0 |
 | AMLPro Cases | 63 | 0 | 63 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 0 | 34 | 0.0% | 0 |
-| AMLPro OSINT | 37 | 13 | 24 | 0.0% | 0 |
+| AMLPro OSINT | 38 | 13 | 25 | 0.0% | 0 |
 
 Shared acceptance criteria:
 
@@ -51,6 +51,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.12 | Fund flow canvas | Investigation snapshot: freeze graph plus evidence digest into a case | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 40% |
 | S3.18 | Fund flow canvas | Temporal graph and similarity analytics | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S3.18.01 | Fund flow canvas | Time-aware wallet relationships | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
+| S3.18.02 | Fund flow canvas | Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03) | NOT STARTED | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday) | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19 | Fund flow canvas | Graph studio scalability and replay | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19.01 | Fund flow canvas | Bounded intelligent graph expansion | TESTING | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |
 | S3.19.02 | Fund flow canvas | Saved views | TESTING | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
@@ -441,6 +442,7 @@ Design reference: `docs/design/references/10-osint.jpg`
 | S10.13.01 | Indicators and sharing | Approved sharing groups | TESTING | Relationship map with entity grouping | group by entity, expand node, filter by label | /api/v1/intel/sharing/export | 0% |
 | S10.8 | Indicators and sharing | IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs) | TESTING | Relationship map with entity grouping; Source provenance chips with confidence meter | group by entity, expand node, filter by label; source filter, confidence filter | /api/v1/osint/wallet-ioc | 0% |
 | S10.8.01 | Indicators and sharing | Public advisory wallet matching | TESTING | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S10.8.02 | Indicators and sharing | Permitted wallet-mentions index (IOC W01–W05) | NOT STARTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
 | S10.1 | OSINT workspace | Source registry with terms, personal-data note and on/off switch | ACCEPTED | Source provenance chips with confidence meter | source filter, confidence filter | /api/v1/intel/central | 0% |
 | S10.10 | OSINT workspace | Independent crypto crime knowledge graph | TESTING | Relationship map with entity grouping; Case kanban, deadline timeline, evidence graph; Domain change timeline and infrastructure map | group by entity, expand node, filter by label; drag between columns, filter by assignee, drill into evidence; event filter, snapshot compare | /api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/cases, /api/v1/osint | 0% |
 | S10.11 | OSINT workspace | Intelligence fusion and campaign correlation | TESTING | Stacked bar by category with denominators; 30/90/365-day trend; Relationship map with entity grouping; Screening result cards with match-type badges; list freshness gauge | direction toggle, asset selector, window selector; group by entity, expand node, filter by label; list filter, match type filter | /api/v1/intel/fusion/{network}/{address} | 0% |
