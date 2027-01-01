@@ -1407,9 +1407,9 @@
             {
               "id": "S2.16.03",
               "title": "Token decimal and denomination anomalies",
-              "status": "TESTING",
-              "evidence": "2026-12-17: token decimals are accepted only as whole numbers 0-36 (app.chains.base.token_decimals); a token row with missing or invalid decimals keeps amount empty with raw_amount and data_quality=decimals_unknown instead of showing base units as whole tokens (EVM Blockscout and Etherscan-compatible history, TRON TRC-20); a token using the symbol of an issuer-listed asset on the same network from another contract is flagged unlisted_token_contract (possible impostor) and the wallet table explains both. Tests: backend/tests/test_token_anomalies.py, scripts/tests/test_token_anomaly_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): on the wallet page of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 a token without readable decimals (contract 0x4d511e05…a8ef, tx 0xf6e1dcef…39b0) showed an empty amount, raw_amount 5000000000000 and data_quality decimals_unknown, and a fake USDT look-alike was marked lookalike_token. Still open: a real transfer of a token with the exact symbol USDT from a contract that is not the issuer's (unlisted_token_contract).",
-              "next": "Owner production check on a wallet that received an impostor USDT"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-17: token decimals are accepted only as whole numbers 0-36 (app.chains.base.token_decimals); a token row with missing or invalid decimals keeps amount empty with raw_amount and data_quality=decimals_unknown instead of showing base units as whole tokens (EVM Blockscout and Etherscan-compatible history, TRON TRC-20); a token using the symbol of an issuer-listed asset on the same network from another contract is flagged unlisted_token_contract (possible impostor) and the wallet table explains both. Tests: backend/tests/test_token_anomalies.py, scripts/tests/test_token_anomaly_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): on the wallet page of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 a token without readable decimals (contract 0x4d511e05…a8ef, tx 0xf6e1dcef…39b0) showed an empty amount, raw_amount 5000000000000 and data_quality decimals_unknown, and a fake USDT look-alike was marked lookalike_token. Still open: a real transfer of a token with the exact symbol USDT from a contract that is not the issuer's (unlisted_token_contract). 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, ~20:35 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the real impostor case was found. The wallet 0xc8e3b3a2aa545a35353c6d680d566953a5daef09 received a token with the exact symbol USDT from contract 0x68855a9655484c0f9b516fa24330a80970c6235e (not Tether's 0xdac17f958d2ee523a2206206994597c13d831ec7), 156.904 'USDT' twice from 0xfbcd374a40e106956a1bee6e757d58988de7d0e0 (tx 0xb29d90d45e529c9ce6f9372ce365e82f3db1c861bf3f0ada46cebe1fea73c013 at 2027-01-01 15:33:35 UTC and 0xdbd5f529fa4892d7a8ee7f160e26922b3eba0cffd93b5ca9c16b316be577038e at 2026-12-31 21:29:23 UTC); the wallet profile flagged both rows unlisted_token_contract and the wallet page marked each 'possible spam' with the explanation 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)'. The volume summary names this token with its contract (USDT (0x68855a…235e)), so it is not added to real USDT. With the decimals case of the same day (0x4d511e05…a8ef, decimals_unknown) both parts have a real example. No browser errors.",
+              "next": ""
             }
           ],
           "verified_checkpoints": [
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.25,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 86.21,
+    "subtask_weighted_completion_pct": 86.27,
     "parent_status_counts": {
       "ACCEPTED": 124,
       "TESTING": 73,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 206,
-      "ACCEPTED": 130,
+      "TESTING": 205,
+      "ACCEPTED": 131,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
