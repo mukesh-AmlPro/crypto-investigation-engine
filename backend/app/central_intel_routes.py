@@ -61,7 +61,7 @@ def _live_counts():
     with connect() as db:
         t = _tables(db)
         return {
-            "label_records": db.execute("SELECT COUNT(*) FROM address_labels WHERE active=1").fetchone()[0] if "address_labels" in t else 0,
+            "label_records": db.execute(f"SELECT COUNT(*) FROM ({ci.SHARED_LABELS})").fetchone()[0] if "address_labels" in t else 0,
             "mbal_records": db.execute("SELECT COUNT(*) FROM mbal_labels").fetchone()[0] if "mbal_labels" in t else 0,
             "research_observations": db.execute("SELECT COUNT(*) FROM bitcoinheist_observed").fetchone()[0] if "bitcoinheist_observed" in t else 0,
             "quarantined": db.execute("SELECT COUNT(*) FROM mbal_quarantine").fetchone()[0] if "mbal_quarantine" in t else 0,
@@ -102,9 +102,9 @@ def entities(q: str = Query(..., min_length=2, max_length=80), user=SA):
     with connect() as db:
         t = _tables(db)
         labelled = [dict(r) for r in db.execute(
-            """SELECT CASE WHEN entity<>'' THEN entity ELSE label END AS entity, source, network, category, COUNT(*) AS labels,
-                      COUNT(DISTINCT address) AS addresses FROM address_labels WHERE active=1 AND tenant_id IS NULL
-                      AND (entity LIKE ? OR label LIKE ?) GROUP BY 1, source, network, category ORDER BY labels DESC LIMIT 60""",
+            f"""SELECT CASE WHEN entity<>'' THEN entity ELSE label END AS entity, source, network, category, COUNT(*) AS labels,
+                      COUNT(DISTINCT address) AS addresses FROM ({ci.SHARED_LABELS})
+                      WHERE (entity LIKE ? OR label LIKE ?) GROUP BY 1, source, network, category ORDER BY labels DESC LIMIT 60""",
             (like, like))] if "address_labels" in t else []
         mbal = []
         if "mbal_dict" in t:
@@ -127,11 +127,19 @@ def categories(user=SA):
     def build():
         with connect() as db:
             t = _tables(db)
-            labelled = {}
+            labelled, totals = {}, {}
             if "address_labels" in t:
-                for r in db.execute("""SELECT category, classification, COUNT(DISTINCT network||':'||address) FROM address_labels
-                                       WHERE active=1 AND tenant_id IS NULL GROUP BY category, classification"""):
-                    labelled.setdefault(r[0], {})[r[1]] = r[2]
+                # Classifications overlap. The category total is a separate distinct count.
+                for category, classification, total in db.execute(f"""
+                    WITH labels AS (SELECT category, classification, network || ':' || address AS pair
+                                    FROM ({ci.SHARED_LABELS}))
+                    SELECT category, classification, COUNT(DISTINCT pair) FROM labels GROUP BY category, classification
+                    UNION ALL
+                    SELECT category, NULL, COUNT(DISTINCT pair) FROM labels GROUP BY category"""):
+                    if classification is None:
+                        totals[category] = total
+                    else:
+                        labelled.setdefault(category, {})[classification] = total
             mb = {}
             if "mbal_labels" in t:
                 for r in db.execute("SELECT d.value, COUNT(*) FROM mbal_labels m JOIN mbal_dict d ON d.kind='cat' AND d.id=m.cat GROUP BY m.cat"):
@@ -140,7 +148,7 @@ def categories(user=SA):
         rows = []
         for c in sorted(set(labelled) | set(mb)):
             rows.append({"category": c, "risk_weight": HIGH_RISK_CATEGORIES.get(c), "service": c in SERVICE_CATEGORIES,
-                         "attributed_by_classification": labelled.get(c, {}), "attributed_addresses": sum(labelled.get(c, {}).values()),
+                         "attributed_by_classification": labelled.get(c, {}), "attributed_addresses": totals.get(c, 0),
                          "unverified_mbal_records": mb.get(c, 0)})
         rows.sort(key=lambda r: -(r["attributed_addresses"] + r["unverified_mbal_records"]))
         return {"categories": rows, "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -169,8 +177,13 @@ def official_sanctions(user=SA):
 def coverage(user=SA):
     with connect() as db:
         snap = ci.latest(db)
+    audit = None
+    if snap and "referenced_verified_addresses" in snap:
+        audit = {k: snap[k] for k in ("shared_label_records", "verified_label_addresses",
+                                      "referenced_verified_addresses", "multi_layer_addresses")}
+        audit["labelled_addresses"] = snap["unique_addresses_by_layer"].get("labels", 0)
     return {"snapshot_at": (snap or {}).get("computed_at"), "layers_by_network": (snap or {}).get("layers_by_network", {}),
-            "by_network": (snap or {}).get("by_network", {}), "supported_networks": len(ORDER)}
+            "by_network": (snap or {}).get("by_network", {}), "supported_networks": len(ORDER), "label_audit": audit}
 
 
 @admin.get("/sources")
@@ -178,9 +191,16 @@ def sources(user=SA):
     def build():
         with connect() as db:
             t = _tables(db)
-            counts = {r[0]: (r[1], r[2]) for r in db.execute(
-                "SELECT source, COUNT(*), COUNT(DISTINCT network||':'||address) FROM address_labels WHERE active=1 AND tenant_id IS NULL GROUP BY source")} \
-                if "address_labels" in t else {}
+            counts = {}
+            if "address_labels" in t:
+                # Combine aliases before counting. Summing distinct counts by source double-counts overlaps.
+                known = tuple(ci.POLICY)
+                marks = ",".join("?" for _ in known)
+                query = f"""SELECT CASE WHEN source GLOB 'BitcoinHeist*' THEN 'BitcoinHeist (UCI, Akcora et al.)'
+                                     WHEN source IN ({marks}) THEN source ELSE 'Analyst and curated labels' END AS dataset,
+                                   COUNT(*), COUNT(DISTINCT network || ':' || address)
+                            FROM ({ci.SHARED_LABELS}) GROUP BY dataset"""
+                counts = {row[0]: (row[1], row[2]) for row in db.execute(query, known)}
             mbal = db.execute("SELECT COUNT(*) FROM mbal_labels").fetchone()[0] if "mbal_labels" in t else 0
             obs = db.execute("SELECT COUNT(*) FROM bitcoinheist_observed").fetchone()[0] if "bitcoinheist_observed" in t else 0
         items = []
@@ -191,10 +211,6 @@ def sources(user=SA):
                 rec = (obs, obs)
             elif name == "SolRPDS study":
                 rec = (open_lists.solana_meta()["tokens"],) * 2
-            elif name == "Analyst and curated labels":
-                known = set(ci.POLICY)
-                rec = (sum(v[0] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")),
-                       sum(v[1] for k, v in counts.items() if k not in known and not k.startswith("BitcoinHeist")))
             else:
                 rec = counts.get(name, (0, 0))
             items.append({"dataset": name, **pol, "class": licence_policy.classify(f"{pol['licence']} {pol['commercial_use']}"),
@@ -246,11 +262,11 @@ def quality(user=SA):
             def add(name, value, ok, detail):
                 checks.append({"check": name, "value": value, "status": "ok" if ok else "review", "detail": detail})
             if "address_labels" in t:
-                no_src = db.execute("SELECT COUNT(*) FROM address_labels WHERE active=1 AND (source IS NULL OR source='')").fetchone()[0]
+                no_src = db.execute("SELECT COUNT(*) FROM address_labels WHERE active=1 AND tenant_id IS NULL AND (source IS NULL OR trim(source)='')").fetchone()[0]
                 add("Labels without a source", no_src, no_src == 0, "Every label must name its source.")
-                pending = db.execute("SELECT COUNT(*) FROM address_labels WHERE review_status='pending'").fetchone()[0]
+                pending = db.execute("SELECT COUNT(*) FROM address_labels WHERE tenant_id IS NULL AND active=1 AND review_status='pending'").fetchone()[0]
                 add("Labels waiting for review", pending, pending < 100, "Submitted or imported labels not yet reviewed.")
-                conflict = db.execute("""SELECT COUNT(*) FROM (SELECT network, address FROM address_labels WHERE active=1 AND tenant_id IS NULL
+                conflict = db.execute(f"""SELECT COUNT(*) FROM (SELECT network, address FROM ({ci.SHARED_LABELS})
                                          GROUP BY network, address HAVING SUM(category IN ('exchange','custodian'))>0
                                          AND SUM(category IN ('scam','ransomware','hack','darknet','mixer','sanctioned'))>0)""").fetchone()[0]
                 add("Addresses labelled both as a service and as illicit", conflict, conflict == 0,
