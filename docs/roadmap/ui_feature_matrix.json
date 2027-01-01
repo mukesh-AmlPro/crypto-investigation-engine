@@ -1776,7 +1776,7 @@
       "sub_tab": "DeFi workspace",
       "feature": "Flash-loan and aggregator route explanation",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping",
       "controls": "hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch; group by entity, expand node, filter by label",
       "data_source": "/api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups",

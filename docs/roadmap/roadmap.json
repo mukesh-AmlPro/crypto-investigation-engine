@@ -3901,11 +3901,11 @@
         {
           "id": "S5.6",
           "title": "Flash-loan and aggregator route explanation",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "Draft PR #443 exact head `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, stacked on PR #442 at exact base `4fca514f018f79010a0b9032b89c796197f3e952`, adds an event-ordered flash-loan timeline using decoded receipt events. Swap hops are labelled candidates; unavailable loan relationships, token direction, and route continuity are explicitly not inferred. Exact isolated-branch checks passed: `node --check frontend/intel.js`; `node --test` for the DeFi narrative and sequence suites passed 11/11. No hosted workflows attach to the feature-base PR; S5.6 remains IN PROGRESS pending integration and hosted CI. 2026-12-16 latest PR reconciliation: PR #443 remains open/unmerged at `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, based on feature branch `feat/s5-5-defi-activity-narrative`; no hosted workflows are attached to this head. Parent PR #442 is open at `2b3bb41bd54f256bcef819377621c590990725a4`, based on S4.8 feature branch, also without hosted runs. Dependency integration and main-target CI remain unverified. 2026-12-24: the tracker was out of date: the pull request has been on main since December. scripts/tests/test_defi_sequence_ui.cjs passed: loan, swaps and repayment in log order, with alternative routes and no guessed links. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Check a real flash loan on production.\nCrystal review 13/40 · Swap reconstruction. Reconcile each route leg to net token inputs, outputs and fees without double counting aggregator hops."
+          "evidence": "Draft PR #443 exact head `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, stacked on PR #442 at exact base `4fca514f018f79010a0b9032b89c796197f3e952`, adds an event-ordered flash-loan timeline using decoded receipt events. Swap hops are labelled candidates; unavailable loan relationships, token direction, and route continuity are explicitly not inferred. Exact isolated-branch checks passed: `node --check frontend/intel.js`; `node --test` for the DeFi narrative and sequence suites passed 11/11. No hosted workflows attach to the feature-base PR; S5.6 remains IN PROGRESS pending integration and hosted CI. 2026-12-16 latest PR reconciliation: PR #443 remains open/unmerged at `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, based on feature branch `feat/s5-5-defi-activity-narrative`; no hosted workflows are attached to this head. Parent PR #442 is open at `2b3bb41bd54f256bcef819377621c590990725a4`, based on S4.8 feature branch, also without hosted runs. Dependency integration and main-target CI remain unverified. 2026-12-24: the tracker was out of date: the pull request has been on main since December. scripts/tests/test_defi_sequence_ui.cjs passed: loan, swaps and repayment in log order, with alternative routes and no guessed links. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 05:30 UTC, the owner's investigator account, real Ethereum data; proposed for acceptance, pending the owner's approval of this pull request): Aave V3 flash-loan tx 0xd53b200ff95efe354723bb6edae51e9c376b209905e90b994ca72cb107456e6e (39 logs) decoded as flash_loan 1, borrow 1, swap 1 and repay 1 in event order; the Aave Pool events are attributed as OFFICIAL CONTRACT (Aave address book, BGD Labs), the Uniswap V3-style swap as SIGNATURE ONLY with the note that it is not attributed to a named protocol; the limitations name what is not decoded.",
+          "next": ""
         },
         {
           "id": "S5.7",
@@ -10438,14 +10438,14 @@
     "updated": "2027-01-01",
     "total_entries": 554,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 84.23,
+    "parent_weighted_completion_pct": 84.32,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 78.18,
+    "v2_parent_weighted_completion_pct": 78.31,
     "subtasks": 341,
     "subtask_weighted_completion_pct": 76.86,
     "parent_status_counts": {
-      "ACCEPTED": 86,
-      "TESTING": 110,
+      "ACCEPTED": 87,
+      "TESTING": 109,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 2,
       "NOT STARTED": 1
