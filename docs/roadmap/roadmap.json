@@ -6280,11 +6280,11 @@
         {
           "id": "S8.7",
           "title": "Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Audit history and findings carry timestamps; Merged to main 2026-12-17 via integration #492/#493: #447; CI and full backend/UI suites green 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Audit history and findings carry timestamps; Merged to main 2026-12-17 via integration #492/#493: #447; CI and full backend/UI suites green 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:40-17:45 UTC, the owner's investigator account, QA case AML-20270101-C3EDEC38 created from a real alert; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the unified timeline of the QA case (see S8.7.01) orders chain events, the linked alert, notes and case events with timestamps and provenance; all subtasks accepted.",
+          "next": "",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -6304,34 +6304,34 @@
             {
               "id": "S8.7.01",
               "title": "Customer monitoring case timeline",
-              "status": "TESTING",
-              "evidence": "PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending. 2026-12-24: the tracker was out of date: the pull request has been on main since 17 December. scripts/tests/test_case_assistant_ui.cjs passed: linked monitoring alerts appear in the case timeline, missing times and failed sources are stated. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production: creating a case from a real monitoring alert (69ae6a68…, large outgoing 52.54 ETH) made case AML-20270101-C3EDEC38 with a case_created event that records from_alert; renamed as a QA test. The unified timeline view with the linked alert was not opened in a browser, so it stays TESTING.",
-              "next": "Production check in a real case."
+              "status": "ACCEPTED",
+              "evidence": "PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending. 2026-12-24: the tracker was out of date: the pull request has been on main since 17 December. scripts/tests/test_case_assistant_ui.cjs passed: linked monitoring alerts appear in the case timeline, missing times and failed sources are stated. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production: creating a case from a real monitoring alert (69ae6a68…, large outgoing 52.54 ETH) made case AML-20270101-C3EDEC38 with a case_created event that records from_alert; renamed as a QA test. The unified timeline view with the linked alert was not opened in a browser, so it stays TESTING. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:40-17:45 UTC, the owner's investigator account, QA case AML-20270101-C3EDEC38 created from a real alert; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): in the production dashboard (Chromium) the case's unified timeline showed the provider-reported transfer time of the linked alert ('Chain event evidence · 1/1/2027, 2:27:11 PM', transaction 0xc1dfd877…8a6e, alert 69ae6a68…, provenance Blockscout PRO API), the alert itself ('Alert raised · medium · Large outgoing transfer: 52.54 ETH', provenance Monitoring alerts API), the analyst note and the case events (case_created with from_alert, case_updated, two screening_attached), with the notes on which time each record uses; no script errors.",
+              "next": ""
             }
           ]
         },
         {
           "id": "S8.8",
           "title": "Decision log with disposition reasons and reviewer sign-off",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Case status pending_review and reviewer exist; Merged to main 2026-12-17 via integration #492/#493: #474, #475; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_case_decisions.cjs, backend/tests/test_case_report.py, scripts/tests/test_case_decision_log_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-          "next": "Production check with a signed-in owner",
+          "evidence": "Case status pending_review and reviewer exist; Merged to main 2026-12-17 via integration #492/#493: #474, #475; CI and full backend/UI suites green 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/scripts/browser_case_decisions.cjs, backend/tests/test_case_report.py, scripts/tests/test_case_decision_log_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:40-17:45 UTC, the owner's investigator account, QA case AML-20270101-C3EDEC38 created from a real alert; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): decisions with disposition reasons, the reviewer gate (S8.8.01) and bulk alert disposition (S8.8.02) were exercised on production on the QA case and watch; all subtasks accepted.",
+          "next": "",
           "subtasks": [
             {
               "id": "S8.8.01",
               "title": "Mandatory human review gate",
-              "status": "TESTING",
-              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_case_report.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check with a watch, an alert or a case of the owner."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-21 #144 codex-decision-gate-20261221 on 6b7997de, e25e935e. Case PATCH requires independent designated approval of the latest recorded decision under a write lock. Cases without decisions retain existing closure behavior. Local backend python -m pytest -q tests/test_case*.py passed 58 synthetic tests including returned, pending, superseded, legacy and reviewer removal. Hosted CI and production unverified. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): backend/tests/test_case_report.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:40-17:45 UTC, the owner's investigator account, QA case AML-20270101-C3EDEC38 created from a real alert; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a decision 'No further action' was recorded on the case (review pending); closing the case was refused with 409 'Closing requires the designated reviewer’s approval of the latest decision…', and the author's own sign-off was refused with 403 'Only the designated case reviewer can sign off'.",
+              "next": ""
             },
             {
               "id": "S8.8.02",
               "title": "Bulk alert assignment and disposition",
-              "status": "TESTING",
-              "evidence": "2026-12-21 #144 codex-bulk-alerts-20261221 on 6b7997de, c7987f4e and 7f1bd941. Confirm up to 50 selected alerts for atomic assignment or status changes. Checks tenant, permissions and timestamps with per-alert audit. Local backend python -m pytest -q tests/test_monitor*.py tests/test_safe_monitor.py passed 104, node --test scripts/tests/test_monitor*.cjs passed 18. Same commands on temporary combined code with #649 aa3be295 and #650 f8180a3b passed 114 and 24. Synthetic fixtures and simulated DOM only. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check with a watch, an alert or a case of the owner."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-21 #144 codex-bulk-alerts-20261221 on 6b7997de, c7987f4e and 7f1bd941. Confirm up to 50 selected alerts for atomic assignment or status changes. Checks tenant, permissions and timestamps with per-alert audit. Local backend python -m pytest -q tests/test_monitor*.py tests/test_safe_monitor.py passed 104, node --test scripts/tests/test_monitor*.cjs passed 18. Same commands on temporary combined code with #649 aa3be295 and #650 f8180a3b passed 114 and 24. Synthetic fixtures and simulated DOM only. 2026-12-25: on main with its tests in the full suite, which passes; not shown on production because the owner's workspace has no watch, alert or case under review. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:40-17:45 UTC, the owner's investigator account, QA case AML-20270101-C3EDEC38 created from a real alert; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): three open alerts of the QA watch were acknowledged in one bulk change (batch 00508f40…, size 3); repeating the change with the old selection was refused with 409 'Alerts changed. Refresh and review your selection.'",
+              "next": ""
             }
           ]
         },
@@ -10452,21 +10452,21 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 87.14,
+    "parent_weighted_completion_pct": 87.32,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 82.21,
+    "v2_parent_weighted_completion_pct": 82.47,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 84.64,
+    "subtask_weighted_completion_pct": 84.81,
     "parent_status_counts": {
-      "ACCEPTED": 116,
-      "TESTING": 81,
+      "ACCEPTED": 118,
+      "TESTING": 79,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 233,
-      "ACCEPTED": 103,
+      "TESTING": 230,
+      "ACCEPTED": 106,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

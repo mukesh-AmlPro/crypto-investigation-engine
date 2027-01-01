@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 315 (CODE COMPLETE 1, TESTING 314), parents and subtasks.
+Audited entries: 310 (CODE COMPLETE 1, TESTING 309), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 315 |
+| Cited regression tests exist and run in hosted CI | 310 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 27 |
-| No production observation written down | 288 |
+| Production observation written down (owner to confirm) | 25 |
+| No production observation written down | 285 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 315 (CODE COMPLETE 1, TESTING 314), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 6 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 33 |
-| Owner production check | 229 |
+| Real labelled data or calibration | 32 |
+| Owner production check | 225 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -225,7 +225,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S8.7.01 Customer monitoring case timeline: Production check in a real case.
 - [ ] S8.9 Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix: Read a report of a real case with its investigator.
 - [ ] S8.11 Cross-case intelligence: shared wallets and destinations across cases the user may see: Production check with several real cases.
 - [ ] S8.11.01 Multi-victim campaign case linking: Check with several real cases; the same EVM address on two networks is not connected.
@@ -243,10 +242,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S8.7 Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions: Production check with a signed-in owner
-- [ ] S8.8 Decision log with disposition reasons and reviewer sign-off: Production check with a signed-in owner
-- [ ] S8.8.01 Mandatory human review gate: Production check with a watch, an alert or a case of the owner.
-- [ ] S8.8.02 Bulk alert assignment and disposition: Production check with a watch, an alert or a case of the owner.
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.15 Incident and victim response workspace: Owner production check
