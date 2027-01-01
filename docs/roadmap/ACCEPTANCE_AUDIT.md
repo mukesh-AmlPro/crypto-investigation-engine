@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 291 (CODE COMPLETE 1, TESTING 290), parents and subtasks.
+Audited entries: 289 (CODE COMPLETE 1, TESTING 288), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 291 |
+| Cited regression tests exist and run in hosted CI | 289 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 266 |
+| No production observation written down | 264 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 291 (CODE COMPLETE 1, TESTING 290), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 31 |
-| Owner production check | 208 |
+| Owner production check | 206 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -238,7 +238,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S8.9.01 Interactive forensic report: Owner review.
-- [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.15 Incident and victim response workspace: Owner production check
 - [ ] S8.15.02 Recovery outcome ledger: Owner production check
 - [ ] S8.16 Forensic interoperability: Owner production check: open a downloaded GraphML in Gephi or yEd
@@ -345,7 +344,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S11.8 Independent quality and impact dashboard: Owner production check; add trace accuracy once S13.8 benchmark exists
 - [ ] S11.9 Investigator home, membership and operational analytics: Owner production check
 - [ ] S11.9.01 Membership consumption: Owner production check
-- [ ] S11.9.03 Saved investigations: Owner production check
 - [ ] S11.9.04 Monthly customer value statement: Check one month against production.
 - [ ] S11.9.05 Agency productivity analytics: Check the figures against production cases.
 

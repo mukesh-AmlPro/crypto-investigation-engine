@@ -6389,9 +6389,9 @@
             {
               "id": "S8.11.02",
               "title": "Alert-to-case automatic grouping",
-              "status": "TESTING",
-              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "alert_cases.py: suggests open cases and unresolved alerts on the same wallet or transaction with reasons; the investigator confirms the grouping. tests/test_alert_cases.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 19:22 UTC: an open 'Large incoming transfer: 2303.99999039895057186 ETH' alert of the QA watch on the real busy Ethereum wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 listed the open QA case AML-20270101-C3EDEC38 as related with the reasons 'the case is about this wallet' and 'an earlier alert on this wallet is in the case', and 50 other open alerts marked 'same wallet', with the note that sharing a wallet is not proof of one event; grouping it with two of them into that case answered 201 (added 3, event alerts_added with the three alert IDs); grouping it again answered 409 'Already in a case: …' and a case that does not exist 404.",
+              "next": ""
             }
           ]
         },
@@ -8376,9 +8376,9 @@
             {
               "id": "S11.9.03",
               "title": "Saved investigations",
-              "status": "TESTING",
-              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "Reconciled 2026-12-23 with existing code: saved investigations list and home; tests/test_saved_investigations.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 19:25 UTC: GET /api/v1/workspace/investigations listed the saved investigation INV-20270101-85A3C526 (QA test (Claude): Ronin exploiter canvas, Ethereum 0x098b716b8aaf21512996dc57eb0615e2383e2f96); search 'Ronin' found it and a non-matching search returned total 0; opening it returned snapshot_integrity 'intact', retention until 2033-12-30 and no legal hold; an ID that is not the user's answered 404 'Investigation not found'; the home summary showed saved_investigations_count 1 with it under recent investigations (no notes or snapshot in that list).",
+              "next": ""
             },
             {
               "id": "S11.9.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 82.86,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 85.74,
+    "subtask_weighted_completion_pct": 85.86,
     "parent_status_counts": {
       "ACCEPTED": 121,
       "TESTING": 76,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 214,
-      "ACCEPTED": 122,
+      "TESTING": 212,
+      "ACCEPTED": 124,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

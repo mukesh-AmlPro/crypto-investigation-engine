@@ -5063,7 +5063,7 @@
       "sub_tab": "Case board",
       "feature": "Alert-to-case automatic grouping",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Relationship map with entity grouping; Alert funnel and severity heatmap; per-wallet activity sparkline; Case kanban, deadline timeline, evidence graph",
       "controls": "group by entity, expand node, filter by label; severity filter, status tabs, bulk actions; drag between columns, filter by assignee, drill into evidence",
       "data_source": "/api/v1/intel/dossier, /api/v1/workspace/entity-groups, /api/v1/monitoring/alerts, /api/v1/cases",
