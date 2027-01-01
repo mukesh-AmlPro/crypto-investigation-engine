@@ -47,20 +47,29 @@ def token_safety(network: str, transfers: list[dict]) -> dict:
     scripts or hides invisible characters, or that uses the symbol of an issuer-listed asset (for example USDT) from a
     contract the issuer does not list, is flagged. The check never says a token is genuine; it only reports conflicts."""
     from app.intel.poisoning import _fake_symbol, _listed_contracts, _unlisted_contract
-    found, checked = [], 0
+    found, checked, seen = [], 0, {}
     for t in transfers:
         if t.get("kind") != "token" and not t.get("contract"):
             continue
         checked += 1
         row = {**t, "network": network, "kind": "token"}
         sym = t.get("asset")
+        key = (str(t.get("contract") or "").lower(), sym)
+        if key in seen:  # one warning per token, not one per transfer: a spam airdrop repeats the same token hundreds of times
+            if seen[key] is not None:
+                seen[key]["transfers"] += 1
+            continue
+        warning = None
         if _fake_symbol(sym):
-            found.append({"code": "lookalike_symbol", "asset": sym, "contract": t.get("contract"),
-                          "text": "The token symbol mixes look-alike letters from other alphabets or hides invisible characters."})
+            warning = {"code": "lookalike_symbol", "asset": sym, "contract": t.get("contract"),
+                       "text": "The token symbol mixes look-alike letters from other alphabets or hides invisible characters."}
         elif _unlisted_contract(row):
             listed = sorted(_listed_contracts().get((network, str(sym).strip().upper()), set()))
-            found.append({"code": "unlisted_contract_for_known_symbol", "asset": sym, "contract": t.get("contract"),
-                          "issuer_listed": listed[:3],
-                          "text": f"This token calls itself {sym}, but its contract is not one the issuer lists for this network."})
+            warning = {"code": "unlisted_contract_for_known_symbol", "asset": sym, "contract": t.get("contract"), "issuer_listed": listed[:3],
+                       "text": f"This token calls itself {sym}, but its contract is not one the issuer lists for this network."}
+        if warning:
+            warning["transfers"] = 1
+            found.append(warning)
+        seen[key] = warning
     return {"token_transfers_checked": checked, "warnings": found,
             "note": "No warning does not mean a token is genuine; compare the contract with the issuer's own list."}

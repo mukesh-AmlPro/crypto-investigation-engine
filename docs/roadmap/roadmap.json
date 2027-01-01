@@ -5992,23 +5992,23 @@
             {
               "id": "S7.19.01",
               "title": "Repeat screening comparison",
-              "status": "TESTING",
-              "evidence": "2026-12-18: verified existing implementation: GET /api/v1/risk-rules/history/{network}/{address} returns saved assessments with changes_from_previous (score, factors, details, overrides, floors) per repeat screening; tests backend/tests/test_risk_history.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: verified existing implementation: GET /api/v1/risk-rules/history/{network}/{address} returns saved assessments with changes_from_previous (score, factors, details, overrides, floors) per repeat screening; tests backend/tests/test_risk_history.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the risk history of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 listed 5 saved wallet assessments (2026-12-23 to 2027-01-01, score 90 Critical each) with changes_from_previous: methodology risk-0.4 → 0.5 → 0.6, the relationships factor 32.9 → 32.4 ('8 of 73' → '8 of 74' counterparties with high-risk labels) and the recency text; the first has no previous one.",
+              "next": ""
             },
             {
               "id": "S7.19.02",
               "title": "Historical point-in-time sanctions assessment",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/sanctions_asof.py GET /api/v1/intel/sanctions/as-of?address&date answers listed / not listed in ingested lists / unknown (before first sync) from AMLPro's sync history (first and removing version), with list publication date shown separately; tests backend/tests/test_sanctions_asof.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/sanctions_asof.py GET /api/v1/intel/sanctions/as-of?address&date answers listed / not listed in ingested lists / unknown (before first sync) from AMLPro's sync history (first and removing version), with list publication date shown separately; tests backend/tests/test_sanctions_asof.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): sanctions as of a date: 0x098b716b…2f96 on 2026-12-31 'listed' (OFAC SDN, LAZARUS GROUP, seen by AMLPro from 2026-12-11, list published 12/10/2026); the same address on 2022-01-01 'unknown' because it is before AMLPro's first sync, with the note that the sync date can be later than the designation; 0xa9d1e08c…3e43 on 2026-12-31 'not listed in ingested lists'.",
+              "next": ""
             },
             {
               "id": "S7.19.03",
               "title": "Risk assessment expiry and validity",
-              "status": "TESTING",
-              "evidence": "2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): each of the 5 saved assessments carries valid_until 30 days after it (validity_days 30) and expired false; current_assessment_valid true.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -6025,15 +6025,15 @@
               "id": "S7.20.01",
               "title": "Token impersonation",
               "status": "TESTING",
-              "evidence": "2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_recipient_check.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_recipient_check.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (accept after the fix below is deployed): transaction 0xb753fee2…f755 (a fake 'USDT解冻TG : usdtbtcb' airdrop to 200 addresses) was flagged lookalike_symbol, but the notice repeated the same warning 200 times, once per transfer. Fixed in this PR: one warning per token with the number of transfers ('in 200 transfers'). Tests: backend/tests/test_recipient_check.py::test_token_safety_gives_one_warning_per_token_with_a_count, scripts/tests/test_token_safety_ui.cjs.",
               "next": "Owner production check"
             },
             {
               "id": "S7.20.02",
               "title": "Recipient address-poisoning safety",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): recipient check from 0x098b716b…2f96 to 0x087238209bac1d2985b12d7a4be5bd75daa17243 (a real address-poisoning sender): verdict 'warning', lookalike_of_past_recipient (high), resembling the real past recipient 0x08723392ed15743cc38513c4925f5e6be5c17243, plus the note that no prior payment to it was found; 147 transfers read; 'No known risk does not mean safe.'",
+              "next": ""
             }
           ],
           "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py; 2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 78.34,
+    "subtask_weighted_completion_pct": 78.57,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 235,
+      "TESTING": 231,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 48,
+      "ACCEPTED": 52,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
