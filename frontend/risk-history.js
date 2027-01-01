@@ -80,7 +80,9 @@
         change: changeSummary(item.changes_from_previous),
         factors,
         overrides: Array.isArray(item.overrides) ? item.overrides : [],
-        floors: Array.isArray(item.floors) ? item.floors : []
+        floors: Array.isArray(item.floors) ? item.floors : [],
+        validUntil: typeof item.valid_until === 'string' ? item.valid_until : null,
+        expired: item.expired === true
       };
     });
     return {
@@ -88,8 +90,75 @@
       status: 'loaded',
       entries,
       note: valueText(response.note),
-      hasMore: response.has_more === true
+      hasMore: response.has_more === true,
+      validity: validityText(response.current_assessment_valid, response.validity_days)
     };
+  }
+
+  // S7.19.03: whether the newest saved assessment is still within its validity period.
+  function validityText(current, days) {
+    const period = Number.isInteger(days) && days > 0 ? ' Saved assessments are valid for ' + days + ' days.' : '';
+    if (current === true) return 'The newest saved assessment is still valid.' + period;
+    if (current === false) return 'The newest saved assessment has expired. Look the address up again for a current result.' + period;
+    return null;
+  }
+
+  function entryValidity(entry) {
+    if (!entry.validUntil) return null;
+    return (entry.expired ? 'Expired on ' : 'Valid until ') + entry.validUntil;
+  }
+
+  // S7.19.02: was the address on an ingested sanctions list on a past date, by AMLPro's own sync history.
+  function asOfUrl(address, date) {
+    return '/api/v1/intel/sanctions/as-of?address=' + encodeURIComponent(String(address)) + '&date=' + encodeURIComponent(String(date));
+  }
+
+  function asOfText(response) {
+    if (!response || typeof response !== 'object' || typeof response.status !== 'string') return 'The answer could not be read.';
+    const date = valueText(response.date);
+    const matches = Array.isArray(response.matches) ? response.matches.filter(m => m && m.listed_on_date === true) : [];
+    let text;
+    if (response.status === 'listed') {
+      text = 'Listed on ' + date + ': ' + (matches.map(m => valueText(m.source) + (m.entity_name ? ' (' + m.entity_name + ')' : '') +
+        ', seen by AMLPro from ' + valueText(m.seen_by_amlpro_from)).join('; ') || 'a list match was returned') + '.';
+    } else if (response.status === 'unknown') {
+      text = 'Unknown: ' + date + ' is before AMLPro first read the lists (' + valueText(response.amlpro_first_sync) + ').';
+    } else if (response.status === 'not listed in ingested lists') {
+      text = 'Not on the lists AMLPro had read on ' + date + '. This does not show that it was never listed anywhere.';
+    } else {
+      text = 'Answer: ' + response.status + '.';
+    }
+    return response.note ? text + ' ' + response.note : text;
+  }
+
+  function asOfForm(address) {
+    const details = document.createElement('details');
+    details.className = 'mt';
+    details.dataset.sanctionsAsOf = '';
+    details.appendChild(textNode('summary', 'Sanctions status on a past date', 'btn secondary'));
+    const form = document.createElement('form');
+    form.className = 'formrow mt';
+    const date = document.createElement('input');
+    date.type = 'date'; date.className = 'field'; date.required = true; date.setAttribute('aria-label', 'Date');
+    const submit = textNode('button', 'Check this date', 'btn secondary');
+    submit.type = 'submit';
+    const answer = textNode('p', 'Answers come from the lists AMLPro read and when it read them, not from the official designation date.', 'hint');
+    answer.setAttribute('role', 'status');
+    form.append(date, submit);
+    details.append(form, answer);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { answer.textContent = 'Choose a date.'; answer.className = 'message error'; return; }
+      submit.disabled = true;
+      try {
+        answer.textContent = asOfText(await api(asOfUrl(address, date.value)));
+        answer.className = 'hint';
+      } catch (error) {
+        answer.textContent = error && error.message ? error.message : 'The answer could not be loaded.';
+        answer.className = 'message error';
+      } finally { submit.disabled = false; }
+    });
+    return details;
   }
 
   function textNode(tag, text, className) {
@@ -111,6 +180,7 @@
       container.appendChild(message);
       return;
     }
+    if (model.validity) container.appendChild(textNode('p', model.validity, model.validity.includes('expired') ? 'notice' : 'hint'));
     if (model.note && model.note !== unavailable) container.appendChild(textNode('p', model.note, 'hint'));
     if (model.hasMore) container.appendChild(textNode('p', 'More saved assessments exist; this view shows the latest ' + LIMIT + ' records.', 'notice'));
     if (!model.entries.length) {
@@ -125,6 +195,8 @@
       li.appendChild(textNode('h4', entry.createdAt + ' · ' + entry.band + ' · score ' + entry.score));
       li.appendChild(textNode('p', 'Assessment ID: ' + entry.id, 'hint'));
       li.appendChild(textNode('p', 'Methodology: ' + entry.methodology, 'hint'));
+      const valid = entryValidity(entry);
+      if (valid) li.appendChild(textNode('p', valid, entry.expired ? 'notice' : 'hint'));
       li.appendChild(textNode('p', entry.change, 'hint'));
       if (entry.factors.length) {
         const details = document.createElement('details');
@@ -211,6 +283,7 @@
     const existing = host.querySelector('[data-risk-history-panel]');
     if (existing && existing.dataset.network === profile.network && existing.dataset.address === profile.address) return;
     if (existing) existing.remove();
+    host.querySelectorAll('[data-sanctions-as-of]').forEach(el => el.remove());
 
     const details = document.createElement('details');
     details.className = 'mt';
@@ -226,6 +299,7 @@
     refresh.hidden = true;
     details.append(summary, content, refresh);
     host.appendChild(details);
+    if (!profile.tx_hash) host.appendChild(asOfForm(profile.address)).dataset.network = profile.network;
     let loading = false, loaded = false;
     const load = async () => {
       if (loading) return;
@@ -289,7 +363,7 @@
     details.addEventListener('toggle', () => { if (details.open && !loaded) load(); });
   }
 
-  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install, attachTransaction, reviewBody};
+  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install, attachTransaction, reviewBody, validityText, entryValidity, asOfUrl, asOfText};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

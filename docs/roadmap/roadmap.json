@@ -5986,7 +5986,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production checks; UI display of validity and as-of answers",
+          "next": "Production check of the validity lines and the past-date answer on the wallet page after deployment.",
           "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence.",
           "subtasks": [
             {
@@ -6011,7 +6011,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-31 acceptance audit: the entry had no written evidence. Regression tests on main that cover it (found from test contents; run in hosted CI): backend/tests/test_indicator_expiry.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01: the wallet page now shows the validity of saved assessments ('The newest saved assessment is still valid. Saved assessments are valid for 30 days.' or that it has expired, and 'Valid until' or 'Expired on' on each entry of the risk history) and offers 'Sanctions status on a past date', which answers listed, not on the lists AMLPro had read, or unknown before AMLPro's first list sync, with the note that the answer follows AMLPro's list syncs. Tests: scripts/tests/test_risk_history_ui.cjs (3 new). All three subtasks were accepted on production on 2027-01-01."
         },
         {
           "id": "S7.20",

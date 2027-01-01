@@ -120,3 +120,34 @@ test('transaction history distinguishes changed screening evidence and scope', (
   const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
   assert.match(intel,/riskHistoryUi\.attachTransaction\(t\)/);
 });
+
+test('S7.19.03: validity of the newest saved assessment and of each entry is shown', () => {
+  const model = ui.historyViewModel({risk_history: {status: 'recorded'}}, {
+    items: [{id: 'a', created_at: '2027-01-01T09:18:02Z', score: 90, band: 'Critical', valid_until: '2027-01-31T09:18:02Z', expired: false},
+      {id: 'b', created_at: '2026-11-01T00:00:00Z', score: 20, band: 'Low', valid_until: '2026-12-01T00:00:00Z', expired: true}],
+    current_assessment_valid: true, validity_days: 30});
+  assert.equal(model.validity, 'The newest saved assessment is still valid. Saved assessments are valid for 30 days.');
+  assert.equal(ui.entryValidity(model.entries[0]), 'Valid until 2027-01-31T09:18:02Z');
+  assert.equal(ui.entryValidity(model.entries[1]), 'Expired on 2026-12-01T00:00:00Z');
+  assert.match(ui.validityText(false, 30), /^The newest saved assessment has expired\./);
+  assert.equal(ui.validityText(undefined, 30), null);
+  assert.equal(ui.entryValidity({validUntil: null}), null);
+});
+
+test('S7.19.02: the as-of answer separates listed, not listed and unknown, and keeps the note', () => {
+  assert.equal(ui.asOfUrl('0xab c', '2026-12-31'), '/api/v1/intel/sanctions/as-of?address=0xab%20c&date=2026-12-31');
+  const note = 'Based on when AMLPro\'s list syncs saw the entry.';
+  assert.equal(ui.asOfText({status: 'listed', date: '2026-12-31', note, matches: [
+    {source: 'OFAC SDN List', entity_name: 'LAZARUS GROUP', seen_by_amlpro_from: '2026-12-11T01:52:34Z', listed_on_date: true},
+    {source: 'Old list', listed_on_date: false}]}),
+  'Listed on 2026-12-31: OFAC SDN List (LAZARUS GROUP), seen by AMLPro from 2026-12-11T01:52:34Z. ' + note);
+  assert.match(ui.asOfText({status: 'unknown', date: '2022-01-01', amlpro_first_sync: '2026-12-11T01:52:34Z', matches: []}),
+    /^Unknown: 2022-01-01 is before AMLPro first read the lists \(2026-12-11T01:52:34Z\)\.$/);
+  assert.match(ui.asOfText({status: 'not listed in ingested lists', date: '2026-12-31', matches: []}), /does not show that it was never listed/);
+  assert.equal(ui.asOfText(null), 'The answer could not be read.');
+});
+
+test('the as-of form is only offered on the wallet page and is replaced with the wallet', () => {
+  assert.match(source, /if \(!profile\.tx_hash\) host\.appendChild\(asOfForm\(profile\.address\)\)/);
+  assert.match(source, /host\.querySelectorAll\('\[data-sanctions-as-of\]'\)\.forEach\(el => el\.remove\(\)\)/);
+});
