@@ -504,7 +504,15 @@ def add_note(case_id: str, payload: NoteCreate, user=Depends(get_current_user)):
 def add_evidence(case_id: str, payload: EvidenceCreate, user=Depends(get_current_user)):
     now, evidence_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
-        ensure_case(db, case_id, user)
+        case = ensure_case(db, case_id, user)
+        if payload.evidence_type == "osint wallet mention":
+            from app import features
+            from app.intel import osint, wallet_mentions
+            if not features.is_enabled(db, user.get("tenant_id", "default"), "osint"):
+                raise HTTPException(status_code=403, detail="OSINT is disabled.")
+            if case["status"] == "closed":
+                raise HTTPException(status_code=409, detail="Choose an open case.")
+            payload = EvidenceCreate(**wallet_mentions.citation(payload.reference, osint.disabled_sources()))
         for finding_id in payload.linked_findings:
             if not _finding_belongs_to_case(db, case_id, finding_id):
                 raise HTTPException(status_code=422, detail="One or more linked findings are unavailable for this case")

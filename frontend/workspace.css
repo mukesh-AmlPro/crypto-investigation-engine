@@ -149,3 +149,17 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .pic-cuts{overflow-x:auto;margin:6px 0}.pic-cuts canvas{display:block;margin-bottom:4px;border-radius:4px}
 .pic-code{font-size:15px;overflow-wrap:anywhere}.pic-code span{display:inline;margin-right:.5em}.pic-code mark{background:var(--tone-gold-75);color:var(--tone-gold-6);font-weight:700;text-decoration:underline}
 @media(max-width:760px){.pic-two{grid-template-columns:minmax(0,1fr)}.pic-picture,.pic-lines{max-height:45vh}}
+
+/* Wallet mentions in OSINT */
+#osMentions{overflow-wrap:anywhere}
+#osMentions .formrow{align-items:flex-end;gap:12px}
+#osMentions .formrow>*{min-width:0;max-width:100%}
+#osMentions label{display:grid;gap:5px;flex:1 1 11rem}
+#osMentions label.wm-address{flex:3 1 19rem}
+#osMentions .field{width:100%;min-width:0}
+#osMentions article{border-top:1px solid var(--line);margin-top:18px;padding:16px 0 0}
+#osMentions summary{cursor:pointer;padding-block:10px}
+#osMentions dl{display:grid;grid-template-columns:minmax(5rem,25%) minmax(0,1fr);gap:6px 12px}
+#osMentions dd{margin:0}
+#osMentions dt{font-weight:600}
+@media(max-width:520px){#osMentions dl{display:block}#osMentions dt{margin-top:10px}#osMentions .btn{width:100%}}

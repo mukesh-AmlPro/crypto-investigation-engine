@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app import audit
 from app.auth import get_current_user
 from app.db import connect
-from app.intel import open_lists
+from app.intel import open_lists, wallet_mentions
 from app.intel.company_dossier import router as company_dossier_router
 
 router = APIRouter(prefix="/osint", tags=["OSINT"])
@@ -335,10 +335,10 @@ def _check_rate(user) -> None:
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     with connect() as db:
         audit.ensure_audit_schema(db)
-        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action IN ('osint.domain_lookup','osint.certificate_links') AND created_at>=?",
+        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action IN ('osint.domain_lookup','osint.certificate_links','osint.wallet_mentions') AND created_at>=?",
                        (user["id"], since)).fetchone()[0]
     if n >= HOURLY_LIMIT:
-        raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} domain lookups per hour")
+        raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} public-source lookups per hour")
 
 
 @router.get("/sources")
@@ -446,6 +446,15 @@ def parse_wallet_ioc(d: dict, address: str) -> list[dict]:
                         "reference": str(r.get("reference") or "")[:300] or None,
                         "threatfox_id": r.get("id"), "tags": [str(t)[:30] for t in (r.get("tags") or [])][:10]})
     return out
+
+
+@router.post("/wallet-mentions")
+def local_wallet_mentions(query: wallet_mentions.WalletQuery, user=Depends(get_current_user)):
+    _check_rate(user)
+    result = wallet_mentions.search(query.network, query.address, disabled_sources())
+    audit.record_standalone("osint.wallet_mentions", actor=user, target_type="network", target_id=result["network"],
+                            details={"status": result["status"], "matches": len(result["items"])})
+    return result
 
 
 @router.get("/wallet-ioc")

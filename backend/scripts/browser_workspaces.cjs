@@ -41,6 +41,47 @@ async function renderSampleWallet(page) {
   });
 }
 
+async function checkWalletMentions(page) {
+  // The workspace check runs only on the local seeded server. Never open an external source.
+  const wallet = require('../app/intel/label_packs/official_fbi_bybit_2025.json').entries[0];
+  const navigate = name => page.getByRole('button', {name, exact: true}).click();
+  const id = await page.evaluate(async () => (await api('/api/v1/cases', {
+    method: 'POST', body: JSON.stringify({title: 'TEST FIXTURE local wallet citation'})
+  })).id);
+  await navigate('Case evidence');
+  await page.locator('#osEvCase').selectOption(id);
+  await navigate('Wallet mentions');
+  await page.locator('#wmNetwork').selectOption(wallet.network);
+  await page.locator('#wmAddress').fill(wallet.address);
+  await page.locator('#wmSubmit').click();
+  await page.locator('[data-wm-cite]').waitFor();
+  await page.locator('#wmMatch').selectOption('ambiguous');
+  assert.equal(await page.locator('[data-wm-cite]').count(), 0);
+  await page.locator('#wmMatch').selectOption('exact');
+  await page.locator('#wmList summary').click();
+  await page.locator('[data-wm-cite]').click();
+  await page.locator('#wmCase0 select').selectOption(id);
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({width, height: 900});
+    const excess = await page.locator('#osMentions').evaluate(el => el.scrollWidth - el.clientWidth);
+    assert.ok(excess <= 1, 'Wallet mentions overflows at ' + width);
+  }
+  await page.locator('[data-wm-save]').click();
+  await page.getByText('Added as unverified evidence.', {exact: true}).waitFor();
+  await page.locator('[data-wm-save]').click();
+  await page.getByText('Already added to this case in this search.', {exact: true}).waitFor();
+  await page.locator('#wmNetwork').selectOption('polygon');
+  assert.equal(await page.locator('#wmResult').innerText(), '');
+  await page.locator('#wmSubmit').click();
+  await page.locator('#wmStatus').filter({hasText: 'No match in the sources searched.'}).waitFor();
+  await navigate('Case evidence');
+  const evidence = page.locator('#osEvOut tbody tr').filter({hasText: 'osint wallet mention'});
+  await evidence.first().waitFor();
+  assert.equal(await evidence.count(), 1);
+  assert.match(await evidence.first().innerText(), /unverified/);
+  await navigate('Websites');
+}
+
 async function check() {
   const browser = await chromium.launch();
   try {
@@ -107,6 +148,7 @@ async function check() {
         }
       }
     }
+    await checkWalletMentions(page);
     // Leaving a workspace must discard the document and any private tab state.
     await page.evaluate(() => {
       document.querySelector('#walletAddress').value = 'previous-account-draft';
@@ -118,6 +160,7 @@ async function check() {
     await page.locator('#loginForm').waitFor();
     assert.equal(page.url(), base);
     assert.equal(await page.locator('#walletAddress').inputValue(), '');
+    assert.equal(await page.locator('#wmAddress').inputValue(), '');
     assert.equal(await page.locator('#wsTabs [data-tab]').count(), 0);
     assert.ok(await page.evaluate(() => ['amlpro_work_case', 'amlpro_tabs', 'amlpro_pending_search']
       .every(key => sessionStorage.getItem(key) === null)));
