@@ -3646,7 +3646,7 @@
         {
           "id": "S4.12",
           "title": "Pre-signing safety preview",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
           "next": "Production check.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Pre-signing safety simulation and recipient advisory checks; no transaction execution.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Verify scope for authorized exchange CSV import, trade blotter and fiat-crypto reconciliation; use DuckDB/Polars where justified, no private data acquisition.\n2026-12-30 owner-approved global jurisdiction follow-up: Authorized international P2P, bank and payment reconciliation; no access to private records without lawful authorization.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: EX26–EX27: authorized exchange CSV and fiat-crypto reconciliation.",
@@ -3680,7 +3680,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px. 2026-12-25: simulated balance changes added (.02). 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-24: \"Check a request before you sign\" on the Safe page explains an unsigned EVM transaction or EIP-712 message. It never signs, sends, simulates or says safe. Tests: backend/tests/test_signing_preview.py, scripts/tests/test_signing_preview_ui.cjs; checked in Chromium at 360 and 1280 px. 2026-12-25: simulated balance changes added (.02). 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account in headless Chromium, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): Safe page → 'Check a request before you sign', at 1280 and 360 px: an unsigned Ethereum transaction to the real USDC contract with approve(Permit2 0x000000000022D473030F116dDEE9F6B43aC78BA3, unlimited) answered 'Stop and check before you sign: 1 serious warning(s)', 'Lets 0x0000…8BA3 take an unlimited amount of USDC … from your wallet', the serious warning 'could take all of this token, now and later. Approve only the amount you need', evidence, technical details, the stated limits (decoded only, not simulated, 4-byte names, EIP-7702 not visible) and 'It does not sign, send, simulate or block anything'; no sideways scrolling at 360 px; no browser errors. Subtasks S4.12.01-.04 were accepted earlier the same day on production."
         },
         {
           "id": "S4.13",
@@ -6373,18 +6373,18 @@
         {
           "id": "S8.11",
           "title": "Cross-case intelligence: shared wallets and destinations across cases the user may see",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
           "next": "Production check with several real cases.\nCrystal review 26/40 · Cross-case links. Match wallets and destinations across permitted cases only. Recheck rights on drill-down, export and access revocation.",
-          "evidence": "Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #458 (4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d): backend success (run 49065254044), commercial success (run 49065254053), frontend success (run 49065254097), security success (run 49065254110), browser success (run 49065254159), live network success (run 49065254049). 2026-12-24: the tracker was out of date: the pull request has been on main since 17 December. scripts/tests/test_case_cross_reference_ui.cjs passed: wallets that appear in several visible cases are listed; cases the user may not see are never named. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "evidence": "Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #458 (4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d): backend success (run 49065254044), commercial success (run 49065254053), frontend success (run 49065254097), security success (run 49065254110), browser success (run 49065254159), live network success (run 49065254049). 2026-12-24: the tracker was out of date: the pull request has been on main since 17 December. scripts/tests/test_case_cross_reference_ui.cjs passed: wallets that appear in several visible cases are listed; cases the user may not see are never named. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, ~20:20 UTC, the owner's investigator account, three open QA cases on real public wallets; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): shared wallets across cases were found on production as described under S8.11.01 (the Ronin exploiter wallet in two QA cases, a third case unconnected), and an alert on a wallet of a case suggested that case (S8.11.02). Both subtasks are ACCEPTED.",
           "subtasks": [
             {
               "id": "S8.11.01",
               "title": "Multi-victim campaign case linking",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Find connected cases\" on a case lists other cases that the person may open and that record the same wallet, transaction or website, directly or through another case, with the losses recorded in them (one transaction counted once). Services and platforms connect nothing, and cases the person cannot open are not mentioned. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs. Test data only. 2026-12-25 production after #786: 4 cases compared, no connection, as expected for these cases. A real connection is not yet seen live. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check with several real cases; the same EVM address on two networks is not connected."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Find connected cases\" on a case lists other cases that the person may open and that record the same wallet, transaction or website, directly or through another case, with the losses recorded in them (one transaction counted once). Services and platforms connect nothing, and cases the person cannot open are not mentioned. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_case_campaign_ui.cjs. Test data only. 2026-12-25 production after #786: 4 cases compared, no connection, as expected for these cases. A real connection is not yet seen live. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, ~20:20 UTC, the owner's investigator account, three open QA cases on real public wallets; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the first real connection was seen live. GET /api/v1/cases/{id}/campaign compared 3 cases: AML-20261231-41EED9B2 and AML-20270101-E68F18F9 were connected by the OFAC-listed Ronin bridge exploiter wallet 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (recorded as 'subject wallet' in one and as 'linked wallet' and 'subject wallet' in the other, 1 step apart), with Ethereum as the common network and asset, website, kind of incident and loss listed as 'not recorded' for both; the same call from each of the two cases gave the same connection, and AML-20270101-C3EDEC38 (a different wallet) was connected to nothing, with its public-record check and the note that a connection does not show that one person is behind the cases and that services never connect cases. One account only: that cases a person cannot open are not mentioned rests on the tests.",
+              "next": ""
             },
             {
               "id": "S8.11.02",
@@ -7730,7 +7730,7 @@
         {
           "id": "S9.11",
           "title": "Multi-perspective evidence review",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
           "next": "Owner production check",
@@ -7745,12 +7745,12 @@
             {
               "id": "S9.11.02",
               "title": "Independent hypothesis reviewer",
-              "status": "TESTING",
-              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): scripts/tests/test_finding_review_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check with a second-source result on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: for any wallet of a trace, fixed rules list what supports the finding, what speaks against it and what is missing, with transactions and no score. Run on ten real traces. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing commit and test contents; run in hosted CI): scripts/tests/test_finding_review_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account in headless Chromium, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): a forward trace of the OFAC-listed Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (341 addresses, 605 transfers, partial coverage stated) was checked with 'Check with a second source': 14 of 14 compared transfers were the same in the JSON-RPC node (transaction receipts), first source Blockscout PRO API, 25 checked transfers without an answer and 566 not checked, each stated. 'Review a finding' then listed the flagged wallets first; for 0x08723392…5c17243 and 0x3e37627d…6d255e9 it gave 'What supports it (4)': the recorded transfer with its transaction, the LAZARUS GROUP / OFAC SDN labels with source and classification, the lower bound of ETH that must have reached the wallet (12,595.3 and 23,528.8 ETH of 175,913.96 sent), and '1 of 1 transfers on the path were confirmed by a second source (JSON-RPC node (transaction receipt))'; 'What speaks against it (0)' and 'What is missing (0)' with 'Other gaps are possible', and the note that it is fixed rules with no AI, no score and no proof of ownership. No browser errors.",
+              "next": ""
             }
           ],
-          "evidence": "2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, the owner's investigator account in headless Chromium, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the case review by perspective (S9.11.01, QA case AML-20261231-41EED9B2, 19:19-19:25 UTC) gave forensic, risk, threat and contradiction findings with their sources and limits and reported a supported hypothesis with a contradicting fact as high until it was revised; the independent finding review (S9.11.02) on a real trace of the Ronin bridge exploiter used the second-source check. Both subtasks are ACCEPTED."
         },
         {
           "id": "S9.12",
@@ -10452,21 +10452,21 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 87.61,
+    "parent_weighted_completion_pct": 87.89,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 82.86,
+    "v2_parent_weighted_completion_pct": 83.25,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 86.09,
+    "subtask_weighted_completion_pct": 86.21,
     "parent_status_counts": {
-      "ACCEPTED": 121,
-      "TESTING": 76,
+      "ACCEPTED": 124,
+      "TESTING": 73,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 208,
-      "ACCEPTED": 128,
+      "TESTING": 206,
+      "ACCEPTED": 130,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

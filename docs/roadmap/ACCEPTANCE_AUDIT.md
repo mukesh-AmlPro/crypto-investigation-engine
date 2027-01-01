@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 285 (CODE COMPLETE 1, TESTING 284), parents and subtasks.
+Audited entries: 280 (CODE COMPLETE 1, TESTING 279), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 285 |
+| Cited regression tests exist and run in hosted CI | 280 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 260 |
+| No production observation written down | 255 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 285 (CODE COMPLETE 1, TESTING 284), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 31 |
-| Owner production check | 202 |
+| Real labelled data or calibration | 29 |
+| Owner production check | 199 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -111,7 +111,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.10.03 Transaction preview without full screening: Owner decision: should a preview use the quota?
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
 - [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
-- [ ] S4.12 Pre-signing safety preview: Production check.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
 - [ ] S4.13.03 Bundler paymaster beneficiary separation: Check a real bundler that calls through a router on production.
 
@@ -219,8 +218,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Real labelled data or calibration**
 
 - [ ] S8.9 Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix: Read a report of a real case with its investigator.
-- [ ] S8.11 Cross-case intelligence: shared wallets and destinations across cases the user may see: Production check with several real cases.
-- [ ] S8.11.01 Multi-victim campaign case linking: Check with several real cases; the same EVM address on two networks is not connected.
 - [ ] S8.19 Professional client case intake, referral packets and report authenticity: Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.
 - [ ] S8.19.02 Case triage: Owner/production: triage one real case after its intake; then receipt extraction (S8.19.03).
 - [ ] S8.19.05 Loss calculation: Owner/production: record a real case loss schedule; then exhibit register (S8.19.06).
@@ -281,8 +278,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.6 Explain a wallet, transaction or selected graph path with evidence IDs: Production check with a signed-in owner
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
 - [ ] S9.10 Bounded read-only investigation copilot: Owner production check
-- [ ] S9.11 Multi-perspective evidence review: Owner production check
-- [ ] S9.11.02 Independent hypothesis reviewer: Check with a second-source result on production.
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
