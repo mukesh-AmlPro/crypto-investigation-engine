@@ -4153,9 +4153,9 @@
             {
               "id": "S5.12.01",
               "title": "DAO proposals",
-              "status": "TESTING",
-              "evidence": "2026-12-25: lists a Governor contract's proposals with calls, voting window and the state the contract reports, and names the blocks read. 12 Ethereum contracts tried live: 20 proposals read, 2 contracts marked unconfirmed. Tests: backend/tests/test_governance.py. Production 2026-12-25 (#783): a Nouns proposal was read in 11 to 31 s; its state showed as unknown, because the contract uses a state number of its own (10); such a number is now shown (not live yet). 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "A public node gives about two weeks per read; no Governor outside Ethereum was found to try."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: lists a Governor contract's proposals with calls, voting window and the state the contract reports, and names the blocks read. 12 Ethereum contracts tried live: 20 proposals read, 2 contracts marked unconfirmed. Tests: backend/tests/test_governance.py. Production 2026-12-25 (#783): a Nouns proposal was read in 11 to 31 s; its state showed as unknown, because the contract uses a state number of its own (10); such a number is now shown (not live yet). 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:40 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the Uniswap Governor Bravo 0x408ed635…24c3 (confirmed, timelock 0x1a9c8182…35bc, UNI, quorum 40,000,000) listed 105 proposals read from block 0 to 26757765 through the Etherscan API V2, the newest shown with calls, voting window, state from the contract (105, 104 and 103 'Executed') and points to check (moves funds, replaces code, functions not on the short list), with the note that 85 older ones are not shown; the Compound Governor 0x309a862b…c8c0 listed 237 (630 'Defeated', 629 'Executed' with an owner change).",
+              "next": ""
             },
             {
               "id": "S5.12.02",
@@ -4181,9 +4181,9 @@
             {
               "id": "S5.12.05",
               "title": "Voting concentration",
-              "status": "TESTING",
-              "evidence": "2026-12-25: votes per choice, number of voters and share of the top 1, 5 and 10 for one proposal; no shares when the read is partial. 17 real proposals tried: 10 matched the contract's own count, 6 had none to compare, 1 had not started. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_governance.py, scripts/tests/test_governance_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: votes per choice, number of voters and share of the top 1, 5 and 10 for one proposal; no shares when the read is partial. 17 real proposals tried: 10 matched the contract's own count, 6 had none to compare, 1 had not started. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_governance.py, scripts/tests/test_governance_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 13:40 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): votes of Compound proposal 628: complete read of its window (blocks 26462617-26482327), 12 voters, For 634,092.95 COMP = the contract's own count, top 1 / 5 / 10 = 19.03% / 56.88% / 100%, each top voter with labels and sanctions result; Uniswap proposal 104 was read only in part (blocks 26592687-26623008 unknown), so 14 voters and 32.9 million votes read against the contract's 53.3 million were listed and no shares were given.",
+              "next": ""
             },
             {
               "id": "S5.12.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 79.85,
+    "subtask_weighted_completion_pct": 79.97,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 209,
+      "TESTING": 207,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 74,
+      "ACCEPTED": 76,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
