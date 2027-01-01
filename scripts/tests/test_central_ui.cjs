@@ -20,6 +20,23 @@ test('master search keeps layers apart and marks non-exportable and non-official
   assert.match(html, /not an official sanctions match/);
 });
 
+test('coverage keeps shared records apart from verified pairs, overlap and missing recounts', async () => {
+  const data = {snapshot_at: '2026-12-31', supported_networks: 37, by_network: {ethereum: 12},
+    layers_by_network: {ethereum: {labels: 9, unverified: 7}}, label_audit: {shared_label_records: 15,
+    labelled_addresses: 9, verified_label_addresses: 6, referenced_verified_addresses: 0, multi_layer_addresses: 4}};
+  const scope = {document: {addEventListener() {}}, api: async () => data};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/central.js'), 'utf8'), scope);
+  const html = await scope.centralUx.RENDER.coverage();
+  assert.match(html, /Approved shared label records[^<]*<\/td><td>15/);
+  assert.match(html, /source and reference<\/td><td>0/);
+  assert.match(html, /more than one layer<\/td><td>4/);
+  assert.match(html, /figures overlap/);
+  delete data.label_audit;
+  const old = await scope.centralUx.RENDER.coverage();
+  assert.match(old, /Recount now/);
+  assert.doesNotMatch(old, /Verified pairs/);
+});
+
 function lookupFixture(api) {
   const events = {};
   const listen = (name, fn) => { events[name] = fn; };
