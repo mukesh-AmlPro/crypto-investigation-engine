@@ -969,9 +969,9 @@
             {
               "id": "S2.12.01",
               "title": "Incremental transaction synchronisation",
-              "status": "TESTING",
-              "evidence": "2026-12-18: backend/app/intel/history_sync.py keeps the normalised public transfers already read for an address (newest first, at most 2,000, for AMLPRO_HISTORY_SYNC_DAYS, default 7) and on the next sync reads from the newest page only until it reaches a transfer it already holds (at most 5 pages), then merges; an expired copy is refreshed in full and a gap replaces the copy instead of joining across it. GET /api/v1/intel/history-sync/{network}/{address} (metered, admission-controlled). Tests: backend/tests/test_history_sync.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Use the synced copy in wallet profiles and monitoring; owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: backend/app/intel/history_sync.py keeps the normalised public transfers already read for an address (newest first, at most 2,000, for AMLPRO_HISTORY_SYNC_DAYS, default 7) and on the next sync reads from the newest page only until it reaches a transfer it already holds (at most 5 pages), then merges; an expired copy is refreshed in full and a gap replaces the copy instead of joining across it. GET /api/v1/intel/history-sync/{network}/{address} (metered, admission-controlled). Tests: backend/tests/test_history_sync.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:30 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): history sync of 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (Ethereum): the first call read in full (1 page, 85 new transfers stored); a call 60 s later ran incremental, read 1 page until it met a transfer it held, added 1 new and reused 85 (86 stored), history_complete false, with the 7-day note.",
+              "next": "Use the synced copy in wallet profiles and monitoring."
             }
           ],
           "verified_checkpoints": [
@@ -2546,9 +2546,9 @@
             {
               "id": "S3.19.03",
               "title": "Replay and export",
-              "status": "TESTING",
-              "evidence": "2026-12-25: replay in time order with step buttons and reduced-motion support; GraphML of the shown or saved canvas, which had left out its transfers before. Tests: backend/tests/test_interop_export.py, test_canvas_export.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Open one export in Gephi or yEd."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: replay in time order with step buttons and reduced-motion support; GraphML of the shown or saved canvas, which had left out its transfers before. Tests: backend/tests/test_interop_export.py, test_canvas_export.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 15:30 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GraphML of a real canvas (Ronin exploiter 0x098b716b…2f96, 46 addresses and 60 transfers from its first flow page) downloaded from POST /api/v1/intel/canvas/graphml as application/graphml+xml (52,875 bytes) and opened with an independent GraphML reader (NetworkX 3.7 read_graphml): a directed multigraph of 46 nodes and 60 edges, nodes with address, network and sanctions, edges with amount, asset, contract, block, time, tx hash, status and data source. Gephi and yEd were not available in this environment.",
+              "next": ""
             },
             {
               "id": "S3.19.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.78,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 80.79,
+    "subtask_weighted_completion_pct": 80.9,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 90,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 193,
+      "TESTING": 191,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 90,
+      "ACCEPTED": 92,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
