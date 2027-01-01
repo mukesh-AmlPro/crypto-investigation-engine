@@ -541,7 +541,7 @@
       "sub_tab": "Fund flow canvas",
       "feature": "Temporal graph and similarity analytics",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping",
       "controls": "date range brush, granularity switch; group by entity, expand node, filter by label",
       "data_source": "/api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups",
