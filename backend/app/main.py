@@ -244,8 +244,10 @@ def startup_stores():
     initialize_entitlements()
     from app.db import connect
     from app.intel.labels import load_official_packs
+    from app.intel.graphsense import correct_stored_categories
     with connect() as db:
         load_official_packs(db)
+        correct_stored_categories(db)
     record_source_versions()
 
 

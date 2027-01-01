@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 386 (CODE COMPLETE 55, TESTING 331), parents and subtasks.
+Audited entries: 377 (CODE COMPLETE 55, TESTING 322), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 386 |
+| Cited regression tests exist and run in hosted CI | 377 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 35 |
-| No production observation written down | 351 |
+| Production observation written down (owner to confirm) | 34 |
+| No production observation written down | 343 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 386 (CODE COMPLETE 55, TESTING 331), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 284 |
+| Owner production check | 275 |
 | Engineering (no owner step named) | 37 |
 
 ## Consolidated owner acceptance checklist
@@ -260,20 +260,11 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.18.01 Concept drift monitoring: Read it on production after wallets were checked with risk-0.5.
 - [ ] S7.18.02 Risk-score sensitivity analysis: Owner production check
 - [ ] S7.19 Attribution expiry and historical risk reconstruction: Owner production checks; UI display of validity and as-of answers
-- [ ] S7.19.01 Repeat screening comparison: Owner production check
-- [ ] S7.19.02 Historical point-in-time sanctions assessment: Owner production check
-- [ ] S7.19.03 Risk assessment expiry and validity: Owner production check
 - [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.20.01 Token impersonation: Owner production check
-- [ ] S7.20.02 Recipient address-poisoning safety: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
 - [ ] S7.21.01 Wallet KYT: Owner production check: screen one active wallet with the exposure check on and compare the source and use shares with its wallet profile
-- [ ] S7.21.02 Transaction KYT: Owner production check: screen one transaction twice, confirm the transaction result, the earlier screening listed and flagged participants in the Screening queue
-- [ ] S7.21.03 Deposit screening: Owner production check: screen one known deposit transaction with your deposit address and confirm the senders, received amount and saved history
-- [ ] S7.21.04 Withdrawal screening: Owner production check: screen one withdrawal destination and confirm the result, review answer and saved history
 - [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
-- [ ] S7.21.06 Case integration: Owner production check: screen an address and a transaction, add both to a case, open the case evidence and confirm source, screening time and limits
-- [ ] S7.21.07 KYT report export: Owner production check: on a Pro account download a JSON and a CSV report of one address screening and one deposit screening and confirm the result, reviews and limits
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
 - [ ] S7.21.10 Customer-specific risk policies: Owner production check: set a 7-day policy holding High-Risk Exposure on a test customer and confirm the outcome, window and version history.
