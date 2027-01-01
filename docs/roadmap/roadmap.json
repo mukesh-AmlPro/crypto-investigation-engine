@@ -2513,9 +2513,9 @@
             {
               "id": "S3.18.02",
               "title": "Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03)",
-              "status": "CODE COMPLETE",
-              "evidence": "2027-01-01 requirements audit (docs/roadmap/REQUIREMENTS_TRACEABILITY.md): hour and weekday counts (backend/app/intel/dna.py) and an hour × weekday UTC heatmap (frontend/explorerviz.js) exist; a transaction-versus-transfer grain toggle, a 7×24 denominator table, host-time-zone fixtures and min/max/mean/median/P90 gap statistics with first/last activity are missing. 2027-01-01: backend/app/intel/timing.py adds a 7×24 UTC grid with its denominator and gap statistics (min, max, mean, true median, nearest-rank P90, first and last activity; one event = not available, never 0) for two grains kept apart: per transfer and per transaction (each hash once, at its earliest time). Times are converted to UTC whatever the input or host zone. The wallet page's behaviour card shows it with a per transfer / per transaction switch (frontend/intel.js). Tests: backend/tests/test_timing.py (grid, host time zones, even median, P90, repeated timestamps, one event), scripts/tests/test_timing_ui.cjs.",
-              "next": "Production check on a real wallet: compare counts with the transfer list for both grains."
+              "status": "ACCEPTED",
+              "evidence": "2027-01-01 requirements audit (docs/roadmap/REQUIREMENTS_TRACEABILITY.md): hour and weekday counts (backend/app/intel/dna.py) and an hour × weekday UTC heatmap (frontend/explorerviz.js) exist; a transaction-versus-transfer grain toggle, a 7×24 denominator table, host-time-zone fixtures and min/max/mean/median/P90 gap statistics with first/last activity are missing. 2027-01-01: backend/app/intel/timing.py adds a 7×24 UTC grid with its denominator and gap statistics (min, max, mean, true median, nearest-rank P90, first and last activity; one event = not available, never 0) for two grains kept apart: per transfer and per transaction (each hash once, at its earliest time). Times are converted to UTC whatever the input or host zone. The wallet page's behaviour card shows it with a per transfer / per transaction switch (frontend/intel.js). Tests: backend/tests/test_timing.py (grid, host time zones, even median, P90, repeated timestamps, one event), scripts/tests/test_timing_ui.cjs. 2027-01-01 production check (after #881 was deployed; the owner's investigator account; accepted under the owner's standing instruction of 2027-01-01): the wallet profile of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 returned timing for 140 transfers (the 147 listed minus 7 flagged as noise: 3 dust, 2 zero value, 1 look-alike token, 1 look-alike address) and 101 transactions; each grid sums to its denominator; gaps: 139 and 100, median 780 s and 23,423 s, first 2022-03-23T13:29:09Z, last 2026-10-08T21:22:35Z. Checked through the API; the page view was not opened in a browser.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-25: for a saved graph, degree and betweenness overall and per time window, and groups by greedy modularity merging, with the method, missing times and the limits of an incomplete graph named; no claim about roles. Run on a real graph of 29 addresses and 49 transfers. Tests: backend/tests/test_graph_analytics.py, scripts/tests/test_graph_analytics_ui.cjs. 2026-12-25: the wallet comparison looks for the same steps in the same order and counts them only when they beat 20 shuffled orders; a path says for each step what is certain, what is an upper bound and what was not read, with one statement and no probability. Real data: 20 comparisons of TRON wallets found no similar order; of 40 real two-step paths 23 were impossible in time and 17 got an upper bound. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.52,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 76.94,
+    "subtask_weighted_completion_pct": 77.06,
     "parent_status_counts": {
       "ACCEPTED": 104,
       "TESTING": 92,
@@ -10466,8 +10466,8 @@
     },
     "subtask_status_counts": {
       "TESTING": 257,
-      "CODE COMPLETE": 54,
-      "ACCEPTED": 25,
+      "CODE COMPLETE": 53,
+      "ACCEPTED": 26,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
