@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 359 (CODE COMPLETE 55, TESTING 304), parents and subtasks.
+Audited entries: 358 (CODE COMPLETE 55, TESTING 303), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 359 |
+| Cited regression tests exist and run in hosted CI | 358 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 33 |
-| No production observation written down | 326 |
+| No production observation written down | 325 |
 
 ## Next step by batch
 
@@ -25,7 +25,7 @@ Audited entries: 359 (CODE COMPLETE 55, TESTING 304), parents and subtasks.
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
 | Owner production check | 257 |
-| Engineering (no owner step named) | 37 |
+| Engineering (no owner step named) | 36 |
 
 ## Consolidated owner acceptance checklist
 
@@ -518,7 +518,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
 | S10.15.03 | CODE COMPLETE | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
-| S11.9.02 | TESTING | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |
 | S13.2 | TESTING | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
