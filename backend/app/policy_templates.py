@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app import audit, release_gate
+from app import audit, release_gate, travel_rule
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.case_report import JURISDICTIONS
@@ -73,7 +73,8 @@ class PolicyIn(BaseModel):
 def get_policy(user=Depends(get_current_user)):
     with connect() as db:
         pol = current(db, user.get("tenant_id", "default"))
-    return {"policy": pol, "templates": TEMPLATES, "categories": sorted(HIGH_RISK_CATEGORIES), "can_edit": user.get("role") == SUPER_ADMIN}
+    return {"policy": pol, "templates": TEMPLATES, "categories": sorted(HIGH_RISK_CATEGORIES), "can_edit": user.get("role") == SUPER_ADMIN,
+            "travel_rule": travel_rule.all_references()}
 
 
 @router.put("")
