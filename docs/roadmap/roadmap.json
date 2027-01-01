@@ -9251,28 +9251,28 @@
         {
           "id": "S12.13",
           "title": "Simpler navigation with three entry paths: Investigate, Screen, Build a case",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Check signed-in destination, global search and retained context for all three paths.",
+          "next": "",
           "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
           "subtasks": [
             {
               "id": "S12.13.01",
               "title": "Explorer Trace Risk Cases handoff",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a bar on Explorer, Trace, Risk, Monitor and Cases gives one step to each of the others and keeps network and address; a step fills the next form and starts no search (`frontend/handoff.js`). Tests: scripts/tests/test_handoff_command_demo.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check on live data. A transaction cannot be watched."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a bar on Explorer, Trace, Risk, Monitor and Cases gives one step to each of the others and keeps network and address; a step fills the next form and starts no search (`frontend/handoff.js`). Tests: scripts/tests/test_handoff_command_demo.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): on the production wallet page (Chromium) the bar's Trace step opened #graph with network ethereum and seed 0xa9d1e08c…3e43 filled in, and its Monitor step opened #watchlist with the same network and address, starting no search; no script errors.",
+              "next": "A transaction cannot be watched."
             },
             {
               "id": "S12.13.02",
               "title": "Unified screening, monitoring and case workspace",
-              "status": "TESTING",
-              "evidence": "2026-12-25: the same bar shows the person's own open alerts, last screening, watch, visible cases and saved investigations for the wallet (`backend/app/subject_context.py`); other users and organisations see none of it. Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_subject_context.py. 2026-12-25 production after #790: answers for a wallet without records and says that nothing recorded does not mean low risk. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check on live data."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: the same bar shows the person's own open alerts, last screening, watch, visible cases and saved investigations for the wallet (`backend/app/subject_context.py`); other users and organisations see none of it. Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_subject_context.py. 2026-12-25 production after #790: answers for a wallet without records and says that nothing recorded does not mean low risk. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the subject bar for the QA-watched wallet 0xa9d1e08c…3e43 showed from the person's own records: watched since 2027-01-01, 53 open alerts with the newest, the last screening (No Direct Match Found), and the open QA case; a wallet without records (0x1111…1111) showed none, with 'Nothing recorded does not mean low risk.'",
+              "next": ""
             }
           ],
-          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): Verified the three public links to wallet, screening and cases. They stack at 360 px and form one row at 768/1440 px. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green Production 2026-12-20 (#645, 6b7997de): Verified the three public links to wallet, screening and cases. They stack at 360 px and form one row at 768/1440 px. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the three paths hand the subject over with its network and address (S12.13.01), the bar keeps the person's context (S12.13.02), and plain-language search over the person's own work answered on production (S9.5, 'open cases on ethereum after 2026-12-30').",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.13-2075cea-local-ui-2026-12-17",
@@ -9902,25 +9902,25 @@
         {
           "id": "S12.19",
           "title": "Membership discovery, onboarding and transparent product limits",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check; billing and cancellation terms only when a paid launch is approved",
-          "evidence": "— 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_membership.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "next": "Billing and cancellation terms only when a paid launch is approved.",
+          "evidence": "— 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_membership.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the public plan comparison and the onboarding checklist answered from production with live limits and the account's own records (S12.19.01/.02).",
           "subtasks": [
             {
               "id": "S12.19.01",
               "title": "Membership comparison",
-              "status": "TESTING",
-              "evidence": "2026-12-18: public /plans page and GET /api/v1/public/plans: Free and Pro with live monthly limits from the enforcement table, same tools on both, no checkout or prices (operator assigns Pro); linked from the home footer; tests backend/tests/test_membership.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: public /plans page and GET /api/v1/public/plans: Free and Pro with live monthly limits from the enforcement table, same tools on both, no checkout or prices (operator assigns Pro); linked from the home footer; tests backend/tests/test_membership.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/public/plans listed Free (10 wallet and 20 transaction searches a month) and Pro (500 and 1,000), the same tools on both, checkout false and the note that Pro is assigned by the operator; the Pro limits match what the account's own usage shows (S1.18.05).",
+              "next": ""
             },
             {
               "id": "S12.19.02",
               "title": "Onboarding",
-              "status": "TESTING",
-              "evidence": "2026-12-18: GET /api/v1/onboarding first-run checklist (two-step sign-in, first wallet search, first case, first watch, first report) marked from the user's own records; 'Getting started' line on the Cases page until complete; tests backend/tests/test_membership.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: GET /api/v1/onboarding first-run checklist (two-step sign-in, first wallet search, first case, first watch, first report) marked from the user's own records; 'Getting started' line on the Cases page until complete; tests backend/tests/test_membership.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 17:50-18:00 UTC, the owner's investigator account, live data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/onboarding for the investigator account: 4 of 5 steps done from its own records (investigate a wallet, open a case, watch an address, export a case report), two-step sign-in not done, each with its link.",
+              "next": ""
             }
           ]
         },
@@ -10452,21 +10452,21 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 87.32,
+    "parent_weighted_completion_pct": 87.51,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 82.47,
+    "v2_parent_weighted_completion_pct": 82.73,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 84.81,
+    "subtask_weighted_completion_pct": 85.04,
     "parent_status_counts": {
-      "ACCEPTED": 118,
-      "TESTING": 79,
+      "ACCEPTED": 120,
+      "TESTING": 77,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 230,
-      "ACCEPTED": 106,
+      "TESTING": 226,
+      "ACCEPTED": 110,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

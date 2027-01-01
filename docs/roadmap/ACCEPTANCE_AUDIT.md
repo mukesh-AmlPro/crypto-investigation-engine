@@ -4,27 +4,27 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 310 (CODE COMPLETE 1, TESTING 309), parents and subtasks.
+Audited entries: 304 (CODE COMPLETE 1, TESTING 303), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 310 |
+| Cited regression tests exist and run in hosted CI | 304 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 285 |
+| Production observation written down (owner to confirm) | 24 |
+| No production observation written down | 280 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
-| Permission, licence or outside source | 6 |
+| Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 32 |
-| Owner production check | 225 |
+| Owner production check | 220 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -369,7 +369,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Permission, licence or outside source**
 
 - [ ] S12.16.01 Release readiness register: Owner reads it on production. Registration and legal deferrals stay.
-- [ ] S12.19 Membership discovery, onboarding and transparent product limits: Owner production check; billing and cancellation terms only when a paid launch is approved
 
 **Independent person or investigator review**
 
@@ -391,9 +390,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
 - [ ] S12.12.01 Public platform status and incident history: Owner production check: open /status
 - [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
-- [ ] S12.13 Simpler navigation with three entry paths: Investigate, Screen, Build a case: Check signed-in destination, global search and retained context for all three paths.
-- [ ] S12.13.01 Explorer Trace Risk Cases handoff: Owner check on live data. A transaction cannot be watched.
-- [ ] S12.13.02 Unified screening, monitoring and case workspace: Owner check on live data.
 - [ ] S12.16.02 Individual feature acceptance matrix: The owner's decisions per feature.
 - [ ] S12.17.01 Premium landing: Owner review.
 - [ ] S12.17.02 Interactive blockchain background: Owner review.
@@ -406,8 +402,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.18.02 Automatic system theme: Owner review; production check in a browser set to light and to dark.
 - [ ] S12.18.03 Typography: Owner review of the larger small labels and of 12 px main text on phones; production check after the merge.
 - [ ] S12.18.05 2D optional 3D: Check 3D on a phone without strong graphics.
-- [ ] S12.19.01 Membership comparison: Owner production check
-- [ ] S12.19.02 Onboarding: Owner production check
 - [ ] S12.20.01 Mobile: Owner review.
 - [ ] S12.20.02 Tablet: Owner review.
 - [ ] S12.20.05 Reduced motion: Production check in a browser set to reduce motion after the approved merge; manual check of the 3D views on a phone.
