@@ -59,13 +59,15 @@ def state(alert: dict, escalation: dict | None = None, now: datetime | None = No
             "reason": escalation["reason"] if escalation else None, "by": escalation["escalated_by"] if escalation else None}
 
 
-def for_alerts(db, alerts: list[dict]) -> dict:
+def for_alerts(db, alerts: list[dict], *, now: datetime | None = None) -> dict:
+    """Evaluate a page at the same instant as its overdue filter and count."""
+    now = now or datetime.now(timezone.utc)
     marks = ",".join("?" * len(alerts))
     found = {r["alert_id"]: dict(r) for r in db.execute(f"SELECT * FROM monitor_escalations WHERE alert_id IN ({marks})",
                                                        [a["id"] for a in alerts])} if alerts else {}
     from app.case_alert_rules import for_cases
     cases = for_cases(db, {a["case_id"] for a in alerts if a.get("case_id")})
-    return {a["id"]: state(a, found.get(a["id"]), case=cases.get(a.get("case_id"))) for a in alerts}
+    return {a["id"]: state(a, found.get(a["id"]), now=now, case=cases.get(a.get("case_id"))) for a in alerts}
 
 
 def overdue_clause(now: datetime | None = None) -> tuple[str, list]:
