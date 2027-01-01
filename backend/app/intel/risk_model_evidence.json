@@ -202,5 +202,272 @@
   "wallets_without_answer": 143
  },
  "transaction_version": "tx-risk-0.6-issuer-freeze",
- "wallet_version": "risk-0.6-issuer-freeze"
+ "wallet_version": "risk-0.6-issuer-freeze",
+ "weight_sensitivity": {
+  "cases": 20,
+  "changes_percent": [
+   -50,
+   -20,
+   20,
+   50
+  ],
+  "factors": [
+   {
+    "factor": "sanctions",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 2.1,
+      "outside_expected": [],
+      "weight": 12.5
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 0.8,
+      "outside_expected": [],
+      "weight": 20.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 0.7,
+      "outside_expected": [],
+      "weight": 30.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 1.7,
+      "outside_expected": [],
+      "weight": 37.5
+     }
+    ],
+    "weight": 25
+   },
+   {
+    "factor": "exposure",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 1.7,
+      "outside_expected": [],
+      "weight": 10.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 0.6,
+      "outside_expected": [],
+      "weight": 16.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 0.6,
+      "outside_expected": [],
+      "weight": 24.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 1.4,
+      "outside_expected": [],
+      "weight": 30.0
+     }
+    ],
+    "weight": 20
+   },
+   {
+    "factor": "behaviour",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 5.3,
+      "outside_expected": [],
+      "weight": 7.5
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 2.0,
+      "outside_expected": [],
+      "weight": 12.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 1.9,
+      "outside_expected": [],
+      "weight": 18.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 4.5,
+      "outside_expected": [],
+      "weight": 22.5
+     }
+    ],
+    "weight": 15
+   },
+   {
+    "factor": "attribution",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 1.2,
+      "outside_expected": [],
+      "weight": 7.5
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 0.5,
+      "outside_expected": [],
+      "weight": 12.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 0.4,
+      "outside_expected": [],
+      "weight": 18.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 1.0,
+      "outside_expected": [],
+      "weight": 22.5
+     }
+    ],
+    "weight": 15
+   },
+   {
+    "factor": "source_reliability",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 2.8,
+      "outside_expected": [],
+      "weight": 5.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 1.1,
+      "outside_expected": [],
+      "weight": 8.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 1.1,
+      "outside_expected": [],
+      "weight": 12.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 2.6,
+      "outside_expected": [],
+      "weight": 15.0
+     }
+    ],
+    "weight": 10
+   },
+   {
+    "factor": "relationships",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 0.8,
+      "outside_expected": [],
+      "weight": 5.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 0.3,
+      "outside_expected": [],
+      "weight": 8.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 0.3,
+      "outside_expected": [],
+      "weight": 12.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 0.7,
+      "outside_expected": [],
+      "weight": 15.0
+     }
+    ],
+    "weight": 10
+   },
+   {
+    "factor": "recency",
+    "variants": [
+     {
+      "band_changed": [],
+      "change_percent": -50,
+      "largest_score_change": 2.3,
+      "outside_expected": [],
+      "weight": 2.5
+     },
+     {
+      "band_changed": [],
+      "change_percent": -20,
+      "largest_score_change": 0.9,
+      "outside_expected": [],
+      "weight": 4.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 20,
+      "largest_score_change": 1.0,
+      "outside_expected": [],
+      "weight": 6.0
+     },
+     {
+      "band_changed": [],
+      "change_percent": 50,
+      "largest_score_change": 2.3,
+      "outside_expected": [],
+      "weight": 7.5
+     }
+    ],
+    "weight": 5
+   }
+  ],
+  "insufficient_data": [
+   "G11"
+  ],
+  "note": "Each wallet weight is changed on its own and the golden cases are scored again. It shows how much the bands rest on weights that are design assumptions. The golden cases test whether the method agrees with itself, not real outcomes; minimum-score rules do not depend on the weights.",
+  "set_by_minimum_rule": [
+   "G01",
+   "G04",
+   "G05",
+   "G06",
+   "G07",
+   "G08",
+   "G12",
+   "G14",
+   "G15",
+   "G19",
+   "G20"
+  ],
+  "source": "backend/tests/golden/risk_cases.json"
+ }
 }
