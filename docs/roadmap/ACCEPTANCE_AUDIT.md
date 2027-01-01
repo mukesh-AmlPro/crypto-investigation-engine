@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 338 (CODE COMPLETE 55, TESTING 283), parents and subtasks.
+Audited entries: 336 (CODE COMPLETE 55, TESTING 281), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 338 |
+| Cited regression tests exist and run in hosted CI | 336 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 29 |
-| No production observation written down | 309 |
+| No production observation written down | 307 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 338 (CODE COMPLETE 55, TESTING 283), parents and subtasks.
 | Permission, licence or outside source | 6 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 37 |
-| Owner production check | 244 |
-| Engineering (no owner step named) | 34 |
+| Owner production check | 243 |
+| Engineering (no owner step named) | 33 |
 
 ## Consolidated owner acceptance checklist
 
@@ -77,7 +77,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.8.01 Evidence freshness indicator: Owner review.
 - [ ] S2.10 Reorg and finality handling in history and monitoring (confirmations per network): Production check with a signed-in owner
 - [ ] S2.12 Provider failover, deduplication and permitted caching: Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.
-- [ ] S2.12.01 Incremental transaction synchronisation: Use the synced copy in wallet profiles and monitoring; owner production check
 - [ ] S2.15.01 Historical price confidence: Owner production check: open a token transaction's USD panel and confirm the confidence column and lowest level
 - [ ] S2.15.02 Historical versus current valuation toggle: Production check after the approved merge.
 - [ ] S2.15.03 Historical valuation source comparison: Production check: open an ETH transfer's USD panel, press the compare button and confirm both prices, the pool and the difference.
@@ -474,7 +473,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
 | S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
-| S3.19.03 | TESTING | Replay and export | Open one export in Gephi or yEd. | no production observation written down |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
