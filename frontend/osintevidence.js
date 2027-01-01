@@ -22,7 +22,7 @@
   const isOsint = x => /osint|url|domain|website/i.test(String(x.evidence_type || ''));
   function tableHtml(c) {
     const rows = (c.evidence || []).filter(isOsint);
-    if (!rows.length) return '<div class="ds-empty">No website or other public-source evidence is in this case. Look something up under Websites and choose Add to case.</div>';
+    if (!rows.length) return '<div class="ds-empty">No website or other public-source evidence is in this case. Look under Websites or Wallet mentions and choose Add to case.</div>';
     return `<div class="tablewrap"><table><thead><tr><th>Evidence</th><th>Type</th><th>Source</th><th>What was read</th><th>State</th><th>Added</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${e(x.label)}</b><br><span class="hint mono">${e(x.reference || '')}</span></td><td>${e(x.evidence_type)}</td><td>${e(x.source || 'not stated')}${x.captured_at ? `<br><span class="hint">read ${e(fmtTime(x.captured_at))}</span>` : ''}</td>` +
       `<td style="white-space:pre-line;min-width:220px">${e(String(x.description || '').slice(0, 600))}${x.limitations ? `<br><span class="hint">${e(x.limitations)}</span>` : ''}</td><td>${e(x.verification_status || 'unverified')}</td><td>${e(x.created_by)}<br><span class="hint">${e(fmtTime(x.created_at))}</span></td></tr>`).join('')}</tbody></table></div>`;
   }
@@ -47,6 +47,7 @@
       try { const c = await api('/api/v1/cases/' + encodeURIComponent(id)); if (pick.value === id) out.innerHTML = tableHtml(c); }
       catch (err) { if (pick.value === id) out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
     }
+    globalThis.osintEvidence.refreshCase = fill;
     async function fill(chosen) {
       try { pick.innerHTML = optionsHtml(await loadCases(), chosen, 'Choose a case'); await showCase(pick.value); }
       catch (err) { pick.innerHTML = '<option value="">Cases not loaded</option>'; out.innerHTML = `<div class="message error">The list of cases could not be loaded. ${e(err.message)}</div>`; }

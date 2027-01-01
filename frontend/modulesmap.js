@@ -9,7 +9,7 @@ const AMLPRO_MODULES = [
   {id: 'S7', name: 'Risk', what: 'Sanctions and risk', pages: [['screen', 'Screening'], ['sanctions', 'Sanctions data'], ['labels', 'Address labels']]},
   {id: 'S8', name: 'Cases', what: 'Cases, evidence, reports', pages: [['cases', 'Cases'], ['investigations', 'Saved investigations'], ['customers', 'Customers']]},
   {id: 'S9', name: 'Assistant', what: 'Leads and case summary', pages: [['wallet', 'Wallet → Assistant'], ['cases', 'Case → AI summary']]},
-  {id: 'S10', name: 'OSINT', what: 'Scam websites', pages: [['osint', 'OSINT: domains'], ['scam', 'Scam network']]},
+  {id: 'S10', name: 'OSINT', what: 'Websites and wallet mentions', pages: [['osint', 'OSINT: public sources'], ['scam', 'Scam network']]},
 ];
 (function () {
   const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s)) : String(s));

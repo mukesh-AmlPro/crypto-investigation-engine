@@ -191,7 +191,11 @@ def filing_index() -> dict[tuple[str, str], tuple[dict, ...]]:
         pack = directory._pack(name)
         for e in pack["entries"]:
             url = e.get("source_url") or pack["source_url"]
-            found[(e["network"], norm(e["network"], e["address"]))].append({"url": url, "where": e.get("evidence_reference") or "", "label": e.get("label") or ""})
+            found[(e["network"], norm(e["network"], e["address"]))].append({
+                "url": url, "where": e.get("evidence_reference") or "", "label": e.get("label") or "",
+                "pack": name, "version": pack["version"], "confidence": e.get("confidence") or pack.get("confidence", "unknown"),
+                "checked_on": e.get("last_verified") or pack.get("last_verified"),
+            })
     return {k: tuple(v) for k, v in found.items()}
 
 

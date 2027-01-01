@@ -55,7 +55,7 @@
       address: ['Addresses', ['.page > .card:has(#scForm)', '#dash-screen', '#sdCard']], transfers: ['Transfers (KYT)', ['.page > .card:has(#scTxForm)', '#stCard']],
       queue: ['Queue and decisions', ['#sqCard', '.page > .card:has(#sdAwaiting)', '#brCard', '#driftCard']], rules: ['Rules and policy', ['#rrCard', '.page > .card:has(#wpForm)']], models: ['Risk models', ['#rmCard', '#rrvCard']]}},
     osint: {page: 'osint', label: 'Parts of OSINT', top: true, tabs: {
-      sites: ['Websites', ['.page > .card:has(#osForm)', '#osResult', '#dash-osint', '.page > .card:has(#dwForm)', '#osRegister']], companies: ['Companies', ['#epCard', '#edCard']],
+      sites: ['Websites', ['.page > .card:has(#osForm)', '#osResult', '#dash-osint', '.page > .card:has(#dwForm)', '#osRegister']], mentions: ['Wallet mentions', ['#osMentions']], companies: ['Companies', ['#epCard', '#edCard']],
       links: ['Links in our records', ['#kgCard']], offers: ['Recovery offers', ['.page > details:has(#osOffer)']], evidence: ['Case evidence', ['#osEvidenceCard']], victims: ['Several victims', [], ['scam', 'victims']]}},
     scam: {page: 'scam', label: 'Parts of OSINT', top: true, tabs: {victims: ['Several victims', ['.page > .card:has(#snForm)']], sites: ['Websites', [], ['osint', 'sites']], companies: ['Companies', [], ['osint', 'companies']], links: ['Links in our records', [], ['osint', 'links']], evidence: ['Case evidence', [], ['osint', 'evidence']]}},
     control: {page: 'control', label: 'Parts of the control centre', before: '#ccmdCard', tabs: {

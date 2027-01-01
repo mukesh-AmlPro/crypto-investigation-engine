@@ -24,8 +24,8 @@ from app.db import connect
 from app.roles import SUPER_ADMIN
 
 MODULES: dict[str, dict] = {
-    "osint": {"name": "OSINT: domains and URLs", "page": "osint",
-              "about": "Public-source lookups for websites (RDAP, DNS, certificates, archive)."},
+    "osint": {"name": "OSINT: public sources", "page": "osint",
+              "about": "Website records, public wallet mentions and authorised document comparisons."},
     "customers": {"name": "Customers", "page": "customers", "about": "Group and screen a customer's addresses."},
     "analytics": {"name": "Analytics", "page": "analytics", "about": "Charts of screening, searches, alerts and cases."},
     "case_ai": {"name": "Case assistant (LLM)", "page": None, "about": "AI summary of a case's findings."},
