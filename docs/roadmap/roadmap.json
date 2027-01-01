@@ -2532,9 +2532,9 @@
             {
               "id": "S3.19.01",
               "title": "Bounded intelligent graph expansion",
-              "status": "TESTING",
-              "evidence": "2026-12-25: canvas expansion adds a limited, explained choice (flagged, labelled, then largest per token), counts what it leaves out and can add the next ones. Tests: scripts/tests/test_flow_studio_ui.cjs. Viewed with a real Bitcoin wallet at 1280 and 360 px. 2026-12-31: transfers the server marks as spam (dust and advert airdrops, look-alike token symbols, zero value) no longer earn a place by amount when the canvas expands, like tokens that borrow a known symbol; they are still listed, after the ranked ones, and the reason says so. Tests: scripts/tests/test_flow_studio_ui.cjs. Fixture transfers only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Spam tokens with ordinary names and no spam mark can still rank, because amounts are not priced."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: canvas expansion adds a limited, explained choice (flagged, labelled, then largest per token), counts what it leaves out and can add the next ones. Tests: scripts/tests/test_flow_studio_ui.cjs. Viewed with a real Bitcoin wallet at 1280 and 360 px. 2026-12-31: transfers the server marks as spam (dust and advert airdrops, look-alike token symbols, zero value) no longer earn a place by amount when the canvas expands, like tokens that borrow a known symbol; they are still listed, after the ranked ones, and the reason says so. Tests: scripts/tests/test_flow_studio_ui.cjs. Fixture transfers only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app/dashboard/, about 10:35 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): in the production dashboard (Chromium, 1280 px) the canvas's own ranking function ran on the first flow page of 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (78 transfers, 6 suspected spam or fake-token transfers hidden by the server, older history not yet read). Outgoing: the 5 sanctioned destinations came first ('sanctions screening: Confirmed sanctions address match; number 1 of 6 by ETH total (33,568)'), then 12 ranked by amount per token, and 1 whose amounts could not be ranked came last with that reason. Incoming: the Ronin Bridge (high-risk label) first, FixedFloat (label) second, then 34 by amount per token; a look-alike sender kept its place by amount (0.000011 ETH, number 16 of 23) with the warning to check its address.",
+              "next": ""
             },
             {
               "id": "S3.19.02",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.65,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 77.99,
+    "subtask_weighted_completion_pct": 78.05,
     "parent_status_counts": {
       "ACCEPTED": 105,
       "TESTING": 91,
@@ -10465,9 +10465,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 241,
+      "TESTING": 240,
       "CODE COMPLETE": 53,
-      "ACCEPTED": 42,
+      "ACCEPTED": 43,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

@@ -617,7 +617,7 @@
       "sub_tab": "Fund flow canvas",
       "feature": "Bounded intelligent graph expansion",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter",
       "controls": "hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down; source filter, confidence filter",
       "data_source": "/api/v1/intel/trace, /api/v1/intel/wallet (defi, balances), /api/v1/intel/central",
