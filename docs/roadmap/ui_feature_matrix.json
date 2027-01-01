@@ -578,8 +578,8 @@
       "route": "#flow",
       "sub_tab": "Fund flow canvas",
       "feature": "Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03)",
-      "kind": "planned",
-      "functional_status": "NOT STARTED",
+      "kind": "existing",
+      "functional_status": "CODE COMPLETE",
       "visualisation": "Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday)",
       "controls": "hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch",
       "data_source": "/api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile)",
@@ -587,7 +587,7 @@
       "visual_evidence": "",
       "applicable": true,
       "design_reference": "docs/design/references/03-trace.jpg",
-      "functional_acceptance": "Feature built and tested first (functional work tracked in its roadmap item)",
+      "functional_acceptance": "Works against production data; existing behaviour, permissions and plan limits unchanged; automated tests pass",
       "visual_acceptance": "Black, gold and charcoal tokens; real data only (no placeholder figures); empty, loading and error states; keyboard reachable with visible focus; WCAG AA contrast; usable at 360 px and 1440 px; Chrome screenshot reviewed against the tool's design reference page (same or better quality) and stored as evidence"
     },
     {

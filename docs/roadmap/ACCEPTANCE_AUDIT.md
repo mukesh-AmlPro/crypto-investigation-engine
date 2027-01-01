@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 404 (CODE COMPLETE 55, TESTING 349), parents and subtasks.
+Audited entries: 405 (CODE COMPLETE 56, TESTING 349), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 404 |
+| Cited regression tests exist and run in hosted CI | 405 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 37 |
-| No production observation written down | 367 |
+| No production observation written down | 368 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 404 (CODE COMPLETE 55, TESTING 349), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 293 |
+| Owner production check | 294 |
 | Engineering (no owner step named) | 46 |
 
 ## Consolidated owner acceptance checklist
@@ -111,6 +111,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
 - [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
+- [ ] S3.18.02 Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03): Production check on a real wallet: compare counts with the transfer list for both grains.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
 - [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.

@@ -8,7 +8,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 
 | Tool | Features | Existing | Planned | Visual average | Visually complete |
 |---|---|---|---|---|---|
-| AMLPro Trace | 48 | 0 | 48 | 6.2% | 0 |
+| AMLPro Trace | 48 | 1 | 47 | 6.2% | 0 |
 | AMLPro Explorer | 41 | 0 | 41 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 0 | 35 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 0 | 55 | 0.0% | 0 |
@@ -51,7 +51,7 @@ Design reference: `docs/design/references/03-trace.jpg`
 | S3.12 | Fund flow canvas | Investigation snapshot: freeze graph plus evidence digest into a case | ACCEPTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 40% |
 | S3.18 | Fund flow canvas | Temporal graph and similarity analytics | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
 | S3.18.01 | Fund flow canvas | Time-aware wallet relationships | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday); Relationship map with entity grouping | date range brush, granularity switch; group by entity, expand node, filter by label | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/intel/dossier, /api/v1/workspace/entity-groups | 0% |
-| S3.18.02 | Fund flow canvas | Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03) | NOT STARTED | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday) | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
+| S3.18.02 | Fund flow canvas | Timing workbench: transfer/transaction grain and gap statistics (IOC T01, T03) | CODE COMPLETE | Sankey of value by hop and interactive relationship graph; Timeline with zoom and brushing; activity heatmap (hour x weekday) | hop depth slider, direction toggle, asset filter, node drill-down; date range brush, granularity switch | /api/v1/intel/trace, /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19 | Fund flow canvas | Graph studio scalability and replay | TESTING | Timeline with zoom and brushing; activity heatmap (hour x weekday) | date range brush, granularity switch | /api/v1/intel/wallet (transfers, behaviour_profile) | 0% |
 | S3.19.01 | Fund flow canvas | Bounded intelligent graph expansion | TESTING | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars; Source provenance chips with confidence meter | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down; source filter, confidence filter | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances), /api/v1/intel/central | 0% |
 | S3.19.02 | Fund flow canvas | Saved views | TESTING | Sankey of value by hop and interactive relationship graph | hop depth slider, direction toggle, asset filter, node drill-down | /api/v1/intel/trace | 0% |
