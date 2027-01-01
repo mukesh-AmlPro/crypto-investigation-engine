@@ -100,3 +100,14 @@ def test_a_refused_source_is_passed_over_for_the_next_one(monkeypatch):
     pages[urls[2][1]] = SourceUnavailable("down")
     r = asyncio.run(pa.compare("ethereum", ADDR))
     assert r["status"] == "UNAVAILABLE" and len(r["sources"]) == 3
+
+
+def test_several_legs_of_one_key_are_compared_together_and_missing_amounts_are_not_a_difference():
+    """Production 2027-01-01: a transaction that sent 9 and 1 CASH to two addresses was reported as 9 against 1. TEST FIXTURE data."""
+    legs = [t("0xa", "9", "2026-12-10T00:00:00Z", "token", "0xCASH", "out"), t("0xa", "1", "2026-12-10T00:00:00Z", "token", "0xCASH", "out")]
+    r = pa.compare_pages(legs, list(reversed(legs)))
+    assert r["status"] == "AGREE" and r["common"] == 1 and r["amount_mismatch"] == []
+    a = [t("0xb", None, "2026-12-10T00:00:00Z", "token", "0xT", "out")]
+    b = [t("0xb", "5000000000000", "2026-12-10T00:00:00Z", "token", "0xT", "out")]
+    r = pa.compare_pages(a, b)
+    assert r["amount_mismatch"] == [] and r["amount_not_comparable"][0]["tx_hash"] == "0xb" and r["status"] == "AGREE"

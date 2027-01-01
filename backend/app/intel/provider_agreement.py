@@ -52,19 +52,30 @@ def compare_pages(a: list[dict], b: list[dict]) -> dict:
     oldest = [min((s for s in (_ts(t.get("timestamp")) for t in page) if s), default=None) for page in (a, b)]
     floor = max((o for o in oldest if o), default=None)
     within = lambda page: [t for t in page if floor is None or (_ts(t.get("timestamp")) or floor) >= floor]
-    ia = {_key(t): t for t in within(a) if t.get("tx_hash")}
-    ib = {_key(t): t for t in within(b) if t.get("tx_hash")}
-    common, mismatch = [], []
+    # One transaction can have several legs with the same key (two token transfers to different addresses), so the
+    # amounts of a key are compared as a sorted list, not the last leg only (seen on production 2027-01-01).
+    def legs(page):
+        out: dict[tuple, list] = {}
+        for t in within(page):
+            if t.get("tx_hash"):
+                out.setdefault(_key(t), []).append(t.get("amount"))
+        return out
+    ia, ib = legs(a), legs(b)
+    common, mismatch, unknown = [], [], []
     for k in ia.keys() & ib.keys():
-        if _amount(ia[k].get("amount")) == _amount(ib[k].get("amount")):
+        xa, xb = [_amount(v) for v in ia[k]], [_amount(v) for v in ib[k]]
+        if None in xa or None in xb:  # a source without the token's decimals gives no amount: not comparable, not a difference
+            unknown.append({"tx_hash": k[0], "kind": k[1], "contract": k[2] or None, "direction": k[3], "amount_a": ia[k], "amount_b": ib[k]})
+        elif sorted(xa) == sorted(xb):
             common.append(k[0])
         else:
             mismatch.append({"tx_hash": k[0], "kind": k[1], "contract": k[2] or None, "direction": k[3],
-                             "amount_a": ia[k].get("amount"), "amount_b": ib[k].get("amount")})
+                             "amount_a": ", ".join(str(v) for v in ia[k]), "amount_b": ", ".join(str(v) for v in ib[k])})
     only_a = sorted({k[0] for k in ia.keys() - ib.keys()})
     only_b = sorted({k[0] for k in ib.keys() - ia.keys()})
     return {"window_from": floor.isoformat() if floor else None, "compared_a": len(ia), "compared_b": len(ib),
             "common": len(common), "only_in_a": only_a[:50], "only_in_b": only_b[:50], "amount_mismatch": mismatch[:50],
+            "amount_not_comparable": unknown[:50],
             "status": "AGREE" if not (only_a or only_b or mismatch) else "DISAGREE"}
 
 
