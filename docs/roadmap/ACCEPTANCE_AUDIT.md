@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 320 (CODE COMPLETE 1, TESTING 319), parents and subtasks.
+Audited entries: 315 (CODE COMPLETE 1, TESTING 314), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 320 |
+| Cited regression tests exist and run in hosted CI | 315 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 27 |
-| No production observation written down | 293 |
+| No production observation written down | 288 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 320 (CODE COMPLETE 1, TESTING 319), parents and subtasks.
 | Permission, licence or outside source | 6 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 33 |
-| Owner production check | 234 |
+| Owner production check | 229 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -49,9 +49,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.12.03 Expiring evidence submission links: Owner production check: create a link and upload a test file from another browser
 - [ ] S1.12.04 Evidence sharing expiry and revocation tests: Owner production check
 - [ ] S1.13 Passkeys, session revocation and scoped API tokens: Owner check of a passkey on the production address in two browsers.
-- [ ] S1.13.01 Suspicious account activity detection: Owner production check: sign in from a second browser and confirm the alert and the event list
-- [ ] S1.14 Privacy minimisation, redaction and deletion: Production check on an invented case. PDF and picture evidence is not blacked out: it is left out of the copy.
-- [ ] S1.14.01 Sensitive information detection before export: Owner production check: preview a test case containing a synthetic PAN and confirm the warning
 - [ ] S1.15.01 Security threat model: Owner production check
 - [ ] S1.17.01 Cryptographic agility: After this version has run on production, write the higher password round count at sign-in.
 - [ ] S1.18 Membership entitlements and commercially safe case access: Owner check on production with a Free account.
@@ -104,7 +101,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
 - [ ] S3.19.02 Saved views: Owner check of named views with a real saved canvas.
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
-- [ ] S3.22 Investigator source/use-of-funds productivity: Owner production check
 
 ### S4 AMLPro Explorer
 
@@ -337,7 +333,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.8 IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs): Owner: add the free abuse.ch Auth-Key in Control centre → Data providers, then production check
 - [ ] S10.9 OSINT monitoring: alert when a watched domain changes (DNS, certificates): Owner production check: watch a test domain. The watch list panel is on the OSINT page (frontend/domainwatch.js, scripts/tests/test_domainwatch_packs_ui.cjs); it stays CODE COMPLETE while S10.9.01 is blocked.
 - [ ] S10.10 Independent crypto crime knowledge graph: Check on production labels.
-- [ ] S10.10.01 Indicator expiry: Owner production check
 - [ ] S10.11 Intelligence fusion and campaign correlation: Owner production check; campaign-level correlation across addresses is future scope
 - [ ] S10.11.01 Scam infrastructure graph: Owner production check
 - [ ] S10.11.02 Campaign infrastructure timeline: Owner production check
