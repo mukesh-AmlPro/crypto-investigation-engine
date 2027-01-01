@@ -101,25 +101,35 @@ document.addEventListener('click', e => {
 });
 
 async function initIntel() {
+  const account = signedInUser;
   const lists = api('/api/v1/labels?limit=0'); lists.catch(() => {});  // asked for together with the networks; used below
   try {
     const d = await api('/api/v1/chains');
+    if (account !== signedInUser) return;
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
     window.dispatchEvent(new Event('amlpro:networks-ready'));
     $('apiState').textContent = 'API connected';
     ['txNetwork', 'trNetwork', 'ccSrcNet', 'ccDstNet', 'wlNetwork', 'lbNetwork', 'snNetwork'].forEach(id => fillNetworkSelect(id, false));
     fillNetworkSelect('walletNetwork', true);
     if (typeof initFlowCanvas === 'function') initFlowCanvas();
-  } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
-  try { const l = await lists; CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
-    $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
-    $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
+  } catch (e) {
+    if (account !== signedInUser) return;
+    $('apiState').textContent = 'API unavailable'; notify(e.message, 'error');
+  }
+  // Only the label editor needs the catalogue. A slow response must not delay routing or keyboard access.
   const admin = signedInUser && signedInUser.role === 'super_admin';
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
   showPage();
   // A search started on the public website continues here after sign-in.
   let pending = null; try { pending = sessionStorage.getItem('amlpro_pending_search'); sessionStorage.removeItem('amlpro_pending_search'); } catch {}
   if (pending) { location.hash = '#overview'; $('quickInput').value = pending; $('quickForm').requestSubmit(); }
+  try {
+    const l = await lists;
+    if (account !== signedInUser) return;
+    CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+    $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
+    $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join('');
+  } catch {}
 }
 
 // ------------------------------------------------------------------ overview + quick search

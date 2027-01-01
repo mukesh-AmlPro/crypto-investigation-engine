@@ -34,7 +34,7 @@ async function settled(page, where) {
 }
 
 // S12.20: helpers for the paths without a mouse. Every step is a key press; focus must stay visible and never sit under the cookie notice.
-async function keyboardPage(browser, viewport, route) {
+async function keyboardPage(browser, viewport, route, labelsReady) {
   const at = 'keyboard, ' + viewport.width + ' px: ', context = await browser.newContext({viewport, reducedMotion: 'reduce', acceptDownloads: true}), page = await context.newPage();
   page.setDefaultTimeout(15000);
   const measure = () => page.evaluate(() => {
@@ -66,6 +66,11 @@ async function keyboardPage(browser, viewport, route) {
     }
     throw new Error(at + 'not reachable within ' + limit + ' presses of ' + key + ': ' + wanted + '; focus ended on ' + JSON.stringify(last && {id: last.id, tag: last.tag, name: last.name, data: last.data}));
   };
+  // A slow label catalogue must not leave the signed-in workspace with no active page.
+  if (labelsReady) await page.route(/\/api\/v1\/labels\?limit=0$/, async request => {
+    await labelsReady;
+    await request.continue();
+  });
   await page.goto(base + '/dashboard/#' + route);
   await page.locator('#loginEmail').focus();
   await page.keyboard.type(process.env.AMLPRO_BROWSER_TEST_EMAIL);
@@ -83,10 +88,14 @@ async function keyboardPage(browser, viewport, route) {
 
 async function keyboardOnly(browser) {
   for (const viewport of [{width: 1440, height: 900}, {width: 360, height: 780}]) {
-    const {at, context, page, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'wallet');
-    await page.locator('#walletNetwork option[value="bitcoin"]').waitFor({state: 'attached'});
-    await skipToPage();
-    await tabTo(f => f.id === 'walletAddress', 14);
+    let releaseLabels;
+    const labelsReady = new Promise(resolve => { releaseLabels = resolve; });
+    const {at, context, page, tabTo, skipToPage} = await keyboardPage(browser, viewport, 'wallet', viewport.width === 360 ? labelsReady : null);
+    try {
+      await page.locator('#walletNetwork option[value="bitcoin"]').waitFor({state: 'attached'});
+      await skipToPage();
+      await tabTo(f => f.id === 'walletAddress', 14);
+    } finally { releaseLabels(); }
     await page.keyboard.type(WALLET);
     await tabTo(f => f.id === 'walletNetwork', 3);
     await page.keyboard.type('Bitcoin');
