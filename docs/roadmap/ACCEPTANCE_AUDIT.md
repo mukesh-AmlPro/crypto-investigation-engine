@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 278 (CODE COMPLETE 1, TESTING 277), parents and subtasks.
+Audited entries: 263 (CODE COMPLETE 1, TESTING 262), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 278 |
+| Cited regression tests exist and run in hosted CI | 263 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 253 |
+| No production observation written down | 238 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 278 (CODE COMPLETE 1, TESTING 277), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 29 |
-| Owner production check | 197 |
+| Real labelled data or calibration | 27 |
+| Owner production check | 184 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -174,9 +174,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.18.04 Monitoring evidence delivery history: Owner production check
 - [ ] S6.19 KYT rescreening, low-noise alerts and evidence-first analyst loop: Owner production check of rescreening, digest, monitor-after-screening and reconciliation
 - [ ] S6.19.01 KYT rescreening: Owner production check after the next OFAC update that adds an address
-- [ ] S6.19.02 Missed transfer reconciliation: Owner production check on a busy watched address
 - [ ] S6.19.03 Daily wallet digest: Owner production check once e-mail delivery is configured
-- [ ] S6.19.04 Opt-in monitoring after screening: Owner production check: screen an address and start monitoring it
 
 ### S7 AMLPro Risk
 
@@ -205,10 +203,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
-- [ ] S7.21.10 Customer-specific risk policies: Owner production check: set a 7-day policy holding High-Risk Exposure on a test customer and confirm the outcome, window and version history.
-- [ ] S7.21.11 Customer-level consolidated risk: Owner production check: open a customer with one sanctioned withdrawal screening and one unscreened address and confirm the consolidated result, drivers and coverage.
-- [ ] S7.21.12 Bulk screening from CSV and authorised documents: Owner production check: read a Word or Excel file with test addresses, use them on one network and confirm the batch results and the remaining search allowance
-- [ ] S7.21.13 Risk-ranked screening queue: Owner production check: screen several addresses, confirm the order, record a review and confirm the entry leaves the queue
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
 - [ ] S7.22.04 Confidence history: Owner production check
 
@@ -219,8 +213,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.9 Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix: Read a report of a real case with its investigator.
 - [ ] S8.19 Professional client case intake, referral packets and report authenticity: Owner/production: run one real case through intake, triage, receipt extraction, loss schedule with on-chain check, exhibits and a referral draft; no automatic freeze or filing.
 - [ ] S8.19.02 Case triage: Owner/production: triage one real case after its intake; then receipt extraction (S8.19.03).
-- [ ] S8.19.05 Loss calculation: Owner/production: record a real case loss schedule; then exhibit register (S8.19.06).
-- [ ] S8.19.06 Exhibit register: Owner/production: register exhibits on a real case; then exchange preservation packet (S8.19.07) citing exhibit numbers.
 - [ ] S8.19.07 Exchange preservation packet: Owner/production: draft one packet on a real case and review the text before any manual sending; then police referral documentation (S8.19.08) and authority response tracking (S8.19.09).
 - [ ] S8.19.08 Police referral documentation: Owner/production: draft one referral document on a real case and review the text before any manual filing; then report revisions (S8.19.10).
 - [ ] S8.20.01 Authorised message importer: Check on production with a real case and its investigator.
@@ -244,14 +236,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.18 Jurisdiction-aware report templates: Compliance owner review of the jurisdiction notes against current official guidance
 - [ ] S8.19.01 Client intake: Owner/production: record one real client intake on a case; then case triage (S8.19.02) built on the intake's missing details and checks.
 - [ ] S8.19.03 Receipt extraction: Owner/production: read one real receipt on a case, prefill a loss entry and check it on-chain.
-- [ ] S8.19.04 On-chain verification: Owner/production: check one real loss entry's transaction on Ethereum or TRON; then client intake (S8.19.01).
 - [ ] S8.19.09 Authority response tracking: Owner/production: record a real referral and its updates; then police referral documentation (S8.19.08).
-- [ ] S8.19.10 Report revisions: Owner production check
-- [ ] S8.19.11 Investigation report comparison: Owner production check
 - [ ] S8.19.12 Investigation scope and engagement record: Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16).
-- [ ] S8.19.13 Confirmed estimated and unknown loss reconciliation: Owner/production check; include the schedule in the case report with S8.19.10 report revisions.
-- [ ] S8.19.14 Public report authenticity checker: Owner/production: verify one real signed export at /verify-report; then remaining S8.19 subtasks.
-- [ ] S8.19.15 Exchange preservation priority queue: Owner production check
 - [ ] S8.19.16 Counsel referral tracker: Owner/production: record a real counsel referral; then client intake (S8.19.01).
 - [ ] S8.20 Authorised message and screenshot evidence extraction: Production check.
 - [ ] S8.20.02 Screenshot extraction: Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked.
@@ -280,7 +266,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
-- [ ] S9.13.03 Uncertainty explanation: Owner production check: open a case handover and confirm the section
 - [ ] S9.13.04 Analyst feedback rule improvement: Owner production check: rate one check and see it in the admin summary
 - [ ] S9.14 Guided investigator workflow and report quality review: Owner production check
 
