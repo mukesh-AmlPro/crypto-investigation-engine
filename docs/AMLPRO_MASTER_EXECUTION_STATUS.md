@@ -1,5 +1,16 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-01 21:00 UTC (Claude session, evening)
+
+Base: main `a34748b7` (after #933); this checkpoint travels with #934 (S10.10). Overall 87.61% → 87.98%; production acceptance 234 → 256 of 556 entries after #934.
+
+- Merged this evening: #927 (S12.12.01), #928 (status page shows paused evidence uploads), #929 (13 entries: S8.17.03/.04/.06/.07/.08, S9.14.01-.03, S9.11.01, S8.11.02, S11.9.03), #930 (stale search reservations released after an hour), #931 (S10.6.01, S11.9.01, S6.16.01, S3.19.02), #932 (knowledge graph: list dates and issuer freezes), #933 (parents S9.11, S4.12, S8.11; S9.11.02, S8.11.01, S2.16.03).
+- Production problem for the owner: every evidence upload answers 503 "Malware scanner unavailable" (ClamAV configured but not answering, since at least 19:14 UTC); /status now shows Cases and evidence as degraded. Blocks S8.17.01, S8.17.05 and every other upload check until ClamAV is back.
+- QA artefacts added (all "QA test (Claude)"): tasks, time entries and a void invoice record INV-001 on AML-20270101-E68F18F9; a revoked submission link; hypothesis v2/v3, a playbook note and a note with a synthetic identifier on AML-20261231-41EED9B2; three alerts grouped into AML-20270101-C3EDEC38; two custom rules on watch 2cac35fc… (they raise "small outgoing" alerts until the watch ends).
+- Waiting: S6.16.02 needs the OR group to fire on a real transfer (incoming ≥100 ETH on the QA watch); S6.15.01 watch-expiry check at 2027-01-02 00:30 UTC.
+- Not touched: #904, #905 (another agent), Dependabot #888/#889.
+- Next eligible: S6.15.01 and S6.15 after the expiry check; S6.16.02 when the OR group fires; evidence-upload checks after ClamAV returns.
+
 ## Recovery checkpoint 2027-01-01 22:10 UTC (Claude scheduled run)
 
 Base: main `ed5d783c` (after #911), updated with `4e886dab` (#912). Branch `tracker/code-complete-to-testing-2027-01-01`, PR #913. Overall 86.10% → 86.20%.
