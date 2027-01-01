@@ -7985,7 +7985,7 @@
         {
           "id": "S10.10",
           "title": "Independent crypto crime knowledge graph",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
           "next": "Check on production labels.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Evidence-linked wallet/entity/domain/company/incident knowledge graph with historical snapshots, source grading and freshness.\n2026-12-30 independent competitor follow-up (owner approved; deduplicate and verify before implementation): Temporal knowledge graph and source reliability.\n2026-12-30 owner-approved database and intelligence quality roadmap: Temporal knowledge graph connecting addresses, services, entities, domains, incidents and evidence with typed edges, provenance, confidence and valid dates; distinguish allegation, fact and inference.\n2026-12-30 owner-approved worldwide specialist research (deduplicate and verify before implementation): O01,O05–O06,O08–O09,O11–O12: intelligence pivots, evidence-backed domain-wallet and corporate relationships, scam campaigns, public actor evidence, contradictions and historical snapshots.\n2026-12-30 owner-approved consolidated master capability acceptance baseline: OS26–OS30,OS35: temporal KG, reliability, corroboration, contradictions, snapshots, provenance/review.",
@@ -7999,7 +7999,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-25: links of a wallet, transaction, website or organisation from the sources AMLPro holds, one step around one subject, each with source, date, confidence and expiry; expired and removed entries stay visible and conflicts are named. Names of listed people are left out. Tests: backend/tests/test_notices_graph_runner_reports.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-25: links of a wallet, transaction, website or organisation from the sources AMLPro holds, one step around one subject, each with source, date, confidence and expiry; expired and removed entries stay visible and conflicts are named. Names of listed people are left out. Tests: backend/tests/test_notices_graph_runner_reports.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, ~20:50 UTC after #932 was deployed, the owner's investigator account, real records; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/intel/knowledge-graph for the Ronin bridge exploiter wallet 0x098b716b8aaf21512996dc57eb0615e2383e2f96 gave 9 links, each with source, date and what the date means, confidence and state: the OFAC SDN label (2026-12-18), four GraphSense labels (2022-04-05 to 2026-09-14, confidences low to high), the OFAC SDN listing of LAZARUS GROUP (list read on 2027-01-01) and the Circle USDC (2022-04-14), Circle EURC (2022-06-28) and Tether USDT (2023-12-09) freezes from the token contracts' events. Binance 14 (0x28c6c06298d514db089934071355e5743bf21d60) gave 8 links: five exchange labels, the organisation Binance from Binance's own proof-of-reserves list and the Tether and Circle freezes of 2026-10-29 (the live contract read confirmed both freezes). A website with no record (google.com) gave 0 links, and an invalid wallet answered 422. The first check (about 19:35 UTC) had shown a list version id as the listing's date, one date as 12/18/2026 and no freezes; #932 fixed this. Still as the source wrote it: one GraphSense date reads '2023-08-16 12:18:52.'."
         },
         {
           "id": "S10.11",
@@ -10452,14 +10452,14 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 87.89,
+    "parent_weighted_completion_pct": 87.98,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 83.25,
+    "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
     "subtask_weighted_completion_pct": 86.27,
     "parent_status_counts": {
-      "ACCEPTED": 124,
-      "TESTING": 73,
+      "ACCEPTED": 125,
+      "TESTING": 72,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1

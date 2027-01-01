@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 279 (CODE COMPLETE 1, TESTING 278), parents and subtasks.
+Audited entries: 278 (CODE COMPLETE 1, TESTING 277), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 279 |
+| Cited regression tests exist and run in hosted CI | 278 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 254 |
+| No production observation written down | 253 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 279 (CODE COMPLETE 1, TESTING 278), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 29 |
-| Owner production check | 198 |
+| Owner production check | 197 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -302,7 +302,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.6.02 Crypto business licence evidence register: Owner production check
 - [ ] S10.8 IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs): Owner: add the free abuse.ch Auth-Key in Control centre → Data providers, then production check
 - [ ] S10.9 OSINT monitoring: alert when a watched domain changes (DNS, certificates): Owner production check: watch a test domain. The watch list panel is on the OSINT page (frontend/domainwatch.js, scripts/tests/test_domainwatch_packs_ui.cjs); it stays CODE COMPLETE while S10.9.01 is blocked.
-- [ ] S10.10 Independent crypto crime knowledge graph: Check on production labels.
 - [ ] S10.11 Intelligence fusion and campaign correlation: Owner production check; campaign-level correlation across addresses is future scope
 - [ ] S10.11.01 Scam infrastructure graph: Owner production check
 - [ ] S10.11.02 Campaign infrastructure timeline: Owner production check
