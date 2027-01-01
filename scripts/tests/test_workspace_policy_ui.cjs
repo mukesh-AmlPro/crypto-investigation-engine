@@ -24,3 +24,14 @@ test('the Super Admin gets an editable form', () => {
   assert.match(html, /id="wpSave"/);
   assert.match(html, /not saved yet, using the generic template/);
 });
+
+test('S7.23 policy form shows the Travel Rule reference of the chosen template', () => {
+  const base = {policy: {jurisdiction: 'generic', version: 0, review_score: 60, always_review: [], authority: 'x', notes: ''},
+    templates: {generic: {}, us: {}}, categories: [], can_edit: false, travel_rule: {us: {name: 'US rule'}}};
+  assert.match(ux.travelHtml(base, 'generic'), /No Travel Rule reference is kept for this template/);
+  assert.match(ux.travelHtml(base, 'toString'), /No Travel Rule reference/);  // inherited names are not references
+  ctx.travelRuleHtml = t => `REF:${t.name}`;
+  assert.equal(ux.travelHtml(base, 'us'), 'REF:US rule');
+  assert.match(ux.formHtml({...base, policy: {...base.policy, jurisdiction: 'us'}}), /id="wpTravel">REF:US rule/);
+  delete ctx.travelRuleHtml;
+});

@@ -17,6 +17,28 @@
     return typeof fn === 'function' ? fn(net, value, value) : e(value);
   }
 
+  // S7.23: the Travel Rule reference for the policy's jurisdiction. Reference only; it never changes the result.
+  function travelRuleHtml(t) {
+    if (!t || typeof t !== 'object') return '';
+    const src = (Array.isArray(t.sources) ? t.sources : []).map(s => {
+      const url = String(s && s.url || '');
+      const title = e(s && s.title || url);
+      const checked = s && s.checked ? ` (checked ${e(s.checked)})` : ' (not read by AMLPro)';
+      return /^https:\/\//.test(url) ? `<li><a href="${e(url)}" target="_blank" rel="noopener noreferrer">${title}</a>${checked}</li>`
+        : `<li>${title}${checked}</li>`;
+    }).join('');
+    const th = t.threshold && t.threshold.verified === true && t.threshold.amount != null
+      ? `Amount threshold: ${e(Number(t.threshold.amount).toLocaleString('en-US'))} ${e(t.threshold.currency)}.`
+      : 'No amount threshold is stated here.';
+    const notes = (Array.isArray(t.status_notes) ? t.status_notes : []).map(n => `<li>${e(n)}</li>`).join('');
+    return `<details class="mt"><summary>Travel Rule reference: ${e(t.name)}</summary>` +
+      `<p class="hint">${e(t.rule)}</p><p class="hint">${th}</p>` +
+      (t.self_hosted ? `<p class="hint">Self-hosted addresses: ${e(t.self_hosted)}</p>` : '') +
+      (notes ? `<ul class="hint">${notes}</ul>` : '') +
+      (src ? `<p class="hint">Sources (reviewed ${e(t.reviewed)}):</p><ul class="hint">${src}</ul>` : '') +
+      `<p class="hint">${e(t.note)}</p></details>`;
+  }
+
   function resultHtml(d) {
     const o = d.overall || {};
     const review = o.review_required === false
@@ -34,7 +56,7 @@
       (rows ? `<table><thead><tr><th>${d.direction === 'deposit' ? 'Sender' : 'Destination'}</th><th>Screening result</th>` +
         `<th>Reason</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No address could be screened.</p>') +
       (o.policy_version != null ? `<p class="hint">Review policy version ${e(o.policy_version)} (${e(o.policy_jurisdiction || '')})</p>` : '') +
-      `<p class="hint"><b>Scope:</b> ${e(d.scope)}</p><p class="hint">${e(d.note)}</p>` +
+      `<p class="hint"><b>Scope:</b> ${e(d.scope)}</p><p class="hint">${e(d.note)}</p>` + travelRuleHtml(d.travel_rule) +
       (d.saved && d.saved.status !== 'saved' ? `<div class="message error">${e(d.saved.warning || 'Not saved.')}</div>` : '');
   }
 
@@ -96,7 +118,8 @@
     }
   }
 
-  globalThis.screeningTransfer = {resultHtml, historyHtml, payload};
+  globalThis.screeningTransfer = {resultHtml, historyHtml, payload, travelRuleHtml};
+  globalThis.travelRuleHtml = travelRuleHtml;
   if (typeof document === 'undefined' || !document.addEventListener) return;
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('stForm')) return;

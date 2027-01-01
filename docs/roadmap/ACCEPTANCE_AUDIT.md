@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 362 (CODE COMPLETE 55, TESTING 307), parents and subtasks.
+Audited entries: 352 (CODE COMPLETE 55, TESTING 297), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 362 |
+| Cited regression tests exist and run in hosted CI | 352 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 34 |
-| No production observation written down | 328 |
+| Production observation written down (owner to confirm) | 32 |
+| No production observation written down | 320 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 362 (CODE COMPLETE 55, TESTING 307), parents and subtasks.
 | Permission, licence or outside source | 7 |
 | Independent person or investigator review | 17 |
 | Real labelled data or calibration | 41 |
-| Owner production check | 260 |
-| Engineering (no owner step named) | 37 |
+| Owner production check | 252 |
+| Engineering (no owner step named) | 35 |
 
 ## Consolidated owner acceptance checklist
 
@@ -138,10 +138,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
 - [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
 - [ ] S4.12 Pre-signing safety preview: Production check.
-- [ ] S4.12.01 Permit and Permit2 risk: Production check after the approved merge.
-- [ ] S4.12.02 Expected versus simulated balance changes: Production check. A signature request (EIP-712) cannot be simulated.
-- [ ] S4.12.03 Hidden permission changes: Production check after the approved merge.
-- [ ] S4.12.04 Intent mismatch detector: Production check after the approved merge.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
 - [ ] S4.13.03 Bundler paymaster beneficiary separation: Check a real bundler that calls through a router on production.
 - [ ] S4.14 Historical portfolio and contract similarity: Production check. Old states depend on free nodes; past values in US dollars are not given.
@@ -161,13 +157,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S5.10.02 Restaking and liquid-staking exposure: Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols.
 - [ ] S5.10.03 Token vesting and unlock analysis: Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts.
 - [ ] S5.11 Protocol invariant and stablecoin monitoring: Production checks of the parts.
-- [ ] S5.11.01 Oracle divergence: Production check. Uniswap V3 only; a pool is found automatically only for a network's own coin in USD. The Feed Registry address was not checked against the publisher's documentation.
 - [ ] S5.11.03 Bridge reserve reconciliation: Production check. ETH, custom gateways and other bridges are not covered; the cause of a difference is not shown.
-- [ ] S5.11.04 Protocol invariant testing: Production check. Five forms only; a broken rule was only tested with fixtures.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
-- [ ] S5.12.02 Treasury flows: Safe and Aragon payments are not linked; check on production.
 - [ ] S5.12.04 Timelock execution: Read a real timelock with waiting operations on production.
-- [ ] S5.12.05 Voting concentration: Check on production.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
 - [ ] S5.12.07 Multisig threshold alerts: Review with a real Safe.
 - [ ] S5.12.08 DAO treasury reconciliation report: Only Ethereum was tried; check on production.
@@ -506,7 +498,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S4.14.01 | TESTING | Consolidated multi-chain portfolio investigation | Non-EVM networks are not included; networks whose explorer is not Blockscout list no other tokens. | — |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.12.01 | TESTING | DAO proposals | A public node gives about two weeks per read; no Governor outside Ethereum was found to try. | — |
 | S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | TESTING | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
@@ -521,7 +512,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | CODE COMPLETE | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
 | S10.15.03 | CODE COMPLETE | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
-| S11.9.02 | TESTING | Support tracking | No attachments; no e-mail notice. Secret detection is pattern-based and can miss one. | no production observation written down |
 | S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |
 | S13.2 | TESTING | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | Further cases from official sources. | no production observation written down |
