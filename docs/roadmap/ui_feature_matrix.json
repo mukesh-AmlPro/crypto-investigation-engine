@@ -1171,7 +1171,7 @@
       "functional_status": "ACCEPTED",
       "visualisation": "Case kanban, deadline timeline, evidence graph",
       "controls": "drag between columns, filter by assignee, drill into evidence",
-      "data_source": "/api/v1/intel/tx-compare/{network}/{a}/{b}",
+      "data_source": "/api/v1/intel/tx-compare, /api/v1/intel/tx-compare/{network}/{a}/{b}",
       "visual_completion_pct": 0,
       "visual_evidence": "",
       "applicable": true,
