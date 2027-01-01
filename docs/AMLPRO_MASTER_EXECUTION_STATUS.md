@@ -2,7 +2,7 @@
 
 ## Recovery checkpoint 2027-01-01 12:45 UTC (Claude session)
 
-Base: main `729d3cd3` (after #893). Overall 86.10%; production acceptance 172 of 556 entries ACCEPTED, 30.94% (LAUNCH_READINESS.md). Launch-ready: NO (2 of 15 gates). No open PRs from this session.
+Base: main `729d3cd3` (after #893). Overall 86.10%; production acceptance 175 of 556 entries ACCEPTED, 31.47% (LAUNCH_READINESS.md). Launch-ready: NO (2 of 15 gates). No open PRs from this session.
 
 - Merged today after 01:10: #870-#893. Acceptance PRs are merged without asking each time under the owner's standing instruction of 2027-01-01 ("yr baar baat mt pucho jo krna h kro"); each still needs green required CI and a dated production check with real data.
 - Fixes found by production checks: #890 (GraphSense tags from Etherscan's "market" label page were stored as darknet; one fake-token warning per token instead of one per transfer), #892 (wallet page shows the validity of saved risk assessments and the sanctions status on a past date). S7.19 ACCEPTED after #892 was checked on production.
