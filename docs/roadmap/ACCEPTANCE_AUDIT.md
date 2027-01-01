@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 278 (CODE COMPLETE 1, TESTING 277), parents and subtasks.
+Audited entries: 272 (CODE COMPLETE 1, TESTING 271), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 278 |
+| Cited regression tests exist and run in hosted CI | 272 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 253 |
+| No production observation written down | 247 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 278 (CODE COMPLETE 1, TESTING 277), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 29 |
-| Owner production check | 197 |
+| Owner production check | 191 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -174,9 +174,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.18.04 Monitoring evidence delivery history: Owner production check
 - [ ] S6.19 KYT rescreening, low-noise alerts and evidence-first analyst loop: Owner production check of rescreening, digest, monitor-after-screening and reconciliation
 - [ ] S6.19.01 KYT rescreening: Owner production check after the next OFAC update that adds an address
-- [ ] S6.19.02 Missed transfer reconciliation: Owner production check on a busy watched address
 - [ ] S6.19.03 Daily wallet digest: Owner production check once e-mail delivery is configured
-- [ ] S6.19.04 Opt-in monitoring after screening: Owner production check: screen an address and start monitoring it
 
 ### S7 AMLPro Risk
 
@@ -205,10 +203,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
-- [ ] S7.21.10 Customer-specific risk policies: Owner production check: set a 7-day policy holding High-Risk Exposure on a test customer and confirm the outcome, window and version history.
-- [ ] S7.21.11 Customer-level consolidated risk: Owner production check: open a customer with one sanctioned withdrawal screening and one unscreened address and confirm the consolidated result, drivers and coverage.
-- [ ] S7.21.12 Bulk screening from CSV and authorised documents: Owner production check: read a Word or Excel file with test addresses, use them on one network and confirm the batch results and the remaining search allowance
-- [ ] S7.21.13 Risk-ranked screening queue: Owner production check: screen several addresses, confirm the order, record a review and confirm the entry leaves the queue
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
 - [ ] S7.22.04 Confidence history: Owner production check
 
