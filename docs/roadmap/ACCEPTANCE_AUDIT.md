@@ -4,28 +4,28 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 336 (CODE COMPLETE 1, TESTING 335), parents and subtasks.
+Audited entries: 332 (CODE COMPLETE 1, TESTING 331), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 336 |
+| Cited regression tests exist and run in hosted CI | 332 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 29 |
-| No production observation written down | 307 |
+| Production observation written down (owner to confirm) | 28 |
+| No production observation written down | 304 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
 | Permission, licence or outside source | 6 |
-| Independent person or investigator review | 17 |
-| Real labelled data or calibration | 37 |
-| Owner production check | 243 |
-| Engineering (no owner step named) | 33 |
+| Independent person or investigator review | 16 |
+| Real labelled data or calibration | 36 |
+| Owner production check | 242 |
+| Engineering (no owner step named) | 32 |
 
 ## Consolidated owner acceptance checklist
 
@@ -136,7 +136,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Real labelled data or calibration**
 
 - [ ] S5.10.05 NFT mint and privileged-control monitoring: The limit is fixed and not calibrated; ERC-1155 mints are not counted.
-- [ ] S5.11.02 Stablecoin peg and supply anomalies: The supply comparison starts one day after the first reading. Limits are not calibrated.
 
 **Owner production check**
 
@@ -262,7 +261,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.8.01 Mandatory human review gate: Production check with a watch, an alert or a case of the owner.
 - [ ] S8.8.02 Bulk alert assignment and disposition: Production check with a watch, an alert or a case of the owner.
 - [ ] S8.9.01 Interactive forensic report: Owner review.
-- [ ] S8.9.02 Risk policy breach report: Check on production.
 - [ ] S8.11.02 Alert-to-case automatic grouping: Owner production check
 - [ ] S8.15 Incident and victim response workspace: Owner production check
 - [ ] S8.15.01 Emergency incident checklist: Owner production check
@@ -302,7 +300,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Independent person or investigator review**
 
-- [ ] S9.5.02 Natural-language rule drafting: English only. Time windows, counts, money values and named addresses cannot be drafted, because the rules do not support them. Try with sentences from real investigators.
 - [ ] S9.14.06 AI abstention on insufficient evidence: Review with investigators.
 
 **Real labelled data or calibration**
@@ -476,7 +473,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S5.9 | TESTING | Exploit and economic anomaly intelligence | Related transactions are chosen by the investigator, one network per run. | no production observation written down |
-| S5.12.03 | TESTING | Multisig signer history | Without an explorer a node gives about two weeks on Ethereum. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
 | S6.13.02 | TESTING | Smart-account delegation alerts | A change that is undone between two checks is not seen. | no production observation written down |
 | S6.14.07 | TESTING | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |

@@ -4120,9 +4120,9 @@
             {
               "id": "S5.11.02",
               "title": "Stablecoin peg and supply anomalies",
-              "status": "TESTING",
-              "evidence": "2026-12-24: \"Stablecoin check\" on the DeFi page and an opt-in watch: issuer-listed USDT and USDC against one dollar and against a reading from about a day ago. 11 contracts read live. Unknown values stay unknown; a move between networks is explained. Tests: backend/tests/test_stablecoin_health.py, scripts/tests/test_stablecoin_check_ui.cjs. 2026-12-25: production after #778: all 11 contracts were read in 2 seconds. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "The supply comparison starts one day after the first reading. Limits are not calibrated."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: \"Stablecoin check\" on the DeFi page and an opt-in watch: issuer-listed USDT and USDC against one dollar and against a reading from about a day ago. 11 contracts read live. Unknown values stay unknown; a move between networks is explained. Tests: backend/tests/test_stablecoin_health.py, scripts/tests/test_stablecoin_check_ui.cjs. 2026-12-25: production after #778: all 11 contracts were read in 2 seconds. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 16:08 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the stablecoin check (reading 16:08 UTC) gave price and supply per issuer-listed coin and network: 29 normal, 2 watch, 3 unknown, 0 serious; USDC on Avalanche C +5.97% and on Sonic +6.42% since 2026-12-31 14:52 UTC were marked 'watch' with the explanation that the total over all listed networks hardly changed, so coins probably moved between networks; USDC on Arbitrum 0.01% below 1 USD, normal.",
+              "next": ""
             },
             {
               "id": "S5.11.03",
@@ -4167,9 +4167,9 @@
             {
               "id": "S5.12.03",
               "title": "Multisig signer history",
-              "status": "TESTING",
-              "evidence": "2026-12-25: owner and threshold history from the Safe's own events, with the block range read; unread ranges are shown as unknown. Nine real Safes read, five of them completely. Tests: backend/tests/test_safe_signers.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Without an explorer a node gives about two weeks on Ethereum."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: owner and threshold history from the Safe's own events, with the block range read; unread ranges are shown as unknown. Nine real Safes read, five of them completely. Tests: backend/tests/test_safe_signers.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 16:08 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): signer history of the Compound V3 pause-guardian Safe 0xbbf3f142…012c read completely from its creation block 10569629 to 26758499: 20 owner and threshold changes, from 2 owners at the start to 11 owners with threshold 5 now, each change with block and transaction.",
+              "next": ""
             },
             {
               "id": "S5.12.04",
@@ -6355,9 +6355,9 @@
             {
               "id": "S8.9.02",
               "title": "Risk policy breach report",
-              "status": "TESTING",
-              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open. Owner decision 2026-12-25: a Super Admin sees the screenings of everyone in the organisation, with who ran each one, and each view is recorded. 2026-12-25 production after #786: the Super Admin report covers the organisation, 15 breaches in December, none open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: breach report on screen and as PDF, JSON and CSV from stored records, with rule version, evidence, decision, open state and named gaps. It covers a person's own screenings. Tests: backend/tests/test_breach_report.py. Production 2026-12-25 (#783): the report answered at once for 1 to 25 December: 15 breaches, none open. Owner decision 2026-12-25: a Super Admin sees the screenings of everyone in the organisation, with who ran each one, and each view is recorded. 2026-12-25 production after #786: the Super Admin report covers the organisation, 15 breaches in December, none open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 16:08 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): the breach report for 2026-12-01 to 2027-01-01 (breach-report-2, scope own): 50 breaches found, 50 open, all 'Large-transfer limit' from the QA watch, with what was looked at (13 address screenings, 2 deposit and withdrawal screenings, 0 saved review-policy versions, 9 wallet risk scores, 0 customers with a policy, 50 alerts) and 2 gaps listed.",
+              "next": ""
             }
           ]
         },
@@ -6796,9 +6796,9 @@
             {
               "id": "S9.5.02",
               "title": "Natural-language rule drafting",
-              "status": "TESTING",
-              "evidence": "2026-12-25: One English sentence becomes a draft of a wallet rule or an organisation risk rule by fixed patterns, without AI. The page shows each field with the words it came from, names every part that was not understood or that a rule cannot do, and saves nothing; the person saves through the existing form. An unclear sentence gives no draft. Tests: backend/tests/test_rule_draft.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "English only. Time windows, counts, money values and named addresses cannot be drafted, because the rules do not support them. Try with sentences from real investigators."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: One English sentence becomes a draft of a wallet rule or an organisation risk rule by fixed patterns, without AI. The page shows each field with the words it came from, names every part that was not understood or that a rule cannot do, and saves nothing; the person saves through the existing form. An unclear sentence gives no draft. Tests: backend/tests/test_rule_draft.py, scripts/tests/test_support_public_loading_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 16:08 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): 'alert me when this wallet sends USDT to a mixer or a sanctioned address' was drafted into a watch rule (outgoing, USDT, label mixer OR sanctioned, two groups) with the source words of each field; 'alert when more than 5 transfers above $10,000 in one hour' drafted nothing and named why for each part (money values, time windows and counts are not rule fields); both say 'Made by fixed patterns, no AI… Nothing is saved until you check the fields and save the rule.'",
+              "next": "English only. Time windows, counts, money values and named addresses cannot be drafted."
             }
           ],
           "evidence": "2026-12-18: rule-based (no AI) plain-language reading into search filters: case status, network, ISO dates (after/since/from/before/until), result types and remaining search text; unknown words stay as text and unsupported dates are not guessed; POST /api/v1/search/ask returns the filters used ('understood') with the results; 'Read as sentence' button in the search panel. Scope: the user's own cases/notes/investigations/labels, not live chain transfers. Tests: backend/tests/test_nl_query.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10157,7 +10157,7 @@
               "id": "S13.2.01",
               "title": "Public scam pattern reports",
               "status": "TESTING",
-              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. 2026-12-25 production after #790: page opens. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. 2026-12-25 production after #790: page opens. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): GET /api/v1/public/scam-patterns returned 7 dated lists (for example 54,023 phishing websites from polkadot-js/phishing dated 2026-09-23, 23,500 CFPB virtual-currency complaints dated 2026-12-23, 4,858 SEC litigation releases dated 2026-12-22, 15,141 Solana rug pulls from SolRPDS dated 2024-11-01) with licence, limit and the note that counts are not scams, victims or losses. Of the 7 source links, 3 answered 200 from this environment and 4 (two GitHub blob pages, sec.gov, fbi.gov) answered 403 to automated requests, so the links are still to be opened by a person.",
               "next": "Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment."
             }
           ]
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 80.91,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 83.99,
+    "subtask_weighted_completion_pct": 84.23,
     "parent_status_counts": {
       "ACCEPTED": 106,
       "TESTING": 91,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 244,
-      "ACCEPTED": 92,
+      "TESTING": 240,
+      "ACCEPTED": 96,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

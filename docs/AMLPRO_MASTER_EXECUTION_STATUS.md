@@ -2,7 +2,7 @@
 
 ## Recovery checkpoint 2027-01-01 22:10 UTC (Claude scheduled run)
 
-Base: main `ed5d783c` (after #911). Branch `tracker/code-complete-to-testing-2027-01-01`. Overall 86.10% → 86.20%.
+Base: main `ed5d783c` (after #911), updated with `4e886dab` (#912). Branch `tracker/code-complete-to-testing-2027-01-01`, PR #913. Overall 86.10% → 86.20%.
 
 - Change: S2.15 and 53 CODE COMPLETE subtasks → TESTING by the #854 rule (no open child; cited tests exist and run in hosted CI per ACCEPTANCE_AUDIT.md). S10.9 stays CODE COMPLETE (S10.9.01 blocked); its Next no longer lists the watch list panel, which exists (frontend/domainwatch.js).
 - Local evidence on main `ed5d783c`: backend pytest 2053 + 2114 passed (two halves, separate DBs, no -n); node --check frontend/*.js clean; node --test 995/995; unittest 47 OK; register tests 36 passed on the branch; roadmap.py --check and acceptance_audit.py --check OK.
