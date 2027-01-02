@@ -8,7 +8,9 @@ const { test } = require('node:test');
 // Pull the two small helpers out of flow.js without loading the whole canvas.
 const src = readFileSync(join(__dirname, '../../frontend/flow.js'), 'utf8');
 test('transfer focus respects live motion changes while centering and selecting the node', () => {
-  const handler = src.slice(src.indexOf("$('fcTransfers').addEventListener('click'"), src.indexOf('function fcInitCompare'));
+  // The handler moves the view with fcGoTo, the same path as "Go to address" (S12.20.04).
+  const goTo = src.slice(src.indexOf('function fcGoTo(id)'), src.indexOf('function fcFillJump()'));
+  const handler = goTo + src.slice(src.indexOf("$('fcTransfers').addEventListener('click'"), src.indexOf('function fcInitCompare'));
   let click, reduced = false;
   const scrolls = [], selected = [];
   const canvas = {nodes: new Map([['a', {id: 'a', x: 10, y: 20}]]), view: {k: 2}};
@@ -23,8 +25,8 @@ test('transfer focus respects live motion changes while centering and selecting 
     },
     scrollTo(options) { scrolls.push(options); }
   };
-  new Function('$', 'FC', 'window', 'fcApplyView', 'fcSelectNode', handler)(
-    id => elements[id], canvas, browser, () => {}, id => selected.push(id));
+  new Function('$', 'FC', 'window', 'fcApplyView', 'fcSelectNode', 'fcRestoreGraphFocus', handler)(
+    id => elements[id], canvas, browser, () => {}, id => selected.push(id), () => {});
   const focus = id => click({target: {closest: () => ({dataset: {fcfocus: id}})}});
   focus('a');
   reduced = true;

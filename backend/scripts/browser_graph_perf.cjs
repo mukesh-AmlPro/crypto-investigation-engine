@@ -4,6 +4,7 @@
 //   draw   the whole canvas drawn again (fcRender) until the next picture
 //   pan    one step of moving the view, until the next picture (middle of the steps)
 //   drag   one step of dragging the root address, until the next picture (middle of the steps)
+//   near_draw  the whole canvas drawn again at 100 % zoom around the root; above 300 addresses only what is near the screen is drawn
 // Each is measured with the whole graph on the screen ("fit", names not painted below FC_FAR_ZOOM) and at 100 % zoom.
 // It fails when the middle of the runs is over a budget. A fixed piece of work is timed first, as in browser_vitals.cjs: on a slower computer the times
 // get that much more room, at most four times. These are laboratory values: a slowed-down desktop browser is not a phone.
@@ -11,7 +12,7 @@ const assert = require('node:assert/strict');
 const base = process.env.AMLPRO_LOOKUP_URL || 'http://localhost:8766', RUNS = Number(process.env.AMLPRO_GRAPH_RUNS || 3), SLOW = 4, WORK_MS = 130;
 const SIZES = (process.env.AMLPRO_GRAPH_SIZES || '300,1000,2000').split(',').map(Number);
 // milliseconds, for the largest graph; docs/PERFORMANCE_BUDGETS.md says how they were chosen
-const BUDGETS = {2000: {draw: 2500, fit_pan: 200, fit_drag: 200, near_pan: 300, near_drag: 320}};
+const BUDGETS = {2000: {draw: 2500, fit_pan: 200, fit_drag: 200, near_draw: 1000, near_pan: 120, near_drag: 120}};
 
 async function work(browser) {
   const page = await browser.newPage(); await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: SLOW});
@@ -42,6 +43,8 @@ async function measureCanvas(size) {
     far: $('fcSvg').classList.contains('fc-far')};
   out.fit_pan = await pan(); out.fit_drag = await drag();
   FC.view = {k: 1, x: $('fcWrap').clientWidth / 2 - root.x, y: $('fcWrap').clientHeight / 2 - root.y}; fcApplyView(); await frame();
+  const t2 = performance.now(); fcRender(); await frame(); out.near_draw = Math.round(performance.now() - t2);
+  out.near_drawn = $('fcNodes').querySelectorAll('[data-node]').length;
   out.near_pan = await pan(); out.near_drag = await drag();
   return out;
 }
@@ -60,7 +63,7 @@ async function main() {
   for (const size of SIZES) {
     const runs = [];
     for (let r = 0; r < RUNS; r++) runs.push(await page.evaluate(measureCanvas, size));
-    const keys = ['draw', 'fit_pan', 'fit_drag', 'near_pan', 'near_drag'];
+    const keys = ['draw', 'fit_pan', 'fit_drag', 'near_draw', 'near_pan', 'near_drag'];
     const mid = {...runs[0], ...Object.fromEntries(keys.map(k => [k, runs.map(x => x[k]).sort((a, b) => a - b)[Math.floor(runs.length / 2)]]))};
     table.push(mid);
     assert.equal(mid.addresses, size, 'every invented address is on the canvas');

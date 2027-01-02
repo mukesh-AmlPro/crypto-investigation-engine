@@ -290,10 +290,76 @@ function fcMoveDrawn(ids) {
     for (const part of g.children) if (part.tagName === 'path') part.setAttribute('d', c.d); else if (part.tagName !== 'title') part.style.display = 'none';
   }
 }
+// On a large canvas only the addresses and lines within one screen around the view are put in the page (S12.20.04): with 2,000 addresses at 100 %
+// the browser otherwise lays out and repaints every card on each pan or drag step. Every address stays reachable: "Go to address" (#fcJump) lists
+// all of them, Find and the transfer table move the view to one, and the root, the selection and the focused element are always drawn. The view
+// is drawn again when the screen leaves the drawn area, or when zooming in leaves less than half of the drawn addresses near the screen.
+// Exports, 3D, GraphML and the counts use the whole graph (FC.visible), never only what is drawn.
+const FC_CULL_MIN = 300;
+function fcScreenBox() {
+  const wrap = $('fcWrap'), w = wrap ? wrap.clientWidth : 0, h = wrap ? wrap.clientHeight : 0, k = FC.view.k;
+  if (!w || !h || !(k > 0)) return null;
+  return {x0: -FC.view.x / k, y0: -FC.view.y / k, w: w / k, h: h / k};
+}
+// The area drawn: the screen and one screen on each side, or null when everything is drawn.
+function fcDrawWindow(count) {
+  const s = fcScreenBox();
+  if (count <= FC_CULL_MIN || !s) return null;
+  return {x0: s.x0 - s.w, y0: s.y0 - s.h, x1: s.x0 + 2 * s.w, y1: s.y0 + 2 * s.h};
+}
+const fcNodeIn = (n, win) => n.x + FC_W / 2 >= win.x0 && n.x - FC_W / 2 <= win.x1 && n.y + FC_H / 2 >= win.y0 && n.y - FC_H / 2 <= win.y1;
+// A cubic curve lies inside the box of its four points.
+function fcCurveIn(c, off, win) {
+  const xs = [c.sx, c.ex, c.c1, c.c2], ys = [c.sy, c.ey, c.sy + off, c.ey + off];
+  return Math.max(...xs) >= win.x0 && Math.min(...xs) <= win.x1 && Math.max(...ys) >= win.y0 && Math.min(...ys) <= win.y1;
+}
+// Whether the drawing has to be made again for the present view.
+function fcNeedsDraw() {
+  const win = FC.drawWin; if (!win) return false;
+  const s = fcScreenBox(); if (!s) return false;
+  if (s.x0 < win.x0 || s.y0 < win.y0 || s.x0 + s.w > win.x1 || s.y0 + s.h > win.y1) return true;
+  const next = fcDrawWindow(FC.visible ? FC.visible.size : 0); if (!next) return true;
+  let near = 0;
+  for (const id of FC.visible) { const n = FC.nodes.get(id); if (n && fcNodeIn(n, next)) near++; }
+  return near < FC.drawnCount / 2;
+}
+function fcEnsureDrawn() { if (fcNeedsDraw()) { fcDrawGraph(); $('fcStats').textContent = (FC.statsBase || '') + fcDrawnNote(); } }
+let fcViewFrame = 0;
+function fcQueueDraw() { fcViewFrame = fcViewFrame || requestAnimationFrame(() => { fcViewFrame = 0; fcEnsureDrawn(); }); }
+function fcDrawnNote() {
+  return FC.drawWin && FC.visible && FC.drawnCount < FC.visible.size ? ` · ${FC.drawnCount} drawn near the screen; move the view or use "Go to address" for the others` : '';
+}
+// Keyboard path to every address, including those not drawn now: move the view to it, open its evidence and focus it on the canvas.
+function fcGoTo(id) {
+  const n = FC.nodes.get(id); if (!n) return;
+  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView();
+  fcSelectNode(id); fcRestoreGraphFocus(id, null);
+}
+function fcFillJump() {
+  const sel = $('fcJump'); if (!sel || sel.dataset.filled === '1') return;
+  const ids = [...(FC.visible || [])].filter(id => FC.nodes.has(id)), title = id => fcTitle(FC.nodes.get(id));
+  ids.sort((a, b) => (a === FC.seed ? -1 : b === FC.seed ? 1 : title(a).localeCompare(title(b))));
+  sel.innerHTML = `<option value="">Go to address (${ids.length})</option>` + ids.map(id => { const n = FC.nodes.get(id);
+    return `<option value="${escapeHtml(id)}">${escapeHtml((id === FC.seed ? 'Root · ' : '') + fcTitle(n) + ' · ' + netName(n.net) + (fcTitle(n) === short(n.address) ? '' : ' · ' + short(n.address)))}</option>`; }).join('');
+  sel.dataset.filled = '1';
+}
 function fcRender() {
   FC.miniStale = true;
   fcComputeHidden();
   fcRefreshAssets();
+  const visibleNodes = fcDrawGraph();
+  if (typeof fcAfterRender === 'function') fcAfterRender(visibleNodes);
+  if ($('fcJump')) $('fcJump').dataset.filled = '';
+  $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
+  fcApplyView(); fcRenderTable(); fcRenderComparePicker();
+  const bad = [...FC.nodes.values()].filter(n => fcNodeClass(n) === 'bad').length, nets = new Set([...FC.nodes.values()].map(n => n.net));
+  const shownTx = fcVisibleTx().length;
+  FC.statsBase = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${shownTx} transfers` + (FC.tx.size > shownTx ? ` (${FC.tx.size - shownTx} hidden by filters or collapsed branches)` : '') + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
+  $('fcStats').textContent = FC.statsBase + (FC.nodes.size ? fcDrawnNote() : '');
+}
+// Draws the addresses and lines (only those near the screen on a large canvas) and returns every address the filters leave on the canvas.
+function fcDrawGraph() {
+  const focus = document.activeElement?.closest('#fcSvg [data-node], #fcSvg [data-edge]');
   const edges = fcEdges(), visibleNodes = new Set([FC.seed]);
   edges.forEach(e => { visibleNodes.add(e.from); visibleNodes.add(e.to); });
   FC.links.forEach(l => { visibleNodes.add(l.from); visibleNodes.add(l.to); });
@@ -309,12 +375,27 @@ function fcRender() {
   const maxCount = Math.max(1, ...edges.map(e => e.txs.length)), keys = new Set(edges.map(e => e.key)), deg = new Map();
   edges.forEach(e => { deg.set(e.from, (deg.get(e.from) || 0) + 1); deg.set(e.to, (deg.get(e.to) || 0) + 1); });
   const order = fcEdgeOrder(edges);
-  const caption = fcCaptionLayout(Array.from(visibleNodes, id => FC.nodes.get(id)));
+  const win = fcDrawWindow(visibleNodes.size), drawn = new Set();
+  if (win) {
+    const keep = [FC.seed, FC.sel, ...FC.multi, focus?.dataset.node];
+    for (const key of [FC.selEdge, focus?.dataset.edge]) {
+      if (!key) continue;
+      const l = key.startsWith('link:') ? FC.links[Number(key.slice(5))] : null;
+      keep.push(...(l ? [l.from, l.to] : key.split('>')));
+    }
+    for (const id of visibleNodes) { const n = FC.nodes.get(id); if (n && fcNodeIn(n, win)) drawn.add(id); }
+    for (const id of keep) if (id && visibleNodes.has(id)) drawn.add(id);
+  } else visibleNodes.forEach(id => drawn.add(id));
+  FC.drawWin = win; FC.drawnCount = drawn.size;
+  // A line is drawn when one of its addresses is drawn or when it crosses the drawn area.
+  const lineShown = (e, c, off) => !win || drawn.has(e.from) || drawn.has(e.to) || fcCurveIn(c, off, win);
+  const caption = fcCaptionLayout(Array.from(drawn, id => FC.nodes.get(id)));
   let es = '';
   for (const e of edges) {
     const a = FC.nodes.get(e.from), b = FC.nodes.get(e.to); if (!a || !b) continue;
     const rev = keys.has(e.to + '>' + e.from), off = rev ? (e.from < e.to ? -12 : 12) : 0;
     const c = fcCurve(a, b, off);
+    if (!lineShown(e, c, off)) continue;
     const w = 1.4 + 4.2 * Math.log10(1 + e.txs.length) / Math.log10(1 + maxCount);
     // Put the label on the side away from the busier address so labels do not pile up at hubs.
     const t = c.same ? 0.5 : (deg.get(e.from) || 0) >= (deg.get(e.to) || 0) ? 0.72 : 0.28;
@@ -335,6 +416,7 @@ function fcRender() {
   FC.links.forEach((l, i) => {
     const a = FC.nodes.get(l.from), b = FC.nodes.get(l.to); if (!a || !b) return;
     const c = fcCurve(a, b, 0), mx = bez(0.5, c.sx, c.c1, c.c2, c.ex), my = bez(0.5, c.sy, c.sy, c.ey, c.ey);
+    if (!lineShown(l, c, 0)) return;
     const label = `Bridge → ${netName(b.net)} · ${l.confidence}`;
     const name = `${fcBridgeState(l)} bridge correlation from ${fcTitle(a)} to ${fcTitle(b)}: ${l.confidence}`;
     es += `<g class="fce fcl ${FC.selEdge === 'link:' + i ? 'sel' : ''}" data-edge="link:${i}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><title>${escapeHtml(name)}</title><path class="ln" d="${c.d}" stroke-width="2.4" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
@@ -342,7 +424,7 @@ function fcRender() {
   });
   let ns = '';
   FC.nodes.forEach((n, a) => {
-    if (!visibleNodes.has(a)) return;
+    if (!drawn.has(a)) return;
     const cls = ['fcn', a === FC.seed ? 'seed' : '', fcNodeClass(n), fcIsBridge(n) ? 'bridge' : '', FC.sel === a ? 'sel' : '', FC.multi.has(a) ? 'msel' : '',
       FC.hl ? (FC.hl.nodes.has(a) ? 'hl' : FC.hl.seen?.has(a) ? '' : 'fc-dim') : (!FC.hl && FC.hlMode === 'risk' && !['bad', 'risk'].includes(fcNodeClass(n)) && a !== FC.seed ? 'fc-dim' : '')].join(' ');
     const fill = n.color ? ` style="fill:${escapeHtml(n.color)}"` : '';
@@ -354,18 +436,12 @@ function fcRender() {
       (fcNodeClass(n) === 'bad' ? `<text class="flag" x="${FC_W / 2 - 16}" y="-6">⚠</text>` : fcIsBridge(n) ? `<text class="flag br" x="${FC_W / 2 - 18}" y="-6">⇄</text>` : '') + (n.note ? `<text class="note" x="${FC_W / 2 - 16}" y="16">✎</text>` : '') + (FC.collapsed.has(a) ? `<text class="col" x="${FC_W / 2 - 4}" y="4" text-anchor="end" transform="translate(16,0)">⊕</text>` : '') +
       `<title>${escapeHtml(netName(n.net) + ': ' + n.address + (n.sanctions ? '\nSanctions: ' + n.sanctions : '') + (n.labels || []).map(l => '\n' + l.label + ' (' + l.source + ')').join('') + (n.note ? '\nNote: ' + n.note : ''))}</title></g>`;
   });
-  const focus = document.activeElement?.closest('#fcSvg [data-node], #fcSvg [data-edge]');
   $('fcEdges').innerHTML = es; $('fcNodes').innerHTML = ns + fcMemosSvg();
   if (focus) fcRestoreGraphFocus(focus.dataset.node, focus.dataset.edge);
   FC.visible = visibleNodes;
-  if (typeof fcAfterRender === 'function') fcAfterRender(visibleNodes);
-  $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
-  fcApplyView(); fcRenderTable(); fcRenderComparePicker();
-  const bad = [...FC.nodes.values()].filter(n => fcNodeClass(n) === 'bad').length, nets = new Set([...FC.nodes.values()].map(n => n.net));
-  const shownTx = fcVisibleTx().length;
-  $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${shownTx} transfers` + (FC.tx.size > shownTx ? ` (${FC.tx.size - shownTx} hidden by filters or collapsed branches)` : '') + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
+  return visibleNodes;
 }
-function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); $('fcSvg').classList.toggle('fc-far', FC.view.k < FC_FAR_ZOOM); if (typeof fcMinimap === 'function') fcMinimap(); if ($('fcZoomPct')) $('fcZoomPct').textContent = Math.round(FC.view.k * 100) + '%'; }
+function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); $('fcSvg').classList.toggle('fc-far', FC.view.k < FC_FAR_ZOOM); if (typeof fcMinimap === 'function') fcMinimap(); if ($('fcZoomPct')) $('fcZoomPct').textContent = Math.round(FC.view.k * 100) + '%'; if (FC.drawWin) fcQueueDraw(); }
 function fcFit() {
   if (!FC.nodes.size) return; const ns = [...FC.nodes.values()], w = $('fcWrap').clientWidth, h = $('fcWrap').clientHeight;
   const minx = Math.min(...ns.map(n => n.x)) - FC_W, maxx = Math.max(...ns.map(n => n.x)) + FC_W, miny = Math.min(...ns.map(n => n.y)) - FC_H * 1.5, maxy = Math.max(...ns.map(n => n.y)) + FC_H * 1.5;
@@ -1000,6 +1076,12 @@ $('fcFind').addEventListener('keydown', e => {
   notify(`${hits.length} match(es) highlighted — press Esc to clear`, 'success');
 });
 $('fcFitBtn').addEventListener('click', fcFit);
+['focus', 'pointerdown'].forEach(ev => $('fcJump').addEventListener(ev, fcFillJump));
+// A button, not the change of the list: arrow keys change a closed list in some browsers, and the focus must not jump away while choosing.
+const fcJumpGo = () => { const sel = $('fcJump'), id = sel.value; if (!id) return notify('Choose an address first', 'error'); sel.value = ''; fcGoTo(id); };
+$('fcJumpGo').addEventListener('click', fcJumpGo);
+$('fcJump').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fcJumpGo(); } });
+window.addEventListener('resize', () => { if (FC.drawWin) fcQueueDraw(); });
 $('fcUndoBtn').addEventListener('click', fcUndo);
 $('fcRedoBtn').addEventListener('click', fcRedo);
 $('fcMemoBtn').addEventListener('click', fcAddMemo);
@@ -1085,7 +1167,7 @@ $('fcSave').addEventListener('click', async () => {
   } catch (e) { notify(e.message, 'error'); }
 });
 $('fcPng').addEventListener('click', () => {
-  if (!FC.nodes.size) return; fcFit();
+  if (!FC.nodes.size) return; fcFit(); fcEnsureDrawn();   // the fitted view is drawn at once, so the picture has every address
   const svg = $('fcSvg').cloneNode(true), w = $('fcWrap').clientWidth * 2, h = $('fcWrap').clientHeight * 2;
   svg.classList.remove('fc-far');   // the picture is twice as large, so names stay in it
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', `0 0 ${w / 2} ${h / 2}`);
@@ -1101,8 +1183,8 @@ $('fcPng').addEventListener('click', () => {
     c.toBlob(b => { if (b) downloadBlob(b, `amlpro-canvas-${FC.net}.png`, 'fund_flow_canvas_image'); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
-$('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);
-  FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id);
+$('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) {
+  fcGoTo(f.dataset.fcfocus);
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({top: 0, behavior: reduced ? 'instant' : 'smooth'}); } });
 function fcInitCompare() {

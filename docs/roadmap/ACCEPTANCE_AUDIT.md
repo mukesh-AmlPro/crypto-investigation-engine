@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-02) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 206 (CODE COMPLETE 1, TESTING 205), parents and subtasks.
+Audited entries: 207 (CODE COMPLETE 1, TESTING 206), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 206 |
+| Cited regression tests exist and run in hosted CI | 207 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 184 |
+| No production observation written down | 185 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 206 (CODE COMPLETE 1, TESTING 205), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 19 |
-| Owner production check | 138 |
+| Owner production check | 139 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -301,6 +301,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S12.18.05 2D optional 3D: Check 3D on a phone without strong graphics.
 - [ ] S12.20.01 Mobile: Owner review.
 - [ ] S12.20.02 Tablet: Owner review.
+- [ ] S12.20.04 Graph performance: Measure on a mid-range phone; owner production check.
 - [ ] S12.20.05 Reduced motion: Production check in a browser set to reduce motion after the approved merge; manual check of the 3D views on a phone.
 - [ ] S12.20.07 Eight-tool UI acceptance tests: Owner review.
 - [ ] S12.21.00 Design system: black, gold and charcoal tokens, typography, cards, KPI tiles, tabs, advanced tables, chart palette, focus states: Owner review of the look.
