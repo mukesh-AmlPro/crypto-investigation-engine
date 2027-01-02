@@ -27,7 +27,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth import get_current_user
-from app.chains.base import ChainError, NotFound
+from app.chains.base import ChainError, NotFound, scaled
 from app.chains.registry import get_adapter
 from app.db import connect
 
@@ -185,6 +185,52 @@ def list_verifications(case_id: str, user=Depends(get_current_user)):
     return {"items": items, "latest_by_entry": latest, "latest_counts": counts, "note": NOTE}
 
 
+MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide"}
+
+
+async def internal_transfers(adapter, tx_hash: str) -> tuple[list[dict] | None, str | None]:
+    """The network's own coin moved inside contract calls of one transaction, from an Etherscan-style explorer.
+
+    A plain node does not list these: the ETH of a bridge withdrawal, for example, leaves the bridge contract in an internal
+    call and the transaction itself carries no value. (None, None) when no explorer answered; ([], name) when it answered with none.
+    """
+    from app.intel.approvals import explorer_apis
+    for name, url, extra in explorer_apis(adapter):
+        try:
+            d = await adapter.request("GET", url, params={"module": "account", "action": "txlistinternal", "txhash": tx_hash, **extra}, source=name)
+        except ChainError:
+            continue
+        rows = d.get("result") if isinstance(d, dict) else None
+        if isinstance(rows, list):
+            out = []
+            for r in rows:
+                if not isinstance(r, dict) or str(r.get("isError") or "0") == "1" or str(r.get("type") or "call").lower() not in MOVING_CALLS:
+                    continue
+                amount = scaled(r.get("value"), 18)
+                if amount and amount != "0" and r.get("to"):
+                    out.append({"from_address": r.get("from"), "to_address": r.get("to"), "amount": amount, "asset": adapter.symbol,
+                                "contract": None, "kind": "internal"})
+            return out, name
+        message = str((d or {}).get("message") or rows or "").lower() if isinstance(d, dict) else ""
+        if "no transactions" in message or "no records" in message:
+            return [], name
+    return None, None
+
+
+async def add_internal_transfers(adapter, entry: dict, tx: dict) -> dict:
+    """When the entry is in the network's own coin and the transaction shows no transfer of it, read the internal transfers."""
+    symbol = str(getattr(adapter, "symbol", "") or "").upper()
+    if not symbol or not getattr(adapter, "chain_id", None) or entry["asset"].upper() != symbol:
+        return tx
+    transfers = [t for t in (tx.get("transfers") or []) if isinstance(t, dict)]
+    if any(str(t.get("asset") or "").upper() == symbol for t in transfers):
+        return tx
+    found, source = await internal_transfers(adapter, entry["tx_hash"])
+    if not found:
+        return tx
+    return {**tx, "transfers": transfers + found, "source": f"{tx.get('source') or 'transaction source'}; transfers inside contract calls: {source}"}
+
+
 @router.post("/{case_id}/losses/{entry_id}/verify", status_code=201)
 async def verify_entry(case_id: str, entry_id: str, user=Depends(get_current_user)):
     from app.case_losses import ensure_schema as ensure_losses
@@ -219,6 +265,11 @@ async def verify_entry(case_id: str, entry_id: str, user=Depends(get_current_use
         outcome, unavailable = "unavailable", "The public source could not be read; try again later"
     if tx is not None and not isinstance(tx, dict):
         tx, outcome, unavailable = None, "unavailable", "The public source returned an unexpected answer"
+    if tx is not None:
+        try:
+            tx = await add_internal_transfers(get_adapter(entry["network"]), entry, tx)
+        except (ChainError, ValueError, TypeError, AttributeError):   # the transaction was read; a failed extra read leaves the asset check as it was
+            log.warning("internal transfer read failed for a loss check")
     finish(reservation, outcome != "unavailable")
 
     if tx is not None:

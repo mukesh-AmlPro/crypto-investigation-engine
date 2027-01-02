@@ -4,28 +4,28 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 263 (CODE COMPLETE 1, TESTING 262), parents and subtasks.
+Audited entries: 210 (CODE COMPLETE 1, TESTING 209), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 263 |
+| Cited regression tests exist and run in hosted CI | 210 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 238 |
+| Production observation written down (owner to confirm) | 23 |
+| No production observation written down | 187 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
-| Permission, licence or outside source | 5 |
+| Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 27 |
-| Owner production check | 184 |
-| Engineering (no owner step named) | 31 |
+| Real labelled data or calibration | 20 |
+| Owner production check | 141 |
+| Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
 
@@ -46,8 +46,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.12 Case-level permissions (share a case with named teammates only): Owner production checks of sharing, client view and submission links
 - [ ] S1.12.01 Named case permissions: Owner production check: share a case with a second account
 - [ ] S1.12.02 Client workspace access: Owner production check with a second account
-- [ ] S1.12.03 Expiring evidence submission links: Owner production check: create a link and upload a test file from another browser
-- [ ] S1.12.04 Evidence sharing expiry and revocation tests: Owner production check
 - [ ] S1.13 Passkeys, session revocation and scoped API tokens: Owner check of a passkey on the production address in two browsers.
 - [ ] S1.15.01 Security threat model: Owner production check
 - [ ] S1.17.01 Cryptographic agility: After this version has run on production, write the higher password round count at sign-in.
@@ -55,7 +53,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.18.02 Organisation seats: Owner decides whether to set a number; seat billing is not built.
 - [ ] S1.18.03 Cancellation and export: Owner review: account deletion by the person is not offered.
 - [ ] S1.18.04 Upgrade downgrade lifecycle: Payment-driven changes only after an owner decision.
-- [ ] S1.18.06 Per-case investigation quotas: Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required.
 
 ### S2 Data engine and networks
 
@@ -71,12 +68,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S2.8 Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs: Production check with a signed-in owner
 - [ ] S2.8.01 Evidence freshness indicator: Owner review.
-- [ ] S2.12 Provider failover, deduplication and permitted caching: Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.
-- [ ] S2.15.01 Historical price confidence: Owner production check: open a token transaction's USD panel and confirm the confidence column and lowest level
-- [ ] S2.15.02 Historical versus current valuation toggle: Production check after the approved merge.
-- [ ] S2.15.03 Historical valuation source comparison: Production check: open an ETH transfer's USD panel, press the compare button and confirm both prices, the pool and the difference.
-- [ ] S2.15.04 Consolidated wallet balance and volume snapshots: Check time and tokens of a busy wallet on production.
-- [ ] S2.16 Provider schema regression and partial coverage confidence: Owner production check of provider agreement, completeness and token anomaly results
 - [ ] S2.17.03 Source provenance: Owner review.
 
 ### S3 AMLPro Trace
@@ -91,7 +82,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
-- [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
 
@@ -107,7 +97,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
 - [ ] S4.10.01 Transaction replacement and cancellation history: Check a real EVM speed-up and cancellation.
-- [ ] S4.10.03 Transaction preview without full screening: Owner decision: should a preview use the quota?
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
 - [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
@@ -140,11 +129,9 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S6.7 In-app notification bell for every user (open alerts; sign-up requests for admins): Owner production check with the authorized test account; verify ordinary user alerts and Super Admin sign-up requests without exposing private case data.
 - [ ] S6.9 Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override: Production check with a signed-in owner
 - [ ] S6.10 Sanctions-change alert: a new designation matches a watched or previously screened address: Owner production check after the next OFAC update that adds an address
 - [ ] S6.11 Risk-change alert when new evidence moves a watched wallet to a higher band: Owner production check on a watched wallet whose risk band rises
-- [ ] S6.12 Measured alert latency per network (block time to alert time): Owner production check: Control centre → Data shows Alert delay once alerts exist
 - [ ] S6.13 Expanded watch targets: Production check with a watch of the owner.
 - [ ] S6.13.01 Supported pre-confirmation monitoring: Production check with a watch of the owner.
 - [ ] S6.13.03 Governance proposal risk alerts: No scheduled alert has been seen on production.
@@ -160,16 +147,11 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.14.10 Transaction structuring indicators: Owner production check
 - [ ] S6.14.11 Rapid pass-through indicators: Production check with a watch of the owner.
 - [ ] S6.15 Adaptive quota-aware monitoring: Owner production check: run summary shows deferred counts once quiet watches exist
-- [ ] S6.15.01 Incident-specific temporary monitoring: Owner production check
 - [ ] S6.16 Rule versioning and backtesting: Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions
-- [ ] S6.16.02 AND/OR rule combinations: Owner production check
 - [ ] S6.16.03 Customer-specific monitoring thresholds: Owner check on production.
 - [ ] S6.17 Crime early warning network: Owner production check when a verified scam label is added for a known counterparty
-- [ ] S6.17.01 Threat feed freshness: Owner production check
 - [ ] S6.17.02 Campaign alert deduplication: Production check with a real campaign; repeats on the same wallet alone are still sent.
 - [ ] S6.18 Response and delivery reliability: Owner production check with a real Slack, Discord, Telegram or webhook channel
-- [ ] S6.18.01 Alert acknowledgement and escalation: Owner production check
-- [ ] S6.18.02 Case-specific alert escalation: Owner check on production.
 - [ ] S6.18.03 Microsoft Teams integration: Send one test alert to a real Teams channel; the owner has to make the link.
 - [ ] S6.18.04 Monitoring evidence delivery history: Owner production check
 - [ ] S6.19 KYT rescreening, low-noise alerts and evidence-first analyst loop: Owner production check of rescreening, digest, monitor-after-screening and reconciliation
@@ -182,25 +164,15 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S7.15.01 Risk factor evidence: Review wording with investigators.
 
-**Real labelled data or calibration**
-
-- [ ] S7.15.03 Authorised cross-case indicators: Check with several real cases.
-- [ ] S7.17 Expanded crime typology tests: Production check of the round-trade card. The limits (3 trades each way, 5% kept) are not calibrated.
-
 **Owner production check**
 
-- [ ] S7.8 Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status: Production check with a signed-in owner
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
-- [ ] S7.16.03 Exchange context never automatically reduces risk: Owner production check
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
-- [ ] S7.17.01 Configurable jurisdiction policy templates: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
-- [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
-- [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
@@ -216,8 +188,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.19.07 Exchange preservation packet: Owner/production: draft one packet on a real case and review the text before any manual sending; then police referral documentation (S8.19.08) and authority response tracking (S8.19.09).
 - [ ] S8.19.08 Police referral documentation: Owner/production: draft one referral document on a real case and review the text before any manual filing; then report revisions (S8.19.10).
 - [ ] S8.20.01 Authorised message importer: Check on production with a real case and its investigator.
-- [ ] S8.20.03 Media provenance metadata: Check on production with a real case and its investigator.
-- [ ] S8.20.04 Deepfake uncertainty assessment: Check on production with a real case. Sound and video are not read.
 - [ ] S8.20.05 Message evidence revision history: Check on production with a real case and its investigator.
 - [ ] S8.20.06 Message-level evidence fingerprinting: Check on production with a real case and its investigator.
 
@@ -225,13 +195,10 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.15 Incident and victim response workspace: Owner production check
-- [ ] S8.15.02 Recovery outcome ledger: Owner production check
 - [ ] S8.16 Forensic interoperability: Owner production check: open a downloaded GraphML in Gephi or yEd
 - [ ] S8.16.01 Offline forensic case bundles: Owner review: viewers of a case may download it, as they may already download the report and the evidence.
 - [ ] S8.17 Case collaboration and quality gates: Owner production checks of the S8.17 panels
-- [ ] S8.17.01 Secure evidence requests: Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check.
 - [ ] S8.17.02 Client updates: Owner production check
-- [ ] S8.17.05 Evidence redaction preview: Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check.
 - [ ] S8.17.09 Client investigation progress portal: Owner production check
 - [ ] S8.18 Jurisdiction-aware report templates: Compliance owner review of the jurisdiction notes against current official guidance
 - [ ] S8.19.01 Client intake: Owner/production: record one real client intake on a case; then case triage (S8.19.02) built on the intake's missing details and checks.
@@ -240,13 +207,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.19.12 Investigation scope and engagement record: Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16).
 - [ ] S8.19.16 Counsel referral tracker: Owner/production: record a real counsel referral; then client intake (S8.19.01).
 - [ ] S8.20 Authorised message and screenshot evidence extraction: Production check.
-- [ ] S8.20.02 Screenshot extraction: Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked.
 
 ### S9 AMLPro Assistant and LLM engine (AMLPro Assistant and LLM Engine)
-
-**Permission, licence or outside source**
-
-- [ ] S9.14.07 Counterparty due-diligence assistant: Wallet checks only: identity, ownership and licences are not checked. Check with real records.
 
 **Independent person or investigator review**
 
@@ -254,15 +216,12 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S9.10.01 Local deterministic investigation agents: Try one checklist on a real case.
 - [ ] S9.14.04 Client-friendly explanation: Read by an investigator and a client on a real case. English only.
-- [ ] S9.14.05 Analyst-approved reusable playbooks: Use one checklist on a real case.
 
 **Owner production check**
 
 - [ ] S9.6 Explain a wallet, transaction or selected graph path with evidence IDs: Production check with a signed-in owner
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
-- [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
@@ -279,7 +238,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S10.6.03 Counterparty compliance-policy dossier: Owner check on a real case.
 - [ ] S10.15.07 Authorised message-to-wallet graph: Check on production with a real case and its investigator.
-- [ ] S10.15.08 Business counterparty risk comparison: Covers counterparties that are saved as customers. Check with real records.
 
 **Owner production check**
 
@@ -293,13 +251,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.11.03 Public fraud-as-a-service indicator correlation: Short recordings are refused by the upload rule against web pages, which stays. A real pair of scam sites.
 - [ ] S10.12 Intelligence Commons moderation: Owner production check
 - [ ] S10.12.01 Threat intelligence poisoning and source reliability: Owner production check
-- [ ] S10.13 Threat sharing interoperability: Owner production check; aggregate crime trends stay in Analytics
-- [ ] S10.13.01 Approved sharing groups: Owner production check
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
-- [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
-- [ ] S10.15.01 Versioned attribution packs: Owner production check
-- [ ] S10.15.02 Domain change timeline: Owner production check
-- [ ] S10.15.05 Certificate relationship graph: Read one real pair when the log answers.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
 ### S11 Admin control centre
@@ -307,16 +259,10 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S11.5 Investigator command centre: global search (wallet, tx, case ID, domain), my tasks, priority alerts, source health, quick actions: Check the stored source-health history on production.
-- [ ] S11.5.01 Investigator workload: Owner production check
 - [ ] S11.5.02 Organisation risk-policy management: Owner review on production.
 - [ ] S11.6 Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability: Owner production check of the Control centre quality tables once real alerts have outcomes
 - [ ] S11.6.01 Accuracy and false-positive registers: Owner production check after real alerts have outcomes
-- [ ] S11.6.02 Capacity limits register: Owner production check in the Control centre
-- [ ] S11.6.03 Rule effectiveness dashboard: Owner production check in the Control centre
 - [ ] S11.7 Operational cost and licence command centre: Owner review.
-- [ ] S11.7.01 Provider quota exhaustion alerts: Owner production check: Control centre → Data shows the Provider limits section
-- [ ] S11.7.02 Free-tier capacity stress testing and admission control: Owner production check: Control centre → Data shows Heavy request capacity
-- [ ] S11.8 Independent quality and impact dashboard: Owner production check; add trace accuracy once S13.8 benchmark exists
 - [ ] S11.9 Investigator home, membership and operational analytics: Owner production check
 - [ ] S11.9.04 Monthly customer value statement: Check one month against production.
 - [ ] S11.9.05 Agency productivity analytics: Check the figures against production cases.
@@ -345,7 +291,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
-- [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
 - [ ] S12.16.02 Individual feature acceptance matrix: The owner's decisions per feature.
 - [ ] S12.17.01 Premium landing: Owner review.
 - [ ] S12.17.02 Interactive blockchain background: Owner review.
@@ -384,8 +329,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S13.2.01 Public scam pattern reports: Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment.
-- [ ] S13.8.05 Behavioural detection benchmark: Check the new score on production.
 - [ ] S13.13 Central Intelligence Database (Super Admin workspace and shared lookup layer): Owner review.
 
 ## Engineering follow-ups (no owner step named)
@@ -397,8 +340,8 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S1.17 | TESTING | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic, Greek, Armenian and Cherokee are not recognised. | no production observation written down |
 | S2.17 | TESTING | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
-| S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
-| S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
+| S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | — |
+| S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | — |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
@@ -406,13 +349,11 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.14.07 | TESTING | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |
 | S6.14.12 | TESTING | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
-| S7.8.01 | TESTING | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
 | S7.15.04 | TESTING | Data completeness | None beyond S7.15. | — |
-| S7.15.07 | TESTING | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
-| S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | TESTING | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
+| S10.15.02 | TESTING | Domain change timeline | Read the timeline of the roninchain.com watch again after a real change (next daily check from 2027-01-02 22:09 UTC). | no production observation written down |
 | S10.15.03 | TESTING | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |

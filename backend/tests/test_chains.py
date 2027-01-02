@@ -1147,11 +1147,13 @@ def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatc
             return "0x100"
         if method == "eth_getLogs":
             return []
+        if method == "eth_getBlockByNumber" and params[0] == "0x0":
+            return {"number": "0x0", "timestamp": hex(1_767_225_600)}
         raise AssertionError(f"unexpected RPC method: {method}")
 
     monkeypatch.setattr(adapter, "rpc", empty_rpc)
     result = run(adapter._rpc_history(ETH, 5, {}, ["explorer unavailable"]))
-    assert result["scanned_range"] == {"from_block": 0, "to_block": 256 - adapter.HEAD_MARGIN}
+    assert result["scanned_range"] == {"from_block": 0, "to_block": 256 - adapter.HEAD_MARGIN, "from_time": "2026-01-01T00:00:00+00:00"}
     assert result["provider_cap"] == {
         "max_windows_per_page": adapter.RPC_MAX_WINDOWS,
         "window_size_blocks": adapter.RPC_WINDOW,
@@ -1398,3 +1400,19 @@ def test_trace_endpoint_can_be_turned_off(monkeypatch):
     from app.chains.evm import EVMChain
     monkeypatch.setenv("AMLPRO_EVM_TRACE_RPC", "off")
     assert EVMChain("ethereum").trace_endpoints == []
+
+
+def test_evm_rpc_history_without_the_oldest_block_time_says_none(monkeypatch):
+    """A failed block read leaves the time unknown; the page itself is still returned."""
+    adapter = get_adapter("bnb-smart-chain")
+
+    async def rpc(method, params, cache=True):
+        if method == "eth_blockNumber":
+            return "0x100"
+        if method == "eth_getLogs":
+            return []
+        raise base.SourceUnavailable("block not served")
+
+    monkeypatch.setattr(adapter, "rpc", rpc)
+    result = run(adapter._rpc_history(ETH, 5, {}, ["explorer unavailable"]))
+    assert result["scanned_range"]["from_time"] is None and result["items"] == []

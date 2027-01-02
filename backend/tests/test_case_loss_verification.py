@@ -162,3 +162,56 @@ def test_checks_are_append_only(client, monkeypatch, tmp_path):
             db.execute("UPDATE case_loss_verifications SET outcome='consistent'")
         with pytest.raises(sqlite3.DatabaseError):
             db.execute("DELETE FROM case_loss_verifications")
+
+
+class FakeEVM(FakeAdapter):
+    symbol, chain_id, etherscan_key, history_kind, history_url = "ETH", 1, None, "blockscout", "https://explorer.example.test"
+
+    def __init__(self, result, internal):
+        super().__init__(result)
+        self.internal, self.asked = internal, []
+
+    async def request(self, method, url, params=None, source=None):
+        self.asked.append(params)
+        if isinstance(self.internal, Exception):
+            raise self.internal
+        return self.internal
+
+
+def test_native_coin_moved_inside_a_contract_call_is_found(client, monkeypatch):
+    """2027-01-01 production: the Ronin bridge ETH withdrawal checked as partial, because its ETH left the bridge in an internal call."""
+    bridge, thief = "0x" + "1a" * 20, "0x" + "09" * 20
+    rows = {"status": "1", "result": [
+        {"from": bridge, "to": thief, "value": str(173600 * 10 ** 18), "type": "call", "isError": "0"},
+        {"from": bridge, "to": thief, "value": "5", "type": "delegatecall", "isError": "0"},     # repeats a value, moves nothing
+        {"from": bridge, "to": DEST, "value": str(10 ** 18), "type": "call", "isError": "1"}]}   # failed call moved nothing
+    adapter = FakeEVM(_tx(transfers=[]), rows)
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: OWNER)
+    monkeypatch.setattr(clv, "get_adapter", lambda network: adapter)
+    cid = client.post("/api/v1/cases", json={"title": "Bridge case"}).json()["id"]
+    url = f"/api/v1/cases/{cid}/losses"
+    entry = client.post(url, json={"occurred_on": "2026-11-01", "asset": "ETH", "basis": "estimated", "amount": "173600", "basis_note": "publicly reported amount",
+                                   "network": "ethereum", "tx_hash": TX1}).json()
+    v = client.post(f"{url}/{entry['id']}/verify").json()
+    assert v["outcome"] == "consistent" and _checks(v)["amount"] == "pass"
+    assert v["transfers"] == [{"from_address": bridge, "to_address": thief, "amount": "173600", "asset": "ETH", "contract": None, "kind": "internal"}]
+    assert "transfers inside contract calls: Blockscout" in v["source"] and adapter.asked[0]["txhash"] == TX1
+
+
+@pytest.mark.parametrize("internal", [{"status": "0", "message": "No transactions found", "result": []}, RateLimited("busy")])
+def test_no_internal_transfer_or_no_explorer_keeps_the_check_partial(client, monkeypatch, internal):
+    adapter = FakeEVM(_tx(transfers=[]), internal)
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: OWNER)
+    monkeypatch.setattr(clv, "get_adapter", lambda network: adapter)
+    cid = client.post("/api/v1/cases", json={"title": "Bridge case"}).json()["id"]
+    url = f"/api/v1/cases/{cid}/losses"
+    entry = client.post(url, json={"occurred_on": "2026-11-01", "asset": "ETH", "basis": "estimated", "amount": "1", "basis_note": "reported by the client",
+                                   "network": "ethereum", "tx_hash": TX1}).json()
+    v = client.post(f"{url}/{entry['id']}/verify").json()
+    assert v["outcome"] == "partial" and _checks(v)["asset"] == "unknown" and v["source"] == "Synthetic RPC"
+
+
+def test_token_entries_do_not_read_internal_transfers(client, monkeypatch):
+    adapter = FakeEVM(_tx(), {"status": "1", "result": []})
+    _cid, url, entry = _case(client, monkeypatch, adapter)
+    assert client.post(f"{url}/{entry['id']}/verify").json()["outcome"] == "consistent" and adapter.asked == []
