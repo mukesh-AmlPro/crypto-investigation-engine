@@ -174,7 +174,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
 - [ ] S7.21.14 Screening result with score, exposure in percent and warnings: Owner production check with real wallets after the merge. Five new readers must still say within 15 seconds what was flagged, the main limit and the next step: pending.
 - [ ] S7.21.15 Quick Screening Report (PDF): Owner production check: download one report.
-- [ ] S7.21.16 Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix): Not part of it yet: balances of past days, cluster drawing, cross-chain drawing, comparison report. Owner production check after the merge.
+- [ ] S7.21.16 Advanced Investigation Report (PDF, at most 10 pages, no appendix): Not part of it yet: balances of past days, cluster drawing, cross-chain drawing, comparison report. Owner production check after the merge.
 - [ ] S7.21.17 Rights for the two reports and upgrade from Quick to Advanced: Owner decides which plan or person gets which report.
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
 - [ ] S7.22.04 Confidence history: Owner production check

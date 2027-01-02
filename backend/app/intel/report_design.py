@@ -7,6 +7,7 @@ complete in the JSON report.
 import functools
 import html
 import io
+import re
 from pathlib import Path
 
 from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -143,6 +144,10 @@ def document(story: list, *, product: str, subject: str, reference: str, made_at
     doc.addPageTemplates([PageTemplate(id="page", frames=[Frame(MARGIN, BOTTOM, WIDTH, A4[1] - TOP - BOTTOM, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=page)])
     doc.build(_kept(story), canvasmaker=_Pages)
     return buf.getvalue()
+
+
+def page_count(content: bytes) -> int:
+    return len(re.findall(rb"/Type /Page\b(?!s)", content))
 
 
 def _kept(story: list) -> list:
@@ -505,12 +510,12 @@ def grid(rows: list[list], widths: list[float], *more) -> Table:
     return Table(rows, colWidths=widths, hAlign="LEFT", style=TableStyle([*PLAIN, *more]))
 
 
-def table(head: list[str], rows: list[list], widths: list[float], right: tuple = ()) -> Table:
+def table(head: list[str], rows: list[list], widths: list[float], right: tuple = (), pad: float = 3.8) -> Table:
     """A table with thin rules whose head comes back on the next page. Cells: text or a ready flowable."""
     cell = lambda v, i, kind: v if not isinstance(v, (str, int, float, type(None))) else p(v, kind + ("right" if i in right else ""))  # noqa: E731
     data = [[cell(h, i, "head") for i, h in enumerate(head)], *[[cell(v, i, "cell") for i, v in enumerate(r)] for r in rows]]
     return Table(data, colWidths=widths, repeatRows=1, style=TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 7), ("TOPPADDING", (0, 0), (-1, -1), 3.8), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.8),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 7), ("TOPPADDING", (0, 0), (-1, -1), pad), ("BOTTOMPADDING", (0, 0), (-1, -1), pad),
         ("LINEBELOW", (0, 0), (-1, 0), 0.9, NAVY2), ("LINEBELOW", (0, 1), (-1, -1), 0.4, BORDER)]))
 
 
@@ -554,5 +559,5 @@ def block(*flowables) -> KeepTogether:
     return KeepTogether([x for f in flowables for x in (f._content if isinstance(f, KeepTogether) else [f])])
 
 
-__all__ = ["chip_of", "named", "reference", "gauge", "hero", "ring", "shade", "status_grid", "steps", "tiles", "inner_link", "subheading", "section_heading", "BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
+__all__ = ["page_count", "chip_of", "named", "reference", "gauge", "hero", "ring", "shade", "status_grid", "steps", "tiles", "inner_link", "subheading", "section_heading", "BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
            "p", "plain", "qr", "rich", "rule", "side", "state_word", "styles", "table", "timeline", "usd", "verdict"]

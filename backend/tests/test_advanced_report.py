@@ -89,7 +89,7 @@ def test_the_advanced_report_has_the_score_and_shares_of_the_quick_one(engines, 
     pdf = get("address", sid, "pdf")
     text = paper()
     assert pdf.status_code == 200 and get("address", sid, "pdf").content == pdf.content                   # the same report is the same file
-    for part in ("ADVANCED INVESTIGATION REPORT", "Findings and their evidence", "Exposure by direction", "Flow of funds", "tb1-flagged-two", "New: seen by the trace only", "tb1-together", "Source of funds", "Destination of funds", "Indirect exposure", "Hop 3 and beyond", "not reviewed", "Conclusion and next steps", "Confirmed by a record", "Other explanations", "Limits of this investigation", "Evidence register", "Appendix A", "Transfers", "E1"):
+    for part in ("ADVANCED INVESTIGATION REPORT", "Findings and their evidence", "Overall exposure", "Material counterparties", "Flow of funds", "tb1-flagged-two", "New: seen by the trace only", "tb1-together", "Source of funds", "Destination of funds", "Indirect exposure", "Hop 3 and beyond", "not reviewed", "Conclusion and next steps", "Confirmed by a record", "Other explanations", "Limits of this investigation", "the numbers in the text", "Transfers", "E1"):
         assert part in text, part
     check = client.get("/api/v1/public/issued-file/" + hashlib.sha256(pdf.content).hexdigest()).json()
     assert check["product"] == "Advanced Investigation Report" and PEER not in json.dumps(check)
@@ -232,7 +232,7 @@ def test_without_the_right_neither_the_page_nor_the_interface_gives_the_report(e
     assert screen(SANCTIONED)[0]["check"]["findings"][0]["kind"] == "sanctions"                             # a serious finding is never behind a right
 
 
-def test_a_long_advanced_report_keeps_its_main_part_short(engines, paper, monkeypatch):  # noqa: F811
+def test_no_advanced_report_is_longer_than_ten_pages_and_none_has_an_appendix(engines, paper, monkeypatch):  # noqa: F811
     async def history(self, address, limit=50, cursor=None):
         rows = [transfer("bitcoin", f"{i:064x}", from_address=f"tb1-p{i % 90}", to_address=address, amount="1", asset="BTC", timestamp=f"2026-0{1 + i % 9}-{1 + i % 27:02d}T0{i % 9}:00:00+00:00", source="TEST FIXTURE", address=address) for i in range(400)]
         return self.history_result(address, rows, complete=True)
@@ -240,14 +240,26 @@ def test_a_long_advanced_report_keeps_its_main_part_short(engines, paper, monkey
     sid = screen(CLEAN)[0]["screening_id"]
     collect("address", sid)
     pdf = get("address", sid, "pdf")
+    text, n = paper(), page_count(pdf.content)
+    assert n <= 10 and f"Page {n} of {n}" in text and "Appendix" not in text and "The counterparty file (CSV) of this report holds all" in text and "8 of 90" in text
+    assert get("address", sid, "counterparties").text.count("\n") == 91 and get("address", sid, "transactions").text.count("\n") >= 401         # what the PDF shortens stands in the files
+    rep = json.loads(json.dumps(get("address", sid, "json").json()))
+    c = rep["screening"]["check"]
+    c["findings"] = [{"kind": "label", "level": "high", "title": f"Finding {i}", "text": "word " * 60, "source": "S"} for i in range(40)]
+    c["dates"] = [{"at": f"2026-01-{1 + i % 27:02d}T00:00:00", "level": "high", "text": "event " * 20, "url": None} for i in range(30)]
+    paper()
+    crowded = advanced_report.render(rep)
     text = paper()
-    n = page_count(pdf.content)
-    assert n < 24 and f"Page {n} of {n}" in text and "further transfers follow" in text
-    with connect() as db:
-        rep = json.loads(json.dumps(get("address", sid, "json").json()))
-        assert db is not None
-    pages = {}
-    story, _, sections, _ = advanced_report._wallet_story(rep, pages)
-    from app.intel import report_design
-    report_design.document(story, product="T", subject="S", reference="R", made_at="now", confidentiality="C", accent=report_design.NAVY)
-    assert pages["sA"] <= 11 and [s[1] for s in sections][:10] == [str(i) for i in range(1, 11)]          # the appendix begins after at most ten pages
+    assert page_count(crowded) <= 10 and "26 further findings" in text and "Conclusion and next steps" in text and "Method, limits and verification" in text
+
+
+def test_a_shorter_layout_keeps_the_numbers_of_the_evidence(engines):
+    sid = screen(PEER)[0]["screening_id"]
+    collect("address", sid)
+    rep = get("address", sid, "json").json()
+    full = advanced_report._wallet_story(rep, {})[3]
+    numbers = {r["value"]: r["id"] for r in full.rows}
+    short = advanced_report._wallet_story(rep, {}, 4, full)[3]
+    assert short is full and {r["value"]: r["id"] for r in short.rows} == numbers and any(r["seen"] for r in short.rows)
+    listed = list(csv.DictReader(io.StringIO(get("address", sid, "evidence").text)))
+    assert {r["record"]: r["evidence"] for r in listed} == numbers and all(r["page"] == "" or r["page"].startswith("https://") for r in listed)

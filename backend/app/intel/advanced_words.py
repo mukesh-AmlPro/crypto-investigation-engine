@@ -29,6 +29,12 @@ class Evidence:
     def source(self, text: str, url: str | None = None) -> str:
         return self._add([("source", text, "Source", url)])
 
+    def restart(self) -> "Evidence":
+        """For another layout of the same report: every number stays what it was, and only what this layout names is listed in it."""
+        for row in self.rows:
+            row.update(seen=False, findings=[])
+        return self
+
     def use(self, numbers: str, finding: int, firm: str | None) -> None:
         """Notes which finding rests on these numbers, and how firm it is."""
         for n in re.findall(r"E(\d+)", numbers):
@@ -41,8 +47,9 @@ class Evidence:
         for kind, value, what, url in items:
             key = (kind, value)
             if key not in self._known:
-                self.rows.append({"id": f"E{len(self.rows) + 1}", "kind": kind, "value": value, "what": what, "url": url, "findings": [], "firm": ""})
+                self.rows.append({"id": f"E{len(self.rows) + 1}", "kind": kind, "value": value, "what": what, "url": url, "findings": [], "firm": "", "seen": True})
                 self._known[key] = len(self.rows)
+            self.rows[self._known[key] - 1]["seen"] = True
             numbers.append(f"E{self._known[key]}")
         return ", ".join(numbers) or "–"
 
@@ -188,7 +195,7 @@ def actions(c: dict) -> list[str]:
     path = c["next_step"]["escalation"].removeprefix("Analyst path: ")
     out, kinds = [path[0].upper() + path[1:]], {f["kind"] for f in c["findings"]}
     if "exposure" in kinds:
-        out.append("Open the flagged transfers of the evidence register in an explorer and confirm amount, direction and date.")
+        out.append("Open the flagged transfers of the evidence list in an explorer and confirm amount, direction and date.")
     for b in c["behaviour"][:2]:
         out.append(STEP.get(b["id"], ""))
     if c["rating"]["state"] == "partial":

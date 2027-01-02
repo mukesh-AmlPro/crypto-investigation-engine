@@ -291,16 +291,21 @@ def profile(kept: dict) -> dict:
             "active_days": len({r["time"][:10] for r in rows if r["time"]}), "counterparties": len({r["other"] for r in rows}), "senders": len({r["other"] for r in ins}), "recipients": len({r["other"] for r in outs}), "contracts": len({r["other"] for r in rows if r["other"] in kept["codes"] or r["kind"] in ("contract", "defi", "bridge")})}
 
 
+def support(kept: dict, address: str, kind: str) -> str:
+    """How well the name of one address is supported: the strength of its best label."""
+    from app.intel.check_words import PROOF
+    labels = [l for l in (kept["known"].get(address) or {}).get("labels", []) if l.get("label") or l.get("entity")]
+    return next((name for key, name in PROOF.items() if any(l.get("classification") == key for l in labels)), "Not verified" if labels else "Officially confirmed" if kind == "sanctioned" else "No source")
+
+
 def strength(kept: dict, way: str) -> list[tuple[str, float]]:
-    """How well the names of one side are supported: the share of its value (or of its transfers) per strength of the best label, the strongest first."""
+    """The same for one side: the share of its value (or of its transfers) per strength, the strongest first."""
     from app.intel.check_words import PROOF
     rows = [m for m in kept["moves"] if m["way"] == way]
     by_value = any(m["usd"] is not None for m in kept["moves"])
     sums: dict[str, Decimal] = defaultdict(Decimal)
     for m in rows:
-        labels = [l for l in (kept["known"].get(m["other"]) or {}).get("labels", []) if l.get("label") or l.get("entity")]
-        best = next((name for key, name in PROOF.items() if any(l.get("classification") == key for l in labels)), "Not verified" if labels else "Officially confirmed" if m["kind"] == "sanctioned" else "No source")
-        sums[best] += Decimal(m["usd"] or 0) if by_value else 1
+        sums[support(kept, m["other"], m["kind"])] += Decimal(m["usd"] or 0) if by_value else 1
     whole = sum(sums.values(), Decimal(0))
     return [(name, round(float(100 * sums[name] / whole), 2)) for name in (*PROOF.values(), "Not verified", "No source") if whole and sums.get(name)]
 

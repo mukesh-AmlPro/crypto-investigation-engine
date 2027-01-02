@@ -1,12 +1,12 @@
-"""The drawings of the Advanced report: fund flow, distribution, paths, activity and concentration. Vector shapes and real text, nothing rasterised.
+"""The drawings of the Advanced report: fund flow, distances, paths, activity and the parts of a ring. Vector shapes and real text, nothing rasterised.
 
 Every drawing names what it shows in words and figures, so it reads the same in grey. A drawing is made only when there is data for it; what was not
 traced is drawn as an empty, dashed box and never left out in silence.
 """
 import math
 
-from reportlab.graphics.shapes import Drawing, Path, Rect, String, Wedge
-from reportlab.lib.colors import Color, HexColor, white
+from reportlab.graphics.shapes import Drawing, Path, Rect, String
+from reportlab.lib.colors import HexColor, white
 from reportlab.pdfbase import pdfmetrics
 
 from app.intel.report_design import BORDER, LEVELS, MONO, MUTED, NAVY, NAVY2, REGULAR, SEMI, SURFACE, TEXT, WIDTH, _glyphs, plain
@@ -83,46 +83,6 @@ def fund_flow(subject: tuple, ins: list[dict], outs: list[dict], more: tuple, he
     return d
 
 
-def distribution(ins: list[dict], outs: list[dict], centre: str) -> Drawing:
-    """Shares of the incoming value on the left and of the outgoing value on the right, as bands whose width is the share. Rows: text, share, level."""
-    h, bar, gap, left = 190, 9, 5, 128
-    d, mid = Drawing(WIDTH, h), WIDTH / 2
-    d.add(Rect(mid - bar / 2, 10, bar, h - 30, fillColor=NAVY, strokeColor=None))
-    _write(d, mid, h - 12, centre, 7.6, SEMI, NAVY, "middle")
-    for side, rows in (("in", ins), ("out", outs)):
-        rows = [r for r in rows if (r["share"] or 0) > 0]
-        if not rows:
-            _write(d, 0 if side == "in" else WIDTH, h / 2, "no transfer reviewed", 7.6, REGULAR, MUTED, "start" if side == "in" else "end")
-            continue
-        room, whole = h - 30 - gap * (len(rows) - 1), sum(r["share"] for r in rows)
-        sizes = [max(1.2, room * r["share"] / whole) for r in rows]
-        scale = room / sum(sizes)
-        y, c = h - 20, h - 20
-        for r, size in zip(rows, sizes):
-            size *= scale
-            thick = (h - 30) * r["share"] / whole
-            x0, x1 = (left, mid - bar / 2) if side == "in" else (WIDTH - left, mid + bar / 2)
-            colour = LEVELS[r["level"]]
-            m = (x0 + x1) / 2
-            band = Path(fillColor=Color(colour.red, colour.green, colour.blue, alpha=0.34), strokeColor=None)
-            band.moveTo(x0, y)
-            band.curveTo(m, y, m, c, x1, c)
-            band.lineTo(x1, c - thick)
-            band.curveTo(m, c - thick, m, y - size, x0, y - size)
-            band.closePath()
-            d.add(band)
-            d.add(Rect(x0 - bar if side == "in" else x0, y - size, bar, size, fillColor=colour, strokeColor=None))
-            ty = y - size / 2
-            if size > 17:
-                _write(d, 0 if side == "in" else WIDTH, ty + 1, r["text"], 7.6, SEMI, TEXT, "start" if side == "in" else "end", left - bar - 5)
-                _write(d, 0 if side == "in" else WIDTH, ty - 8, r["words"], 7.2, REGULAR, MUTED, "start" if side == "in" else "end")
-            else:
-                _write(d, 0 if side == "in" else WIDTH, ty - 2.6, f"{r['words']} {r['text']}", 7, REGULAR, TEXT, "start" if side == "in" else "end", left - bar - 5)
-            y -= size + gap
-            c -= thick
-    return d
-
-
 def months(rows: list[dict], unit: str) -> Drawing:
     """Incoming above the line, outgoing below it, one pair of bars for each month."""
     h, base, left = 128, 62, 34
@@ -160,19 +120,6 @@ def hours(counts: list[int], width: float) -> Drawing:
     return d
 
 
-def ranking(rows: list[tuple], width: float) -> Drawing:
-    """Counterparties by their share: (name, share, words, level)."""
-    line = 14
-    d, most = Drawing(width, line * len(rows)), max([r[1] for r in rows] + [1e-9])
-    name = width * 0.46
-    for i, (text, share, words, level) in enumerate(rows):
-        y = line * (len(rows) - 1 - i)
-        _write(d, 0, y + 4, text, 7.4, REGULAR, TEXT, room=name - 6)
-        d.add(Rect(name, y + 3, max(0.8, (width - name - 44) * share / most), 7, rx=1.5, ry=1.5, fillColor=LEVELS[level], strokeColor=None))
-        _write(d, width, y + 4, words, 7.4, SEMI, TEXT, "end")
-    return d
-
-
 def slices(rows: list[dict]) -> list[tuple[float, float, dict]]:
     """Start and end in degrees of each part with a share, clockwise from the top. The parts are exact shares of their sum and never stretched."""
     rows, out, at = [r for r in rows if (r["share_pct"] or 0) > 0], [], 90.0
@@ -182,22 +129,6 @@ def slices(rows: list[dict]) -> list[tuple[float, float, dict]]:
         out.append((at - turn, at, r) if turn < 359.99 else (0, 360, r))
         at -= turn
     return out
-
-
-def donut(rows: list[dict], size: float = 104) -> Drawing:
-    """Both directions together, by kind. The number of a part is the number of its row in the legend beside it."""
-    d, c, r, at = Drawing(size, size), size / 2, size / 2, 90.0
-    whole = sum(x["share_pct"] or 0 for x in rows) or 1
-    for i, x in enumerate(rows, 1):
-        turn = 360 * (x["share_pct"] or 0) / whole
-        if turn <= 0:
-            continue
-        d.add(Wedge(c, c, r, at - turn if turn < 359.9 else 0, at if turn < 359.9 else 360, radius1=r * 0.58, fillColor=LEVELS[x["level"]], strokeColor=white if turn < 359.9 else None, strokeWidth=1))
-        if turn >= 16:
-            a = math.radians(at - turn / 2)
-            _write(d, c + r * 0.79 * math.cos(a), c + r * 0.79 * math.sin(a) - 3, str(i), 8, SEMI, NAVY if x["level"] == "unknown" else white, "middle")
-        at -= turn
-    return d
 
 
 def layers(hops: list[dict]) -> Drawing:

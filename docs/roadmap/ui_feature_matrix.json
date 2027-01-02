@@ -4605,7 +4605,7 @@
       "tool": "AMLPro Risk",
       "route": "#screen",
       "sub_tab": "Risk workspace",
-      "feature": "Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix)",
+      "feature": "Advanced Investigation Report (PDF, at most 10 pages, no appendix)",
       "kind": "planned",
       "functional_status": "TESTING",
       "visualisation": "Case kanban, deadline timeline, evidence graph",
