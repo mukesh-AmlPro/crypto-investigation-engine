@@ -148,10 +148,10 @@ def work(args):
     folder, number, days = args
     folder, kept, codes, read = Path(folder), np.empty(0, ROW), {}, 0
     files = [f for day in days for f in day]
-    with ThreadPoolExecutor(48) as pool:
-        for i in range(0, len(files), 300):
+    with ThreadPoolExecutor(30) as pool:
+        for i in range(0, len(files), 120):
             parts = []
-            for rows, new in pool.map(read_file, files[i:i + 300]):
+            for rows, new in pool.map(read_file, files[i:i + 120]):
                 parts.append(rows); codes.update(new); read += len(rows)
             kept = newest(np.concatenate([kept, *parts]))
     np.save(folder / f"part-{number:05d}.tmp.npy", kept)
