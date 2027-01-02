@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app import address_index, central_intel as ci, storage_plan
+from app import address_index, central_intel as ci, count_cache, storage_plan
 from app.db import connect
 from app.intel import dead_ends, path_confidence, trace, wallet_compare
 from app.intel.labels import add_label, ensure_schema as labels_schema
@@ -169,7 +169,7 @@ def test_tiers_count_an_address_of_both_places_once(index):
     assert data["tiers"]["code_index"] == {"editions": {"ethereum": "2027-01-01"}, "addresses": 27, "without_use": 8, "sampled": 1}
 
 
-def test_every_tier_is_a_part_of_the_tier_it_names(index, client):
+def test_every_tier_is_a_part_of_the_tier_it_names(index, client, monkeypatch):
     with connect() as db:
         add_label(db, network="bitcoin", address="1BoatSLRHtKNngkdXEeobR76b53LETtpyT", label="TEST FIXTURE guess", category="scam", classification="HEURISTIC", source="TEST FIXTURE")
         add_label(db, network="bitcoin", address="1BoatSLRHtKNngkdXEeobR76b53LETtpyT", label="TEST FIXTURE shop", category="merchant", classification="HEURISTIC", source="TEST FIXTURE")
@@ -178,7 +178,11 @@ def test_every_tier_is_a_part_of_the_tier_it_names(index, client):
     count, part = {x["id"]: x["addresses"] for x in found["tiers"]}, {x["id"]: x["part_of"] for x in found["tiers"]}
     assert all(count[k] <= count[p] for k, p in part.items() if p) and count["classified"] + count["unknown"] == count["observed"] == 29 and count["unknown"] == 1
     assert found["beside"]["heuristic_only"] == 1 == found["beside"]["conflicting"]
+    planned = []
+    monkeypatch.setattr(storage_plan, "plan", lambda stored: planned.append(stored) or {"available": False, "reason": "small"})
+    monkeypatch.delitem(count_cache.memory, "central:storage_plan", raising=False)
     answer = client.get("/api/v1/admin/central-intel/tiers").json()
+    assert planned == [2]                                                     # the 27 of the index take no room in the database
     assert answer["tiers"] == found and answer["index"]["addresses"] == 27 and answer["storage"]["available"] is False and "Unknown does not mean safe" in found["tiers"][1]["meaning"]
 
 

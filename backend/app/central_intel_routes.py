@@ -215,9 +215,10 @@ def tiers(user=SA):
     with connect() as db:
         snap = ci.latest(db)
     found = (snap or {}).get("tiers")
+    stored = ((snap or {}).get("consolidated_unique_addresses") or 0) - ((found or {}).get("code_index") or {}).get("addresses", 0)   # the index takes no room in the database
     return {"snapshot_at": (snap or {}).get("computed_at"), "tiers": found, "recount_needed": snap is not None and found is None,
             "index": address_index.status(),
-            "storage": count_cache.cached("central:storage_plan", 3600, lambda: storage_plan.plan((snap or {}).get("consolidated_unique_addresses") or 0))}
+            "storage": count_cache.cached("central:storage_plan", 3600, lambda: storage_plan.plan(max(0, stored)))}
 
 
 @admin.get("/sources")
