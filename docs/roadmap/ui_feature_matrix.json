@@ -1187,7 +1187,7 @@
       "sub_tab": "Transactions",
       "feature": "Transaction preview without full screening",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Screening result cards with match-type badges; list freshness gauge",
       "controls": "list filter, match type filter",
       "data_source": "/api/v1/screening, /api/v1/admin/central-intel/sanctions",
