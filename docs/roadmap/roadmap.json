@@ -8076,7 +8076,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Impersonation indicators and verified malicious infrastructure from official advisories (needs source review)\nCrystal review 39/40 · Scam directory. Connect reviewed reports, domains and wallets by cited evidence. Distinguish unverified reports and avoid exposing victim details.",
+          "next": "Impersonation indicators and verified malicious infrastructure from official advisories (needs source review)\nScam directory (Crystal review 39/40): connected reports built 2027-01-03; owner production check with real reports.",
           "subtasks": [
             {
               "id": "S10.14.01",
@@ -8107,7 +8107,7 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py"
+          "evidence": "2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py 2027-01-03 (Crystal review 39/40, scam directory): GET /api/v1/admin/scam-reports/connections (Super Admin only, read-only) groups public scam reports that name the same wallet on the same network, the same transaction or cite the same website (host from the evidence links, without www.), and joins groups that share a report. Each group states why the reports are connected, how many are accepted and how many UNVERIFIED, and is marked as resting on checked reports only when every report in it was accepted; refused reports are left out. Reporter descriptions, contact details, amounts, credit names and connection hashes are not returned. It reads the newest 5,000 accepted and unverified reports and says when older ones were not read; at most 100 groups are shown. A shared link connects reports, not people, and is never a finding of one scam or operator. 'Connected reports' in the Public scam reports card (Address labels, Waiting for review). Tests: backend/tests/test_scam_report_connections.py (wallet, transaction, website and transitive links; other network is no link; refused and private fields left out; Super Admin only), scripts/tests/test_scam_links_ui.cjs (synthetic fixtures, escaping). Not checked on production with real reports."
         },
         {
           "id": "S10.15",

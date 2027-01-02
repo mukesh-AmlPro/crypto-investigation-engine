@@ -393,7 +393,7 @@ Research already in the repository is reconciled by reference, never re-scored: 
 
 | Vendor or source | Mentions in docs/COMPETITOR_REGISTER.md | Mentions in the tracker |
 |---|---|---|
-| Crystal | 1 | 4 |
+| Crystal | 1 | 6 |
 | TRAQINTEL | 3 | 0 |
 | Chainalysis | 5 | 5 |
 | TRM | 5 | 3 |
@@ -402,7 +402,7 @@ Research already in the repository is reconciled by reference, never re-scored: 
 | Cloudburst | 0 | 2 |
 | IOC | 0 | 6 |
 
-Crystal Intelligence review items recorded item by item in task Next fields: 23 of 40. Not recorded item by item: 4, 6, 7, 11, 12, 13, 14, 24, 25, 27, 29, 31, 32, 33, 34, 36, 38 (the PDF keeps all 40; the originals of these numbers were not available).
+Crystal Intelligence review items recorded item by item in task Next fields: 22 of 40. Not recorded item by item: 4, 6, 7, 11, 12, 13, 14, 24, 25, 27, 29, 31, 32, 33, 34, 36, 38, 39 (the PDF keeps all 40; the originals of these numbers were not available).
 
 | Crystal item | Topic | Task |
 |---|---|---|
@@ -427,5 +427,4 @@ Crystal Intelligence review items recorded item by item in task Next fields: 23 
 | 30/40 | Decision trail | S8.17 |
 | 35/40 | Evidence verification | S9.13 |
 | 37/40 | Attribution panel | S10.15 |
-| 39/40 | Scam directory | S10.14 |
 | 40/40 | Attribution corrections | S10.15 |
