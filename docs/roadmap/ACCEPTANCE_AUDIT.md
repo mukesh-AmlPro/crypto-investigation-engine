@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 211 (CODE COMPLETE 1, TESTING 210), parents and subtasks.
+Audited entries: 210 (CODE COMPLETE 1, TESTING 209), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 211 |
+| Cited regression tests exist and run in hosted CI | 210 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 188 |
+| No production observation written down | 187 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 211 (CODE COMPLETE 1, TESTING 210), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 20 |
-| Owner production check | 142 |
+| Owner production check | 141 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -195,7 +195,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S8.9.01 Interactive forensic report: Owner review.
 - [ ] S8.15 Incident and victim response workspace: Owner production check
-- [ ] S8.15.02 Recovery outcome ledger: Owner production check
 - [ ] S8.16 Forensic interoperability: Owner production check: open a downloaded GraphML in Gephi or yEd
 - [ ] S8.16.01 Offline forensic case bundles: Owner review: viewers of a case may download it, as they may already download the report and the evidence.
 - [ ] S8.17 Case collaboration and quality gates: Owner production checks of the S8.17 panels
