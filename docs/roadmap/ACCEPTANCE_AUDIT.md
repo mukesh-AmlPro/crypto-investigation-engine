@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 245 (CODE COMPLETE 1, TESTING 244), parents and subtasks.
+Audited entries: 244 (CODE COMPLETE 1, TESTING 243), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 245 |
+| Cited regression tests exist and run in hosted CI | 244 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 222 |
+| No production observation written down | 221 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 245 (CODE COMPLETE 1, TESTING 244), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 26 |
-| Owner production check | 168 |
+| Owner production check | 167 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -46,7 +46,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.12 Case-level permissions (share a case with named teammates only): Owner production checks of sharing, client view and submission links
 - [ ] S1.12.01 Named case permissions: Owner production check: share a case with a second account
 - [ ] S1.12.02 Client workspace access: Owner production check with a second account
-- [ ] S1.12.04 Evidence sharing expiry and revocation tests: Owner production check
 - [ ] S1.13 Passkeys, session revocation and scoped API tokens: Owner check of a passkey on the production address in two browsers.
 - [ ] S1.15.01 Security threat model: Owner production check
 - [ ] S1.17.01 Cryptographic agility: After this version has run on production, write the higher password round count at sign-in.
