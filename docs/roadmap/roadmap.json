@@ -416,7 +416,7 @@
               "id": "S1.18.06",
               "title": "Per-case investigation quotas",
               "status": "TESTING",
-              "evidence": "2026-12-25: The case owner or the Super Admin can set a limit of searches for a case; it is off by default. The server checks it together with the monthly reservation, before any provider is asked; failed searches are given back; changes are on the case timeline. Tests: backend/tests/test_case_quota.py, test_entitlements.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-25: The case owner or the Super Admin can set a limit of searches for a case; it is off by default. The server checks it together with the monthly reservation, before any provider is asked; failed searches are given back; changes are on the case timeline. Tests: backend/tests/test_case_quota.py, test_entitlements.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production observation (about 06:12 UTC, investigator account, QA case AML-20261231-41EED9B2; not accepted while the owner's decision below is open): the case had 1 counted search; a limit of 2 was set by the case owner (event search_limit_changed); one balance lookup sent with X-AMLPro-Case for the case answered 200 and brought it to 2; the next two answered 429 case_search_limit_reached ('This case has reached its limit of 2 searches…') before any provider call; a lookup without the header answered 200 and was not counted; a limit of 0 was refused with 422; clearing the limit returned to no limit with 2 counted.",
               "next": "Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required."
             }
           ]
@@ -7854,9 +7854,9 @@
             {
               "id": "S9.14.07",
               "title": "Counterparty due-diligence assistant",
-              "status": "TESTING",
-              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: answers; no customer is saved yet, so nothing to list. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Wallet checks only: identity, ownership and licences are not checked. Check with real records."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: The Customers page lists eight checks for each customer as done, missing, out of date or open, from saved records. A missing check is marked in red and never reads as a good result. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-25 production after #788: answers; no customer is saved yet, so nothing to list. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production check (https://amlpro-intelligence.up.railway.app, about 06:10 UTC, the owner's investigator account, QA customers 'QA test (Claude) customer' CUS-5A5435EC56 (OFAC-listed Ronin exploiter, a busy wallet and a poisoning wallet) and 'QA test (Claude) customer 2' CUS-ECFA28933C (Binance 14, frozen by Tether); accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/customers/checks listed for each customer the eight checks (addresses, screening, transactions read, deposit or withdrawal, decisions, policy, monitoring, sanctions-change notices) as done, open or missing with a detail and date: customer 1 done except decisions ('2 without a decision') and monitoring ('2 of 3 addresses not on your watchlist'), result Official Sanctions Match with its reasons and policy (7 days, hold from High-Risk Exposure); customer 2 missing the deposit or withdrawal screening and monitoring, decisions open, result High-Risk Exposure; with the note that missing means no record of the user's own, never that nothing was wrong, and that identity, ownership, licences and contracts are not checked.",
+              "next": ""
             }
           ]
         }
@@ -8170,9 +8170,9 @@
             {
               "id": "S10.15.08",
               "title": "Business counterparty risk comparison",
-              "status": "TESTING",
-              "evidence": "2026-12-25: Two to five customers can be compared side by side: checks, most serious saved result with its reasons, networks, decisions and policy, in the chosen order, without ranking or score. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Covers counterparties that are saved as customers. Check with real records."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: Two to five customers can be compared side by side: checks, most serious saved result with its reasons, networks, decisions and policy, in the chosen order, without ranking or score. Tests: backend/tests/test_customer_checks.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open. 2027-01-02 production check (https://amlpro-intelligence.up.railway.app, about 06:10 UTC, the owner's investigator account, QA customers 'QA test (Claude) customer' CUS-5A5435EC56 (OFAC-listed Ronin exploiter, a busy wallet and a poisoning wallet) and 'QA test (Claude) customer 2' CUS-ECFA28933C (Binance 14, frozen by Tether); accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): GET /api/v1/customers/compare?id=CUS-ECFA28933C&id=CUS-5A5435EC56 returned the two side by side in the order asked (High-Risk Exposure with transfers, decisions and monitoring not done and the default policy; Official Sanctions Match with decisions and monitoring not done and the 7-day policy), with no ranking or score; one customer, the same customer twice and a customer that is not the user's answered 422, 422 ('Choose two to five different customers') and 404.",
+              "next": ""
             }
           ]
         }
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 87.43,
+    "subtask_weighted_completion_pct": 87.55,
     "parent_status_counts": {
       "ACCEPTED": 125,
       "TESTING": 72,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 185,
-      "ACCEPTED": 151,
+      "TESTING": 183,
+      "ACCEPTED": 153,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

@@ -4,26 +4,26 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 258 (CODE COMPLETE 1, TESTING 257), parents and subtasks.
+Audited entries: 256 (CODE COMPLETE 1, TESTING 255), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 258 |
+| Cited regression tests exist and run in hosted CI | 256 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 233 |
+| No production observation written down | 231 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
-| Permission, licence or outside source | 5 |
+| Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 27 |
+| Real labelled data or calibration | 26 |
 | Owner production check | 178 |
 | Engineering (no owner step named) | 32 |
 
@@ -239,10 +239,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 ### S9 AMLPro Assistant and LLM engine (AMLPro Assistant and LLM Engine)
 
-**Permission, licence or outside source**
-
-- [ ] S9.14.07 Counterparty due-diligence assistant: Wallet checks only: identity, ownership and licences are not checked. Check with real records.
-
 **Independent person or investigator review**
 
 - [ ] S9.14.06 AI abstention on insufficient evidence: Review with investigators.
@@ -274,7 +270,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S10.6.03 Counterparty compliance-policy dossier: Owner check on a real case.
 - [ ] S10.15.07 Authorised message-to-wallet graph: Check on production with a real case and its investigator.
-- [ ] S10.15.08 Business counterparty risk comparison: Covers counterparties that are saved as customers. Check with real records.
 
 **Owner production check**
 
