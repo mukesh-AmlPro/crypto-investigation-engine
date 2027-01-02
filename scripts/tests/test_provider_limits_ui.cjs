@@ -39,8 +39,24 @@ test('heavy-request capacity is summarised from the server figures', () => {
 test('alert delay per network is tabulated in readable units (S6.12)', () => {
   const s3 = src.slice(src.indexOf('  function latencyHtml('), src.indexOf('  async function load()'));
   const latencyHtml = new Function('escapeHtml', 'table', 'const e = v => escapeHtml(v);\n' + s3 + '; return latencyHtml;')(escapeHtml, table);
-  const out = latencyHtml({window_days: 7, basis: 'b', note: 'n', networks: [{network: 'bitcoin', measured: 3, median_seconds: 45, p90_seconds: 600, max_seconds: 900, unmeasured: 1}]});
-  assert.match(out, /<tr>bitcoin\|3\|45 s\|10\.0 min\|15\.0 min\|1<\/tr>/);
+  const out = latencyHtml({window_days: 7, basis: 'b', note: 'n', networks: [{network: 'bitcoin', measured: 3, median_seconds: 45, p90_seconds: 600, p95_seconds: 660, p99_seconds: 720, max_seconds: 900, target_seconds: 1200, within_target_percent: 66.7, unmeasured: 1}],
+    sources: [{source: 'S<x>', measured: 2, median_seconds: 5, p95_seconds: 6, p99_seconds: 7, max_seconds: 8}], target_note: 'It is not a promise.',
+    steps: {alert_to_first_message: {measured: 1, median_seconds: 4, p95_seconds: 4}, alert_to_acknowledged: {measured: 0, median_seconds: null, p95_seconds: null}, alert_to_resolved: {measured: 0, median_seconds: null, p95_seconds: null}},
+    workload: {alerts_per_person_and_day: {days_with_alerts: 2, median: 3, p95: 5}, open_alert_age_hours: {open: 1, median: 7, p95: 7}}});
+  assert.match(out, /<tr>bitcoin\|3\|45 s\|10\.0 min\|11\.0 min\|12\.0 min\|15\.0 min\|20\.0 min\|66\.7%\|1<\/tr>/);
+  assert.match(out, /S&lt;x&gt;\|2\|5 s/);
+  assert.match(out, /Acknowledged\|0\|—\|—/);
+  assert.match(out, /Alerts for one person on one day\|2 person-days\|3\|5/);
+  assert.match(out, /It is not a promise/);
   assert.match(latencyHtml({window_days: 7, networks: []}), /No monitoring alerts in this period/);
   assert.equal(latencyHtml(undefined), '');
+});
+
+test('messages that did not arrive are listed without their target (M04-03)', () => {
+  const part = src.slice(src.indexOf('  function failedHtml('), src.indexOf('  function latencyHtml('));
+  const failedHtml = new Function('escapeHtml', 'table', 'const e = v => escapeHtml(v);\n' + part + '; return failedHtml;')(escapeHtml, table);
+  const out = failedHtml({failed: 1, waiting: 2, note: 'All alerts are in AMLPro.', items: [{last_attempt_at: 'T', title: '<b>', severity: 'high', kind: null, label: 'Team', owner: null, attempts: 4, status: 'error: HTTP 404'}]});
+  assert.match(out, /1 failed for good, 2 waiting/);
+  assert.match(out, /<tr>T\|&lt;b&gt;\|high\|removed channel · Team\|—\|4\|error: HTTP 404<\/tr>/);
+  assert.equal(failedHtml(null), '');
 });

@@ -88,7 +88,7 @@
     let failure = '';
     if (data.failure && typeof data.failure === 'object' && !Array.isArray(data.failure)) {
       failure = '<div class="message error"><b>Last failure</b><p>' +
-        esc(data.failure.summary || 'Failure summary unavailable') + '</p><p class="hint">' +
+        esc(data.failure.summary || 'Failure summary unavailable') + '</p>' + (data.failure.advice ? '<p>' + esc(data.failure.advice) + '</p>' : '') + '<p class="hint">' +
         esc(data.failure.code || 'Failure code unavailable') + ' · ' +
         esc(data.failure.recorded_at || 'Recorded time unavailable') + '</p></div>';
     }

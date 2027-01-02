@@ -199,7 +199,7 @@
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${a.details?.check_limit ? `<p class="hint"><strong>Incomplete check:</strong> ${e(a.details.check_limit)}</p>` : ''}${chainCheckHtml(a.details?.chain_check)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${a.details?.check_limit ? `<p class="hint"><strong>Incomplete check:</strong> ${e(a.details.check_limit)}</p>` : ''}${chainCheckHtml(a.details?.chain_check)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}${a.why_this_severity ? `<p class="hint"><b>Why ${e(a.severity)}:</b> ${e(a.why_this_severity)}${a.rule_version ? ` Rules version ${e(a.rule_version)}.` : ''}</p>` : ''}${(a.outcomes || []).map(o => `<p class="hint"><b>${e(OUTCOMES[o.outcome] || o.outcome)}.</b> ${e(o.reason)} (${e(o.set_by)}, ${e(fmtTime(o.set_at))})</p>`).join('')}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
@@ -213,6 +213,7 @@
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
+        `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="record">Save as a record</button>` +
         (a.status !== 'resolved' && (a.escalation || {}).kind !== 'manual' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="escalate">Escalate</button>` : '') +
         (['low', 'medium'].includes(a.severity) && !['coverage_gap', 'domain_changed'].includes(a.alert_type) ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="mute">Mute this type</button>` : '') +
         (a.address ? `<button class="btn secondary" type="button" data-handoff-pick="${e(a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? a.tx_hash : a.address)}" data-kind="${a.tx_hash && /^(0x)?[0-9a-fA-F]{64}$/.test(a.tx_hash) ? 'transaction' : 'wallet'}" data-net="${e(a.network)}">Use on other pages</button>` : '') +
@@ -335,9 +336,27 @@
         <option value="open">Reopen</option>
         ${(assignees || []).map(x => `<option value="assign:${e(x.email)}">Assign to ${e(x.email)}</option>`).join('')}
       </select>
+      <select class="field" id="alBulkOutcome" aria-label="Outcome, needed to resolve"><option value="">Outcome, to resolve</option>${Object.entries(OUTCOMES).map(([k, v]) => `<option value="${k}">${e(v)}</option>`).join('')}</select>
+      <input class="field" id="alBulkReason" maxlength="1000" placeholder="Reason, to resolve" aria-label="Reason, needed to resolve">
       <button type="button" class="btn secondary" data-apply-bulk>Apply to selected alerts</button>
       <span class="hint">Selection covers this page only and clears on refresh.</span>
     </div>`;
+  }
+
+  // Final roadmap M03-09: an alert of medium severity or higher is closed with what it turned out to be, and why.
+  const OUTCOMES = {confirmed: 'Confirmed: it needed the review', false_positive: 'False positive: nothing of concern', undetermined: 'Could not be decided'};
+  const outcomeFields = () => `<select class="field" name="outcome" required aria-label="What the alert turned out to be"><option value="">What did it turn out to be?</option>${Object.entries(OUTCOMES).map(([k, v]) => `<option value="${k}">${e(v)}</option>`).join('')}</select>` +
+    '<input class="field" name="reason" minlength="5" maxlength="1000" required placeholder="Why, in a few words" aria-label="Reason" style="flex:1;min-width:220px">';
+  const resolveFormHtml = id => `<form class="formrow" data-resolve-form="${e(id)}">${outcomeFields()}<button class="btn secondary" type="submit">Resolve</button></form><p class="hint">The outcome and its reason are kept with the alert. Every later change is kept too.</p>`;
+  function showResolveForm(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (box) { box.classList.remove('hidden'); box.innerHTML = resolveFormHtml(id); }
+  }
+  async function submitResolve(form) {
+    try {
+      await api(`/api/v1/monitoring/alerts/${encodeURIComponent(form.dataset.resolveForm)}`, {method: 'PATCH', body: JSON.stringify({status: 'resolved', outcome: form.elements.outcome.value, reason: form.elements.reason.value.trim()})});
+      notify('Alert resolved.', 'success'); loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
   }
 
   async function applyBulk(button) {
@@ -346,6 +365,11 @@
     const action = $('alBulkAction').value;
     if (!alerts.length || !action) return notify('Select alerts and an action first.', 'error');
     const changes = action.startsWith('assign:') ? {assigned_to: action.slice(7)} : {status: action};
+    if (action === 'resolved') {
+      const outcome = $('alBulkOutcome') ? $('alBulkOutcome').value : '', reason = $('alBulkReason') ? $('alBulkReason').value.trim() : '';
+      if (outcome && reason.length >= 5) Object.assign(changes, {outcome, reason});
+      else if (currentAlertItems.some(a => ids.has(a.id) && a.severity !== 'low')) return notify('Choose what the alerts turned out to be, and say why (at least 5 characters).', 'error');
+    }
     const summary = changes.assigned_to ? 'Assign to ' + changes.assigned_to : 'Set status to ' + action;
     if (!window.confirm(`${summary} for ${alerts.length} selected alert(s)?`)) return;
     button.disabled = true;
@@ -621,9 +645,22 @@
       (g.kind === 'transaction' ? 'transaction' : 'outside address') + '). Webhooks still receive it.';
   }
 
+  // The alert with the rules and the transfer that raised it, as a file whose hash can be checked elsewhere.
+  async function saveRecord(id) {
+    try {
+      const d = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/record`), a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'})); a.download = `amlpro-alert-${id.slice(0, 8)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const r = d.decision_repeated;
+      notify((r.same === true ? 'Record saved. The saved rules give the same alert again. ' : r.same === false ? 'Record saved. The saved rules do not give this alert again. ' : 'Record saved. ') + r.reason, r.same === false ? 'error' : 'success');
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
     if (act === 'mute') return showMuteForm(id);
+    if (act === 'resolved' && (currentAlertItems.find(a => a.id === id) || {}).severity !== 'low') return showResolveForm(id);
+    if (act === 'record') return saveRecord(id);
     if (act === 'group') return showGroupForm(id);
     if (act === 'escalate') return showEscalateForm(id);
     if (act === 'triage') {
@@ -657,7 +694,7 @@
       const r = await api('/api/v1/monitoring/rules/' + id);
       rulesFor = id;
       $('monRulesFor').textContent = address;
-      $('mrEnabled').checked = !!r.enabled; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || ''; $('mrEnds').value = r.ends_on || '';
+      $('mrEnabled').checked = !!r.enabled; if ($('mrPause')) $('mrPause').value = r.pause_reason || ''; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || ''; $('mrEnds').value = r.ends_on || '';
       $('monFreshness').textContent = r.last_success_at
         ? 'Last successful check: ' + fmtTime(r.last_success_at) + (r.last_error ? ' · Latest attempt failed: ' + r.last_error : '')
         : (r.last_error ? 'No successful check yet · Latest attempt failed: ' + r.last_error : 'No successful check recorded yet');
@@ -698,7 +735,7 @@
     if (!rulesFor) return;
     try {
       const saved = await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
-        enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null, ends_on: $('mrEnds').value || null,
+        enabled: $('mrEnabled').checked, pause_reason: ($('mrPause') && $('mrPause').value.trim()) || null, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null, ends_on: $('mrEnds').value || null,
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
@@ -796,6 +833,8 @@
       if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
       const up = ev.target.closest && ev.target.closest('[data-escalate-form]');
       if (up && up.dataset && typeof up.dataset.escalateForm === 'string') { ev.preventDefault(); submitEscalation(up); return; }
+      const closing = ev.target.closest && ev.target.closest('[data-resolve-form]');
+      if (closing && closing.dataset && typeof closing.dataset.resolveForm === 'string') { ev.preventDefault(); submitResolve(closing); return; }
       const grouped = ev.target.closest && ev.target.closest('[data-group-form]');
       if (grouped && grouped.dataset && typeof grouped.dataset.groupForm === 'string') { ev.preventDefault(); submitGroup(grouped); return; }
       const mute = ev.target.closest && ev.target.closest('[data-mute-form]');

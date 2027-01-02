@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app import audit
 from app.auth import get_current_user, require_roles
 from app.db import connect
+from app.intel import alert_record
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
@@ -48,10 +49,7 @@ def set_outcome(alert_id: str, payload: OutcomeIn, user=Depends(get_current_user
         alert = _get_alert(db, alert_id, user)
         old = db.execute("SELECT outcome FROM alert_outcomes WHERE alert_id=?", (alert_id,)).fetchone()
         now = datetime.now(timezone.utc).isoformat()
-        db.execute("""INSERT INTO alert_outcomes (alert_id,tenant_id,alert_type,outcome,reason,set_by,set_at) VALUES (?,?,?,?,?,?,?)
-                      ON CONFLICT(alert_id) DO UPDATE SET outcome=excluded.outcome, reason=excluded.reason,
-                      set_by=excluded.set_by, set_at=excluded.set_at""",
-                   (alert_id, alert["tenant_id"], alert["alert_type"], payload.outcome, payload.reason.strip(), user["email"], now))
+        alert_record.save_outcome(db, alert, payload.outcome, payload.reason.strip(), user, now)
         audit.record(db, "monitoring.alert_outcome_set", actor=user, target_type="monitor_alert", target_id=alert_id,
                      tenant_id=alert["tenant_id"], details={"outcome": payload.outcome, "previous": old[0] if old else None})
     return {"alert_id": alert_id, "outcome": payload.outcome, "set_at": now}

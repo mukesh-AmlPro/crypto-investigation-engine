@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db import connect
-from app.intel import alert_channels as ac
+from app.intel import alert_channels as ac, monitoring
 from app.main import app
 
 SLACK = "https://hooks.slack.com/services/T0000/B0000/" + "x" * 24
@@ -112,9 +112,13 @@ def test_deliver_respects_severity_and_enabled(monkeypatch):
             db.execute("""INSERT INTO alert_channels (id,tenant_id,user_id,kind,label,config_enc,hint,min_severity,enabled,created_at)
                           VALUES (?,?,?,?,?,?,?,?,?,?)""", (f"d{i}", "default", "deliver-user", "slack", "s",
                        ac.encrypt_text(json.dumps({"url": SLACK})), "h", sev, enabled, "now"))
-        assert ac.deliver(db, "deliver-user", ALERT) == 1
-        assert db.execute("SELECT last_status FROM alert_channels WHERE id='d0'").fetchone()[0] == "ok"
-        assert db.execute("SELECT last_status FROM alert_channels WHERE id='d1'").fetchone()[0] is None
+        monitoring.ensure_schema(db)
+        db.execute("""INSERT INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,title,tx_hash,created_at,updated_at)
+                      VALUES (:id,'default','deliver-user','w',:network,:address,:alert_type,:severity,:title,:tx_hash,:created_at,:created_at)""", ALERT)
+        assert ac.deliver(db, "deliver-user", ALERT) == 1 and calls == []            # queued; nothing leaves before the commit
+    assert calls == ["high"]
+    with connect() as db:
+        assert [r[0] for r in db.execute("SELECT last_status FROM alert_channels WHERE id IN ('d0','d1') ORDER BY id")] == ["ok", None]
 
 
 TEAMS = "https://default1a2b.55.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/" + "a" * 32 + "/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers&sv=1.0&sig=" + "K" * 43

@@ -249,6 +249,10 @@ def startup_stores():
     with connect() as db:
         load_official_packs(db)
         correct_stored_categories(db)
+    from app.intel import alert_channels, monitoring
+    with connect() as db:   # new columns are added here, before two requests could add them at the same moment
+        monitoring.ensure_schema(db)
+        alert_channels.ensure_schema(db)
     record_source_versions()
 
 

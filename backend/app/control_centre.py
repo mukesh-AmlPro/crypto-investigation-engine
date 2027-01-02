@@ -105,6 +105,16 @@ def _capacity_register(tenant: str) -> list:
         return []
 
 
+def _failed_deliveries(tenant: str) -> dict | None:
+    from app.intel import alert_channels, monitoring
+    try:
+        with connect() as db:
+            monitoring.ensure_schema(db)
+            return alert_channels.failed(db, tenant, 25)
+    except Exception:
+        return None
+
+
 def _alert_latency(tenant: str) -> dict:
     from app.intel import alert_latency
     try:
@@ -215,7 +225,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
         "errors_last_7_days": {"count": errors7, "recent": recent_errors},
         "provider_limits": _provider_limits(),
         "capacity": _capacity(),
-        "alert_latency": _alert_latency(tenant),
+        "alert_latency": _alert_latency(tenant), "failed_deliveries": _failed_deliveries(tenant),
         "capacity_register": _capacity_register(tenant),
         "rule_effectiveness": _rule_effectiveness(tenant),
         "audit": {"entries": audit_entries, "last_checkpoint_at": last_checkpoint[0] if last_checkpoint else None},
