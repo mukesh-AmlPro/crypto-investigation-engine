@@ -149,6 +149,25 @@ def test_a_network_failure_is_tried_again_and_a_refusal_is_not(tmp_path, monkeyp
     assert state["status"] == "refused" and waits == [] and "known hosts" in state["reason"]
 
 
+def test_a_release_that_comes_later_is_still_found(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMLPRO_ADDRESS_INDEX_DIR", str(tmp_path / "late"))
+    monkeypatch.setattr(address_index, "wanted", lambda: {"release": RELEASE, "files": [ENTRY]})
+    monkeypatch.setattr(address_index, "_thread", None)
+    there, waits = [], []
+
+    def pause(seconds):
+        waits.append(seconds)
+        if seconds == address_index.LATER:
+            there.append(True)
+    monkeypatch.setattr(address_index.time, "sleep", pause)
+    monkeypatch.setattr(address_index.refresh, "__defaults__", (pause,))
+    _serve(monkeypatch, lambda r: _hop(r) if there else httpx.Response(404))
+    counted = []
+    assert address_index.start(lambda: counted.append(1))
+    address_index._thread.join(10)
+    assert waits == [60, 600, 3600, address_index.LATER] and counted == [1, 1] and address_index.status()["files"][0]["status"] == "ready"
+
+
 def test_the_reviewed_list_is_complete():
     plan = address_index.wanted()
     assert plan["release"].startswith(address_index.HOSTS[0]) and plan["files"]

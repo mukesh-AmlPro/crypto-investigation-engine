@@ -142,7 +142,7 @@ def repeat(alert: dict, rules: dict | None, record: dict | None) -> dict:
     if not rules:
         return {"same": None, "reason": "This alert is older than rule versions, so its rules were not saved."}
     severity = (rules.get("severities") or {}).get(kind)
-    if severity != alert["severity"]:
+    if kind != "custom_rule" and severity != alert["severity"]:
         return {"same": False, "reason": f"The saved table gives this type the severity {severity}, and the alert has {alert['severity']}."}
     if not record:
         return {"same": None, "reason": "No single transfer raised this alert, so only its severity was compared."}
@@ -158,8 +158,12 @@ def repeat(alert: dict, rules: dict | None, record: dict | None) -> dict:
         same = bool(line) and t.get("amount") is not None and Decimal(str(t["amount"])) >= Decimal(str(line["value"]))
         return {"same": same, "reason": f"{t.get('amount')} {t.get('asset')} against a limit of {line['value'] if line else 'none'}."}
     if kind == "custom_rule":
-        names = [m["name"] for m in custom_rules.matches(rules["own_rules"], t, record["labels"], record["new_counterparty"])]
-        return {"same": bool(names), "reason": f"Matching rules: {', '.join(names) or 'none'}."}
+        named = {m["name"] for m in record.get("matched_rules") or []}
+        if any(c["field"] == "window" for r in rules["own_rules"] if r["name"] in named for g in r["groups"] for c in g):
+            return {"same": None, "reason": "A rule with a window also needs the earlier transfers of the wallet, which are not in the alert."}
+        found = custom_rules.matches(rules["own_rules"], t, record["labels"], record["new_counterparty"])
+        high = "high" if any(m["severity"] == "high" for m in found) else "medium"
+        return {"same": bool(found) and high == alert["severity"], "reason": f"Matching rules: {', '.join(m['name'] for m in found) or 'none'}."}
     if kind == "new_counterparty":
         return {"same": bool(record["new_counterparty"] and applied.get("alert_new_counterparty")), "reason": "Whether the address was new to the wallet is part of the saved record."}
     if kind == "activity":

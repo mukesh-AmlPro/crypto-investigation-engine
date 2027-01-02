@@ -34,6 +34,7 @@ HOSTS = ("https://github.com/", "https://release-assets.githubusercontent.com/")
 MAX_MB = 1200          # of all files together, on the temporary disk of the server and not on the paid volume
 SPARE = 200_000_000    # stays free beside a download
 RETRY = (60, 600, 3600)
+LATER = 6 * 3600       # when the quick tries failed, for example because the release does not exist yet
 SWEPT = "An address that is in no list can be a wallet, a contract that is newer than the data, or one that the source left out."
 
 TITLES = {"contract": "Contract", "empty": "No code left", "gas-storage": "Gas storage stub", "clone": "Clone contract", "upgradeable-proxy": "Upgradeable contract",
@@ -332,9 +333,13 @@ def start(ready=None) -> bool:
         return False
 
     def work():
-        refresh()
-        if ready:
-            ready()
+        while True:
+            refresh()
+            if ready:
+                ready()
+            if not any(f["status"] == "failed" for f in _progress.values()):
+                return
+            time.sleep(LATER)
     _thread = threading.Thread(target=work, name="address-index", daemon=True)
     _thread.start()
     return True

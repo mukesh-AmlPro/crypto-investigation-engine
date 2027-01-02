@@ -448,8 +448,9 @@ def send_alert_email(alert: dict) -> str:
     return "ok"
 
 
-def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "") -> bool:
-    severity = ALERT_TYPES[alert_type]
+def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "", severity: str | None = None) -> bool:
+    """severity: only for your own rules, which name their severity. Every other type has the one of the table."""
+    severity = severity or ALERT_TYPES[alert_type]
     created_at = now_iso()
     details = dict(details)
     source_stamp = _parse_time(details.get("timestamp"))
@@ -652,7 +653,7 @@ async def _check_watch(watch_id: str) -> dict:
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], [cp for cp in cps if cp], watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates, loop_pairs = [], []
-        behaviour_events = []
+        behaviour_events, own_events = [], []
         from app.intel import monitor_behaviour as behaviour
         previous_activity = behaviour.note_activity(db, watch_id, items)
         watch_started = _parse_time(watch["created_at"])
@@ -696,10 +697,7 @@ async def _check_watch(watch_id: str) -> dict:
             alert_record.TRANSFER.set({"transfer": t, "labels": [{k: l.get(k) for k in ("label", "category", "classification", "source")} for l in labels.get(cp, [])], "new_counterparty": is_new_cp})
             if not noise_flags:
                 behaviour_events.append((t, info))
-                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp)
-                if matched:
-                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
-                                           {**info, "rules": matched}, t["tx_hash"])
+                own_events.append((t, info, cp, is_new_cp, alert_record.TRANSFER.get()))
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
@@ -752,6 +750,15 @@ async def _check_watch(watch_id: str) -> dict:
                     "flags": noise_flags,
                     "suppressed_alert_types": suppressed_types,
                 })
+        if own_events and any(r["enabled"] for r in own_rules):   # after the loop, because a window needs every transfer of this check
+            fresh = [behaviour._flow_row(stamp, t) if (stamp := _parse_time(t.get("timestamp"))) else None for t, *_ in own_events]
+            flow = custom_rules.Flow([*({**behaviour._stored_flow(db, watch_id), **{r["key"]: r for r in fresh if r}}).values()], custom_rules.categories_of(db, watch["network"], watch["tenant_id"]))
+            for (t, info, cp, is_new_cp, seen_transfer), row in zip(own_events, fresh):
+                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp, flow, row)
+                if matched:
+                    alert_record.TRANSFER.set({**seen_transfer, "matched_rules": matched})
+                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
+                                           {**info, "rules": matched}, t["tx_hash"], severity=max((m["severity"] for m in matched), key=SEVERITY.get))
         alert_record.TRANSFER.set(None)
         if suppressed_noise_records:
             canonical = json.dumps(suppressed_noise_records, sort_keys=True, separators=(",", ":"), ensure_ascii=True)

@@ -291,7 +291,7 @@ def test_flow_history_is_pruned_and_follows_the_watch():
     _feed(client, [("in1", "tb1-src", W, "10", 0)])
     with connect() as db:
         assert db.execute("SELECT COUNT(*) FROM monitor_recent_flow WHERE watch_id=?", (wid,)).fetchone()[0] == 1
-        db.execute("UPDATE monitor_recent_flow SET happened_at=?", ((NOW - timedelta(days=3)).isoformat(),))
+        db.execute("UPDATE monitor_recent_flow SET happened_at=?", ((NOW - timedelta(days=32)).isoformat(),))
         db.execute("INSERT INTO monitor_recent_flow VALUES ('gone','k','in','a','1','x','t',?)", (NOW.isoformat(),))
     _feed(client, [("in2", "tb1-src", W, "3", 5)])
     with connect() as db:
