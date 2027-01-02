@@ -1,5 +1,15 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-02 11:25 UTC (issue #144)
+
+Reviewed [main after #960](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/20f3bbdc13be49dd920c3ac9fe27d637775fb167) with five passing main checks and [production smoke](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53287870249). The roadmap preserves 324 dated acceptances out of 556 entries on this base. Signed-in checks and required reviews remain separate.
+
+- Verified 19 PR records in the [canonical roadmap](roadmap/roadmap.json) for #797, #807, #808, #809, #810, #811, #812, #816, #818, #820, #821, #851, #856, #858, #894, #896, #902, #903 and #905. Each record gives the branch, exact head, commands and hosted checks. #858 used a tree comparison after squash. #810 includes the confirmation helper in `app/intel/account_clustering.py`. #905 passed [main backend CI](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53201606860). Its own production smoke was skipped.
+- S10.8.02 and IOC-W01 to IOC-W05 now link to the wallet-mentions work from #903. Signed-in production checks are pending. For S13.12 the previous count predates the classified address target. Verify the current distinct, classified and evidence-backed counts separately.
+- The [crosswalk](COMPETITOR_REGISTER.md#amlpro-verification-against-the-crosswalk-1-january-2027) records 804 local tests plus 12 subtests on #902. The figures cover controlled inputs. They cannot establish real-world comparative accuracy.
+- At 11:20 UTC the public Cases component was still degraded. #938 (`fix/s8-17-evidence-scanner-readiness`, `5040b5101c16`) passed 113 focused Windows tests. Required scanning must remain enabled. Recovery needs a reachable trusted private scanner and an approved intake check.
+- At 11:22 UTC the bounded keyless ChainGate probe read Arbitrum One block 538931787, the chain ID, balance and logs in seven calls including retries. Receipts still returned HTTP 500. Keep #888, #889 and #904 pending until that provider check passes. Recheck current main, open PRs and CI before continuing.
+
 ## Recovery checkpoint 2027-01-02 01:00 UTC (Claude session)
 
 Base: main `55bdc9f7` (after #941). Overall 87.98%; production acceptance 276 of 556 (49.64%). No open PRs from this session.

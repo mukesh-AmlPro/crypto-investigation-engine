@@ -1,27 +1,27 @@
 # Acceptance audit of CODE COMPLETE and TESTING entries
 
-Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acceptance_audit.py`. Do not edit by hand.
+Generated from `docs/roadmap/roadmap.json` (updated 2027-01-02) by `scripts/acceptance_audit.py`. Do not edit by hand.
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 210 (CODE COMPLETE 1, TESTING 209), parents and subtasks.
+Audited entries: 211 (CODE COMPLETE 1, TESTING 210), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 210 |
+| Cited regression tests exist and run in hosted CI | 211 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 187 |
+| No production observation written down | 188 |
 
 ## Next step by batch
 
 | Batch | Entries |
 |---|---|
-| Permission, licence or outside source | 4 |
+| Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 20 |
 | Owner production check | 141 |
@@ -233,6 +233,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Permission, licence or outside source**
 
 - [ ] S10.8.01 Public advisory wallet matching: Threat reports need the free abuse.ch key.
+- [ ] S10.8.02 Permitted wallet-mentions index (IOC W01–W05): Check the signed-in production query, attribution, ambiguity, mirror and correction groups, empty results, document consent and case citations for IOC-W01 to IOC-W05. Confirm current permissions before any source additions.
 
 **Real labelled data or calibration**
 

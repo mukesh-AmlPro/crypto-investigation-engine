@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -26,7 +26,68 @@
           "id": "S1.1",
           "title": "Sign-in: password, email code, reset link, TOTP MFA (required for Super Admin)",
           "status": "ACCEPTED",
-          "evidence": "tests/test_auth*.py; owner signed in with email code on production 2026-12-10"
+          "evidence": "tests/test_auth*.py; owner signed in with email code on production 2026-12-10",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-820-1036059aecd1",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+              "summary": "Private panels wait for authentication and reject late replies from a previous account. Browser and security checks passed.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 1036059aecd182deba196cf44a24badfb3268558 0c13163c5d26d071cb527e4272ce63820f03bd19",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 0c13163c5d26d071cb527e4272ce63820f03bd19^1...1036059aecd182deba196cf44a24badfb3268558",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703234"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703217"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703397"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703290"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703221"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "1036059aecd182deba196cf44a24badfb3268558",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703253"
+                  }
+                ]
+              },
+              "pull_request": 820,
+              "branch": "test/s12-20-workspace-sweep"
+            }
+          ]
         },
         {
           "id": "S1.2",
@@ -335,6 +396,73 @@
           ],
           "evidence_history": [
             "2026-12-16 refresh: PR #452 head and six successful exact-head workflows rechecked; task remains IN PROGRESS."
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-812-d441d62e40a2",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+              "summary": "WebAuthn 3.1.0 is consistent across the dependency floor, lock and inventory. The cancelled network job passed on retry.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor d441d62e40a25507cb7c304568ea9caa287d0123 7175b42d18c7c3f96fb8f7d1a1bdf93136b50ce8",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 7175b42d18c7c3f96fb8f7d1a1bdf93136b50ce8^1...d441d62e40a25507cb7c304568ea9caa287d0123",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391916"
+                  },
+                  {
+                    "name": "AMLPro Windows Regression",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391970"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391980"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391943"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391945"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391911"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "d441d62e40a25507cb7c304568ea9caa287d0123",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391979"
+                  }
+                ]
+              },
+              "pull_request": 812,
+              "branch": "dependabot/pip/backend/python-minor-and-patch-2f81a6beae"
+            }
           ]
         },
         {
@@ -2041,7 +2169,62 @@
           "title": "Account-model (EVM) wallet clustering",
           "status": "ACCEPTED",
           "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering; Production check 2026-12-12: seed 0x037c802f... paid the real Bitfinex deposit address 0x3a4245a2... (48/48 sweeps to the exchange-published Bitfinex hot wallet); the heuristic found it (share 1.0) and listed its other depositors; Coinbase and Binance withdrawal wallets among them are now left out with the reason (PR #377), spam rows ignored in that count",
-          "next": ""
+          "next": "",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-810-4b24b7850482",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+              "summary": "Deposit links require distinct confirmed sweeps. The missing confirmation helper is present and the backend suite passed.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 4b24b78504827778751e01dfc454465841ef56f2 3640ca382c5498df553f02ea1fef23755adc2138",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 3640ca382c5498df553f02ea1fef23755adc2138^1...4b24b78504827778751e01dfc454465841ef56f2",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961488"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961475"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961509"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961517"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "4b24b78504827778751e01dfc454465841ef56f2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961506"
+                  }
+                ]
+              },
+              "pull_request": 810,
+              "branch": "fix/cluster-independent-sweeps-20261228"
+            }
+          ]
         },
         {
           "id": "S3.7",
@@ -2428,7 +2611,62 @@
               "title": "Alternative fund attribution models",
               "status": "ACCEPTED",
               "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): fund models for the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group), tx 0xa0427076e8a3ae2aca5e94928c71a54bbc02bd7c56930f4b126336a21baebc2d (12,595.3 ETH): FIFO and LIFO both 100% from 0x1a2a1c93…, pro-rata split over the sources read with value conserved.",
-              "next": ""
+              "next": "",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-808-92bd04a07144",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                  "summary": "Source attribution separates instruments and excludes unsettled transfers. Partial history remains labelled.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor 92bd04a071444d2fe5b535a30b9878d34776cf0f 10dd895119ffa5dd5e01c3dfe5569b5a9e2368d4",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check 10dd895119ffa5dd5e01c3dfe5569b5a9e2368d4^1...92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52455282263"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52455282254"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52455282216"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52455282345"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "92bd04a071444d2fe5b535a30b9878d34776cf0f",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52455282287"
+                      }
+                    ]
+                  },
+                  "pull_request": 808,
+                  "branch": "fix/trace-unsettled-lots-20261228"
+                }
+              ]
             },
             {
               "id": "S3.15.02",
@@ -2449,7 +2687,68 @@
               "title": "Exposure-to-fund-path drill-down",
               "status": "ACCEPTED",
               "evidence": "2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): backend/tests/test_dead_ends.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:30-21:10 UTC, the owner's investigator account on the Pro plan, read-only calls with real Ethereum data; accepted under the owner's standing instruction of 2027-01-01 to run and record these checks, with the results reported to the owner): forward trace of the Ronin bridge exploiter 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (OFAC-listed, Lazarus Group): each exposure opens its path and the transactions of every leg (path_evidence). A filtered trace (ETH, at least 1,000) applied both filters and counted what they removed (asset 479, amount 295 records).",
-              "next": ""
+              "next": "",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-902-d3e71041e300",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                  "summary": "Weighted exposure requires a comparable transfer at each hop and labels paths with missing or incompatible evidence.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor d3e71041e300302eb7d552bcd0f4364d78caf67e c52299f1b8fa9377ea09b3c2d19d7bbde06a75c1",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check c52299f1b8fa9377ea09b3c2d19d7bbde06a75c1^1...d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544440"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544476"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544447"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544559"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544482"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "commit_sha": "d3e71041e300302eb7d552bcd0f4364d78caf67e",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544552"
+                      }
+                    ]
+                  },
+                  "pull_request": 902,
+                  "branch": "fix/s3-15-trace-exposure-paths"
+                }
+              ]
             }
           ],
           "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py; 2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py; 2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop; 2026-12-18: app/intel/privacy_visibility.py on every transaction investigation (tx.visibility): states what the public ledger shows and where visibility ends — parties labelled mixer (deposit/withdrawal link not observable) or bridge (continues on another network) and fields the source did not return; shielded/privacy-coin networks are stated as unsupported; framed as a visibility statement, not a judgement. 'What this transaction does not show' on the transaction page. Tests: backend/tests/test_privacy_visibility.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2026-12-31 production check (https://amlpro-intelligence.up.railway.app, 20:40-21:00 UTC, the owner's investigator account on the Pro plan, real Ethereum data; proposed for acceptance, pending the owner's approval of this pull request): all four subtasks accepted; a filtered trace of the Ronin bridge exploiter (ETH, at least 1,000) applied both filters and its record reconciliation counted what each filter removed (asset 479, amount 295 records)."
@@ -3595,7 +3894,68 @@
               "next": ""
             }
           ],
-          "evidence": "2026-12-18: app/intel/tx_search.py fingerprint(): search a wallet's read history by part of the hash, part of the counterparty, token, amount with tolerance, fee, date range and direction; matches ranked by agreeing details with the mismatches listed; GET /api/v1/intel/tx-search/{network}/{address} (one wallet search); 'Find a transaction from partial details' card on the Transaction page opening a match in one click. Tests: backend/tests/test_tx_search.py, scripts/tests/test_txsearch_ui.cjs; 2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next 2026-12-25 reviewed: replacement history (S4.10.01), comparison with its page (S3.19.05, S4.10.02) and preview without screening (S4.10.03) are code complete. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production observation (not accepted): at 10:17–10:19 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/tx-search/ethereum/0x098b716b…2f96): searching by ETH, 173600, part of the hash and 'in' found the Ronin theft transaction 0xc28fad5e…67d0b7 as the only exact match (4 of 4 details) among 147 transfers read; searching for the 25,500,000 USDC inflow of 2022-03-23 over 6 pages (300 transfers) found no exact match and said that more history exists and that only the history read was searched. The parent stays open while S4.10.01 waits for a real EVM speed-up and cancellation."
+          "evidence": "2026-12-18: app/intel/tx_search.py fingerprint(): search a wallet's read history by part of the hash, part of the counterparty, token, amount with tolerance, fee, date range and direction; matches ranked by agreeing details with the mismatches listed; GET /api/v1/intel/tx-search/{network}/{address} (one wallet search); 'Find a transaction from partial details' card on the Transaction page opening a match in one click. Tests: backend/tests/test_tx_search.py, scripts/tests/test_txsearch_ui.cjs; 2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next 2026-12-25 reviewed: replacement history (S4.10.01), comparison with its page (S3.19.05, S4.10.02) and preview without screening (S4.10.03) are code complete. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production observation (not accepted): at 10:17–10:19 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/tx-search/ethereum/0x098b716b…2f96): searching by ETH, 173600, part of the hash and 'in' found the Ronin theft transaction 0xc28fad5e…67d0b7 as the only exact match (4 of 4 details) among 147 transfers read; searching for the 25,500,000 USDC inflow of 2022-03-23 over 6 pages (300 transfers) found no exact match and said that more history exists and that only the history read was searched. The parent stays open while S4.10.01 waits for a real EVM speed-up and cancellation.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-821-394d3ef4d21c",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+              "summary": "Wallet volumes and earliest funding now preserve asset identity, contract and NFT identifiers. The evidence view labels exclusions.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 394d3ef4d21c5d30cfc0d923c99079e316ac91d2 d52a7d5f21207aa021bd7597735e6b96d00d5262",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check d52a7d5f21207aa021bd7597735e6b96d00d5262^1...394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344900"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344912"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344901"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344937"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344921"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "394d3ef4d21c5d30cfc0d923c99079e316ac91d2",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52919344992"
+                  }
+                ]
+              },
+              "pull_request": 821,
+              "branch": "fix/s4-10-wallet-instrument-volumes"
+            }
+          ]
         },
         {
           "id": "S4.11",
@@ -4263,7 +4623,121 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account. 2026-12-16: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1; `node --check frontend/notifications.js` passed. The prior owner deployment evidence is retained. The authorized test-account production check remains outstanding, so status stays TESTING. 2027-01-01 production check: the bell's feed for the investigator (GET /api/v1/monitoring/alerts?status=open&limit=8) returned 8 of 28 open alerts from a QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test). The Super Admin half (sign-up requests) still needs the owner's check. 2027-01-02 ACCEPTED: production check of the notification bell's sources at 10:19 UTC as the investigator podarmukesh1996@gmail.com: open alerts of this user (the open list began with the QA governance watch's coverage gap), label notices (0), support answers (0); sign-up requests answered 403 for the investigator, so they stay with the Super Admin, whose bell showed 82 open in the owner's Control centre PDFs of 09:15–09:25 UTC. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
-          "next": ""
+          "next": "",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-811-08e8e38b4e74",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+              "summary": "The bell clears prior account contents and rejects stale responses. Ordinary and admin production account checks remain open.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 08e8e38b4e7410d72ede1b85f42697c4d0588c07 41f39971a15b8162fd6eb8dcd589aefaf0024dae",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 41f39971a15b8162fd6eb8dcd589aefaf0024dae^1...08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52321339947"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52321339894"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52321340014"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52321340161"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "08e8e38b4e7410d72ede1b85f42697c4d0588c07",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52321340019"
+                  }
+                ]
+              },
+              "pull_request": 811,
+              "branch": "fix/s6-7-session-scoped-bell"
+            },
+            {
+              "checkpoint_id": "pr-851-9a69cb1ab176",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+              "summary": "Notification details and actions remain in view on small screens and at high zoom. Browser tests cover the keyboard path.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 9a69cb1ab17653424c4097260b1ec39da97a4390 8a8c1b208f8daf3fedf777b25e1dd932ad812a6a",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 8a8c1b208f8daf3fedf777b25e1dd932ad812a6a^1...9a69cb1ab17653424c4097260b1ec39da97a4390",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106879"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106874"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106877"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106891"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106848"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "9a69cb1ab17653424c4097260b1ec39da97a4390",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53014106918"
+                  }
+                ]
+              },
+              "pull_request": 851,
+              "branch": "fix/s6-7-notification-viewport"
+            }
+          ]
         },
         {
           "id": "S6.8",
@@ -5001,7 +5475,62 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: every channel delivery of an alert is recorded per channel (attempts, status, delivered time); transient failures (network errors, timeouts, HTTP 429 and 5xx) are retried by the monitoring loop after 1, 5 and 30 minutes, permanent ones (refused targets, 4xx) are not; GET /api/v1/monitoring/alerts/{id}/deliveries (alert owner only) and a 'Delivery' button verify it. Alert-to-case (existing) and authorised sharing of saved investigations (existing /api/v1/shares) complete the scope. Tests: backend/tests/test_alert_delivery.py, scripts/tests/test_digest_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: every channel delivery of an alert is recorded per channel (attempts, status, delivered time); transient failures (network errors, timeouts, HTTP 429 and 5xx) are retried by the monitoring loop after 1, 5 and 30 minutes, permanent ones (refused targets, 4xx) are not; GET /api/v1/monitoring/alerts/{id}/deliveries (alert owner only) and a 'Delivery' button verify it. Alert-to-case (existing) and authorised sharing of saved investigations (existing /api/v1/shares) complete the scope. Tests: backend/tests/test_alert_delivery.py, scripts/tests/test_digest_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-896-d53b529c382d",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+              "summary": "The overdue filter, total and returned alert rows use one UTC cutoff per request. The regression moves the clock across the deadline.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor d53b529c382d40f6b260b12a8bc33c81b5afcc28 896653179305cf8321088745fc0aba4609937141",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 896653179305cf8321088745fc0aba4609937141^1...d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53149533093"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53149533176"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53149533120"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53149533143"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "d53b529c382d40f6b260b12a8bc33c81b5afcc28",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53149533175"
+                  }
+                ]
+              },
+              "pull_request": 896,
+              "branch": "test/s6-14-monitor-event-time"
+            }
+          ]
         },
         {
           "id": "S6.19",
@@ -5065,7 +5594,68 @@
           "title": "Explainable risk score",
           "status": "ACCEPTED",
           "evidence": "docs/RISK_METHODOLOGY.md; calibrated on 15 golden cases (risk-0.2, S7.4); every floor states its reason; Production real-case review 2026-12-12: 11 real addresses (OFAC-listed, FBI-listed, mixer, exploiters, exchanges, a private wallet) all within expected bands after risk-0.3; every score lists its factors and floors (docs/RISK_METHODOLOGY.md)",
-          "next": ""
+          "next": "",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-797-2900f99cd12b",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+              "summary": "Issuer freezes contribute to the explainable score. The phone sign-in layout also changed.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5 e92a9382a4eb090776efd047275b739b61007052",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check e92a9382a4eb090776efd047275b739b61007052^1...2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908527"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908500"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908495"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908523"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908531"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "2900f99cd12bf6ebaed7235b1dd6c0f3f957c2d5",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52267908484"
+                  }
+                ]
+              },
+              "pull_request": 797,
+              "branch": "train/next16"
+            }
+          ]
         },
         {
           "id": "S7.4",
@@ -6033,7 +6623,62 @@
               "title": "Recipient address-poisoning safety",
               "status": "ACCEPTED",
               "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, about 11:20 UTC, the owner's investigator account, real data; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): recipient check from 0x098b716b…2f96 to 0x087238209bac1d2985b12d7a4be5bd75daa17243 (a real address-poisoning sender): verdict 'warning', lookalike_of_past_recipient (high), resembling the real past recipient 0x08723392ed15743cc38513c4925f5e6be5c17243, plus the note that no prior payment to it was found; 147 transfers read; 'No known risk does not mean safe.'",
-              "next": ""
+              "next": "",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-807-b7da1bca0b96",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                  "summary": "Recipient history preserves Base58 case and filters transfers that do not establish payment.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor b7da1bca0b9678599de805647578371d890a5b04 3cdbac2c81ecd6e485f608c414e4a159ea58613d",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check 3cdbac2c81ecd6e485f608c414e4a159ea58613d^1...b7da1bca0b9678599de805647578371d890a5b04",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52453876466"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52453876463"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52453876426"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52453876495"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "b7da1bca0b9678599de805647578371d890a5b04",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52453876410"
+                      }
+                    ]
+                  },
+                  "pull_request": 807,
+                  "branch": "fix/recipient-check-payment-evidence-20261228"
+                }
+              ]
             }
           ],
           "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py; 2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 10:17 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/recipient-check/ethereum/0xd8da…6045?recipient=…): sending from the public wallet 0xd8da6bf2…6045 to the Ronin exploiter 0x098b716b…2f96 gave 'warning' with 'Sanctions screening: Confirmed sanctions address match' (critical) and 'Labelled: hack' (high), the note that no earlier positive payment to that address was found in the 225 transfers read and that it should be checked character by character, and 'No known risk does not mean safe'; 20.1 s. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time."
@@ -6483,7 +7128,62 @@
               "next": "Owner review: viewers of a case may download it, as they may already download the report and the evidence."
             }
           ],
-          "evidence": "2026-12-18: app/interop_export.py GraphML 1.0 (Gephi/yEd/Cytoscape/NetworkX) and AMLPro interchange JSON (nodes, edges, provenance with snapshot SHA-256 and integrity) for saved investigations; only plain attributes exported, text escaped; read-only, audited; 'Download GraphML' in the saved-investigation view; case reports already export JSON. STIX deferred until an approved mapping exists. Tests: backend/tests/test_interop_export.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: app/interop_export.py GraphML 1.0 (Gephi/yEd/Cytoscape/NetworkX) and AMLPro interchange JSON (nodes, edges, provenance with snapshot SHA-256 and integrity) for saved investigations; only plain attributes exported, text escaped; read-only, audited; 'Download GraphML' in the saved-investigation view; case reports already export JSON. STIX deferred until an approved mapping exists. Tests: backend/tests/test_interop_export.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-856-2c787c94d882",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+              "summary": "Offline evidence verification rejects linked files and unreadable directories. The fixtures include Windows and Unix paths.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 2c787c94d882cc00c778475a0b3531bc56ade717 74d9f9281829bca20c41c8202a53d039cc5cc0e0",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 74d9f9281829bca20c41c8202a53d039cc5cc0e0^1...2c787c94d882cc00c778475a0b3531bc56ade717",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53015467891"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53015467953"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53015467967"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53015467951"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "2c787c94d882cc00c778475a0b3531bc56ade717",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53015468011"
+                  }
+                ]
+              },
+              "pull_request": 856,
+              "branch": "fix/s8-16-offline-evidence-links"
+            }
+          ]
         },
         {
           "id": "S8.17",
@@ -7798,7 +8498,62 @@
               "next": "Owner production check: rate one check and see it in the admin summary"
             }
           ],
-          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_llm.py, backend/tests/test_zero_spend.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_llm.py, backend/tests/test_zero_spend.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-816-9380ab832afa",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+              "summary": "Assistant 0.3 cites both the lookalike and the comparison payment and checks direction and instrument identity.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 9380ab832afab2843979ce7d2800de9abddac48c 0a86ef097e5037937dbd27147d306317d1f5a553",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 0a86ef097e5037937dbd27147d306317d1f5a553^1...9380ab832afab2843979ce7d2800de9abddac48c",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52554570001"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52554569939"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52554570186"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52554569800"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "9380ab832afab2843979ce7d2800de9abddac48c",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52554569915"
+                  }
+                ]
+              },
+              "pull_request": 816,
+              "branch": "fix/s9-13-assistant-payment-evidence"
+            }
+          ]
         },
         {
           "id": "S9.14",
@@ -7957,9 +8712,70 @@
             {
               "id": "S10.8.02",
               "title": "Permitted wallet-mentions index (IOC W01–W05)",
-              "status": "NOT STARTED",
-              "evidence": "2027-01-01 requirements audit: no wallet-mentions index exists; S10.8 covers IOC-to-wallet pivots from feeds only.",
-              "next": "Only sources whose terms allow indexing (no scraping): exact chain-address match, source ID, original URL, publication and retrieval time, mirror grouping, and 'no result is not no mention'. Needs a list of permitted sources first."
+              "status": "TESTING",
+              "evidence": "2027-01-01 #903 merged at 2b0cdd313013. The OSINT desk searches a validated network and address in six attributed local sources. It groups mirrors, distinguishes unknown networks, cites dated records and can compare a document with consent. Case citations start unverified. Regression coverage in backend/tests/test_wallet_mentions.py and scripts/tests/test_wallet_mentions_ui.cjs includes access, source permissions, corrections, mirror duplicates and privacy. A lookup covers only the sources searched.",
+              "next": "Check the signed-in production query, attribution, ambiguity, mirror and correction groups, empty results, document consent and case citations for IOC-W01 to IOC-W05. Confirm current permissions before any source additions.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-903-b8c90f234f28",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                  "summary": "Wallet mentions search approved local snapshots and consented case documents by network and address. Mirror grouping and citation controls have regression coverage.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor b8c90f234f283c63cec0c9f0a27bcee7b93c9938 2b0cdd3130138b10f3c524d03e81f97b4a9599a4",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check 2b0cdd3130138b10f3c524d03e81f97b4a9599a4^1...b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151555988"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151556549"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151555909"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151555929"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151556092"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "b8c90f234f283c63cec0c9f0a27bcee7b93c9938",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53151555914"
+                      }
+                    ]
+                  },
+                  "pull_request": 903,
+                  "branch": "feat/s10-8-02-wallet-mentions"
+                }
+              ]
             }
           ],
           "evidence": "2026-12-18: GET /api/v1/osint/wallet-ioc (app/intel/osint.py): ThreatFox search for a wallet address, keeping only entries whose IOC is exactly that address; shown as a separate threat-intelligence evidence class (malware, threat type, confidence, dates, ThreatFox id), never as blockchain attribution or identity; needs the free abuse.ch key already used by OSINT (reports not_configured otherwise); wallet input in the OSINT tool. Tests: backend/tests/test_wallet_ioc.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -9982,6 +10798,67 @@
               "evidence": "2026-12-20: Reproduced horizontal overflow on 6b7997de with wallet balances, the reporting authority field and alert charts. On test/eight-tool-acceptance at 14631bf8, backend/scripts/browser_workspaces.cjs passed locally in Chromium on the ephemeral CI database (test port 8768). All eight tools and the investigator command centre mounted at 360, 768 and 1440 px without page overflow. Checks include the investigator role, wallet sample, trace tabs, assistant task links and uncaught browser errors. Optional screenshots are local QA artifacts. Refs #144. [PR #647](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/647) is under separate review. 2026-12-25: the layout check opens every part of 24 pages at three widths in both themes; the flow script covers lookup, transaction, case and report with mouse and keyboard; ten more browser scripts run in CI. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
               "next": "Owner review."
             }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-858-ad996db723b9",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+              "summary": "The wallet opens while label metadata loads. Local Chrome, Firefox and WebKit tests exercised keyboard navigation.",
+              "tests": [
+                {
+                  "command": "git diff --exit-code ad996db723b96f658dbd007efb512d6ac8e4d1f7 93fc25dfcfcf4992024d89d7dc191af3d734923a",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 93fc25dfcfcf4992024d89d7dc191af3d734923a^1...ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408264"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408303"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408391"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408424"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408276"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "ad996db723b96f658dbd007efb512d6ac8e4d1f7",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53067408271"
+                  }
+                ]
+              },
+              "pull_request": 858,
+              "branch": "fix/s12-20-wallet-keyboard-readiness"
+            }
           ]
         },
         {
@@ -10026,7 +10903,68 @@
               "title": "AMLPro Monitor: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "TESTING",
               "evidence": "2026-12-19: Monitor (#watchlist): KPI tiles (monitored wallets, open, acknowledged, last monitoring run), 14-day alert activity stacked by severity, open severity donut, urgent review queue (dashboards.js; monitoring alerts/status, watchlist); reference 06-monitor.jpg. Tests: scripts/tests/test_dashboards_ui.cjs 2026-12-25: compared with its reference picture on every key component. Now: urgent alerts open the alert, change against the week before, history of each alert, three parts. Left out: hourly view, a confidence figure. Pages opened at 1440, 768 and 360 px in both themes without a finding (24 pages, 53 parts). 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Picture of the live page with a watched wallet; owner review."
+              "next": "Picture of the live page with a watched wallet; owner review.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-818-115c01057423",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                  "summary": "Monitor uses UTC alert days and supports keyboard inspection and narrow screens. Live visual review remains open.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor 115c01057423924d74e540564d7a284ec8568230 b0cb294bec125dabff5b18381c2f761d6e5e3320",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check b0cb294bec125dabff5b18381c2f761d6e5e3320^1...115c01057423924d74e540564d7a284ec8568230",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337843"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558338142"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337812"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337756"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337761"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "115c01057423924d74e540564d7a284ec8568230",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337776"
+                      }
+                    ]
+                  },
+                  "pull_request": 818,
+                  "branch": "fix/s12-21-monitor-chart"
+                }
+              ]
             },
             {
               "id": "S12.21.05",
@@ -10069,6 +11007,61 @@
               "status": "TESTING",
               "evidence": "2026-12-25: one summary at the top of the control page with eight live areas (central intelligence, users and seats, plans, backups, datasets, health, audit, waiting requests); a part that fails is shown as unknown; 403 for investigators (`backend/app/command_centre.py`). Tests: scripts/tests/test_handoff_command_demo.cjs, backend/tests/test_seats_and_plan_change.py. 2026-12-25 production after #790: answers with live figures, 543,154 active label records, 7 s on the first call. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
               "next": "Owner check with production backups and network checks; compare with docs/design/references/02-command-centre.jpg."
+            }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-894-cb01e10db87a",
+              "verified_at": "2027-01-01T21:28:17+00:00",
+              "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+              "summary": "The Windows visual coverage test reads both canonical files as UTF-8. All 25 related tests passed with Python UTF-8 mode disabled.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor cb01e10db87a07dabcedd583dcfa6a75cac75d24 aae6d9ff127e5581c75e5e024ab163e16005c1f2",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check aae6d9ff127e5581c75e5e024ab163e16005c1f2^1...cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53138826807"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53138826942"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53138826860"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53138826797"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "cb01e10db87a07dabcedd583dcfa6a75cac75d24",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53138826796"
+                  }
+                ]
+              },
+              "pull_request": 894,
+              "branch": "fix/s12-21-windows-matrix-utf8"
             }
           ]
         }
@@ -10260,7 +11253,68 @@
               "title": "Adversarial forensic benchmark suite",
               "status": "TESTING",
               "evidence": "2026-12-25: 13 tricks run against the look-alike address, fake token and layering detectors (`backend/app/benchmark.py`, docs/benchmarks/README.md). It found that the old look-alike rule flagged the real address in three tricks, 20 of 20 tries each; fixed, now 0. Known misses are published. Synthetic data only. Tests: backend/tests/test_benchmark.py, test_poisoning.py. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Review by a person outside the project."
+              "next": "Review by a person outside the project.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "pr-809-83bf8c55528f",
+                  "verified_at": "2027-01-01T21:28:17+00:00",
+                  "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                  "summary": "Lookalike ranking distinguishes case-sensitive contract identifiers and excludes false payment evidence in fixtures.",
+                  "tests": [
+                    {
+                      "command": "git merge-base --is-ancestor 83bf8c55528f0eab5b04fd5f9a37489a57025983 1ee0e4814a3b177001f6561b4014e7ee6ccec9bf",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check 1ee0e4814a3b177001f6561b4014e7ee6ccec9bf^1...83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523161"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523213"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523198"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523155"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523151"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "83bf8c55528f0eab5b04fd5f9a37489a57025983",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523163"
+                      }
+                    ]
+                  },
+                  "pull_request": 809,
+                  "branch": "fix/poisoning-counterparty-20261228"
+                }
+              ]
             },
             {
               "id": "S13.8.04",
@@ -10374,8 +11428,67 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Size target met: 11,351,825 consolidated unique addresses (Central intelligence recount 2026-12-19). Remaining before COMPLETE: Padua/Princeton permission replies and MBAL commercial-rights verification (commercial use withheld until then).\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Verified deduplicated address intelligence target 50 lakh minimum/1 crore aspirational; separate raw rows, unique addresses, labels and confidence; verify dataset commercial rights.\n2026-12-30 owner-approved database and intelligence quality roadmap: Owner-approved primary target 250 million unique observed chain-address pairs (25 crore), milestones 10m baseline owner-reported but independently audit, 50m, 100m, 150m, 200m, 250m; 500m and 1bn research-only stretch contingent on storage, permission and validation. Proposed subsets 50m behavioural profiles and 10m evidence-backed attributed addresses, feasibility unproven; never add subsets to observed count. Separate imported, verified, indexed, live lookup, labels, entities, transactions and off-chain metrics. Source discovery: FairOnChain account registries (CC BY-SA obligations review), AWS public blockchain archives, Ethereum Trading Dataset (reported users not verified addresses), MBAL (missing license quarantine), BitcoinHeist, GraphSense TagPacks, Blockchair dumps, Bit Primitive, Hugging Face, Kaggle, official chain data. Verify exact dataset/version license, redistribution, download access, unique count, overlap, provenance and resource budget before ingestion; no paid APIs or new spend. No Dune dependency. Network targets illustrative only; prioritize BTC, ETH, BNB, TRON, Solana, Polygon, Base, Arbitrum, TON, XRP and other supported networks. Pilot compact index before scaling; no claim of completed import.\n2026-12-30 owner-approved expanded label generation target: Owner-approved expanded target: 250 million unique quality-controlled classified chain-address pairs (25 crore), with observed address acquisition exceeding this if necessary; 50 million entity-attributed subset (5 crore, direct and validated inferred attribution separately reported), 1 billion label assignments research-only stretch, not unique addresses. Milestones 50m/100m/150m/250m classified; audit existing owner-reported 10m baseline. Illustrative mutually exclusive primary reporting allocation: 10m direct evidence-backed, 40m validated cluster attribution, 20m contract/protocol, 80m wallet function, 100m behavioural; feasibility unproven, adjust after pilot. Unknown or insufficient evidence stays unclassified; no quota-driven labels. Supersedes earlier lower classification targets, not evidence standards. No paid data/API or new spend.",
-          "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md; 2026-12-18: BitcoinHeist importer (app/intel/bitcoinheist.py): server downloads the UCI zip, keeps only ransomware-labelled rows, deduplicates per address, separates studies by label prefix (Montreal default; Padua and Princeton only by explicit owner choice, with licence status in each label), never stores 'white' rows; Super Admin import/status routes; tests backend/tests/test_bitcoinheist.py. Note: the 2.9M rows are mostly 'white' (unlabelled); only the ransomware-labelled subset becomes intelligence; 2026-12-18 production import (owner session): 2,916,697 rows read, 2,875,284 'white' rows not stored, 20,849 unique ransomware-labelled Bitcoin addresses stored as PUBLICLY REPORTED research labels (Montreal 3,182 CC BY 4.0; Padua 1,906 and Princeton 15,761 by owner decision pending permission), 0 invalid; 2026-12-18 GraphSense TagPacks importer (app/intel/graphsense.py, owner approved): pinned commit 85339326, MIT, source link and pack kept per label; local measurement on the real packs: 525,175 tags, 524,917 valid on supported networks, 500,417 unique addresses (bitcoin 499,851; ethereum 24,582; tron 370), 79,830 scam / 14,635 ransomware / 1,209 hack labels; full import 384 MB database growth in 20 s, so production import is staged with max_tags (default 1 lakh). Tests: backend/tests/test_graphsense.py; 2026-12-18 production GraphSense stage 1 (max_tags 100,000): 524,917 tags read, 100,000 labels stored on 92,278 unique addresses (80,674 abuse labels: 71,210 scam, 7,585 ransomware, 1,209 hack), database 26.7 MB -> 93.0 MB (+66 MB per 1 lakh labels). Combined with BitcoinHeist (20,849) the 1 lakh milestone of labelled addresses is passed; 2026-12-18: volume enlarged to 5 GB (Hobby plan, owner approved); GraphSense full import in production: 508,863 labels; BitcoinHeist observed addresses (all ~26 lakh unique addresses with aggregated daily features, no label column, not used for risk) via POST /api/v1/admin/datasets/bitcoinheist/import-observed, shown on bitcoin wallet profiles as 'Research dataset' context. Tests: test_observed_addresses_aggregate_and_never_label; 2026-12-19: MBAL staging (app/intel/mbal.py): Super Admin chunked zip upload from the Control centre or server download with the owner's Kaggle token (Railway variables; token not sent to the file host), preview of files, licence/readme, columns, row count, networks and categories without importing, delete staged file; www.kaggle.com and storage.googleapis.com added to the egress register. Tests: backend/tests/test_mbal.py, scripts/tests/test_mbal_ui.cjs; 2026-12-19 owner order: full MBAL import engine (app/intel/mbal_import.py): all rows and categories, interned strings, EVM addresses as 20-byte keys in a WITHOUT ROWID table, exact-duplicate counting, overlap with existing labels counted without merging, per-row quarantine with reasons (lowercased Base58 Bitcoin), 'sanctioned' kept as unverified intelligence outside sanctions screening and risk, rights notice and commercial-use withholding, checkpoints every 100,000 rows with resume after restart, verification recount, zip deleted only after verification and a passed backup restore drill; figures on the Data transparency page; MBAL labels shown on wallet profiles for exact lookups. Tests: backend/tests/test_mbal_import.py; 2026-12-19: Database intelligence (Super Admin, Data transparency page; app/db_intelligence.py, GET /api/v1/admin/database-intelligence): live SQL counts per label dataset (labels, unique addresses, duplicates, networks, categories, licence), sanctions lists, BitcoinHeist observations, MBAL records/unique/duplicates/quarantine/network/category and import progress, storage (database, volume, backups, staged file, size by table); cached 5 minutes with Recount now. Tests: backend/tests/test_db_intelligence.py, scripts/tests/test_dbintel_ui.cjs; 2026-12-19 08:12 UTC production finalize: verification (6 checks) passed at 05:19 UTC; backup amlpro-backup-20261219T072138631517Z written with the new AMLPRO_BACKUP_ENCRYPTION_KEY (fingerprint f07cb9ad30eb, generated in Railway, never seen in chat) and restore-drilled again before use: integrity ok, audit chain valid, mbal_labels 8,239,797 rows = verified stored records; 993 MB zip deleted (#636 reuses a fresh drilled backup when the volume has no room for a second full copy). Final figures: 10,000,000 rows read, 8,239,773 unique valid addresses (ETH 6,345,326; BNB 1,605,794; Polygon 194,783; BTC 49,320; Avalanche 44,550), 7 duplicates, 1,760,196 quarantined, 62 categories"
+          "next": "Verify the 250,000,000 classified chain-address target with a dated production recount. The 2026-12-19 count of 11,351,825 consolidated addresses predates the current target and does not establish classification quality. Reconcile observed pairs, verified classifications, source overlaps and evidence references separately. Keep commercial use withheld pending Padua/Princeton permission replies and MBAL commercial-rights verification.\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Verified deduplicated address intelligence target 50 lakh minimum/1 crore aspirational; separate raw rows, unique addresses, labels and confidence; verify dataset commercial rights.\n2026-12-30 owner-approved database and intelligence quality roadmap: Owner-approved primary target 250 million unique observed chain-address pairs (25 crore), milestones 10m baseline owner-reported but independently audit, 50m, 100m, 150m, 200m, 250m; 500m and 1bn research-only stretch contingent on storage, permission and validation. Proposed subsets 50m behavioural profiles and 10m evidence-backed attributed addresses, feasibility unproven; never add subsets to observed count. Separate imported, verified, indexed, live lookup, labels, entities, transactions and off-chain metrics. Source discovery: FairOnChain account registries (CC BY-SA obligations review), AWS public blockchain archives, Ethereum Trading Dataset (reported users not verified addresses), MBAL (missing license quarantine), BitcoinHeist, GraphSense TagPacks, Blockchair dumps, Bit Primitive, Hugging Face, Kaggle, official chain data. Verify exact dataset/version license, redistribution, download access, unique count, overlap, provenance and resource budget before ingestion; no paid APIs or new spend. No Dune dependency. Network targets illustrative only; prioritize BTC, ETH, BNB, TRON, Solana, Polygon, Base, Arbitrum, TON, XRP and other supported networks. Pilot compact index before scaling; no claim of completed import.\n2026-12-30 owner-approved expanded label generation target: Owner-approved expanded target: 250 million unique quality-controlled classified chain-address pairs (25 crore), with observed address acquisition exceeding this if necessary; 50 million entity-attributed subset (5 crore, direct and validated inferred attribution separately reported), 1 billion label assignments research-only stretch, not unique addresses. Milestones 50m/100m/150m/250m classified; audit existing owner-reported 10m baseline. Illustrative mutually exclusive primary reporting allocation: 10m direct evidence-backed, 40m validated cluster attribution, 20m contract/protocol, 80m wallet function, 100m behavioural; feasibility unproven, adjust after pilot. Unknown or insufficient evidence stays unclassified; no quota-driven labels. Supersedes earlier lower classification targets, not evidence standards. No paid data/API or new spend.",
+          "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md; 2026-12-18: BitcoinHeist importer (app/intel/bitcoinheist.py): server downloads the UCI zip, keeps only ransomware-labelled rows, deduplicates per address, separates studies by label prefix (Montreal default; Padua and Princeton only by explicit owner choice, with licence status in each label), never stores 'white' rows; Super Admin import/status routes; tests backend/tests/test_bitcoinheist.py. Note: the 2.9M rows are mostly 'white' (unlabelled); only the ransomware-labelled subset becomes intelligence; 2026-12-18 production import (owner session): 2,916,697 rows read, 2,875,284 'white' rows not stored, 20,849 unique ransomware-labelled Bitcoin addresses stored as PUBLICLY REPORTED research labels (Montreal 3,182 CC BY 4.0; Padua 1,906 and Princeton 15,761 by owner decision pending permission), 0 invalid; 2026-12-18 GraphSense TagPacks importer (app/intel/graphsense.py, owner approved): pinned commit 85339326, MIT, source link and pack kept per label; local measurement on the real packs: 525,175 tags, 524,917 valid on supported networks, 500,417 unique addresses (bitcoin 499,851; ethereum 24,582; tron 370), 79,830 scam / 14,635 ransomware / 1,209 hack labels; full import 384 MB database growth in 20 s, so production import is staged with max_tags (default 1 lakh). Tests: backend/tests/test_graphsense.py; 2026-12-18 production GraphSense stage 1 (max_tags 100,000): 524,917 tags read, 100,000 labels stored on 92,278 unique addresses (80,674 abuse labels: 71,210 scam, 7,585 ransomware, 1,209 hack), database 26.7 MB -> 93.0 MB (+66 MB per 1 lakh labels). Combined with BitcoinHeist (20,849) the 1 lakh milestone of labelled addresses is passed; 2026-12-18: volume enlarged to 5 GB (Hobby plan, owner approved); GraphSense full import in production: 508,863 labels; BitcoinHeist observed addresses (all ~26 lakh unique addresses with aggregated daily features, no label column, not used for risk) via POST /api/v1/admin/datasets/bitcoinheist/import-observed, shown on bitcoin wallet profiles as 'Research dataset' context. Tests: test_observed_addresses_aggregate_and_never_label; 2026-12-19: MBAL staging (app/intel/mbal.py): Super Admin chunked zip upload from the Control centre or server download with the owner's Kaggle token (Railway variables; token not sent to the file host), preview of files, licence/readme, columns, row count, networks and categories without importing, delete staged file; www.kaggle.com and storage.googleapis.com added to the egress register. Tests: backend/tests/test_mbal.py, scripts/tests/test_mbal_ui.cjs; 2026-12-19 owner order: full MBAL import engine (app/intel/mbal_import.py): all rows and categories, interned strings, EVM addresses as 20-byte keys in a WITHOUT ROWID table, exact-duplicate counting, overlap with existing labels counted without merging, per-row quarantine with reasons (lowercased Base58 Bitcoin), 'sanctioned' kept as unverified intelligence outside sanctions screening and risk, rights notice and commercial-use withholding, checkpoints every 100,000 rows with resume after restart, verification recount, zip deleted only after verification and a passed backup restore drill; figures on the Data transparency page; MBAL labels shown on wallet profiles for exact lookups. Tests: backend/tests/test_mbal_import.py; 2026-12-19: Database intelligence (Super Admin, Data transparency page; app/db_intelligence.py, GET /api/v1/admin/database-intelligence): live SQL counts per label dataset (labels, unique addresses, duplicates, networks, categories, licence), sanctions lists, BitcoinHeist observations, MBAL records/unique/duplicates/quarantine/network/category and import progress, storage (database, volume, backups, staged file, size by table); cached 5 minutes with Recount now. Tests: backend/tests/test_db_intelligence.py, scripts/tests/test_dbintel_ui.cjs; 2026-12-19 08:12 UTC production finalize: verification (6 checks) passed at 05:19 UTC; backup amlpro-backup-20261219T072138631517Z written with the new AMLPRO_BACKUP_ENCRYPTION_KEY (fingerprint f07cb9ad30eb, generated in Railway, never seen in chat) and restore-drilled again before use: integrity ok, audit chain valid, mbal_labels 8,239,797 rows = verified stored records; 993 MB zip deleted (#636 reuses a fresh drilled backup when the volume has no room for a second full copy). Final figures: 10,000,000 rows read, 8,239,773 unique valid addresses (ETH 6,345,326; BNB 1,605,794; Polygon 194,783; BTC 49,320; Avalanche 44,550), 7 duplicates, 1,760,196 quarantined, 62 categories",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "pr-905-266b5a6dd70e",
+              "verified_at": "2027-01-02T11:25:55+00:00",
+              "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+              "summary": "The shared count separates current public pairs, overlapping classifications and evidence references. PR and main CI passed. The #905 deployment smoke was skipped. Later main #960 passed smoke. A production recount is still needed.",
+              "tests": [
+                {
+                  "command": "git merge-base --is-ancestor 266b5a6dd70e448b18691644c867ce786eec32ab 2b7909f969f6a142eaf6a696ff4862d1e248ea59",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check 2b7909f969f6a142eaf6a696ff4862d1e248ea59^1...266b5a6dd70e448b18691644c867ce786eec32ab",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git merge-base --is-ancestor 2b7909f969f6a142eaf6a696ff4862d1e248ea59 20f3bbdc13be49dd920c3ac9fe27d637775fb167",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657188"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657189"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657185"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657261"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "266b5a6dd70e448b18691644c867ce786eec32ab",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657247"
+                  }
+                ]
+              },
+              "pull_request": 905,
+              "branch": "fix/s13-12-address-quality-audit"
+            }
+          ]
         },
         {
           "id": "S13.13",
@@ -10449,14 +11562,14 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2027-01-01",
+    "updated": "2027-01-02",
     "total_entries": 556,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 88.92,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 89.65,
+    "subtask_weighted_completion_pct": 89.88,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,9 +11578,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 147,
+      "TESTING": 148,
       "ACCEPTED": 189,
-      "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
     }

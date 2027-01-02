@@ -1,13 +1,13 @@
 # Launch readiness and the four completion metrics
 
-Generated from the tracker of 2027-01-01 by `scripts/requirements_trace.py`. Do not edit by hand.
+Generated from the tracker of 2027-01-02 by `scripts/requirements_trace.py`. Do not edit by hand.
 
 **Launch-ready: NO.** AMLPro is not declared launch-ready until every critical gate below passes.
 
 | Metric | Value | Numerator / denominator | Definition |
 |---|---|---|---|
 | Canonical roadmap completion | 88.92% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
-| Granular feature coverage | 82.2% | 157 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
+| Granular feature coverage | 84.82% | 162 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
 | Production acceptance | 58.27% | 324 / 556 entries (parents only: 63.38%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
 | Commercial launch readiness | 20.0% | 3 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
 

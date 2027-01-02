@@ -1584,14 +1584,15 @@
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
     "S10.8",
-    "S10.15"
+    "S10.15",
+    "S10.8.02"
    ],
    "priority": "P0",
    "provenance_required": true,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
    "assessment": {
-    "classification": "Missing",
-    "basis": "2027-01-01 code check: no permitted wallet-mentions index exists; S10.8 covers IOC-to-wallet pivots from feeds only."
+    "classification": "Implemented but Unverified",
+    "basis": "#903. A validated network and address scope local approved datasets. A separate document comparison needs consent. Signed-in production verification is pending."
    },
    "gap_task": "S10.8.02"
   },
@@ -1603,14 +1604,15 @@
    "requirement": "Match — S10.8 Exact canonical address plus source-stated chain Near-match and when available; ambiguous mention marked ambiguous chain tests; ambiguous. No fuzzy identity matching or automatic exact evidence version. person name extraction.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S10.8"
+    "S10.8",
+    "S10.8.02"
    ],
    "priority": "P0",
    "provenance_required": true,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
    "assessment": {
-    "classification": "Missing",
-    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+    "classification": "Implemented but Unverified",
+    "basis": "#903. Canonical matches retain the source network. Unknown network mentions stay ambiguous and cannot identify a person. Signed-in production verification is pending."
    },
    "gap_task": "S10.8.02"
   },
@@ -1622,14 +1624,15 @@
    "requirement": "Evidence record — Store source ID, original URL, publication/retrieval Every returned result S10.14.04 date, permitted excerpt, evidence digest, licence, opens evidence, not reliability, known gaps and review status. fabricated summary.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S10.14.04"
+    "S10.14.04",
+    "S10.8.02"
    ],
    "priority": "P0",
    "provenance_required": true,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
    "assessment": {
-    "classification": "Missing",
-    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+    "classification": "Implemented but Unverified",
+    "basis": "#903. Original links, record hashes, known dates and citation checks preserve attribution. Missing dates remain unknown. Signed-in production verification is pending."
    },
    "gap_task": "S10.8.02"
   },
@@ -1641,14 +1644,15 @@
    "requirement": "Dedup — S10.12 Group mirrored sources by origin/hash; distinguish Ten copies of one independent corroboration from repeats; retain advisory count as one conflicting claims and corrections. origin.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S10.12"
+    "S10.12",
+    "S10.8.02"
    ],
    "priority": "P0",
    "provenance_required": true,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
    "assessment": {
-    "classification": "Missing",
-    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+    "classification": "Implemented but Unverified",
+    "basis": "#903. Ten mirrors count once in tests. Corrections and contradictory claims are preserved. Signed-in production verification is pending."
    },
    "gap_task": "S10.8.02"
   },
@@ -1660,14 +1664,15 @@
    "requirement": "Search UI — S10.7 Search result cards with source class, date and No result means no match entity/role claim scope; filters and direct citation to in queried sources, not case. safe wallet.",
    "acceptance": "As written in the requirement (method and acceptance columns of the PDF row).",
    "task_refs": [
-    "S10.7"
+    "S10.7",
+    "S10.8.02"
    ],
    "priority": "P0",
    "provenance_required": true,
    "production_check": "Dated check on https://amlpro-intelligence.up.railway.app with an authorised account and real permitted public data: record build, role, UTC time, input, expected and observed result, coverage and limitations.",
    "assessment": {
-    "classification": "Missing",
-    "basis": "Depends on the wallet-mentions index (IOC-W01), which does not exist."
+    "classification": "Implemented but Unverified",
+    "basis": "#903. The OSINT desk shows searched sources, limitations and empty results. Case references require the correct network and access. Signed-in production verification is pending."
    },
    "gap_task": "S10.8.02"
   },
