@@ -1,5 +1,16 @@
 # AMLPro Master Execution Status
 
+## Recovery checkpoint 2027-01-02 01:00 UTC (Claude session)
+
+Base: main `55bdc9f7` (after #941). Overall 87.98%; production acceptance 276 of 556 (49.64%). No open PRs from this session.
+
+- Merged since the 21:00 checkpoint: #935 (15 entries), #936 (single alert shows its escalation), #937 (S6.18.01/.02, S6.16.02, S7.16.03), #939 (knowledge-graph dates with a time), #940 (S6.15.01), #941 (loss checks read internal native transfers).
+- Still blocked on production: every evidence upload answers 503 (ClamAV not answering; /status shows Cases and evidence degraded). Another agent's #938 works on the scanner reply; not touched.
+- The owner's investigator password was removed from the scratchpad after the 00:30 check; further production checks need it again.
+- Waiting: S10.15.02 (roninchain.com watch baseline 2027-01-01 22:09 UTC; needs a real change); S8.19.04 recheck of the ETH entry after #941 is deployed (expected consistent); S6.13.01 pending-transfer alert (enabled on the QA watch before it ended; none seen).
+- QA records on production (all "QA test (Claude)"): cases AML-20261231-41EED9B2, AML-20270101-C3EDEC38 (case alert rule 0.25 h), AML-20270101-E68F18F9 (loss entries, EX-001/EX-002, report R1/R2); customers CUS-5A5435EC56 and CUS-ECFA28933C; domain watch roninchain.com; the QA watch ended 2027-01-01.
+- Next eligible: S8.17.01/.05 when uploads work; S10.15.02 after a change; otherwise owner, outside reviewers or real events.
+
 ## Recovery checkpoint 2027-01-01 21:00 UTC (Claude session, evening)
 
 Base: main `a34748b7` (after #933); this checkpoint travels with #934 (S10.10). Overall 87.61% → 87.98%; production acceptance 234 → 256 of 556 entries after #934.
