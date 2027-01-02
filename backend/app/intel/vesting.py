@@ -27,8 +27,18 @@ WALLET_NOTE = ("The total is what the wallet holds now plus what it already rele
 SABLIER_NOTE = "The contract says by its own name that it is Sablier. AMLPro does not check that against Sablier's list of contracts."
 
 
+EPOCH = "1970-01-01T00:00:00+00:00"
+ZERO_START_NOTE = ("The contract's start is 0, that is 1 January 1970, so its whole schedule lies in the past and everything it holds "
+                   "counts as vested. A wallet set up this way releases at once whatever is sent to it.")
+
+
 def _when(stamp: int | None) -> str | None:
     return ts_iso(stamp) if stamp and stamp < 1 << 34 else None
+
+
+def _moment(stamp: int | None) -> str | None:
+    """Like _when, but a time of 0 read from the contract is 1 January 1970, not unknown."""
+    return EPOCH if stamp == 0 else _when(stamp)
 
 
 def _view(unit: dict, **raw) -> dict:
@@ -50,11 +60,12 @@ async def _wallet(adapter, address: str, coin: str | None, block: str, now: int)
     moments = sorted({first + (end - first) * i // POINTS for i in range(1, POINTS + 1)}) if end > now and end < 1 << 34 else []
     later = await asyncio.gather(*(vested_at(t) for t in moments), return_exceptions=True)
     owner = await _address(adapter, address, "owner()", None, block) or await _address(adapter, address, "beneficiary()", None, block)
-    return {"form": "OpenZeppelin VestingWallet", "token": unit, "recipient": owner, "sender": None, "start": _when(start), "cliff": _when(await value(adapter, address, "cliff()", block=block)), "end": _when(end),
+    return {"form": "OpenZeppelin VestingWallet", "token": unit, "recipient": owner, "sender": None, "start": _moment(start), "cliff": _when(await value(adapter, address, "cliff()", block=block)), "end": _moment(end),
             "status": "not started" if now < start else "ended" if now >= end else "running", "cancelable": None,
             "amounts": _view(unit, total=total, vested=vested, released=released, ready=max(0, vested - released), locked=None if total is None else max(0, total - vested)),
             "later": [{"time": _when(t), "vested": None if isinstance(v, BaseException) or v is None or unit["decimals"] is None else scaled(v, unit["decimals"])} for t, v in zip(moments, later)],
-            "form_notes": [WALLET_NOTE] + ([] if total else ["The wallet holds and released none of this token. It may hold another one: enter that token's address."])}
+            "form_notes": [WALLET_NOTE] + ([ZERO_START_NOTE] if start == 0 else []) +
+                          ([] if total else ["The wallet holds and released none of this token. It may hold another one: enter that token's address."])}
 
 
 async def _stream(adapter, address: str, stream: int | None, block: str) -> dict | None:
