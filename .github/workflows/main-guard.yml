@@ -1,6 +1,6 @@
 name: Main guard
 
-# Stand-in for the main branch ruleset, which GitHub Free does not enforce on a private repository. Every commit that reaches main must come
+# Second check beside the main branch ruleset, which GitHub Free enforces only while the repository is public. Every commit that reaches main must come
 # from a merged pull request whose last commit passed the six required checks and already held the main it was merged into. Otherwise this check
 # turns red, GitHub tells the owner by email, and Railway does not deploy a commit whose checks failed.
 on:

@@ -57,7 +57,7 @@ def test_every_rule_has_an_entry_with_all_fields():
         for field in ("ordinary", "limitations", "nextChecks"):
             assert entry[field] and all(x.strip() for x in entry[field]), (entry["id"], field)
         assert entry["example"].startswith("Invented example")
-        assert not {"sourceUrl", "sourceLabel"} & set(entry)  # the repository is private: no file names or links to it in the page
+        assert not {"sourceUrl", "sourceLabel"} & set(entry)  # the page gives no file names of the repository and no links to it
 
 
 def test_behaviour_thresholds_match_code():

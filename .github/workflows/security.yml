@@ -1,6 +1,6 @@
 name: AMLPro Security Checks
 
-# The repository is private on GitHub Free (since 2027-01-02): 2,000 minutes a month. Main Guard proves that a merged commit was tested on its pull request.
+# Kept small so that it also fits a private repository on GitHub Free (2,000 minutes a month). Main Guard proves that a merged commit was tested on its pull request.
 on:
   pull_request:
     branches:
