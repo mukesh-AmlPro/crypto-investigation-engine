@@ -5,8 +5,10 @@ const read = name => require('node:fs').readFileSync(require('node:path').join(_
 const vm = require('node:vm');
 const source = read('monitoring.js');
 const esc = value => String(value).replaceAll('<', '&lt;');
+const outcomes = source.slice(source.indexOf('  const OUTCOMES = {'), source.indexOf('  function showResolveForm('));
 const ctx = {e: esc, fmtTime: value => 'T' + value, sevClass: () => '', addrLink: () => '', assigneeSelect: () => '',
   flaggedSummary: () => '', behaviourExplanation: () => '', confirmationSummary: () => '', chainCheckHtml: () => '', alertTransaction: () => ''};
+vm.runInNewContext(outcomes.replaceAll('  const ', 'var '), ctx);
 vm.runInNewContext(source.slice(source.indexOf('function escalationBadge'), source.indexOf('}', source.indexOf('Create case</button>`) +'))) + '}', ctx);
 vm.runInNewContext(source.slice(source.indexOf('function muteFormHtml'), source.indexOf('async function loadMutes')), ctx);
 
@@ -46,4 +48,22 @@ test('overdue and escalated alerts are marked, and escalation is offered once', 
   assert.match(row({escalated_at: 'x', kind: 'overdue'}), /data-act="escalate"/);
   assert.doesNotMatch(row({escalated_at: 'x', kind: 'manual', by: 'm'}), /data-act="escalate"/);
   assert.doesNotMatch(row({}, 'resolved'), /data-act="escalate"/);
+});
+
+test('closing an alert asks for an outcome and a reason (M03-09)', () => {
+  const form = ctx.resolveFormHtml('a"1');
+  assert.match(form, /data-resolve-form=/);
+  assert.match(form, /name="outcome" required/);
+  assert.match(form, /name="reason" minlength="5" maxlength="1000" required/);
+  for (const kind of ['confirmed', 'false_positive', 'undetermined']) assert.ok(form.includes(`value="${kind}"`), kind);
+  assert.match(source, /if \(act === 'resolved' && \(currentAlertItems\.find\(a => a\.id === id\) \|\| \{\}\)\.severity !== 'low'\) return showResolveForm\(id\);/);
+  assert.match(source, /Object\.assign\(changes, \{outcome, reason\}\)/);
+});
+
+test('an alert shows why it has its severity, its rules and every outcome', () => {
+  const html = ctx.alertRow({id: 'a', severity: 'medium', alert_type: 'x', status: 'resolved', title: 't', why_this_severity: 'A <pattern>.', rule_version: 'abc123',
+    outcomes: [{outcome: 'false_positive', reason: 'own <wallet>', set_by: 'me', set_at: '1'}, {outcome: 'confirmed', reason: 'second look', set_by: 'you', set_at: '2'}]}).join('');
+  assert.match(html, /<b>Why medium:<\/b> A &lt;pattern>\. Rules version abc123\./);
+  assert.match(html, /False positive: nothing of concern\.<\/b> own &lt;wallet> \(me, T1\)[\s\S]*Confirmed: it needed the review\.<\/b> second look \(you, T2\)/);
+  assert.match(html, /data-act="record">Save as a record/);
 });

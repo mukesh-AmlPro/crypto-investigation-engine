@@ -113,6 +113,19 @@ def test_a_reviewed_file_is_installed_once(tmp_path, monkeypatch):
     assert [p.name for p in sorted((tmp_path / "new").iterdir())] == ["ethereum.aidx", "ethereum.sha256"]
 
 
+def test_another_name_in_the_release_is_enough(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMLPRO_ADDRESS_INDEX_DIR", str(tmp_path / "named"))
+    asked = []
+
+    def answer(request):
+        asked.append(request.url.path.rsplit("/", 1)[-1])
+        return httpx.Response(404) if asked[-1] == "ethereum.aidx" else _hop(request)
+    _serve(monkeypatch, answer)
+    assert address_index.install({**ENTRY, "also_named": ["Unconfirmed.1.crdownload"]}, RELEASE) == "installed" and asked[:2] == ["ethereum.aidx", "Unconfirmed.1.crdownload"]
+    with pytest.raises(httpx.HTTPStatusError):
+        address_index.install({**ENTRY, "sha256": "1" * 64, "also_named": ["ethereum.aidx"]}, RELEASE)
+
+
 @pytest.mark.parametrize("change,answer,error", [
     ({"sha256": "0" * 64}, _hop, ValueError), ({"bytes": ENTRY["bytes"] - 1}, _hop, address_index.Refused), ({"bytes": ENTRY["bytes"] + 1}, _hop, ValueError),
     ({"records": 5}, _hop, address_index.Refused), ({}, lambda r: httpx.Response(302, headers={"location": "https://evil.example/x"}), address_index.Refused),
@@ -147,6 +160,25 @@ def test_a_network_failure_is_tried_again_and_a_refusal_is_not(tmp_path, monkeyp
     shutil.rmtree(tmp_path / "again")
     state = address_index.refresh(waits.append)["files"][0]
     assert state["status"] == "refused" and waits == [] and "known hosts" in state["reason"]
+
+
+def test_a_release_that_comes_later_is_still_found(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMLPRO_ADDRESS_INDEX_DIR", str(tmp_path / "late"))
+    monkeypatch.setattr(address_index, "wanted", lambda: {"release": RELEASE, "files": [ENTRY]})
+    monkeypatch.setattr(address_index, "_thread", None)
+    there, waits = [], []
+
+    def pause(seconds):
+        waits.append(seconds)
+        if seconds == address_index.LATER:
+            there.append(True)
+    monkeypatch.setattr(address_index.time, "sleep", pause)
+    monkeypatch.setattr(address_index.refresh, "__defaults__", (pause,))
+    _serve(monkeypatch, lambda r: _hop(r) if there else httpx.Response(404))
+    counted = []
+    assert address_index.start(lambda: counted.append(1))
+    address_index._thread.join(10)
+    assert waits == [60, 600, 3600, address_index.LATER] and counted == [1, 1] and address_index.status()["files"][0]["status"] == "ready"
 
 
 def test_the_reviewed_list_is_complete():

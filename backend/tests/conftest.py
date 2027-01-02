@@ -17,6 +17,7 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(chain_base, "PACING", False)
     monkeypatch.setattr(chain_base, "RETRY_DELAY_SCALE", 0.0)
     chain_base._BREAKER.clear()
+    chain_base._RESTING.clear()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("AMLPRO_STABLECOIN_READINGS", "off")  # monitoring cycles in tests must not read real chains

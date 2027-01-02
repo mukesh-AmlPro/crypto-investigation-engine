@@ -332,7 +332,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "destination_priority": funding.destination_priority(real, a, cp_labels, cp_screens),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
-        "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
+        "risk": risk.assess(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(real), "complete_history": value_complete},
                                  counterparties=summary["counterparties"],
                                  last_seen=max((t["timestamp"] for t in real if t.get("timestamp")), default=None)),

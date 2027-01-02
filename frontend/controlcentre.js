@@ -50,13 +50,28 @@
   }
 
   // S6.12: measured time from an observed transfer to AMLPro's alert, per network.
+  // Trouble that the Super Admins got an e-mail about and that is not over (S04-09).
+  function noticesHtml(list) {
+    return (list || []).length ? '<div class="message error" role="status"><b>Not working now</b><ul>' + list.map(n => '<li>' + e(n.subject) + ', since ' + e(n.began_at) + (n.sent ? '' : '. No e-mail was sent: no e-mail provider is set up, or it failed') + '</li>').join('') + '</ul></div>' : '';
+  }
+  // Messages about alerts that never arrived (M04-03). The alerts themselves are in the app.
+  function failedHtml(f) {
+    if (!f) return '';
+    return '<h3>Alert messages that did not arrive</h3><p class="hint">' + e(f.failed) + ' failed for good, ' + e(f.waiting) + ' waiting to be sent or tried again. ' + e(f.note) + '</p>' +
+      ((f.items || []).length ? table(['Last try', 'Alert', 'Severity', 'Channel', 'Owner', 'Tries', 'Result'], f.items.map(x => [e(x.last_attempt_at), e(x.title), e(x.severity), e([x.kind || 'removed channel', x.label].filter(Boolean).join(' · ')), e(x.owner || '—'), e(x.attempts), e(x.status)])) : '');
+  }
   function latencyHtml(l) {
     if (!l) return '';
     const sec = v => v === null || v === undefined ? '—' : (v >= 120 ? (v / 60).toFixed(1) + ' min' : v + ' s');
     return '<h3>Alert delay · last ' + e(l.window_days) + ' days</h3>' +
-      ((l.networks || []).length ? table(['Network', 'Measured alerts', 'Median', '90th percentile', 'Worst', 'Not measurable'],
-        l.networks.map(n => [e(n.network), e(n.measured), e(sec(n.median_seconds)), e(sec(n.p90_seconds)), e(sec(n.max_seconds)), e(n.unmeasured)]))
-        : '<p class="hint">No monitoring alerts in this period.</p>') +
+      ((l.networks || []).length ? table(['Network', 'Measured alerts', 'Median', '90th percentile', '95th', '99th', 'Worst', 'Proposed target', 'Within target', 'Not measurable'],
+        l.networks.map(n => [e(n.network), e(n.measured), e(sec(n.median_seconds)), e(sec(n.p90_seconds)), e(sec(n.p95_seconds)), e(sec(n.p99_seconds)), e(sec(n.max_seconds)), e(sec(n.target_seconds)), n.within_target_percent === null || n.within_target_percent === undefined ? '—' : e(n.within_target_percent) + '%', e(n.unmeasured)]))
+        : '<p class="hint">No monitoring alerts in this period.</p>') + (l.target_note ? '<p class="hint">' + e(l.target_note) + '</p>' : '') +
+      ((l.sources || []).length ? '<h4>By data source</h4>' + table(['Source', 'Measured alerts', 'Median', '95th percentile', '99th', 'Worst'], l.sources.map(s => [e(s.source), e(s.measured), e(sec(s.median_seconds)), e(sec(s.p95_seconds)), e(sec(s.p99_seconds)), e(sec(s.max_seconds))])) : '') +
+      (l.steps ? '<h4>After the alert</h4>' + table(['Step', 'Measured', 'Median', '95th percentile'], Object.entries({alert_to_first_message: 'First message delivered', alert_to_acknowledged: 'Acknowledged', alert_to_resolved: 'Resolved'}).map(([k, name]) => [e(name), e(l.steps[k].measured), e(sec(l.steps[k].median_seconds)), e(sec(l.steps[k].p95_seconds))])) : '') +
+      (l.workload ? '<h4>Work that waits</h4>' + table(['Measure', 'Count', 'Median', '95th percentile'], [
+        ['Alerts for one person on one day', e(l.workload.alerts_per_person_and_day.days_with_alerts) + ' person-days', e(l.workload.alerts_per_person_and_day.median ?? '—'), e(l.workload.alerts_per_person_and_day.p95 ?? '—')],
+        ['Age of open alerts, in hours', e(l.workload.open_alert_age_hours.open) + ' open', e(l.workload.open_alert_age_hours.median ?? '—'), e(l.workload.open_alert_age_hours.p95 ?? '—')]]) : '') +
       '<p class="hint">' + e(l.basis || '') + '. ' + e(l.note || '') + '</p>';
   }
 
@@ -93,7 +108,7 @@
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
         '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>';
-      $('ccLimits').innerHTML = providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency);
+      $('ccLimits').innerHTML = noticesHtml(d.notices) + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + failedHtml(d.failed_deliveries);
       $('ccRegister').innerHTML = capacityRegisterHtml(d.capacity_register); $('ccRules').innerHTML = ruleEffectivenessHtml(d.rule_effectiveness);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',

@@ -337,10 +337,10 @@
         d.transaction.source_url);
       $('scTxResult').innerHTML = '<p>' + txLink(network, d.tx_hash) + ' · ' + d.addresses_screened +
         ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
-        '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
+        '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' + (d.executed === false ? '<p class="message error">This transaction failed. Nothing moved; the addresses are only named in it.</p>' : '') +
         '<p>' + (counts || 'No screening results') + '</p>' +
-        (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
-          addrLink(network, r.address, r.address), screeningBadge(r.status) + ruleSummary(r),
+        (d.results.length ? table(['Address', 'Role in the transaction', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
+          addrLink(network, r.address, r.address), e((r.roles || []).join(', ') || 'not known'), screeningBadge(r.status) + ruleSummary(r),
           e(r.reasons.concat(r.data_gaps || []).join(' ')), freshnessIndicator(r.sanctions) + sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +

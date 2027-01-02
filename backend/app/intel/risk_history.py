@@ -15,6 +15,7 @@ from app.chains.base import now_iso
 from app.chains.registry import ALL_NETWORKS, describe, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
+from app.intel import risk
 from app.intel.labels import norm
 
 router = APIRouter(prefix="/history", tags=["Risk assessment history"])
@@ -167,7 +168,7 @@ def _changes(previous: dict[str, Any] | None, current: dict[str, Any]) -> dict[s
         if fields:
             factor_changes.append({"factor": name, "changes": fields})
     ignored = {"id", "scope", "network", "address", "methodology_version", "score", "band",
-               "factors", "overrides", "floors", "created_at", "changes_from_previous"}
+               "factors", "overrides", "floors", "created_at", "changes_from_previous", "inputs", "inputs_sha256"}
     details_changes = [{"field": key, "from": previous.get(key), "to": current.get(key)}
                        for key in sorted((set(previous) | set(current)) - ignored)
                        if previous.get(key) != current.get(key)]
@@ -237,6 +238,8 @@ def risk_assessment_history(network: str, address: str,
             item["expired"] = now_dt > created + timedelta(days=days)
         except ValueError:
             item["valid_until"], item["expired"] = None, True
+        if scope == "wallet":
+            item["repeated"] = risk.same_score_again(item)
     return {"items": result, "has_more": has_more, "scope": scope, "validity_days": days,
             "current_assessment_valid": bool(result) and not result[0]["expired"],
             "note": f"History contains saved {scope} risk assessments for this tenant; it does not establish wrongdoing or prove data completeness."}

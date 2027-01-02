@@ -12,7 +12,9 @@ Outbound rules (docs/SECURITY_BOUNDARIES.md, "User-supplied URLs"):
 * Generic webhooks are signed: X-AMLPro-Signature = sha256=HMAC(signing secret, timestamp + "." + body).
   The signing secret is shown once, when the channel is created.
 
-Delivery is best effort: the in-app alert always exists; a failed delivery is recorded on the channel.
+Messages leave from a saved queue (final roadmap M03-06, M04-03): the alert and one row for each message are saved first, and nothing is
+sent before that commit. A message that was being sent when the server stopped is sent again and says that it can be a repeat. The in-app
+alert always exists; a message that failed for good stays in the list of failed deliveries.
 """
 from __future__ import annotations
 
@@ -59,6 +61,8 @@ def ensure_schema(db):
         config_enc TEXT NOT NULL, hint TEXT NOT NULL, min_severity TEXT NOT NULL DEFAULT 'high',
         enabled INTEGER NOT NULL DEFAULT 1, last_status TEXT, last_sent_at TEXT, created_at TEXT NOT NULL)""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_alert_channels_user ON alert_channels(user_id)")
+    if "brief" not in {r[1] for r in db.execute("PRAGMA table_info(alert_channels)")}:
+        db.execute("ALTER TABLE alert_channels ADD COLUMN brief INTEGER NOT NULL DEFAULT 0")
 
 
 # ------------------------------------------------------------------------------------------- validation
@@ -125,10 +129,24 @@ def build_config(kind: str, target: str, chat_id: str | None) -> tuple[dict, str
 
 # --------------------------------------------------------------------------------------------- delivery
 
+REPEAT = "This message can be a repeat: the server stopped while it was being sent."
+
+
+def alert_link(alert: dict) -> str:
+    from app.intel.monitoring import dashboard_url
+    base = dashboard_url()
+    return f"{base}?alert={alert['id']}#watchlist" if base and alert.get("id") else ""
+
+
 def alert_text(alert: dict) -> str:
+    """The title, network, address and transaction of the alert, never its details, labels or notes. A brief channel gets the severity and a link only (M03-07)."""
+    if alert.get("brief"):
+        return (f"AMLPro: a new alert ({str(alert.get('severity', '')).upper()}).\n{alert_link(alert) or 'Open AMLPro → Watchlist → Alerts to review it.'}"
+                + (f"\n{REPEAT}" if alert.get("may_repeat") else ""))
     return (f"AMLPro alert ({str(alert.get('severity', '')).upper()}): {alert.get('title', '')}\n"
             f"Network: {alert.get('network', '')}\nAddress: {alert.get('address', '')}\n"
-            f"Transaction: {alert.get('tx_hash') or '-'}\nOpen AMLPro → Watchlist → Alerts to review it.")
+            f"Transaction: {alert.get('tx_hash') or '-'}\nOpen AMLPro → Watchlist → Alerts to review it."
+            + (f"\n{REPEAT}" if alert.get("may_repeat") else ""))
 
 
 def teams_card(alert: dict) -> dict:
@@ -140,8 +158,8 @@ def teams_card(alert: dict) -> dict:
 
 
 def alert_payload(alert: dict) -> dict:
-    keys = ("id", "alert_type", "severity", "title", "network", "address", "tx_hash", "created_at")
-    return {"event": "monitoring.alert", **{k: alert.get(k) for k in keys}}
+    keys = ("id", "severity", "created_at") if alert.get("brief") else ("id", "alert_type", "severity", "title", "network", "address", "tx_hash", "created_at")
+    return {"event": "monitoring.alert", **{k: alert.get(k) for k in keys}, **({"may_repeat": True} if alert.get("may_repeat") else {})}
 
 
 def sign(secret: str, timestamp: str, body: bytes) -> str:
@@ -182,6 +200,8 @@ def send(kind: str, config: dict, alert: dict, client: httpx.Client | None = Non
 
 
 RETRY_DELAYS_SECONDS = (60, 300, 1800)   # S6.18: up to three retries after the first attempt
+LEASE_SECONDS = 120      # a message that is being sent belongs to one sender for this long
+EMAIL = "email"          # the row of the e-mail to the owner of the alert
 
 
 def _ensure_delivery_schema(db) -> None:
@@ -215,31 +235,67 @@ def _record_delivery(db, alert_id: str, channel_id: str, status: str) -> None:
                (alert_id, channel_id, attempts, status, stamp, retry_at, stamp if status == "ok" else None))
 
 
-def retry_due(client: httpx.Client | None = None, now: float | None = None) -> int:
-    """Re-send failed channel deliveries whose retry time has come. Called by the monitoring loop."""
-    stamp = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() if now is None else now))
-    resent = 0
+def _time(now: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now))
+
+
+def _queue(db, alert_id: str, channel_id: str) -> None:
+    _ensure_delivery_schema(db)
+    stamp = _time(time.time())
+    db.execute("INSERT OR IGNORE INTO alert_deliveries (alert_id, channel_id, attempts, status, last_attempt_at, next_retry_at) VALUES (?,?,0,'queued',?,?)",
+               (alert_id, channel_id, stamp, stamp))
+    db.after_commit(send_due)
+
+
+def _claim(now: float) -> tuple | None:
+    """Take the next message that is due, and save that it is being sent before anything leaves."""
     with connect() as db:
         ensure_schema(db)
         _ensure_delivery_schema(db)
-        due = db.execute("""SELECT d.alert_id, d.channel_id FROM alert_deliveries d
-                            WHERE d.next_retry_at IS NOT NULL AND d.next_retry_at<=? AND d.delivered_at IS NULL
-                            LIMIT 100""", (stamp,)).fetchall()
-        for item in due:
-            channel = db.execute("SELECT * FROM alert_channels WHERE id=? AND enabled=1", (item["channel_id"],)).fetchone()
-            alert = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (item["alert_id"],)).fetchone()
-            if channel is None or alert is None:
-                db.execute("UPDATE alert_deliveries SET next_retry_at=NULL, status='abandoned: channel or alert removed' "
-                           "WHERE alert_id=? AND channel_id=?", (item["alert_id"], item["channel_id"]))
-                continue
-            try:
-                status = send(channel["kind"], json.loads(decrypt_text(channel["config_enc"])), dict(alert), client)
-            except Exception as exc:  # noqa: BLE001
-                status = f"error: {type(exc).__name__}"
-            _record_delivery(db, item["alert_id"], item["channel_id"], status)
-            db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), channel["id"]))
-            resent += status == "ok"
-    return resent
+        db.execute("BEGIN IMMEDIATE")
+        item = db.execute("""SELECT alert_id, channel_id, status FROM alert_deliveries WHERE next_retry_at IS NOT NULL AND next_retry_at<=? AND delivered_at IS NULL
+                             ORDER BY next_retry_at, alert_id, channel_id LIMIT 1""", (_time(now),)).fetchone()
+        if item is None:
+            return None
+        key = (item["alert_id"], item["channel_id"])
+        alert = db.execute("SELECT * FROM monitor_alerts WHERE id=?", key[:1]).fetchone()
+        channel = None if key[1] == EMAIL else db.execute("SELECT * FROM alert_channels WHERE id=? AND enabled=1", key[1:]).fetchone()
+        if alert is None or (channel is None and key[1] != EMAIL):
+            db.execute("UPDATE alert_deliveries SET next_retry_at=NULL, status='abandoned: channel or alert removed' WHERE alert_id=? AND channel_id=?", key)
+            return key, None, None
+        db.execute("UPDATE alert_deliveries SET status='sending', next_retry_at=? WHERE alert_id=? AND channel_id=?", (_time(max(now, time.time()) + LEASE_SECONDS), *key))
+        return key, {**dict(alert), **({"may_repeat": True} if item["status"] == "sending" else {}), "brief": bool(channel and channel["brief"])}, channel and dict(channel)
+
+
+def send_due(client: httpx.Client | None = None, now: float | None = None) -> int:
+    """Send every queued message that is due, each outside a database transaction. Called after the commit that raised the alert and by the monitoring loop."""
+    sent = 0
+    for _ in range(500):
+        found = _claim(time.time() if now is None else now)
+        if found is None:
+            break
+        key, alert, channel = found
+        if alert is None:
+            continue
+        try:
+            if channel:
+                status = send(channel["kind"], json.loads(decrypt_text(channel["config_enc"])), alert, client)
+            else:
+                from app.intel.monitoring import send_alert_email
+                status = send_alert_email(alert)
+        except Exception as exc:  # noqa: BLE001 - a broken channel must not stop monitoring
+            status = f"error: {type(exc).__name__}"
+        if status != "ok":
+            log.warning("alert channel %s delivery failed: %s", key[1], status)
+        with connect() as db:
+            _record_delivery(db, *key, status)
+            if channel:
+                db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), channel["id"]))
+        sent += status == "ok"
+    return sent
+
+
+retry_due = send_due
 
 
 def deliveries_for(db, alert_id: str) -> list[dict]:
@@ -247,34 +303,34 @@ def deliveries_for(db, alert_id: str) -> list[dict]:
     ensure_schema(db)
     rows = db.execute("""SELECT d.*, c.kind, c.label FROM alert_deliveries d LEFT JOIN alert_channels c ON c.id=d.channel_id
                          WHERE d.alert_id=? ORDER BY c.label""", (alert_id,)).fetchall()
-    return [{"channel": r["label"] or r["kind"] or "removed channel", "kind": r["kind"], "attempts": r["attempts"],
+    return [{"channel": r["label"] or r["kind"] or ("E-mail" if r["channel_id"] == EMAIL else "removed channel"), "kind": r["kind"] or (EMAIL if r["channel_id"] == EMAIL else None), "attempts": r["attempts"],
              "status": r["status"], "last_attempt_at": r["last_attempt_at"], "next_retry_at": r["next_retry_at"],
              "delivered_at": r["delivered_at"]} for r in rows]
 
 
-def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = None, kinds: tuple | None = None) -> int:
-    """Send an alert to every enabled channel of its owner at or above the channel's severity (only channels of `kinds` if given)."""
+def deliver(db, owner_user_id: str, alert: dict, kinds: tuple | None = None) -> int:
+    """Queue an alert for every enabled channel of its owner at or above the channel's severity (only channels of `kinds` if given). It is sent after the commit."""
     ensure_schema(db)
     from app.features import is_enabled  # switched off by the Super Admin → in-app alerts only
     if not is_enabled(db, alert.get("tenant_id") or "default", "alert_channels"):
         return 0
     rows = db.execute("SELECT * FROM alert_channels WHERE user_id=? AND enabled=1", (owner_user_id,)).fetchall()
-    sent = 0
-    for row in rows:
-        if SEVERITY.get(alert.get("severity"), 0) < SEVERITY.get(row["min_severity"], 3) or (kinds and row["kind"] not in kinds):
-            continue
-        try:
-            status = send(row["kind"], json.loads(decrypt_text(row["config_enc"])), alert, client)
-        except Exception as exc:  # a broken channel must not stop monitoring
-            status = f"error: {type(exc).__name__}"
-        if status == "ok":
-            sent += 1
-        else:
-            log.warning("alert channel %s delivery failed: %s", row["id"], status)
-        db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), row["id"]))
-        if alert.get("id"):
-            _record_delivery(db, alert["id"], row["id"], status)
-    return sent
+    wanted = [r for r in rows if SEVERITY.get(alert.get("severity"), 0) >= SEVERITY.get(r["min_severity"], 3) and (not kinds or r["kind"] in kinds)]
+    for row in wanted:
+        _queue(db, alert["id"], row["id"])
+    return len(wanted)
+
+
+def failed(db, tenant_id: str, limit: int = 100) -> dict:
+    """Messages that will not be tried again, newest first. Neither the target nor the text of the message is shown."""
+    ensure_schema(db)
+    _ensure_delivery_schema(db)
+    where = "FROM alert_deliveries d JOIN monitor_alerts a ON a.id=d.alert_id LEFT JOIN alert_channels c ON c.id=d.channel_id LEFT JOIN users u ON u.id=a.owner_user_id WHERE a.tenant_id=? AND d.delivered_at IS NULL"
+    rows = db.execute(f"""SELECT d.alert_id, a.title, a.severity, a.created_at, CASE WHEN d.channel_id='{EMAIL}' THEN 'email' ELSE c.kind END AS kind, c.label, u.email AS owner,
+                          d.attempts, d.status, d.last_attempt_at {where} AND d.next_retry_at IS NULL ORDER BY d.last_attempt_at DESC, d.alert_id LIMIT ?""", (tenant_id, limit)).fetchall()
+    total, waiting = (db.execute(f"SELECT COUNT(*) {where} AND d.next_retry_at IS {x}", (tenant_id,)).fetchone()[0] for x in ("NULL", "NOT NULL"))
+    return {"items": [dict(r) for r in rows], "failed": total, "waiting": waiting,
+            "note": "The alerts themselves are all in AMLPro. These messages about them did not arrive: the channel refused them, or every retry failed."}
 
 
 # ----------------------------------------------------------------------------------------------- routes
@@ -286,6 +342,7 @@ class ChannelIn(BaseModel):
     target: str = Field(min_length=10, max_length=500)
     chat_id: str | None = Field(default=None, max_length=40)
     min_severity: str = Field(default="high", pattern="^(low|medium|high|critical)$")
+    brief: bool = False      # only the severity and a link leave AMLPro
 
 
 class ChannelPatch(BaseModel):
@@ -293,11 +350,12 @@ class ChannelPatch(BaseModel):
     label: str | None = Field(default=None, max_length=60)
     min_severity: str | None = Field(default=None, pattern="^(low|medium|high|critical)$")
     enabled: bool | None = None
+    brief: bool | None = None
 
 
 def public(row) -> dict:
     return {"id": row["id"], "kind": row["kind"], "label": row["label"], "hint": row["hint"],
-            "min_severity": row["min_severity"], "enabled": bool(row["enabled"]), "last_status": row["last_status"],
+            "min_severity": row["min_severity"], "enabled": bool(row["enabled"]), "brief": bool(row["brief"]), "last_status": row["last_status"],
             "last_sent_at": row["last_sent_at"], "created_at": row["created_at"]}
 
 
@@ -326,14 +384,14 @@ def add_channel(payload: ChannelIn, user=Depends(get_current_user)):
     label = (payload.label or "").strip() or payload.kind.capitalize()
     row = {"id": str(uuid.uuid4()), "tenant_id": user.get("tenant_id", "default"), "user_id": user["id"],
            "kind": payload.kind, "label": label, "config_enc": encrypt_text(json.dumps(config)), "hint": hint,
-           "min_severity": payload.min_severity, "created_at": now_iso()}
+           "min_severity": payload.min_severity, "brief": int(payload.brief), "created_at": now_iso()}
     with connect() as db:
         ensure_schema(db)
         count = db.execute("SELECT COUNT(*) FROM alert_channels WHERE user_id=?", (user["id"],)).fetchone()[0]
         if count >= MAX_CHANNELS:
             raise HTTPException(status_code=409, detail=f"At most {MAX_CHANNELS} channels per user")
-        db.execute("""INSERT INTO alert_channels (id,tenant_id,user_id,kind,label,config_enc,hint,min_severity,created_at)
-                      VALUES (:id,:tenant_id,:user_id,:kind,:label,:config_enc,:hint,:min_severity,:created_at)""", row)
+        db.execute("""INSERT INTO alert_channels (id,tenant_id,user_id,kind,label,config_enc,hint,min_severity,brief,created_at)
+                      VALUES (:id,:tenant_id,:user_id,:kind,:label,:config_enc,:hint,:min_severity,:brief,:created_at)""", row)
         audit.record(db, "monitoring.channel_added", actor=user, target_type="alert_channel", target_id=row["id"],
                      details={"kind": payload.kind, "min_severity": payload.min_severity})
         saved = db.execute("SELECT * FROM alert_channels WHERE id=?", (row["id"],)).fetchone()
@@ -351,8 +409,8 @@ def update_channel(channel_id: str, payload: ChannelPatch, user=Depends(get_curr
     with connect() as db:
         ensure_schema(db)
         own_channel(db, user, channel_id)
-        if "enabled" in changes:
-            changes["enabled"] = int(changes["enabled"])
+        for flag in {"enabled", "brief"} & set(changes):
+            changes[flag] = int(changes[flag])
         if "label" in changes:
             changes["label"] = changes["label"].strip() or "Channel"
         for key, value in changes.items():
@@ -379,7 +437,7 @@ def test_channel(channel_id: str, user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
         row = own_channel(db, user, channel_id)
-        status = send(row["kind"], json.loads(decrypt_text(row["config_enc"])), sample)
+        status = send(row["kind"], json.loads(decrypt_text(row["config_enc"])), {**sample, "brief": bool(row["brief"])})
         db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), channel_id))
         audit.record(db, "monitoring.channel_tested", actor=user, target_type="alert_channel", target_id=channel_id,
                      details={"ok": status == "ok"})

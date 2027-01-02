@@ -31,10 +31,11 @@
   function render(channels) {
     if (!channels.length) { el('acList').innerHTML = '<p class="hint">No channels yet. In-app alerts are always on.</p>'; return; }
     el('acList').innerHTML = '<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Target</th><th>Severity</th><th>Last delivery</th><th></th></tr></thead><tbody>' +
-      channels.map(c => `<tr class="${c.enabled ? '' : 'muted'}"><td>${e(c.label)}</td><td>${e(c.kind)}</td><td class="mono">${e(c.hint)}</td>` +
+      channels.map(c => `<tr class="${c.enabled ? '' : 'muted'}"><td>${e(c.label)}${c.brief ? ' <span class="hint">brief</span>' : ''}</td><td>${e(c.kind)}</td><td class="mono">${e(c.hint)}</td>` +
         `<td>${e(SEV[c.min_severity] || c.min_severity)}</td><td>${statusHtml(c)}</td><td class="formrow">` +
         `<button class="btn secondary sm" type="button" data-ac="test" data-id="${e(c.id)}">Send test</button>` +
         `<button class="btn secondary sm" type="button" data-ac="toggle" data-on="${c.enabled ? 1 : 0}" data-id="${e(c.id)}">${c.enabled ? 'Pause' : 'Resume'}</button>` +
+        `<button class="btn secondary sm" type="button" data-ac="brief" data-on="${c.brief ? 1 : 0}" data-id="${e(c.id)}" title="A brief message holds the severity and a link, no address and no transaction">${c.brief ? 'Send full messages' : 'Send brief messages'}</button>` +
         `<button class="btn secondary sm" type="button" data-ac="delete" data-id="${e(c.id)}">${armedDelete === c.id ? 'Confirm delete' : 'Delete'}</button></td></tr>`).join('') +
       '</tbody></table></div>';
   }
@@ -74,6 +75,8 @@
         if (typeof notify === 'function') notify(r.ok ? 'Test alert delivered.' : `Test failed: ${r.status}`, r.ok ? 'success' : 'error');
       } else if (b.dataset.ac === 'toggle') {
         await api(base, {method: 'PATCH', body: JSON.stringify({enabled: b.dataset.on !== '1'})});
+      } else if (b.dataset.ac === 'brief') {
+        await api(base, {method: 'PATCH', body: JSON.stringify({brief: b.dataset.on !== '1'})});
       } else if (b.dataset.ac === 'delete') {
         if (armedDelete !== id) { armedDelete = id; return load(); }
         armedDelete = null;

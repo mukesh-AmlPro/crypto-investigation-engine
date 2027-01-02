@@ -9,10 +9,12 @@ import asyncio
 import functools
 import inspect
 import os
+import random
 import re
 import time
 from contextvars import ContextVar
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from decimal import Decimal, InvalidOperation, localcontext
 from typing import Any
 
@@ -452,6 +454,47 @@ def _breaker_record(host: str, ok: bool) -> None:
         _limit_event(host, "circuit_open")
 
 
+# A provider that names a waiting time gets all of it (M01-07). Up to SHORT_WAIT seconds are waited within the request; for a longer time the host is left alone
+# and every request fails at once with the time that is left, so callers can use another source.
+SHORT_WAIT, LONGEST_WAIT = 8.0, 3600.0
+MAX_RESPONSE = 32 * 1024 * 1024      # bytes of one answer after unpacking (S04-05)
+_RESTING: dict[str, float] = {}      # host -> end of the waiting time
+
+
+def backoff(attempt: int, first: float = 0.5) -> float:
+    """Doubles with each attempt, and differs by up to a quarter so that parallel requests do not come back at the same moment (S02-10)."""
+    return first * 2 ** attempt * random.uniform(0.75, 1.25)
+
+
+def asked_wait(header: str | None, now: datetime | None = None) -> float | None:
+    """Seconds of a Retry-After header, which holds a number of seconds or a date."""
+    text = (header or "").strip()
+    if re.fullmatch(r"\d{1,9}(\.\d+)?", text):
+        return min(float(text), LONGEST_WAIT)
+    try:
+        return min(max(0.0, (parsedate_to_datetime(text) - (now or datetime.now(timezone.utc))).total_seconds()), LONGEST_WAIT)
+    except (TypeError, ValueError):
+        return None
+
+
+def resting(host: str) -> float:
+    """Seconds for which this host still wants no request."""
+    return max(0.0, _RESTING.get(host, 0.0) - time.monotonic())
+
+
+async def _read(client: httpx.AsyncClient, method: str, url: str, name: str, **options) -> httpx.Response:
+    """The answer, read piece by piece so that one that is far too large is dropped before it fills the memory."""
+    async with client.stream(method, url, **options) as response:
+        parts, size = [], 0
+        async for part in response.aiter_bytes():
+            size += len(part)
+            if size > MAX_RESPONSE:
+                raise SourceUnavailable(f"{name} sent more than {MAX_RESPONSE // 1048576} MB, which AMLPro does not read")
+            parts.append(part)
+    response._content = b"".join(parts)
+    return response
+
+
 LIST_OF = {"native": "native", "internal": "internal", "token": "token", "nft": "token", "multi_token": "token"}
 
 
@@ -587,6 +630,8 @@ class ChainAdapter:
                     timeout=None, attempts=3):
         last_error = None
         budget = _CALL_BUDGET.get()
+        if (left := resting(host)) > 0:
+            raise RateLimited(f"{name}: the provider asked for a pause; {round(left)} more seconds. AMLPro sends nothing there until then")
         for attempt in range(attempts):
             if budget is not None:
                 budget.consume(name, host)
@@ -594,15 +639,18 @@ class ChainAdapter:
             try:
                 async with httpx.AsyncClient(timeout=timeout or self.timeout, transport=TRANSPORT,
                                              follow_redirects=True) as client:
-                    response = await client.request(method, url, params=params, json=json, headers=merged)
+                    response = await _read(client, method, url, name, params=params, json=json, headers=merged)
             except httpx.HTTPError as exc:
                 last_error = exc
-                await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
+                await asyncio.sleep(backoff(attempt) * RETRY_DELAY_SCALE)
                 continue
+            asked = asked_wait(response.headers.get("retry-after")) if response.status_code in (429, 503) else None
+            if asked is not None and asked > SHORT_WAIT:
+                _RESTING[host] = time.monotonic() + asked
+                _limit_event(host, "rate_limited")
+                raise RateLimited(f"{name}: the provider asked for a pause of {round(asked)} seconds (HTTP {response.status_code})")
             if response.status_code == 429 and attempt < attempts - 1:
-                retry_after = response.headers.get("retry-after", "")
-                delay = float(retry_after) if retry_after.replace(".", "", 1).isdigit() else 1.5 * (attempt + 1)
-                await asyncio.sleep(min(delay, 8) * RETRY_DELAY_SCALE)
+                await asyncio.sleep((max(asked, 0.1) * random.uniform(1, 1.1) if asked is not None else backoff(attempt, 1.5)) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code in (429, 430):
                 _limit_event(host, "rate_limited")
@@ -617,7 +665,7 @@ class ChainAdapter:
                                     + (f"provider said: {detail})" if detail else "API key missing/invalid or bot protection)"))
             if response.status_code >= 500:
                 last_error = SourceUnavailable(f"{name} returned HTTP {response.status_code}")
-                await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
+                await asyncio.sleep(backoff(attempt) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code >= 400:
                 detail = provider_message(response)

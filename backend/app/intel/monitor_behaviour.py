@@ -47,7 +47,8 @@ def ensure_schema(db) -> None:
 
 PASS_THROUGH_WINDOW = timedelta(minutes=60)
 CIRCULAR_WINDOW = timedelta(hours=24)
-FLOW_RETENTION = timedelta(hours=48)
+FLOW_RETENTION = timedelta(days=31)     # for the windows of own rules (M02-02)
+PATTERN_SPAN = timedelta(hours=48)       # the patterns below look no further back
 SHARE_LOW, SHARE_HIGH = Decimal("0.9"), Decimal("1.1")
 # A service wallet always has a matching transfer nearby, so a busy window says nothing.
 BUSY_WINDOW_TRANSFERS = 20
@@ -71,9 +72,9 @@ def _flow_row(stamp, t) -> dict | None:
             "at": stamp, "key": json.dumps([t["tx_hash"], direction, asset_key, other, str(amount)])}
 
 
-def _stored_flow(db, watch_id: str) -> dict[str, dict]:
+def _stored_flow(db, watch_id: str, since: datetime | None = None) -> dict[str, dict]:
     out = {}
-    for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=?", (watch_id,)):
+    for r in db.execute("SELECT * FROM monitor_recent_flow WHERE watch_id=? AND happened_at>=?", (watch_id, since.isoformat() if since else "")):
         key = one_form_text(r["flow_key"])
         out[key] = {"direction": r["direction"], "asset_key": one_form_text(r["asset_key"]), "amount": Decimal(r["amount"]),
                     "counterparty": one_form_text(r["counterparty"]), "tx_hash": r["tx_hash"], "at": _stamp(r["happened_at"]), "key": key}
@@ -81,7 +82,7 @@ def _stored_flow(db, watch_id: str) -> dict[str, dict]:
 
 
 def _flow_alerts(db, watch, dated, now) -> int:
-    """Transfers are kept for two days, because the two halves of a pattern often arrive in different checks."""
+    """Transfers are kept, because the two halves of a pattern often arrive in different checks."""
     from app.intel.labels import labels_for
     from app.intel.monitoring import _raise_alert
     from app.intel.risk import SERVICE_CATEGORIES
@@ -89,7 +90,7 @@ def _flow_alerts(db, watch, dated, now) -> int:
     db.execute("DELETE FROM monitor_recent_flow WHERE watch_id NOT IN (SELECT id FROM watchlist)")
     db.execute("DELETE FROM monitor_recent_flow WHERE watch_id=? AND happened_at<?",
                (watch["id"], (now - FLOW_RETENTION).isoformat()))
-    rows = {**_stored_flow(db, watch["id"]), **fresh}
+    rows = {**_stored_flow(db, watch["id"], now - PATTERN_SPAN), **fresh}
     db.executemany("INSERT OR IGNORE INTO monitor_recent_flow VALUES (?,?,?,?,?,?,?,?)", [
         (watch["id"], r["key"], r["direction"], r["asset_key"], str(r["amount"]), r["counterparty"], r["tx_hash"], r["at"].isoformat())
         for r in fresh.values() if r["at"] >= now - FLOW_RETENTION])

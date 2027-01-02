@@ -205,6 +205,10 @@ def ingest(data: bytes, url: str = UK_URL) -> dict:
                            (version_id, "added", a["address"], "UNSPECIFIED", a["entity_name"], json.dumps({"excerpt": a["excerpt"]})))
                 added += 1
             else:
+                if not row["active"]:
+                    db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name,detail) VALUES (?,?,?,?,?,?)",
+                               (version_id, "relisted", a["address"], row["currency_code"], a["entity_name"],
+                                json.dumps({"previous_name": row["entity_name"], "previous_programs": json.loads(row["programs"] or "[]")})))
                 db.execute("""UPDATE sanctions_addresses SET entity_name=?, entity_uid=?, programs=?, networks=?, last_version=?,
                               removed_version=NULL, active=1 WHERE id=?""",
                            (a["entity_name"], a["entity_uid"], programs, json.dumps(a["networks"]), version_id, row["id"]))
@@ -214,6 +218,9 @@ def ingest(data: bytes, url: str = UK_URL) -> dict:
                 db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name) VALUES (?,?,?,?,?)",
                            (version_id, "removed", row["address"], row["currency_code"], row["entity_name"]))
                 removed += 1
+        from app.intel.sanctions_asof import keep
+        keep(db, version_id, [{"address": a["address"], "currency_code": "UNSPECIFIED", "entity_uid": a["entity_uid"], "entity_name": a["entity_name"],
+                               "programs": [a["regime"]] if a["regime"] else [], "networks": a["networks"]} for a in current.values()])
         db.execute("UPDATE address_labels SET active=0 WHERE origin='uk_sanctions'")
         for a in current.values():
             for net in a["networks"]:

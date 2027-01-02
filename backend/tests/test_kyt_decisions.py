@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+from datetime import datetime, timedelta, timezone
 import sqlite3
 
 import pytest
@@ -35,6 +36,8 @@ def analyst():
 
 
 def decide(kind, sid, decision="accept_risk", status=201, **extra):
+    if decision == "accept_risk":
+        extra.setdefault("valid_until", (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat())
     r = client.post("/api/v1/intel/screen/decisions", json={"kind": kind, "screening_id": sid, "decision": decision,
                                                              "rationale": RATIONALE, **extra})
     assert r.status_code == status, r.text

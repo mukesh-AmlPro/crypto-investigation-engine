@@ -107,7 +107,8 @@ class _Decisions:
     @staticmethod
     def _kyt(r, state: str, approval) -> dict:
         from app.intel.kyt_decisions import DECISION_LABELS
-        waiting = {"awaiting_approval": f"waiting for approval by {r['approver_email']}", "approval_declined": f"approval declined by {r['approver_email']}"}.get(state)
+        waiting = {"awaiting_approval": f"waiting for approval by {r['approver_email']}", "approval_declined": f"approval declined by {r['approver_email']}",
+                   "expired": f"the risk was accepted until {r['valid_until']}, which has passed"}.get(state)
         return {"decision": DECISION_LABELS[r["decision"]] + (f" (approved by {approval['approver_email']})" if state == "approved" else ""), "by": r["analyst_email"],
                 "at": r["created_at"], "reason": r["rationale"], "open": waiting or {"hold": "on hold", "escalate": "escalated"}.get(r["decision"])}
 

@@ -7,12 +7,13 @@
 
   function rowsHtml(d) {
     canEdit = !!d.can_edit;
-    const head = `<p class="hint">Blacklist: <b>${Number(d.counts.blacklist || 0)}</b> · Whitelist: <b>${Number(d.counts.whitelist || 0)}</b></p>`;
+    const review = (d.to_review || []).length ? `<div class="message" role="status"><b>Whitelist entries to review (${d.to_review.length})</b><ul>${d.to_review.map(x => `<li><span class="mono">${e(x.address)}</span> (${e(x.network)}): ${x.no_end ? 'has no last day' : x.expired ? 'ended on ' + e(x.valid_until) + ' and no longer counts' : 'ends on ' + e(x.valid_until)}. ${e(x.reason || 'No reason given')}</li>`).join('')}</ul><p class="hint">Add the address again to give it a new last day, or remove it.</p></div>` : '';
+    const head = review + `<p class="hint">Blacklist: <b>${Number(d.counts.blacklist || 0)}</b> · Whitelist: <b>${Number(d.counts.whitelist || 0)}</b></p>`;
     if (!d.items.length) return head + '<p class="hint">No entries match.</p>';
     return head + '<div class="tablewrap"><table><thead><tr><th>List</th><th>Network</th><th>Address</th><th>Reason</th><th>Added</th>' +
       (canEdit ? '<th></th>' : '') + '</tr></thead><tbody>' + d.items.map(x =>
         `<tr><td><span class="badge ${x.list === 'blacklist' ? 'b-bad' : 'b-ok'}">${e(x.list)}</span></td><td>${e(x.network)}</td>` +
-        `<td class="mono">${e(x.address)}</td><td>${e(x.reason || '—')}</td><td><span class="hint">${e(x.added_by)}<br>${e(String(x.created_at).slice(0, 10))}</span></td>` +
+        `<td class="mono">${e(x.address)}</td><td>${e(x.reason || '—')}${x.valid_until ? `<br><span class="hint">${x.expired ? 'Ended' : 'Until'} ${e(x.valid_until)}</span>` : ''}</td><td><span class="hint">${e(x.added_by)}<br>${e(String(x.created_at).slice(0, 10))}</span></td>` +
         (canEdit ? `<td><button class="btn secondary sm" type="button" data-ol-del="${e(x.id)}">${armed === x.id ? 'Confirm remove' : 'Remove'}</button></td>` : '') +
         '</tr>').join('') + '</tbody></table></div>';
   }
@@ -33,7 +34,7 @@
     const network = el('olNetwork').value.trim().toLowerCase(), text = el('olText').value.trim();
     if (!network || !text) return show('Enter a network and at least one address.', 'error');
     try {
-      const r = await api('/api/v1/org-lists/bulk', {method: 'POST', body: JSON.stringify({list: el('olList').value, network, text})});
+      const r = await api('/api/v1/org-lists/bulk', {method: 'POST', body: JSON.stringify({list: el('olList').value, network, text, ...(el('olList').value === 'whitelist' && el('olUntil') && el('olUntil').value ? {valid_until: el('olUntil').value} : {})})});
       show(`${r.added} added.` + (r.invalid_count ? ` ${r.invalid_count} not valid for ${network}: ${r.invalid.join(', ')}` : ''), r.invalid_count ? 'error' : 'success');
       if (r.added) el('olText').value = '';
       load();

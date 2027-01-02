@@ -136,10 +136,10 @@ def test_transfers_and_decisions_are_consolidated():
     assert r.status_code == 201, r.text
     r = client.post("/api/v1/intel/screen/decisions", json={
         "kind": "address", "screening_id": rid, "decision": "accept_risk", "rationale": "TEST FIXTURE accept",
-        "approver_email": "approver-b@example.test"})
+        "approver_email": "approver-b@example.test", "valid_until": (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat()})
     assert r.status_code == 201, r.text
     d = risk(cid)
-    assert d["decisions"] == {"total": 2, "awaiting_approval": 1, "open": 1, "rejected": 0, "accepted": 0}
+    assert d["decisions"] == {"total": 2, "awaiting_approval": 1, "open": 1, "expired": 0, "rejected": 0, "accepted": 0}
     deposit = next(t for t in d["transfers"] if t["kind"] == "deposit")
     assert deposit["decision"]["decision"] == "hold" and deposit["decision"]["state"] == "recorded"
     assert d["addresses"][0]["decision"]["state"] == "awaiting_approval"

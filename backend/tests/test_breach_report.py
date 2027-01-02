@@ -68,6 +68,8 @@ def alert(aid, kind="large_transaction", owner="analyst-a", tenant="default", st
 
 
 def decide(sid, decision, **kw):
+    if decision == "accept_risk":
+        kw.setdefault("valid_until", (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat())
     r = client.post("/api/v1/intel/screen/decisions", json={"kind": "address", "screening_id": sid, "decision": decision, "rationale": "Checked", **kw})
     assert r.status_code == 201, r.text
     return r.json()["id"]
@@ -172,12 +174,13 @@ def test_wallet_limits_and_rules_with_decisions():
     alert("c", threshold="1")
     alert("d", status="resolved", threshold="1", muted={"reason": "payroll", "created_by": "analyst-a@example.test", "muted_until": "x"})
     client.patch("/api/v1/monitoring/alerts/b", json={"status": "acknowledged"})
-    client.patch("/api/v1/monitoring/alerts/c", json={"status": "resolved"})
+    assert client.patch("/api/v1/monitoring/alerts/c", json={"status": "resolved"}).status_code == 422          # M03-09: an outcome with a reason comes first
+    client.patch("/api/v1/monitoring/alerts/c", json={"status": "resolved", "outcome": "false_positive", "reason": "own wallet of the customer"})
     by = {b["record"]: b for b in report()["breaches"]}
     a, b, c, d = (by[f"alert {x}"] for x in "abcd")
     assert (a["rule"], a["rule_version"], a["open_reason"]) == ("Monitoring limit of customer Acme", 3, "no decision recorded") and "Limit: 5" in a["evidence"]
     assert b["rule"] == "Big out" and b["open"] and b["decision"]["by"] == "analyst-a@example.test" and b["open_reason"] == "alert acknowledged"
-    assert not c["open"] and c["decision"]["decision"] == "Alert resolved" and d["decision"]["decision"] == "Closed by a mute" and d["decision"]["reason"] == "payroll"
+    assert not c["open"] and c["decision"]["decision"] == "False positive" and d["decision"]["decision"] == "Closed by a mute" and d["decision"]["reason"] == "payroll"
     client.put("/api/v1/monitoring/alerts/a/outcome", json={"outcome": "confirmed"})
     a = next(x for x in report()["breaches"] if x["record"] == "alert a")
     assert a["decision"]["decision"] == "Confirmed" and a["open"]

@@ -13,6 +13,8 @@ One result status per address, decided in this order (the first that applies):
 6. Insufficient Data             missing or stale sanctions dataset, or transactions could not be retrieved.
 Matching is exact and network-aware; addresses are never fuzzy-matched.
 """
+import hashlib
+import json
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -232,7 +234,12 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     else:
         rule_status = "NO_HITS_ON_PAGE"
     services = [_label_view(l) for l in own_labels if l.get("category") in SERVICE]
+    decided_on = {"network": network, "address": address, "method": METHODOLOGY, "sanctions_list": (dataset_version or {}).get("version_id") or (dataset_version or {}).get("id"),
+                  "labels": sorted((str(l.get("id")), str(l.get("last_reviewed") or "")) for l in own_labels if l.get("id")),
+                  "organisation_list": [org_entry["list"], org_entry["created_at"]] if org_entry else None, "rules": hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:16] if rules else None,
+                  "checks": {"exposure": check_exposure, "indirect": include_indirect}}
     return {
+        "decided_on": {**decided_on, "sha256": hashlib.sha256(json.dumps(decided_on, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()},
         "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
         "reasons": reasons,
         "sanctions": {"classification": sanc["classification"], "confirmed": sanc["confirmed"], "potential": sanc["potential"],
@@ -312,6 +319,21 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}
 
 
+ROLE_ORDER = ["sender", "receiver", "owner", "spender", "operator", "token or contract", "named in a log"]
+
+
+def _role(place: str) -> str:
+    """What an address did in the transaction, from the field that named it."""
+    field = place.rsplit(".", 1)[-1]
+    if field in ("contract_address", "token_address", "contract"):
+        return "token or contract"
+    if field in ("owner", "spender", "operator"):
+        return field
+    if field == "address":
+        return {"inputs": "sender", "outputs": "receiver"}.get(place.split(".")[0], "named in a log")
+    return "sender" if field in ("from_address", "from", "sender") else "receiver"
+
+
 @router.post("/transaction")
 async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_current_user)):
     """Screen the distinct addresses directly present in one normalized blockchain transaction."""
@@ -329,7 +351,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                                 "message": "The configured transaction provider could not retrieve this transaction."}) from exc
         except (InvalidAddress, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        candidates = []
+        candidates, places = [], {}   # places: the fields in which each address stood (R01-07)
         candidate_cap = 200
         candidates_truncated = False
         for key in ("from_address", "to_address", "from", "to", "sender", "recipient",
@@ -337,6 +359,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             value = tx.get(key)
             if isinstance(value, str):
                 candidates.append(value)
+                places.setdefault(value.strip(), set()).add(key)
         for key in ("transfers", "inputs", "outputs", "token_transfers", "erc20_transfers",
                     "trc20_transfers", "internal_calls", "calls", "logs", "events"):
             for item in tx.get(key) or []:
@@ -351,6 +374,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                             candidates_truncated = True
                             break
                         candidates.append(value)
+                        places.setdefault(value.strip(), set()).add(f"{key}.{field}")
                 if candidates_truncated:
                     break
             if candidates_truncated:
@@ -375,6 +399,13 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                 break
             normalized_seen.add(normalized)
             addresses.append({"address": normalized})
+        roles: dict[str, set] = {}
+        for raw, fields in places.items():
+            try:
+                roles.setdefault(adapter.validate(raw), set()).update(_role(f) for f in fields)
+            except (InvalidAddress, ValueError):
+                continue
+        failed = str(tx.get("status") or "").lower() in ("failed", "reverted")
         if not addresses:
             raise HTTPException(status_code=422, detail="Transaction contained no valid screenable addresses")
         results = []
@@ -382,6 +413,9 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             results.append(await screen_one(payload.network, item["address"], adapter,
                                             check_exposure=False, include_indirect=False,
                                             tenant_id=user.get("tenant_id", "default")))
+            results[-1]["roles"] = sorted(roles.get(item["address"], set()), key=ROLE_ORDER.index)
+            if failed:
+                results[-1]["reasons"].append("The transaction failed, so nothing moved. This address is named in it, and no funds were sent or received by it.")
         counts = {status: sum(item["status"] == status for item in results) for status in STATUSES}
         audit.record_standalone("screening.transaction_run", actor=user, target_type="transaction",
                                 target_id=f"{payload.network}:{payload.tx_hash}"[:180],
@@ -390,6 +424,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         result = {
             "network": payload.network, "tx_hash": tx.get("tx_hash") or payload.tx_hash,
             "transaction": {key: tx.get(key) for key in ("timestamp", "block", "status", "fee", "fee_asset", "source", "source_url")},
+            "executed": False if failed else True if str(tx.get("status") or "").lower() in ("success", "confirmed", "ok") else None,
             "addresses_screened": len(results), "addresses_truncated": addresses_truncated,
             "results": results, "invalid_addresses": invalid,
             "counts": counts,

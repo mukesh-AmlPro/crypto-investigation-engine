@@ -34,6 +34,23 @@ test('opening, editing and saving sends the shown rules; an older wallet cannot 
   slow(); await first;
   assert.equal(box.innerHTML, shown);
   await box.onclick({target: {closest: s => s === '[data-do]' ? {dataset: {do: 'save'}, closest: () => null} : null}});
-  same(JSON.parse(calls.at(-1)[1].body), {rules: [{name: 'Big', enabled: true, groups: [groups[0]]}]});
+  same(JSON.parse(calls.at(-1)[1].body), {rules: [{name: 'Big', enabled: true, severity: 'medium', groups: [groups[0]]}]});
   assert.match(box.innerHTML, /Saved\./);
+});
+
+test('a window survives the round trip, reads as words and shows the fields it needs', () => {
+  const total = {field: 'window', measure: 'total', hours: 168, direction: 'out', value: '2.5', asset: 'ETH'}, share = {field: 'window', measure: 'share', hours: 24, direction: 'any', value: '30', category: 'mixer'};
+  const server = [[{...total, category: null}], [{...share, asset: null}]];
+  same(ui.toGroups(ui.toRows(server)), [[total], [share]]);
+  assert.equal(ui.sentence(ui.toRows(server)), 'at least 2.5 (sum of one asset, ETH, outgoing) within 7 days OR at least 30 (percent with labelled addresses mixer) within 24 hours');
+  const html = ui.html({rules: [{name: 'a', enabled: true, severity: 'high', rows: ui.toRows(server)}], cats: ['mixer', 'darknet'], max: 10});
+  assert.match(html, /placeholder="Asset \(needed\)"[^>]*value="ETH"/);
+  assert.match(html, /data-w="category"[\s\S]*value="mixer" selected/);
+  assert.match(html, /data-r="severity"[\s\S]*value="high" selected/);
+});
+
+test('a trial run says what the rules would have raised', () => {
+  const html = ui.previewHtml({transfers: 5, from: '2027-01-01T10:00:00+00:00', to: '2027-01-02T10:00:00+00:00', alerts: 2, note: 'n', rules: [{name: '<b>', enabled: false, alerts: 2, transactions: ['t1', 't2']}]});
+  assert.match(html, /On 5 stored transfer\(s\) from 2027-01-01 10:00 to 2027-01-02 10:00 UTC, these rules raise 2 alert\(s\)/);
+  assert.match(html, /&lt;b&gt; \(switched off\): 2\. <span class="mono">t1, t2<\/span>/);
 });

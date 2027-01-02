@@ -28,14 +28,14 @@ from typing import Literal
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app import audit
 from app.auth import get_current_user
 from app.chains.base import ChainError, RepeatedRows, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import alert_escalation, alert_mutes, chain_check, custom_rules, customer_limits, finality, flagged_inflow, sanctions
+from app.intel import alert_escalation, alert_mutes, alert_record, chain_check, custom_rules, customer_limits, finality, flagged_inflow, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
@@ -334,6 +334,10 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_hop INTEGER NOT NULL DEFAULT 0")
     if "alert_destinations" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_destinations INTEGER NOT NULL DEFAULT 1")
+    if "last_error_code" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN last_error_code TEXT")
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN pause_reason TEXT")
+    db.execute("CREATE TABLE IF NOT EXISTS monitor_leases (watch_id TEXT PRIMARY KEY, holder TEXT NOT NULL, until TEXT NOT NULL)")
     if "ends_on" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN ends_on TEXT")
     if "own_fields" not in rule_columns:
@@ -360,6 +364,7 @@ def ensure_schema(db):
     alert_mutes.ensure_table(db)
     custom_rules.ensure_table(db)
     alert_escalation.ensure_table(db)
+    alert_record.ensure_schema(db)
 
 
 def _rules(db, watch_id: str) -> dict:
@@ -368,17 +373,17 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
+            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None, "last_error_code": None, "pause_reason": None,
             "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None, "ends_on": None, "own_fields": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
                   alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,alert_destinations,baseline_done,last_checked_at,last_attempt_at,last_success_at,
-                  last_error,ends_on,own_fields,updated_at)
+                  last_error,last_error_code,pause_reason,ends_on,own_fields,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
                   :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:alert_destinations,:baseline_done,:last_checked_at,:last_attempt_at,
-                  :last_success_at,:last_error,:ends_on,:own_fields,:updated_at)
+                  :last_success_at,:last_error,:last_error_code,:pause_reason,:ends_on,:own_fields,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
@@ -386,9 +391,9 @@ def _save_rules(db, r: dict):
                   alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop, alert_destinations=excluded.alert_destinations,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
-                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, ends_on=excluded.ends_on, own_fields=excluded.own_fields,
+                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, last_error_code=excluded.last_error_code, pause_reason=excluded.pause_reason, ends_on=excluded.ends_on, own_fields=excluded.own_fields,
                   updated_at=excluded.updated_at""",
-               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, "own_fields": None, **r, "updated_at": now_iso()})
+               {"last_error_code": None, "pause_reason": None, "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "alert_destinations": 1, "ends_on": None, "own_fields": None, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -412,34 +417,40 @@ def dashboard_url() -> str:
 
 
 def _notify(db, owner_user_id: str, alert: dict, repeat: dict | None = None):
-    """Send the alert to its owner's channels and email. A repeat of an open campaign (S6.17.02) goes to machine webhooks only."""
+    """Queue the alert for its owner's channels and e-mail; it leaves after the commit. A repeat of an open campaign (S6.17.02) goes to machine webhooks only."""
+    from app.intel import alert_channels
     try:  # Slack / Discord / Telegram / webhook channels, each with its own severity threshold
-        from app.intel.alert_channels import deliver
-        deliver(db, owner_user_id, alert, kinds=("webhook",) if repeat else None)
+        alert_channels.deliver(db, owner_user_id, alert, kinds=("webhook",) if repeat else None)
     except Exception as exc:
         log.warning("alert channel delivery failed: %s", type(exc).__name__)
     if repeat:
         return
     prefs = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (owner_user_id,)).fetchone()
-    if not prefs or not prefs["email_enabled"] or SEVERITY[alert["severity"]] < SEVERITY[prefs["min_severity"]]:
-        return
-    from app.auth import _send_email, smtp_configured  # same provider as sign-in codes (Brevo HTTPS or SMTP)
-    user = db.execute("SELECT email FROM users WHERE id=?", (owner_user_id,)).fetchone()
-    if not smtp_configured() or not user:
-        return
-    try:
-        base = dashboard_url()
-        link = (f"\n\nOpen this alert (acknowledge, assign or create a case in one click):\n"
-                f"{base}?alert={alert['id']}#watchlist") if base else "\n\nOpen AMLPro → Watchlist → Alerts to review it."
-        _send_email(user["email"], f"AMLPro alert ({alert['severity']}): {alert['title']}",
-                    f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
-                    f"Transaction: {alert['tx_hash'] or '-'}{link}")
-    except Exception as exc:  # email is best effort; the in-app alert always exists
-        log.warning("alert email failed: %s", type(exc).__name__)
+    from app.auth import smtp_configured
+    if prefs and prefs["email_enabled"] and SEVERITY[alert["severity"]] >= SEVERITY[prefs["min_severity"]] and smtp_configured():
+        alert_channels._queue(db, alert["id"], alert_channels.EMAIL)
 
 
-def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "") -> bool:
-    severity = ALERT_TYPES[alert_type]
+def send_alert_email(alert: dict) -> str:
+    """One e-mail from the queue, through the same provider as sign-in codes (Brevo HTTPS or SMTP)."""
+    from app.auth import _send_email, smtp_configured
+    with connect() as db:
+        user = db.execute("SELECT email FROM users WHERE id=?", (alert["owner_user_id"],)).fetchone()
+    if not user or not smtp_configured():
+        return "refused: no e-mail address or no e-mail provider"
+    base = dashboard_url()
+    link = (f"\n\nOpen this alert (acknowledge, assign or create a case in one click):\n"
+            f"{base}?alert={alert['id']}#watchlist") if base else "\n\nOpen AMLPro → Watchlist → Alerts to review it."
+    from app.intel.alert_channels import REPEAT
+    _send_email(user["email"], f"AMLPro alert ({alert['severity']}): {alert['title']}",
+                f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
+                f"Transaction: {alert['tx_hash'] or '-'}{link}" + (f"\n\n{REPEAT}" if alert.get("may_repeat") else ""))
+    return "ok"
+
+
+def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "", severity: str | None = None) -> bool:
+    """severity: only for your own rules, which name their severity. Every other type has the one of the table."""
+    severity = severity or ALERT_TYPES[alert_type]
     created_at = now_iso()
     details = dict(details)
     source_stamp = _parse_time(details.get("timestamp"))
@@ -459,10 +470,10 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
     alert = {"id": str(uuid.uuid4()), "tenant_id": watch["tenant_id"], "owner_user_id": watch["owner_user_id"],
              "watch_id": watch["id"], "network": watch["network"], "address": watch["address"], "alert_type": alert_type,
              "severity": severity, "title": title, "details_json": json.dumps(details, default=str), "tx_hash": tx_hash or "",
-             "created_at": created_at, "updated_at": created_at}
+             "created_at": created_at, "updated_at": created_at, **alert_record.stamp(db, watch, created_at)}
     cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,
-                        severity,title,details_json,tx_hash,created_at,updated_at) VALUES (:id,:tenant_id,:owner_user_id,:watch_id,
-                        :network,:address,:alert_type,:severity,:title,:details_json,:tx_hash,:created_at,:updated_at)""", alert)
+                        severity,title,details_json,tx_hash,created_at,updated_at,rule_version,severity_table,record_json) VALUES (:id,:tenant_id,:owner_user_id,:watch_id,
+                        :network,:address,:alert_type,:severity,:title,:details_json,:tx_hash,:created_at,:updated_at,:rule_version,:severity_table,:record_json)""", alert)
     if cur.rowcount:
         if measured_delay is not None:
             db.execute("""UPDATE monitor_rules
@@ -546,12 +557,34 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
 CHECK_LIMIT: ContextVar[str | None] = ContextVar("amlpro_monitor_check_limit", default=None)  # said in every alert of a check that could not read everything
 
 
+LEASE = timedelta(minutes=10)   # longer than any check; a check that died frees the wallet after this time
+
+
+def claim(watch_id: str, holder: str, now: datetime | None = None) -> bool:
+    """Take a wallet for one check in a single statement, so "Check now", a new block and the loop never check it at the same time (M01-03)."""
+    now = now or datetime.now(timezone.utc)
+    with connect() as db:
+        ensure_schema(db)
+        return db.execute("""INSERT INTO monitor_leases (watch_id, holder, until) VALUES (?,?,?) ON CONFLICT(watch_id) DO UPDATE SET holder=excluded.holder, until=excluded.until
+                             WHERE monitor_leases.until<=?""", (watch_id, holder, (now + LEASE).isoformat(), now.isoformat())).rowcount == 1
+
+
+def release(watch_id: str, holder: str) -> None:
+    with connect() as db:
+        db.execute("DELETE FROM monitor_leases WHERE watch_id=? AND holder=?", (watch_id, holder))
+
+
 async def check_watch(watch_id: str) -> dict:
+    holder = str(uuid.uuid4())
+    if not claim(watch_id, holder):
+        return {"watch_id": watch_id, "status": "busy", "alerts": 0, "note": "Another check of this wallet is running. Its result counts."}
     token = CHECK_LIMIT.set(None)
     try:
         return await _check_watch(watch_id)
     finally:
         CHECK_LIMIT.reset(token)
+        alert_record.TRANSFER.set(None)
+        release(watch_id, holder)
 
 
 async def _check_watch(watch_id: str) -> dict:
@@ -568,9 +601,9 @@ async def _check_watch(watch_id: str) -> dict:
     try:
         page = await read_since_last_check(get_adapter(watch["network"]), watch["address"], seen_before,
                                            _parse_time(rules.get("last_success_at")), not rules["baseline_done"])
-        error = None
+        error = error_code = None
     except ChainError as exc:
-        page, error = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc)
+        page, error, error_code = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc), exc.code
     if page["gap"]:
         CHECK_LIMIT.set("This check could not read every transfer since the one before, so others may be missing" + (f": {page['gap_reason']}" if page["gap_reason"] else "."))
     raised = 0
@@ -586,7 +619,7 @@ async def _check_watch(watch_id: str) -> dict:
                 raised += _raise_alert(db, watch, "sanctions_match", "Watched address is on an official sanctions list",
                                        {"matches": own["confirmed"]}, "self")
         if error:
-            rules.update(last_attempt_at=now_iso(), last_error=error)
+            rules.update(last_attempt_at=now_iso(), last_error=error, last_error_code=error_code)
             _save_rules(db, rules)
             return {"watch_id": watch_id, "status": "error", "error": error, "alerts": raised}
         items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
@@ -620,7 +653,7 @@ async def _check_watch(watch_id: str) -> dict:
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], [cp for cp in cps if cp], watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates, loop_pairs = [], []
-        behaviour_events = []
+        behaviour_events, own_events = [], []
         from app.intel import monitor_behaviour as behaviour
         previous_activity = behaviour.note_activity(db, watch_id, items)
         watch_started = _parse_time(watch["created_at"])
@@ -661,12 +694,10 @@ async def _check_watch(watch_id: str) -> dict:
             raw_noise_flags = t.get("flags")
             noise_flags = sorted({flag for flag in raw_noise_flags if isinstance(flag, str)} & MONITOR_NOISE_FLAGS) \
                 if isinstance(raw_noise_flags, (list, tuple, set)) else []
+            alert_record.TRANSFER.set({"transfer": t, "labels": [{k: l.get(k) for k in ("label", "category", "classification", "source")} for l in labels.get(cp, [])], "new_counterparty": is_new_cp})
             if not noise_flags:
                 behaviour_events.append((t, info))
-                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp)
-                if matched:
-                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
-                                           {**info, "rules": matched}, t["tx_hash"])
+                own_events.append((t, info, cp, is_new_cp, alert_record.TRANSFER.get()))
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
@@ -719,6 +750,16 @@ async def _check_watch(watch_id: str) -> dict:
                     "flags": noise_flags,
                     "suppressed_alert_types": suppressed_types,
                 })
+        if own_events and any(r["enabled"] for r in own_rules):   # after the loop, because a window needs every transfer of this check
+            fresh = [behaviour._flow_row(stamp, t) if (stamp := _parse_time(t.get("timestamp"))) else None for t, *_ in own_events]
+            flow = custom_rules.Flow([*({**behaviour._stored_flow(db, watch_id), **{r["key"]: r for r in fresh if r}}).values()], custom_rules.categories_of(db, watch["network"], watch["tenant_id"]))
+            for (t, info, cp, is_new_cp, seen_transfer), row in zip(own_events, fresh):
+                matched = custom_rules.matches(own_rules, t, labels.get(cp, []), is_new_cp, flow, row)
+                if matched:
+                    alert_record.TRANSFER.set({**seen_transfer, "matched_rules": matched})
+                    raised += _raise_alert(db, watch, "custom_rule", ("Your rule matched: " + ", ".join(m["name"] for m in matched))[:200],
+                                           {**info, "rules": matched}, t["tx_hash"], severity=max((m["severity"] for m in matched), key=SEVERITY.get))
+        alert_record.TRANSFER.set(None)
         if suppressed_noise_records:
             canonical = json.dumps(suppressed_noise_records, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
             fingerprint = hashlib.sha256(canonical.encode("ascii")).hexdigest()
@@ -756,7 +797,7 @@ async def _check_watch(watch_id: str) -> dict:
                                     "previous_check": rules.get("last_success_at"), "this_check": checked_at,
                                     "transfers_read": len(items)}, f"gap:{rules.get('last_success_at') or 'initial'}")
         rules.update(baseline_done=1, last_checked_at=checked_at, last_attempt_at=checked_at,
-                     last_error=page["gap_reason"] if page["gap"] else None)
+                     last_error=page["gap_reason"] if page["gap"] else None, last_error_code="gap" if page["gap"] else None)
         if not page["gap"]:
             rules["last_success_at"] = checked_at
         _save_rules(db, rules)
@@ -767,9 +808,11 @@ async def _check_watch(watch_id: str) -> dict:
             exposed = flagged_inflow.one_hop(db, watch, histories)
             for t, cp, info in hop_candidates:
                 if cp in exposed:
+                    alert_record.TRANSFER.set({"transfer": t, "labels": [], "new_counterparty": None})
                     raised += _raise_alert(db, watch, "flagged_inflow_indirect",
                                            "Incoming funds from a sender that recently received from a flagged address",
                                            {**info, "exposure": exposed[cp], "hops": 2}, t["tx_hash"])
+        alert_record.TRANSFER.set(None)
     if loop_pairs:  # S6.14.12: only now, with no database connection open, and only for pairs that already fit
         senders = [s for s in dict.fromkeys(back["counterparty"] for _, back in loop_pairs) if s not in histories][:behaviour.MAX_LOOP_SENDERS]
         histories = {**histories, **await flagged_inflow.sender_histories(get_adapter(watch["network"]), senders)}
@@ -1007,6 +1050,12 @@ async def background_loop():
             await asyncio.to_thread(alert_escalation.escalate_overdue)
         except Exception as exc:
             log.warning("alert escalation failed: %s", type(exc).__name__)
+        try:  # S04-09: little room on the volume, or most networks unreadable
+            from app import operator_notice
+            await asyncio.to_thread(operator_notice.disk)
+            await asyncio.to_thread(operator_notice.networks)
+        except Exception as exc:
+            log.warning("operator notice failed: %s", type(exc).__name__)
         try:  # S6.19.03: once per UTC day, only for investigators who asked for it
             from app.intel import digest
             await asyncio.to_thread(digest.send_due)
@@ -1119,6 +1168,7 @@ class RulesIn(BaseModel):
     alert_flagged_hop: bool = False
     alert_destinations: bool = True
     ends_on: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")   # last day of temporary monitoring (UTC)
+    pause_reason: str | None = Field(default=None, max_length=300)   # asked for when monitoring is switched off (M01-10)
     inherit: list[Literal[customer_limits.GOVERNED]] = Field(default_factory=list, max_length=20)   # leave to the customer or the default
 
     @field_validator("ends_on")
@@ -1274,6 +1324,19 @@ def _outage_summary(user: dict, after_watch: str | None = None) -> dict:
     return summary
 
 
+# M04-06: the stored code of the error, what the page calls it, and what the reader can do.
+FAILURES = {
+    "rate_limited": ("provider_rate_limited", "The data provider temporarily limited requests.", "Nothing to do now: the next check tries again. A free key in the Control centre raises the limit on some networks."),
+    "provider_budget_exhausted": ("request_budget_used", "This check used all the requests that one check may send.", "Press Check now, or wait for the next check; it goes on from the saved place."),
+    "not_configured": ("provider_refused", "The data provider refused the request: a key is missing or not valid, or it blocks this server.", "The Super Admin can check the key of this network in the Control centre."),
+    "not_supported": ("not_supported", "The data source of this network has no history that AMLPro can read.", "Watch this address with another tool, or ask the Super Admin for another source."),
+    "not_found": ("target_not_found", "The data source does not know this address.", "Check the address and the network of this watch. A new address appears after its first transfer."),
+    "invalid_cursor": ("position_lost", "The saved place in the history is no longer valid.", "Press Check now. If it stays, read the missed transfers from the coverage gap alert."),
+    "source_unavailable": ("provider_unavailable", "The data provider could not be reached or gave an unusable answer.", "Nothing to do now: the next check tries again. The network page shows whether the source is down for everybody."),
+    "gap": ("history_gap", "The last check could not read every transfer since the check before.", "Open the coverage gap alert and choose Read missed transfers."),
+}
+
+
 def _health_record(watch, rules: dict, open_gaps: int, now: datetime, minutes: int) -> dict:
     watch_id = watch["id"]
     if not rules["enabled"]:
@@ -1329,8 +1392,10 @@ def _health_record(watch, rules: dict, open_gaps: int, now: datetime, minutes: i
 
     failure = None
     if has_error:
-        lowered = str(rules["last_error"]).lower()
-        if "timeout" in lowered or "timed out" in lowered:
+        lowered, known = str(rules["last_error"]).lower(), FAILURES.get(rules.get("last_error_code"))
+        if known:
+            code, summary = known[:2]
+        elif "timeout" in lowered or "timed out" in lowered:
             code, summary = "provider_timeout", "The data provider did not respond before the request timed out."
         elif "429" in lowered or "rate limit" in lowered or "too many requests" in lowered:
             code, summary = "provider_rate_limited", "The data provider temporarily limited requests."
@@ -1338,7 +1403,8 @@ def _health_record(watch, rules: dict, open_gaps: int, now: datetime, minutes: i
             code, summary = "provider_unavailable", "The data provider could not be reached."
         else:
             code, summary = "provider_error", "The last monitoring check failed. Sensitive provider details are hidden."
-        failure = {"code": code, "summary": summary, "recorded_at": rules.get("last_attempt_at")}
+        advice = next((a for c, _, a in FAILURES.values() if c == code), "Press Check now later. If it goes on failing, tell the Super Admin.")
+        failure = {"code": code, "summary": summary, "advice": advice, "recorded_at": rules.get("last_attempt_at")}
 
     # A successful page read can coexist with unresolved gaps on later pages.
     last_success = _parse_time(rules.get("last_success_at"))
@@ -1386,12 +1452,15 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         ensure_schema(db)
         watch = _own_watch(db, watch_id, user)
         r = _rules(db, watch_id)
-        kept_end = r.get("ends_on")
-        r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump(exclude={"inherit"}).items()})
+        kept_end, was_on = r.get("ends_on"), bool(r["enabled"])
+        r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump(exclude={"inherit", "pause_reason"}).items()})
         r["large_threshold"] = payload.large_threshold or None
         for field in payload.inherit:
             r[field] = int(customer_limits.ALERTS[field][1]) if field in customer_limits.ALERTS else None
         r["own_fields"] = json.dumps(sorted((payload.model_fields_set & set(customer_limits.GOVERNED)) - set(payload.inherit)))
+        if was_on and not r["enabled"] and len((payload.pause_reason or "").strip()) < 5:
+            raise HTTPException(status_code=422, detail="Say why monitoring of this wallet is paused (at least 5 characters)")
+        r["pause_reason"] = None if r["enabled"] else ((payload.pause_reason or "").strip() or r.get("pause_reason"))
         r["ends_on"] = (payload.ends_on or None) if "ends_on" in payload.model_fields_set else kept_end
         if r["enabled"] and r["ends_on"] and r["ends_on"] < datetime.now(timezone.utc).date().isoformat():
             raise HTTPException(status_code=422, detail="The last day has passed. Choose a later day or clear it")
@@ -1444,6 +1513,8 @@ def _alert_extras(db, alert_ids: list[str]) -> dict:
     for r in db.execute(f"""SELECT alert_id, COUNT(*) FROM monitor_alert_comments WHERE alert_id IN ({marks})
                            GROUP BY alert_id""", alert_ids).fetchall():
         out[r[0]]["comment_count"] = r[1]
+    for r in db.execute(f"SELECT alert_id, outcome, reason, set_by, set_at FROM alert_outcome_log WHERE alert_id IN ({marks}) ORDER BY id", alert_ids):
+        out[r[0]].setdefault("outcomes", []).append({k: r[k] for k in ("outcome", "reason", "set_by", "set_at")})
     return out
 
 
@@ -1487,16 +1558,29 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
         escalations = alert_escalation.for_alerts(db, [dict(r) for r in page], now=evaluated_at)
         extra = _alert_extras(db, [r["id"] for r in page])
     next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
-    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {}),
+    return {"items": [{**_shown(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {}),
                        "escalation": escalations[r["id"]]} for r in page],
             "counts": counts, "overdue_count": overdue_count, "next_cursor": next_cursor, "has_more": has_more,
             "coverage": coverage_statement()}
+
+
+def _shown(row) -> dict:
+    """An alert for the pages: with the reason of its severity, without the stored transfer record."""
+    return {**{k: row[k] for k in row.keys() if k != "record_json"}, "why_this_severity": alert_record.why(row["alert_type"])}
 
 
 class AlertUpdate(BaseModel):
     model_config = {"extra": "forbid"}
     status: str | None = Field(default=None, pattern="^(open|acknowledged|resolved)$")
     assigned_to: str | None = Field(default=None, max_length=254)
+    outcome: str | None = Field(default=None, pattern="^(confirmed|false_positive|undetermined)$")
+    reason: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def together(self):
+        if (self.outcome or self.reason) and self.status != "resolved":
+            raise ValueError("An outcome and its reason belong to resolving an alert")
+        return self
 
 
 def _get_alert(db, alert_id, user):
@@ -1532,7 +1616,17 @@ def get_alert(alert_id: str, user=Depends(get_current_user)):
         extra = _alert_extras(db, [row["id"]]).get(row["id"], {})
         # The same deadline and escalation state as the list, so an alert opened from an e-mail link shows it too.
         escalation = alert_escalation.for_alerts(db, [dict(row)])[row["id"]]
-    return {**dict(row), "details": json.loads(row["details_json"]), **extra, "escalation": escalation}
+    return {**_shown(row), "details": json.loads(row["details_json"]), **extra, "escalation": escalation}
+
+
+@router.get("/alerts/{alert_id}/record")
+def alert_as_record(alert_id: str, user=Depends(get_current_user)):
+    """The alert with the rules and the transfer that raised it, a hash, and the same decision made once more from that record."""
+    with connect() as db:
+        ensure_schema(db)
+        out = alert_record.export(db, dict(_get_alert(db, alert_id, user)))
+        audit.record(db, "monitoring.alert_record_read", actor=user, target_type="alert", target_id=alert_id, details={"sha256": out["sha256"]})
+    return out
 
 
 def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=None):
@@ -1540,8 +1634,19 @@ def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=Non
     if expected is not None and row["updated_at"] != expected:
         raise HTTPException(status_code=409, detail="Alerts changed. Refresh and review your selection.")
     sets, values = ["updated_at=?"], [now_iso()]
+    reopened = False
     if "status" in changes:
+        alert_record.check_change(row["status"], changes["status"])
+        reopened = row["status"] == "resolved" and changes["status"] == "open"
+        if changes["status"] == "resolved" and row["status"] != "resolved":
+            reason = (changes.get("reason") or "").strip()
+            if changes.get("outcome") and len(reason) >= 5:
+                alert_record.save_outcome(db, row, changes["outcome"], reason, user, now_iso())
+            elif row["severity"] in alert_record.NEEDS_OUTCOME and not alert_record.has_outcome(db, alert_id):
+                raise HTTPException(status_code=422, detail="Say what the alert turned out to be and why (at least 5 characters) before you resolve it")
         sets.append("status=?"); values.append(changes["status"])
+        if changes["status"] == "acknowledged" and not row["acknowledged_at"]:
+            sets.append("acknowledged_at=?"); values.append(now_iso())
         sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
     if "assigned_to" in changes:
         email = changes["assigned_to"].strip().lower()
@@ -1557,7 +1662,7 @@ def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=Non
             assignee = target["id"]
         sets.append("assigned_user_id=?"); values.append(assignee)
     db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
-    audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details={**changes, **(batch or {})})
+    audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details={**changes, **({"reopened": True} if reopened else {}), **(batch or {})})
 
 
 class AlertSelection(BaseModel):
@@ -1598,7 +1703,7 @@ def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_u
         db.execute("BEGIN IMMEDIATE")
         _apply_alert_update(db, alert_id, changes, user)
         r = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (alert_id,)).fetchone()
-        return {**dict(r), "details": json.loads(r["details_json"])}
+        return {**_shown(r), "details": json.loads(r["details_json"])}
 
 
 class CommentIn(BaseModel):

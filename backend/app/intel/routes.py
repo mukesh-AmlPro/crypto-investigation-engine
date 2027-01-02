@@ -60,7 +60,7 @@ def _apply_trace_exposure(profile: dict, trace_result: dict) -> dict:
                                 f"in a {summary.get('status', 'unknown')} trace sample.")
     profile["trace_exposure"] = summary
     counterparties = profile.get("counterparties") or []
-    profile["risk"] = risk.wallet_risk(
+    profile["risk"] = risk.assess(
         sanctions=profile.get("sanctions") or {},
         exposure=exposure,
         behaviour=profile.get("behaviour"),

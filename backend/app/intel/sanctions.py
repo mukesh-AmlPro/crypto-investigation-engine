@@ -167,6 +167,8 @@ def ingest(data: bytes, url: str = OFAC_URL) -> dict:
                 removed += 1
                 db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name) VALUES (?,?,?,?,?)",
                            (version_id, "removed", row["address"], row["currency_code"], row["entity_name"]))
+        from app.intel.sanctions_asof import keep
+        keep(db, version_id, parsed["addresses"])
         # Mirror active entries as OFFICIALLY CONFIRMED labels (rebuilt each version).
         db.execute("UPDATE address_labels SET active=0 WHERE origin='ofac'")
         for k, e in current.items():
@@ -270,14 +272,41 @@ def list_info(db, now: datetime | None = None) -> dict:
     return info
 
 
+def delays(db) -> dict:
+    """R05-04: from the publication of a list to the moment AMLPro had it. The source names a day, not a time, so the day counts from 00:00 UTC. The first version is left out:
+    it was published before AMLPro read any list."""
+    ensure_schema(db)
+    seen: dict[str, float] = {}
+    for i, r in enumerate(db.execute("SELECT publish_date, MIN(retrieved_at) AS at FROM sanctions_versions WHERE status='success' AND source=? GROUP BY publish_date ORDER BY at", (SOURCE,)).fetchall()):
+        for form in ("%m/%d/%Y", "%Y-%m-%d"):
+            try:
+                day = datetime.strptime(r["publish_date"] or "", form).replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            hours = (datetime.fromisoformat(r["at"]) - day).total_seconds() / 3600
+            if i and hours >= 0:
+                seen[r["publish_date"]] = round(hours, 1)
+            break
+    ordered = sorted(seen.values())
+    middle = len(ordered) // 2
+    return {"versions": len(ordered), "median_hours": (ordered[middle] if len(ordered) % 2 else round((ordered[middle - 1] + ordered[middle]) / 2, 1)) if ordered else None,
+            "longest_hours": ordered[-1] if ordered else None, "note": "From 00:00 UTC of the day that OFAC names on the list to AMLPro's first successful import of it."}
+
+
+def failures_in_a_row(db) -> int:
+    ensure_schema(db)
+    last = db.execute("SELECT MAX(retrieved_at) FROM sanctions_versions WHERE status='success' AND source=?", (SOURCE,)).fetchone()[0] or ""
+    return db.execute("SELECT COUNT(*) FROM sanctions_versions WHERE status='failed' AND source=? AND retrieved_at>?", (SOURCE, last)).fetchone()[0]
+
+
 def status() -> dict:
     with connect() as db:
         snapshot = snapshot_state(db)
         versions = [dict(r) for r in db.execute("SELECT * FROM sanctions_versions ORDER BY retrieved_at DESC LIMIT 20")]
         active = db.execute("SELECT COUNT(*) FROM sanctions_addresses WHERE active=1").fetchone()[0]
     with connect() as db:
-        current = list_info(db)
-    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions, "list": current,
+        current, late = list_info(db), delays(db)
+    return {"source": SOURCE, "import_delay": late, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions, "list": current,
             "other_lists": "The UK Sanctions List is read separately. It has no field for wallets, so the whole text of each entry is searched and "
                            "an address is taken when its own checksum proves it. The UN list named no wallet address when it was checked on "
                            "25 December 2026. The EU list is not read yet. Names are never converted to addresses."}
@@ -392,6 +421,11 @@ async def background_loop(first_delay: float = 60, tick_minutes: float = 30) -> 
             raise
         except Exception as exc:  # keep the previous dataset; try again on the next tick
             log.warning("OFAC refresh failed: %s: %s", type(exc).__name__, str(exc)[:200])
+        try:  # R05-04: one e-mail when two refreshes in a row failed, and one when the list is current again
+            from app import operator_notice
+            await asyncio.to_thread(operator_notice.sanctions_list)
+        except Exception as exc:
+            log.warning("sanctions notice failed: %s", type(exc).__name__)
         try:  # S7.9: UK Sanctions List on the same interval, independent of OFAC
             from app.intel import uk_sanctions
             if uk_sanctions.refresh_due():

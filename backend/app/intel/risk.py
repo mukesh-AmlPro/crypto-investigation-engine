@@ -5,8 +5,10 @@ validated scientific or regulatory standards (see RISK_METHODOLOGY.md).
 A score is a triage indicator, never proof of wrongdoing. Missing data never
 becomes Low risk: it is reported as insufficient data.
 """
+import hashlib
+import json
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, localcontext
 
 from app.intel.fund_models import _amount, _instrument
@@ -76,6 +78,12 @@ def _factor(name, score, explanation, evidence=None, available=True):
     return {"factor": name, "weight": WEIGHTS[name], "score": round(score, 1) if available else None,
             "contribution": round(score * WEIGHTS[name] / 100, 2) if available else None,
             "available": available, "explanation": explanation, "evidence": evidence or []}
+
+
+def _records(labels, address=None) -> list[dict]:
+    """The stored labels behind a factor, by id, so that a reader can open exactly the record that counted (O04-09)."""
+    return [{"kind": "label", "id": l["id"], "updated_at": l.get("last_reviewed") or l.get("created_at"), **({"address": address} if address else {})}
+            for l in labels if isinstance(l, dict) and l.get("id")]
 
 
 def _verified_service(labels):
@@ -294,6 +302,8 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     factors.append(_factor("sanctions", s, f"Screening result: {cls}.",
                            [m.get("entity_name") for m in sanctions.get("confirmed", []) + sanctions.get("potential", [])],
                            available=sanctions.get("dataset_available", True) and cls != "Insufficient data"))
+    factors[-1]["records"] = [{"kind": "sanctions", "id": m.get("entity_uid"), "list": m.get("source"), "version": m.get("last_version")}
+                              for kind in ("confirmed", "potential", "historical") for m in sanctions.get(kind) or [] if isinstance(m, dict) and m.get("entity_uid")][:10]
     # Direct exposure is based on the wallet sample; indirect exposure is included only
     # when the caller explicitly requested a trace and the trace returned evidence.
     direct = exposure.get("direct_sanctioned", [])
@@ -329,17 +339,18 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     else:
         factors.append(_factor("behaviour", 0, "Fewer than 5 dated transfers retrieved; behaviour not assessable.", available=False))
     # Attribution (own labels)
-    att, ev, label_floor = 0, [], (0, "")
+    att, ev, label_floor, counted = 0, [], (0, ""), []
     for l in labels:
         base = HIGH_RISK_CATEGORIES.get(l.get("category"), 0)
         weight = CLASSIFICATION_WEIGHT.get(l.get("classification"), 0)
         if base * weight > att:
-            att, ev = base * weight, [f"{l['label']} ({l['classification']}, {l['source']})"]
+            att, ev, counted = base * weight, [f"{l['label']} ({l['classification']}, {l['source']})"], [l]
         floor = _label_floor(base, weight)
         if floor > label_floor[0]:
             label_floor = (floor, f"{l['label']} ({l['classification']})")
     factors.append(_factor("attribution", att, "Highest-risk label on the address weighted by label reliability." if labels
                            else "No labels on this address (absence of a label is not evidence of low risk).", ev))
+    factors[-1]["records"] = _records(counted)
     # Source reliability: how complete is our view?
     complete = coverage.get("complete_history")
     n = coverage.get("transfers", 0)
@@ -354,6 +365,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     r = min(100, 100 * len(labelled) / total_cp * 3)
     factors.append(_factor("relationships", r, f"{len(labelled)} of {len(counterparties)} counterparties carry high-risk labels.",
                            [a for a, _ in labelled][:10], available=bool(counterparties)))
+    factors[-1]["records"] = [r for a, ls in labelled[:10] for r in _records([x for x in ls if exposure_base(x.get("category")) >= 60], a)][:20]
     # Recency
     if last_seen:
         days = ((as_of or datetime.now(timezone.utc)) - datetime.fromisoformat(last_seen)).days
@@ -403,6 +415,53 @@ def transfers_unknown(tx: dict) -> bool:
     whose transfer list was cut, or a contract call that is still pending. The addresses that received tokens are then unknown, so the result cannot be called clean."""
     pending_call = tx.get("block") is None and tx.get("status") is None and bool(tx.get("contract_interaction"))
     return bool(tx.get("receipt_unavailable") or tx.get("transfers_truncated")) or pending_call
+
+
+LABEL_FIELDS = ("id", "label", "category", "classification", "source", "last_reviewed", "created_at")
+
+
+def scoring_inputs(*, sanctions: dict, exposure: dict, behaviour: dict | None, labels: list, counterparty_labels: dict, coverage: dict, counterparties: list, last_seen: str | None,
+                   trace_exposure: dict | None = None, as_of: datetime | None = None) -> dict:
+    """Everything that wallet_risk uses and nothing else, as plain data. Names of other wallets are kept only when their label counts."""
+    label = lambda l: {k: l.get(k) for k in LABEL_FIELDS if l.get(k) is not None}  # noqa: E731
+    days = ((as_of or datetime.now(timezone.utc)) - datetime.fromisoformat(last_seen)).days if last_seen else None
+    return {"methodology_version": METHODOLOGY_VERSION,
+            "sanctions": {"classification": sanctions.get("classification"), "dataset_available": sanctions.get("dataset_available", True),
+                          **{k: [{f: m.get(f) for f in ("entity_name", "entity_uid", "source", "last_version")} for m in sanctions.get(k) or [] if isinstance(m, dict)] for k in ("confirmed", "potential", "historical")}},
+            "exposure": {"direct_sanctioned": [{"address": d["address"]} for d in exposure.get("direct_sanctioned", [])],
+                         "direct_high_risk": [{"address": d["address"], "freeze_only": bool(d.get("freeze_only"))} for d in exposure.get("direct_high_risk", [])]},
+            "behaviour": {"sample_transfers": behaviour.get("sample_transfers", 0), "triggered": list(behaviour.get("triggered", []))} if behaviour else None,
+            "labels": [label(l) for l in labels],
+            "counterparty_labels": {a: [label(l) for l in ls] for a, ls in counterparty_labels.items() if any(exposure_base(x.get("category")) >= 60 for x in ls)},
+            "coverage": {"transfers": coverage.get("transfers", 0), "complete_history": coverage.get("complete_history")},
+            "counterparties": len(counterparties), "last_seen": last_seen, "days_since_last_activity": days, "trace_exposure": trace_exposure}
+
+
+def assess(**given) -> dict:
+    """wallet_risk with its inputs and their hash beside the result, so that a saved or exported score can be worked out again."""
+    given["as_of"] = given.get("as_of") or datetime.now(timezone.utc)
+    inputs = json.loads(json.dumps(scoring_inputs(**given), default=str))
+    return {**wallet_risk(**given), "inputs": inputs, "inputs_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+
+
+def same_score_again(assessment: dict) -> dict:
+    """Work out a saved assessment once more and compare the number."""
+    inputs = assessment.get("inputs")
+    if not inputs:
+        return {"same": None, "reason": "This assessment was saved before its inputs were kept."}
+    if inputs.get("methodology_version") != METHODOLOGY_VERSION:
+        return {"same": None, "reason": f"It was scored with {inputs.get('methodology_version')}; this version is {METHODOLOGY_VERSION}."}
+    again = score_again(inputs)
+    return {"same": (again["score"], again["band"]) == (assessment.get("score"), assessment.get("band")), "score": again["score"], "band": again["band"],
+            "reason": "Worked out again from the saved inputs."}
+
+
+def score_again(inputs: dict) -> dict:
+    """The same assessment from saved inputs alone (R05-06). Only the version of the method that saved them may be compared."""
+    last_seen = inputs["last_seen"]
+    return wallet_risk(sanctions=inputs["sanctions"], exposure=inputs["exposure"], behaviour=inputs["behaviour"], labels=inputs["labels"], counterparty_labels=inputs["counterparty_labels"],
+                       coverage=inputs["coverage"], counterparties=[None] * inputs["counterparties"], last_seen=last_seen, trace_exposure=inputs["trace_exposure"],
+                       as_of=datetime.fromisoformat(last_seen) + timedelta(days=inputs["days_since_last_activity"]) if last_seen else None)
 
 
 TX_METHODOLOGY_VERSION = "tx-risk-0.6-issuer-freeze"
