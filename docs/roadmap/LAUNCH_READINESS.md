@@ -1,6 +1,6 @@
 # Launch readiness and the four completion metrics
 
-Generated from the tracker of 2027-01-01 by `scripts/requirements_trace.py`. Do not edit by hand.
+Generated from the tracker of 2027-01-02 by `scripts/requirements_trace.py`. Do not edit by hand.
 
 **Launch-ready: NO.** AMLPro is not declared launch-ready until every critical gate below passes.
 

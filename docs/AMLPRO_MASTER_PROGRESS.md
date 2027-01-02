@@ -34,7 +34,7 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2027-01-01
+### Canonical task progress · updated 2027-01-02
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 

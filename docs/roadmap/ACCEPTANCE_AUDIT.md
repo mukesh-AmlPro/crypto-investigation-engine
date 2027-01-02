@@ -1,6 +1,6 @@
 # Acceptance audit of CODE COMPLETE and TESTING entries
 
-Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acceptance_audit.py`. Do not edit by hand.
+Generated from `docs/roadmap/roadmap.json` (updated 2027-01-02) by `scripts/acceptance_audit.py`. Do not edit by hand.
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
