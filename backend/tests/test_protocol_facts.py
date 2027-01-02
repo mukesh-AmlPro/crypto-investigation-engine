@@ -212,6 +212,14 @@ def test_a_vesting_wallet_gives_schedule_released_and_locked():
     assert any("another one" in n for n in plan(wallet())["notes"])  # empty: the coin, of which it holds none
 
 
+def test_a_wallet_whose_start_is_zero_shows_1970_and_says_why_it_ended():
+    """Production 2027-01-02: a real VestingWallet with start() and duration() 0 showed no dates but 'ended'."""
+    d = plan(_with(wallet(start=0, duration=1), calls={(VAULT, "duration()"): num(0), (VAULT, "vestedAmount(address,uint64)"): num(1000)}), TOKEN)
+    assert d["status"] == "ended" and d["start"] == d["end"] == "1970-01-01T00:00:00+00:00" and d["later"] == []
+    assert any("1 January 1970" in n for n in d["notes"])
+    assert not any("1 January 1970" in n for n in plan(wallet(), TOKEN)["notes"])
+
+
 def test_unread_balance_or_unit_leaves_the_locked_amount_unknown():
     d = plan(_with(wallet(), calls={(TOKEN, "balanceOf(address)"): DOWN}), TOKEN)
     assert d["amounts"]["locked"] is None and d["amounts"]["vested"] == "250"
