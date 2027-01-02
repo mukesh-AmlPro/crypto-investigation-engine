@@ -1,6 +1,6 @@
 # Requirement-to-task traceability matrix
 
-Generated from `docs/requirements/master_requirements.json` and `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/requirements_trace.py`. Do not edit by hand.
+Generated from `docs/requirements/master_requirements.json` and `docs/roadmap/roadmap.json` (updated 2027-01-02) by `scripts/requirements_trace.py`. Do not edit by hand.
 
 Source: AMLPro_Combined_Global_Intelligence_IOC_Roadmap_2026-12-31.pdf (53 pages, SHA-256 `dd2e32e898a1aef5…`), extracted 2027-01-01. 195 requirements: the 80-row improvement register (MR-001 to MR-080), the IOC supplement rows (IOC-…) and programme requirements (PL-…). Each keeps the PDF's own row ID inside its traceability ID.
 
