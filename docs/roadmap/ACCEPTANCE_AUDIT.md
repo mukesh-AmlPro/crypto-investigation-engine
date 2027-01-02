@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 235 (CODE COMPLETE 1, TESTING 234), parents and subtasks.
+Audited entries: 233 (CODE COMPLETE 1, TESTING 232), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 235 |
+| Cited regression tests exist and run in hosted CI | 233 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 213 |
+| No production observation written down | 211 |
 
 ## Next step by batch
 
@@ -23,7 +23,7 @@ Audited entries: 235 (CODE COMPLETE 1, TESTING 234), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 24 |
+| Real labelled data or calibration | 22 |
 | Owner production check | 160 |
 | Engineering (no owner step named) | 31 |
 
@@ -229,9 +229,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S9.10.01 Local deterministic investigation agents: Try one checklist on a real case.
 - [ ] S9.14.04 Client-friendly explanation: Read by an investigator and a client on a real case. English only.
-- [ ] S9.14.05 Analyst-approved reusable playbooks: Use one checklist on a real case.
 
 **Owner production check**
 

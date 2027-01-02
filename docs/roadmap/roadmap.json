@@ -7720,9 +7720,9 @@
             {
               "id": "S9.10.01",
               "title": "Local deterministic investigation agents",
-              "status": "TESTING",
-              "evidence": "2026-12-25: a checklist step that ends in [auto:name] runs by fixed rules on stored records (sanctions, labels, incidents, evidence files, saved traces, report quality); it is approved with the checklist, goes on where it stopped, ticks nothing and decides nothing. Tests: backend/tests/test_notices_graph_runner_reports.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Try one checklist on a real case."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: a checklist step that ends in [auto:name] runs by fixed rules on stored records (sanctions, labels, incidents, evidence files, saved traces, report quality); it is approved with the checklist, goes on where it stopped, ticks nothing and decides nothing. Tests: backend/tests/test_notices_graph_runner_reports.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 08:42 UTC as the investigator podarmukesh1996@gmail.com on the QA case AML-20270101-E68F18F9 (real Ronin bridge theft) with the checklist approved by the Super Admin at 08:41 (S9.14.05). One call ran all five [auto:…] steps on stored records and finished: sanctions, the exploiter 0x098b716b…2f96 matched on the OFAC SDN List (lists of 2027-01-02 05:18, with 'no match does not mean safe'); labels, 8 entries with source and class, among them the OFAC label and the Circle USDC, Circle EURC and Tether freezes; incidents, transaction 0xc28fad5e…67d0b7 in the Ronin Bridge incident report; evidence files, 4 checked; saved traces, 'incomplete' because no saved investigation is linked to the case. No step was ticked by the runner, and the checklist still showed 0 automatic steps as done. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-18: app/copilot_plan.py bounded read-only copilot: GET /api/v1/cases/{id}/copilot-plan orders next steps from the quality checklist, multi-perspective review and case links, each pointing to an existing tool (no AI, no network, no writes); POST /api/v1/intel/compare-wallets compares two wallets on stored intelligence (shared/unique categories, shared sources, shared visible cases) without implying common ownership; 'Suggested next steps' at the top of the case review panel. Tests: backend/tests/test_copilot_plan.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -7840,9 +7840,9 @@
             {
               "id": "S9.14.05",
               "title": "Analyst-approved reusable playbooks",
-              "status": "TESTING",
-              "evidence": "2026-12-25: On the Playbooks page an investigator writes a checklist; a named reviewer other than the author, or the Super Admin, approves or returns a version. Versions, reviews and ticks are append-only. An approved version can be used on a case, where each step keeps who marked it and when. Drafts are hidden from everyone else. Tests: backend/tests/test_team_playbooks.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Use one checklist on a real case."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: On the Playbooks page an investigator writes a checklist; a named reviewer other than the author, or the Super Admin, approves or returns a version. Versions, reviews and ticks are append-only. An approved version can be used on a case, where each step keeps who marked it and when. Drafts are hidden from everyone else. Tests: backend/tests/test_team_playbooks.py, scripts/tests/test_case_work_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check. The investigator podarmukesh1996@gmail.com wrote the checklist 'QA test (Claude) bridge theft checklist' (6 steps, version 1) at 08:24 UTC with no named reviewer; the Super Admin (mukeshabh01@gmail.com) approved it on the Playbooks page at 08:41 UTC (by_super_admin true, by_author false, usable by the organisation). It was then used on the QA case AML-20270101-E68F18F9, built on the real Ronin bridge theft, at 08:42 UTC; the hand step 'Confirm the loss schedule against the on-chain transactions by hand' kept who marked it and when (1 of 6 done), and the automatic steps were left unmarked. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S9.14.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.66,
+    "subtask_weighted_completion_pct": 88.78,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 164,
-      "ACCEPTED": 172,
+      "TESTING": 162,
+      "ACCEPTED": 174,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
