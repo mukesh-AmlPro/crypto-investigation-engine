@@ -55,7 +55,7 @@ def test_address_report_keeps_saved_result_reviews_limits_and_a_checkable_hash()
     review("address", SANCTIONED)
     r = report("address", rid)
     assert r.headers["content-type"].startswith("application/json")
-    assert f'amlpro-kyt-address-{rid[:8]}.json' in r.headers["content-disposition"]
+    assert f'amlpro-quick-address-{rid[:8]}.json' in r.headers["content-disposition"]
     d = r.json()
     s = d["screening"]
     assert (s["kind"], s["id"], s["address"], s["result"]) == ("address", rid, SANCTIONED, "Official Sanctions Match")

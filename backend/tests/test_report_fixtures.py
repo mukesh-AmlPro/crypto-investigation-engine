@@ -1,7 +1,7 @@
 """The three regression cases of the owner's release brief (2027-01-03), rebuilt with SYNTHETIC data that has the same conditions. The original snapshots
 are private and are not in the repository; no address, name or hash here belongs to anybody, apart from the public names OFAC, Tether and TRON.
 
-1. A wallet with a service label: score 3, newest 50 transactions with 62 transfers, all incoming value unlabelled, outgoing 99.99% to one exchange, two-hop check cut short.
+1. A wallet with a service label: score 3, newest 50 transactions with 62 transfers, all incoming value unidentified, outgoing 99.99% to one exchange, two-hop check cut short.
 2. A listed wallet: parts 71.9, minimum 90; 47 transactions with 46 analysed transfers, one without a price, incoming 59.54% freeze-linked, outgoing 0.02% sanctions-linked.
 3. A completed payment of 5 USDT whose sender was frozen later and whose receiver entered the list later.
 """
@@ -78,16 +78,16 @@ def printed(check, paper, kind="address"):  # noqa: F811
 
 def test_case_1_a_low_score_shows_what_it_does_not_cover(paper):  # noqa: F811
     c = first_case()
-    assert (c["score"], c["band"], c["rating"]["state"]) == (3.0, "Low", "partial") and c["lead"]["title"] == "All incoming value was unlabelled"
+    assert (c["score"], c["band"], c["rating"]["state"]) == (3.0, "Low", "partial") and c["lead"]["title"] == "No flagged exposure found; all incoming value is unidentified"
     assert c["figures"][2] == {"name": "Reviewed", "value": "Latest 50", "note": "transactions with 62 transfers"} and c["hops"]["state"] == "Partial" and "address limit" in c["lead"]["text"]
     x = c["exposure"]
-    assert (x["words"]["incoming"], x["words"]["outgoing"]) == ("100% unlabelled", "99.99% TEST EXCHANGE, 0.01% unlabelled") and "0% flagged" in x["words"]["both"]
+    assert (x["words"]["incoming"], x["words"]["outgoing"]) == ("100% unidentified", "99.99% TEST EXCHANGE, 0.01% unidentified") and "0% flagged" in x["words"]["both"]
     assert "does not tell which customer uses the address" in c["next_step"]["text"] and "cannot confirm which customer" in first_case("sending")["next_step"]["text"]
     assert "come from missing data, not from a finding" in c["why"]["text"] and c["why"]["title"] == "Why a low score still needs context"
     content, text = printed(c, paper)
-    assert page_count(content) <= 3 and "LOW / PARTIAL DATA" in text and "TEST EXCHANGE label" in text and "the wallet can be older" in c["dates"][0]["text"]
+    assert page_count(content) <= 3 and "LOW" in text and "Partial coverage" in text and "TEST EXCHANGE label" in text and "35.3% of the value is unidentified" not in text and "the wallet can be older" in c["dates"][0]["text"]
     for claim in ("safe", "clean", "guarantee", "no exposure", "created on"):
-        assert claim not in text.lower(), claim
+        assert claim not in text.lower().replace("it is no proof that the wallet is safe", ""), claim
 
 
 def test_case_2_match_freeze_exposure_and_minimum_stay_apart(paper):  # noqa: F811
@@ -103,7 +103,8 @@ def test_case_2_match_freeze_exposure_and_minimum_stay_apart(paper):  # noqa: F8
     assert sum(f["kind"] == "sanctions" for f in c["findings"]) == 1 and sum(f["kind"] == "freeze" for f in c["findings"]) == 1                     # each fact once
     content, text = printed(c, paper)
     first = text[:text.index("Page 1 of") if "Page 1 of" in text else 3000]
-    assert page_count(content) <= 3 and "CRITICAL" in first and "Base 71.9, minimum 90" in first and "TEST SYNTHETIC BANK" in first and "Open OFAC entry 990001" in text and "newest not confirmed" in first
+    assert page_count(content) <= 3 and "CRITICAL" in first and "TEST SYNTHETIC BANK" in first and "OFAC entry 990001" in text and "newest not confirmed" in first
+    assert next(s for s in c["statuses"] if s["name"] == "Sanctions screening")["status"] == next(s for s in c["statuses"] if s["name"] == "Issuer freeze")["status"] == "Match identified" and "Such a finding decides the result, whatever the share of flagged transfers is" in c["explained"][0]
 
 
 def test_patterns_name_the_wallets_they_were_measured_on_or_claim_nothing():
@@ -140,7 +141,7 @@ def test_case_3_later_events_are_never_told_as_if_they_had_stood_then(payment, p
     sender, receiver = (next(p for p in c["parties"] if p["roles"] == [role]) for role in ("sender", "receiver"))
     assert sender["then"] == ["USDT freeze came later, on 21 May 2025"] and receiver["then"] == ["Not in the archived list edition of 29 May 2024"] and sender["now"] == ["No list match", "USDT frozen on 21 May 2025"]
     assert "did not hold this address" in c["lead"]["text"] and [(s["points"], s["effect"]) for s in c["signals"]] == [(95, "Decides the score"), (30, "Weaker; not added")] and sender["name"] is None
-    assert c["next_step"]["title"] == "Preserve the payment record" and not any(w in c["next_step"]["text"].lower() for w in ("pause", "stop", "cancel", "you received"))
+    assert c["next_step"]["title"] == "Preserve transaction evidence" and not any(w in c["next_step"]["text"].lower() for w in ("pause", "stop", "cancel", "you received"))
     content, text = printed(c, paper, "transaction")
     assert page_count(content) <= 3 and "not traced" in text and "13.3959 TRX" in text and "An address that was not listed on a day was not cleared on that day." in text and "issuer's contract" in text
     early = payment(timestamp="2023-01-01T00:00:00+00:00")
@@ -184,12 +185,12 @@ def test_the_two_hop_check_says_how_far_it_went(state, word):
     assert part["state"] == word and ("No flagged address within two hops" in part["text"]) == (state == "read")
 
 
-def test_every_purpose_has_one_step_without_a_promise():
+def test_every_purpose_has_two_to_four_steps_without_a_promise():
     for situation in next_step.STEPS:
         for purpose in next_step.PURPOSES:
             s = next_step.wallet(situation, purpose, token="USDT", issuer="Tether", name="N", source="S")
             text = f"{s['title']} {s['text']}"
-            assert "{" not in text and len(s["text"]) < 260 and s["when"] and s["escalation"]
+            assert "{" not in text and 2 <= len(s["actions"]) <= 4 and all(len(a) < 150 for a in s["actions"]) and s["when"] and s["escalation"]
             for claim in ("is safe", "guarantee", "will be returned", "cannot be frozen", "legally cleared"):
                 assert claim not in text.lower(), (situation, purpose)
     assert next_step.wallet("match", "p2p_buy")["title"] == next_step.wallet("match", "receiving")["title"] and next_step.wallet("clear", "p2p_sell")["title"] != next_step.wallet("clear", "p2p_buy")["title"]
@@ -199,7 +200,7 @@ def test_nothing_read_shows_no_percentage_and_no_low_risk_sentence(paper):  # no
     empty = built(real=[], items=[], score=score({}, None, "Insufficient data"), sample={"read": False, "asked": True, "transfers": 0, "complete": False, "from": None, "to": None, "transactions": 0, "rows": 0, "source": None, "retrieved_at": None, "stopped": False})
     assert empty["lead"]["title"] == "Not enough data for a rating" and "could not be read" in empty["lead"]["text"] and empty["figures"][2]["value"] == "Nothing" and empty["next_step"]["situation"] == "missing" and empty["exposure"]["risky_pct"]["all"] is None
     _, text = printed(empty, paper)
-    assert "INSUFFICIENT DATA" in text and "%" not in text[:text.index("What was checked")]
+    assert "NOT RATED" in text and "Insufficient data" in text and "%" not in text and "No match" not in text.replace("No match in checked sources OFAC", "")
 
 
 def test_a_transfer_to_itself_is_no_counterparty_and_overlapping_labels_count_once():

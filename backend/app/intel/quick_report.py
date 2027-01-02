@@ -5,44 +5,56 @@ holds the patterns, the model, the coverage, the limits and the means to check t
 again, scored again or left out because of a plan. A sanctions match, a freeze and every serious finding stand on the first page.
 """
 from app.intel import issued_reports, report_design as d
-from app.intel.check_words import PROOF, amount, day, list_used, moment, party_of, percent, period, since_line, title
+from app.intel.check_words import PROOF, amount, day, list_used, moment, party_of, period, since_line, title, tx_page
 from app.intel.wallet_check import LEVEL_TITLES
 
 PRODUCT, PRIVATE = "Quick Screening Report", "Confidential"
 PARTS = {"sanctions": "Sanctions", "exposure": "Counterparty exposure", "behaviour": "Activity patterns", "attribution": "Label on the address", "source_reliability": "Missing data", "relationships": "Flagged relations", "recency": "Recent activity"}
 IDENTITY = {"issuer": "issuer's contract", "native": "native coin", "unverified": "contract not verified"}
-TRADES = ("sending", "receiving", "p2p_buy", "p2p_sell", "received")           # purposes for which the table of a person-to-person trade is printed
+TRADES = ("p2p_buy", "p2p_sell")                                               # purposes for which the table of a person-to-person trade is printed
 W = d.WIDTH
 
 
 # ------------------------------------------------------------------ page 1
 def _head(report: dict, name: str, subject: str) -> list:
     s, c = report["screening"], report["screening"]["check"]
-    state = "INSUFFICIENT DATA" if c["score"] is None else c["band"].upper() + ("  /  PARTIAL DATA" if c["rating"]["state"] == "partial" else "")
-    minimum = f"Base {c['rating']['base']:g}, minimum {c['rating']['minimum']['points']:g}" if c["rating"]["minimum"] else None
-    step = c["next_step"]
-    return [d.p(f"{report['report_id']}  /  Screened {moment(s['screened_at'])}", "kicker"), d.Spacer(1, 3), d.p(name, "subject"), d.Spacer(1, 2), d.p(subject, "mono"), d.Spacer(1, 11),
-            d.verdict(c["score"], c["band"], state, minimum, c["lead"]["title"], c["lead"]["text"]), d.Spacer(1, 10), d.advice(step["situation"], c["band"], step["when"], step["title"], step["text"]), d.Spacer(1, 13)]
+    word = "NOT RATED" if c["score"] is None else c["band"].upper()
+    cover = {"complete": "Full history reviewed" if c.get("kind") != "transaction" else "Full payment read", "partial": "Partial coverage", "insufficient": "Insufficient data"}[c["rating"]["state"]]
+    url, step = tx_page(s["network"], s["tx_hash"]) if s["kind"] in ("transaction", "deposit") else c["address_url"], c["next_step"]
+    who = [[[d.p(x["name"], "tilename"), d.p(x["value"], "cellstrong") if i else d.named(c["symbol"], x["value"])] for i, x in enumerate(c["identity"])]]
+    return [d.grid([[d.p(f"Screened {moment(s['screened_at'])}", "kicker"), d.p(f"Report {report['report_id']}", "right")]], [W / 2, W / 2]), d.Spacer(1, 2), d.p(name, "subject"), d.Spacer(1, 1),
+            d.grid([[d.p(subject, "mono"), d.link("Open in explorer", url) if url else ""]], [W - 29 * d.mm, 29 * d.mm]), d.Spacer(1, 7), d.grid(who, [30 * d.mm, 35 * d.mm, 21 * d.mm, 34 * d.mm, W - 120 * d.mm], ("RIGHTPADDING", (0, 0), (-1, -1), 6)), d.Spacer(1, 8),
+            d.hero(c["score"], c["band"], word, cover, c["lead"]["title"], c["primary"]), d.Spacer(1, 7), d.steps(step["situation"], c["band"], step["when"], step["title"], step["actions"]), d.Spacer(1, 9)]
 
 
-def _figures(c: dict):
-    return d.figures([(f["name"], f["value"], f["note"]) for f in c["figures"]])
+def _round(value: float | None) -> str:
+    """Short enough for the middle of a ring; the exact sum stands in the table."""
+    return "–" if value is None else next((f"${value / n:,.2f}{u}" for n, u in ((1e9, "B"), (1e6, "M"), (1e3, "K")) if value >= max(n, 1e4)), d.usd(value))
 
 
-def _exposure(c: dict) -> list:
+def _ring(x: dict, key: str, size: float, word: str):
+    rows = x[key]
+    if x["basis"] == "value":
+        total = sum(r["usd"] or 0 for r in rows)
+        return d.ring(rows, size, [(_round(total), size * 0.115, "Inter-Bold"), (word, size * 0.068, "Inter")])
+    return d.ring(rows, size, [(str(sum(r["transfers"] for r in rows)), size * 0.13, "Inter-Bold"), (f"{word}, transfers", size * 0.062, "Inter")])
+
+
+def _exposure(c: dict, most: int = 5) -> list:
+    """Both directions as one whole: every kind with its share, value, transfers and addresses."""
     x = c["exposure"]
-    words = x["words"]
+    title = f"360° wallet exposure by {'transfer value' if x['basis'] == 'value' else 'number of transfers'}"
     if not x["transfers"]:
-        return [d.block(d.heading(words["title"]), d.p(words["both"], "note"))]
-    out = []
-    for key, name in (("incoming", "Incoming"), ("outgoing", "Outgoing")):
-        out += [d.side(f"{name}  ·  {d.count(sum(r['transfers'] for r in x[key]), 'transfer')}", x[key], words[key]), d.Spacer(1, 9)]
-    return [d.block(d.heading(words["title"], period(c["sample"])), *out, d.legend(x["all"], LEVEL_TITLES), d.Spacer(1, 3), d.p(words["both"], "strong"))]
+        return [d.block(d.heading(title), d.p(x["basis_note"], "note")), d.Spacer(1, 8)]
+    rows = [[d.dot(r), [d.p(r["title"], "cellstrong"), *([d.p(", ".join(e["name"] for e in r["entities"][:2]), "tilenote")] if r["entities"] else [])], d.p(r["share_text"], "cellright", bold=True), d.usd(r["usd"]) if r["usd"] is not None else "no price", str(r["transfers"]), str(r["counterparties"])] for r in x["all"][:most]]
+    if len(x["all"]) > most:
+        rows.append(["", f"{len(x['all']) - most} more on page 2", "", "", "", ""])
+    wide = W - 40 * d.mm
+    return [d.block(d.heading(title, period(c["sample"])), d.grid([[_ring(x, "all", 96, "in and out"), d.table(["", "Counterparty", "Share", "Value", "Transfers", "Addresses"], rows, [5 * d.mm, wide - 88 * d.mm, 24 * d.mm, 22 * d.mm, 17 * d.mm, 20 * d.mm], right=(2, 3, 4, 5))]], [40 * d.mm, wide], ("VALIGN", (0, 0), (-1, -1), "MIDDLE"))), d.Spacer(1, 8)]
 
 
-def _links(c: dict) -> list:
-    """Official records behind the first page. A link stands here only when there is an address to open."""
-    return [d.Spacer(1, 5), d.grid([[d.link(x["text"], x["url"]) for x in c["links"]]], [W / 3] * len(c["links"]))] if c["links"] else []
+def _status(c: dict) -> list:
+    return [d.block(d.tiles(c["cards"])), d.Spacer(1, 9), d.block(d.status_grid(c["statuses"])), d.Spacer(1, 6)]
 
 
 # ------------------------------------------------------------------ pages 2 and 3, shared
@@ -65,6 +77,11 @@ def _coverage(report: dict, head=d.heading) -> list:
     c = report["screening"]["check"]
     rows = [[d.p(k["name"], "cellstrong"), d.state_word(k["state"]), k["detail"]] for k in c["checked"]]
     out = [d.block(head("What was checked"), d.table(["Check", "Status", "What it covers"], rows, [40 * d.mm, 26 * d.mm, W - 66 * d.mm])), d.Spacer(1, 11)]
+    return [*out, *_reviews(report, head)]
+
+
+def _reviews(report: dict, head=d.heading) -> list:
+    out = []
     if report["analyst_reviews"] or report["risk_decisions"]:
         rows = [[day(r["recorded_at"]), str(r["decision"]).replace("_", " "), r["analyst"], r["rationale"]] for r in report["analyst_reviews"]]
         rows += [[day(r.get("created_at") or r.get("recorded_at")), str(r.get("decision") or "").replace("_", " "), r.get("decided_by") or r.get("analyst") or "", r.get("reason") or r.get("rationale") or ""] for r in report["risk_decisions"]]
@@ -76,23 +93,50 @@ def _closing(report: dict, method: str, head=d.heading) -> list:
     c, sig, check = report["screening"]["check"], report["signature"], f"{issued_reports.SITE}/verify-report"
     signed = f"{sig['algorithm']}, key {sig['key_id']}" if sig["status"] == "signed" else "Not signed on this server"
     facts = d.facts([("Report number", report["report_id"]), ("Digital signature", signed), ("Content SHA-256", d.p(report["content_sha256"], "monosmall"))], W - 32 * d.mm, 32 * d.mm)
-    text = f"Scan the code or open {check.removeprefix('https://')} to check that AMLPro issued this report and that the file is unchanged. The code holds only the report number. The SHA-256 is a fingerprint of the content and no signature by itself."
-    return [d.block(head("Method and limits"), d.p(f"{method} Model {c['score_method']}, report data {c['methodology']}.", "small")), d.Spacer(1, 10),
-            d.block(head("Check this report"), d.grid([[[facts, d.Spacer(1, 4), d.p(text, "small")], d.qr(f"{check}#{report['report_id']}", 24 * d.mm)]], [W - 26 * d.mm, 26 * d.mm]))]
+    text = f"Scan the code or open {check.removeprefix('https://')} to check that AMLPro issued this report and that the file is unchanged. The code holds only the report number."
+    return [d.block(head("Method, limits and verification"), d.p(f"{method} Model {c['score_method']}, report data {c['methodology']}.", "small"), d.Spacer(1, 7),
+                    d.grid([[[facts, d.Spacer(1, 3), d.p(text, "small")], d.qr(f"{check}#{report['report_id']}", 24 * d.mm)]], [W - 26 * d.mm, 26 * d.mm]))]
 
 
 # ------------------------------------------------------------------ a wallet, also as sender of a deposit or destination of a withdrawal
+def _sides(c: dict) -> list:
+    """Incoming and outgoing apart. The shares of each side are shares of that side alone."""
+    x, half = c["exposure"], W / 2 - 4 * d.mm
+
+    def one(key: str, name: str):
+        rows = x[key]
+        n = d.count(sum(r["transfers"] for r in rows), "transfer")
+        names = [[d.dot(r), d.p(r["title"], "cell"), d.p(r["share_text"], "cellright", bold=True)] for r in rows[:5]] or [["", d.p("No transfer reviewed", "note"), ""]]
+        return [d.p(f"{name}  ·  {n}", "side"), d.Spacer(1, 5), d.grid([[_ring(x, key, 80, "received" if key == "incoming" else "sent"), d.grid(names, [5 * d.mm, half - 57 * d.mm, 20 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 3))]], [32 * d.mm, half - 32 * d.mm], ("VALIGN", (0, 0), (-1, -1), "MIDDLE"))]
+    return [d.block(d.heading("Where funds came from and went", "direct transfers only"), d.grid([[one("incoming", "Incoming"), "", one("outgoing", "Outgoing")]], [half, 8 * d.mm, half])), d.Spacer(1, 10)]
+
+
 def _figures_table(c: dict) -> list:
-    """Each category in both directions: value, share of that direction and number of transfers."""
+    """Each kind in both directions: value, share of that direction, number of transfers, and what the kind means."""
     x = c["exposure"]
     sides = {key: {r["category"]: r for r in x[key]} for key in ("incoming", "outgoing")}
 
     def cells(r: dict | None) -> list:
-        return ["–", "–", "–"] if r is None else [d.usd(r["usd"]) if r["usd"] is not None else "no price", percent(r["share_pct"], True), str(r["transfers"])]
-    rows = [[d.dot(r["level"]), [d.p(r["title"], "cellstrong"), *([d.p(", ".join(e["name"] for e in r["entities"][:3]), "small")] if r["entities"] else [])], *cells(sides["incoming"].get(r["category"])), *cells(sides["outgoing"].get(r["category"]))] for r in x["all"]]
-    total = [["", d.p("Total", "cellstrong")] + [v for key in ("incoming", "outgoing") for v in (d.usd(sum(r["usd"] or 0 for r in x[key])) if x["basis"] == "value" else "–", "100%" if x[key] else "–", str(sum(r["transfers"] for r in x[key])))]]
-    n = [5 * d.mm, W - 133 * d.mm, 24 * d.mm, 22 * d.mm, 18 * d.mm, 24 * d.mm, 22 * d.mm, 18 * d.mm]
-    return [d.block(d.heading("Exposure figures", period(c["sample"])), d.table(["", "Counterparty", "Incoming", "Share", "Transfers", "Outgoing", "Share", "Transfers"], rows + total, n, right=(2, 3, 4, 5, 6, 7)), d.Spacer(1, 4), d.p(f"{x['basis_note']} {x['note']} {x['risky_means']}", "small")), d.Spacer(1, 11)]
+        return ["–", "–"] if r is None else [d.usd(r["usd"]) if r["usd"] is not None else "no price", r["share_text"]]
+    rows = [[d.dot(r), d.p(r["title"], "cellstrong"), *cells(sides["incoming"].get(r["category"])), *cells(sides["outgoing"].get(r["category"])), str(r["transfers"]), LEVEL_TITLES[r["level"]]] for r in x["all"]]
+    total = ["", d.p("Total", "cellstrong")] + [v for key in ("incoming", "outgoing") for v in (d.usd(sum(r["usd"] or 0 for r in x[key])) if x["basis"] == "value" else "–", "100%" if x[key] else "–")] + [str(x["transfers"]), ""]
+    n = [5 * d.mm, W - 139 * d.mm, 22 * d.mm, 24 * d.mm, 22 * d.mm, 24 * d.mm, 17 * d.mm, 25 * d.mm]
+    return [d.block(d.heading("Exposure breakdown", period(c["sample"])), d.table(["", "Category", "Incoming", "Share", "Outgoing", "Share", "Transfers", "Indicator"], [*rows, total], n, right=(2, 3, 4, 5, 6)), d.Spacer(1, 3), d.p(x["note"], "small")), d.Spacer(1, 10)]
+
+
+def _people(c: dict) -> list:
+    rows = [[d.dot(q), [*([d.p(q["name"], "cellstrong")] if q["name"] else []), d.p(q["address"], "monosmall")], q["title"], {"in": "Incoming", "out": "Outgoing", "both": "Both"}[q["way"]], d.usd(q["usd"]) if q["usd"] is not None else "no price", q["share_text"]] for q in c["exposure"]["top"]]
+    return [d.block(d.heading("Top counterparties", "flagged first, then by value" if c["exposure"]["basis"] == "value" else "flagged first, then by transfers"), d.table(["", "Entity or address", "Category", "Direction", "Value", "Share"], rows, [5 * d.mm, W - 110 * d.mm, 41 * d.mm, 19 * d.mm, 24 * d.mm, 21 * d.mm], right=(4, 5))), d.Spacer(1, 10)] if rows else []
+
+
+def _meaning(c: dict) -> list:
+    return [d.block(d.heading("What the result means"), *[x for t in c["explained"] for x in (d.p(t, "cell"), d.Spacer(1, 3))]), d.Spacer(1, 8)]
+
+
+def _evidence(c: dict, head=d.heading) -> list:
+    """Records that a reader can open. Each says how strong it is."""
+    rows = [[d.p(x["what"], "cellstrong"), [d.reference(x["ref"], x["url"]), d.p(x["strength"], "tilenote")], x["date"]] for x in c["evidence"]]
+    return [d.block(head("Evidence", "references open the public record"), d.table(["Record", "Reference", "Date"], rows, [42 * d.mm, W - 82 * d.mm, 40 * d.mm])), d.Spacer(1, 10)] if rows else []
 
 
 def _reconcile(c: dict) -> list:
@@ -103,18 +147,19 @@ def _reconcile(c: dict) -> list:
                     *([d.Spacer(1, 3), d.p(f"{more} further {'asset is' if more == 1 else 'assets are'} in the data file of this report.", "small")] if more > 0 else [])), d.Spacer(1, 11)]
 
 
-def _now_and_past(c: dict, head=d.heading) -> list:
-    rows = [[d.p(r["title"], "cellstrong"), [*[d.p(t, "cell") for t in r["now"]], *([d.p(r["contract"], "monosmall")] if r["contract"] else [])], [d.p(t, "cell") for t in r["before"]]] for r in c["now_past"]]
+def _now_and_past(c: dict, head=d.heading, changes_only: bool = False) -> list:
+    """``changes_only``: the rows in which something happened, for the short report."""
+    rows = [[d.p(r["title"], "cellstrong"), [*[d.p(t, "cell") for t in (r["now"] if not changes_only else r["now"][:-1] or r["now"])], *([d.p(r["contract"], "monosmall")] if r["contract"] else [])], [d.p(t, "cell") for t in r["before"]]] for r in c["now_past"] if not changes_only or r["changed"]]
     if before := c.get("previous"):
         rows.append([d.p("Last screening", "cellstrong"), d.p(" ".join(before["changes"]), "cell"), d.p(f"{moment(before['screened_at'])}: {'no score' if before['score'] is None else format(before['score'], 'g') + ' of 100'}.", "cell")])
-    return [d.block(head("Now, and in the past"), d.table(["", "At screening", "Before"], rows, [30 * d.mm, 80 * d.mm, W - 110 * d.mm])), d.Spacer(1, 11)]
+    return [] if not rows else [d.block(head("Now, and in the past"), d.table(["", "At screening", "Before"], rows, [30 * d.mm, 80 * d.mm, W - 110 * d.mm])), d.Spacer(1, 11)]
 
 
 def _p2p(c: dict) -> list:
-    ink = {"high": "b", "medium": "b"}
-    rows = [[q["question"], d.rich([(q["answer"], ink.get(q["level"], "b"))], "cell"), q["detail"]] for q in c["p2p"]]
-    return [d.block(d.heading("P2P trade check"), d.table(["Question", "Answer", "Detail"], rows, [56 * d.mm, 28 * d.mm, W - 84 * d.mm]), d.Spacer(1, 3),
-                    d.p("No score is made from this table. It covers the wallet and not the bank transfer: whether a bank acts on a complaint about that money cannot be predicted here.", "small")), d.Spacer(1, 11)]
+    """The questions that the first page has not answered already; its first two stand there as statuses."""
+    rows = [[q["question"], d.p(q["answer"], "cellstrong"), q["detail"]] for q in c["p2p"][2:]]
+    return [d.block(d.heading("P2P trade check"), d.table(["Question", "Answer", "Detail"], rows, [51 * d.mm, 23 * d.mm, W - 74 * d.mm]), d.Spacer(1, 3),
+                    d.p("This table adds no points. It covers the wallet and not the bank transfer, whose risk cannot be judged here.", "small")), d.Spacer(1, 11)]
 
 
 def _patterns(c: dict) -> list:
@@ -125,8 +170,14 @@ def _patterns(c: dict) -> list:
 
 
 def _findings(c: dict) -> list:
-    rows = [[d.dot(f["level"]), [d.p(f["title"], "cellstrong"), d.p(f["text"], "cell")], f["source"]] for f in c["findings"][:c["main_findings"]] if f["kind"] not in ("sanctions", "freeze", "exposure", "pattern")]            # those four have a place of their own
-    return [d.block(d.heading("Further findings"), d.table(["", "Finding", "Source"], rows, [5 * d.mm, W - 51 * d.mm, 46 * d.mm])), d.Spacer(1, 11)] if rows else []
+    """Every serious finding that the first page had no room for. None is left to the Advanced report. Patterns stand in one line; they set no minimum."""
+    shown = {(x["title"], x["text"]) for x in c["primary"]}
+    rows = [[d.dot(f["level"]), d.rich([(f["title"] + ". ", "b"), (f["text"], "")], "cell")] for f in c["findings"] if (f["title"], f["text"]) not in shown and f["kind"] != "pattern"]
+    if c["behaviour"]:
+        names = ", ".join(b["title"] if i == 0 else b["title"][0].lower() + b["title"][1:] for i, b in enumerate(c["behaviour"][:9]))
+        rows.append([d.dot("medium"), d.rich([("Patterns in the activity. ", "b"), (f"{names}. Ordinary wallets show them as well; they set no minimum score.", "")], "cell")])
+    table = d.grid(rows, [5 * d.mm, W - 5 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 4)) if rows else None
+    return [] if not rows else [*([d.block(d.heading("Further findings"), table)] if len(rows) < 9 else [d.heading("Further findings"), table]), d.Spacer(1, 7)]
 
 
 def _transfer(s: dict) -> list:
@@ -134,45 +185,49 @@ def _transfer(s: dict) -> list:
     c = s["check"]
     got = ", ".join(f"{r['amount'] or 'unknown amount of'} {r['asset']}" for r in s.get("received") or []) or "Not available"
     rated = (c["address"], "sender" + (f" with the highest risk of {c['one_of']}" if c["one_of"] > 1 else "")) if s["kind"] == "deposit" else (c["address"], "destination")
-    rows = [*([("Received", got), ("Deposit address", d.p(s["address"], "monosmall"))] if s["kind"] == "deposit" else []), ("Rated wallet", d.rich([(rated[0], "mono"), (f"  {rated[1]}", "")], "cell")), ("Your policy", "Manual review required" if s["review_required"] else "No manual review required; this is no clearance")]
-    return [d.block(d.facts(rows, W, 36 * d.mm)), d.Spacer(1, 11)]
+    cell = lambda name, value, kind="cellstrong": [d.p(name, "tilename"), d.p(value, kind)]  # noqa: E731
+    row = [*([cell("Received", got), cell("Deposit address", s["address"], "monosmall")] if s["kind"] == "deposit" else []), cell(f"Rated wallet: {rated[1]}", rated[0], "monosmall"), cell("Your policy", "Review required" if s["review_required"] else "No review required")]
+    return [d.block(d.grid([row], [22 * d.mm, 56 * d.mm, 56 * d.mm, W - 134 * d.mm] if len(row) == 4 else [W - 60 * d.mm, 60 * d.mm], ("RIGHTPADDING", (0, 0), (-1, -1), 6))), d.Spacer(1, 9)]
+
+
+LIMITS = "The score is made by fixed rules from 0 to 100. It supports a decision and is no finding of misconduct. Results reflect the data at screening time. Transfers between addresses do not prove who owns them. This is an automated report and no legal advice."
 
 
 def _wallet(report: dict) -> tuple[list, str]:
     s, c = report["screening"], report["screening"]["check"]
-    e, subject = c["entity"], s["tx_hash"] if s["kind"] == "deposit" else s["address"]
-    first = [*_head(report, title(c, s["kind"] if s["kind"] != "address" else None), subject), *(_transfer(s) if s["kind"] in ("deposit", "withdrawal") else []), _figures(c), d.rule(10, 10), *_exposure(c), d.rule(10, 9), d.block(d.p(c["why"]["title"], "h3"), d.p(c["why"]["text"], "note"), *_links(c)), d.Spacer(1, 8), d.p(f"Sources: {c['sources']}", "small")]
-    second = [d.PageBreak(), *_findings(c), *(_figures_table(c) if c["exposure"]["transfers"] else []), *(_reconcile(c) if c["sample"]["read"] and c["exposure"]["transfers"] else []), *_now_and_past(c)]
-    if e["known"]:
-        second += [d.p(f"The label {e['name']} ({(PROOF.get(e['classification']) or 'not verified').lower()}) comes from: {e['source'] or 'source not recorded'}. It names a service or a party and not the person who uses the address.", "small"), d.Spacer(1, 11)]
-    third = [*(_p2p(c) if c["purpose"] in TRADES else []), *_patterns(c), *_score(c), *_coverage(report)]
-    return [*first, *second, *third, *_closing(report, "The score is made by fixed rules (0 to 100). It supports a decision; it is no probability and no finding of misconduct. Transfers between addresses do not prove who owns them. Exposure describes the past of the wallet and not the content of a future payment. "
-                                               "Results reflect the data at screening time. This is no legal advice.")], subject
+    e, x, subject = c["entity"], c["exposure"], s["tx_hash"] if s["kind"] == "deposit" else s["address"]
+    first = [*_head(report, title(c, s["kind"] if s["kind"] != "address" else None), subject), *(_transfer(s) if s["kind"] in ("deposit", "withdrawal") else []), *_exposure(c), *_status(c)]
+    second = [d.CondPageBreak(95 * d.mm), *([*_sides(c), *_figures_table(c), *_people(c)] if x["transfers"] else []), *_findings(c), *_meaning(c), d.block(d.heading("Wallet profile and coverage"), d.facts2([(r["name"], r["text"]) for r in [*c["holdings"], *c["coverage"]]], label=30 * d.mm)), d.Spacer(1, 10)]
+    label = [d.p(f"The label {e['name']} ({(PROOF.get(e['classification']) or 'not verified').lower()}) comes from: {e['source'] or 'source not recorded'}. It names a service or a party and not the person who uses the address.", "small"), d.Spacer(1, 10)] if e["known"] and not c["sanctions"]["matches"] else []
+    third = [*(_p2p(c) if c["purpose"] in TRADES else []), *_evidence(c), *_now_and_past(c, changes_only=True), *label, *_reviews(report)]
+    return [*first, *second, *third, *_closing(report, LIMITS + f" Sources: {c['sources']}")], subject
 
 
 # ------------------------------------------------------------------ a transaction
+def _flow(c: dict) -> list:
+    """The payment itself. Its two sides are checked; what came before and after is not and looks it."""
+    main, known = c["transfers"][0] if c["transfers"] else None, {p["address"]: p for p in c["parties"]}
+    if not main:
+        return []
+    end = lambda a: (a or "not stated", (known[a]["name"] or known[a]["category"]) if a in known else "not stated", known[a]["level"] if a in known else "unknown")  # noqa: E731
+    return [d.block(d.heading("This payment"), d.flow(end(main["from"]), end(main["to"]), f"{amount(main['amount']) if main['amount'] else 'unknown'} {main['asset']}")), d.Spacer(1, 7)]
+
+
 def _transaction(report: dict) -> tuple[list, str]:
     s, c = report["screening"], report["screening"]["check"]
     t, moves = c["transaction"], c["transfers"]
-    main = moves[0] if moves else None
-    first = [*_head(report, c["title"], s["tx_hash"]), _figures(c), d.rule(10, 10), d.block(d.heading("What happened, and when"), d.timeline(c["dates"], day)), d.rule(6, 9), d.block(d.p("What remains unknown", "h3"), d.p(" ".join(c["unknowns"]), "note"), *_links(c)), d.Spacer(1, 8),
-             d.p(f"Sources: {c['sources']}", "small")]
-    known = {p["address"]: p for p in c["parties"]}
-    name = lambda a: (known[a]["name"] or known[a]["category"]) if a in known else "not stated"  # noqa: E731
-    second = [d.PageBreak()]
-    if main:
-        end = lambda a: (a or "not stated", name(a), known[a]["level"] if a in known else "unknown")  # noqa: E731
-        second += [d.block(d.heading("Flow of this payment"), d.flow(end(main["from"]), end(main["to"]), f"{amount(main['amount']) if main['amount'] else 'unknown'} {main['asset']}"), d.Spacer(1, 3)), d.Spacer(1, 6)]
-        rows = [[d.p(x["from"] or "not stated", "monosmall"), d.p(x["to"] or "not stated", "monosmall"), [d.p(f"{amount(x['amount']) if x['amount'] else 'unknown'} {x['asset']}", "cellstrong"), d.p(IDENTITY[x["identity"]], "small")], d.usd(x["usd"]) if x["usd"] is not None else "no price"] for x in moves[:8]]
-        second += [d.table(["From", "To", "Amount", "Value then"], rows, [60 * d.mm, 60 * d.mm, 34 * d.mm, W - 154 * d.mm], right=(3,))]
-        second += [d.Spacer(1, 3), d.p(f"{c['transfer_count'] - 8} further transfers are in the data file of this report.", "small")] if c["transfer_count"] > 8 else []
-        second.append(d.Spacer(1, 11))
+    first = [*_head(report, c["title"], s["tx_hash"]), *_flow(c), *_status(c)]
+    second = [d.CondPageBreak(95 * d.mm), d.block(d.heading("What happened, and when"), d.timeline(c["dates"], day)), d.Spacer(1, 8)]
     rows = [[d.dot(p["level"]), [d.p(p["address"], "monosmall"), d.p(f"{(', '.join(p['roles']) or 'party').capitalize()}. {p['name'] or p['category']}", "cell")], [d.p(x, "cell") for x in p["then"]], [d.p(x, "cell") for x in p["now"]]] for p in c["parties"][:6]]
     second += [d.block(d.heading("The parties, then and now"), d.table(["", "Address", f"On the payment date ({day(t['time'])})", "At screening"], rows, [5 * d.mm, 68 * d.mm, 52 * d.mm, W - 125 * d.mm]), d.Spacer(1, 3),
-                       d.p((f"{c['party_count'] - 6} further parties are in the data file. " if c["party_count"] > 6 else "") + "The left column rests on archived list editions and freeze events. An address that was not listed on a day was not cleared on that day.", "small")), d.Spacer(1, 11)]
-    rows = [[str(x["points"]), [d.p(x["title"], "cellstrong"), d.p(x["text"], "cell")], x["source"], x["effect"]] for x in c["signals"][:8]]
-    second += [d.block(d.heading("Signals behind the score", f"model {c['score_method']}"), d.table(["Points", "Signal", "Source", "Effect"], rows, [15 * d.mm, W - 87 * d.mm, 42 * d.mm, 30 * d.mm]) if rows else d.p("No signal was found.", "note"), d.Spacer(1, 3), d.p("The strongest signal alone decides the score of a transaction; signals are not added up.", "small")), d.Spacer(1, 11)]
-    return [*first, *second, *_sanctions(c), *_coverage(report), *_closing(report, "The score covers this payment and its parties (0 to 100). It is no score of their wallets, no probability and no finding of misconduct. Results reflect the data at screening time and say nothing about what the parties knew on the payment date. This is no legal advice.")], s["tx_hash"]
+                       d.p((f"{c['party_count'] - 6} further parties are in the data file. " if c["party_count"] > 6 else "") + "The left column rests on archived list editions and freeze events. An address that was not listed on a day was not cleared on that day.", "small")), d.Spacer(1, 10)]
+    rows = [[d.dot(x["level"]), [d.p(x["title"], "cellstrong"), d.p(x["text"], "cell")], x["source"], x["effect"]] for x in c["signals"][:8]]
+    second += [d.block(d.heading("Why this result"), d.table(["", "Finding", "Source", "Effect"], rows, [5 * d.mm, W - 77 * d.mm, 42 * d.mm, 30 * d.mm]) if rows else d.p("No finding raised the result.", "note"), d.Spacer(1, 3), d.p("The strongest finding decides the result of a payment. The other history of the two wallets is not carried over to it.", "small")), d.Spacer(1, 10)]
+    if len(moves) > 1:
+        rows = [[d.p(x["from"] or "not stated", "monosmall"), d.p(x["to"] or "not stated", "monosmall"), [d.p(f"{amount(x['amount']) if x['amount'] else 'unknown'} {x['asset']}", "cellstrong"), d.p(IDENTITY[x["identity"]], "small")], d.usd(x["usd"]) if x["usd"] is not None else "no price"] for x in moves[:8]]
+        second += [d.block(d.heading("All transfers"), d.table(["From", "To", "Amount", "Value then"], rows, [60 * d.mm, 60 * d.mm, 34 * d.mm, W - 154 * d.mm], right=(3,)), *([d.Spacer(1, 3), d.p(f"{c['transfer_count'] - 8} further transfers are in the data file of this report.", "small")] if c["transfer_count"] > 8 else [])), d.Spacer(1, 10)]
+    third = [*_evidence(c), d.block(d.heading("What remains unknown"), d.p(" ".join(c["unknowns"]), "cell")), d.Spacer(1, 10), *_sanctions(c), *_coverage(report)]
+    return [*first, *second, *third, *_closing(report, LIMITS + f" The result covers this payment and its parties and says nothing about what the parties knew on the payment date. Sources: {c['sources']}")], s["tx_hash"]
 
 
 def render(report: dict) -> bytes:

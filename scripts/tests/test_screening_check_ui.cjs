@@ -16,11 +16,12 @@ function load(extra = {}) {
   return ctx;
 }
 
-const row = (category, level, share, usd, entities = []) => ({category, title: category, level, share_pct: share, usd, transfers: 2, transactions: ['ab'.repeat(32)], entities});
-const shared = {lead: {title: 'Lead <b>title</b>', text: 'Lead text.'}, next_step: {when: 'Before sending', title: 'Hold it', text: 'See the entry on page 2.', situation: 'flagged', escalation: 'Analyst path.'}, title: 'TRON wallet / <img src=x>', links: [{text: 'Open entry', url: 'https://example.test/1'}, {text: 'Bad', url: 'javascript:alert(1)'}],
-  figures: [{name: 'Sanctions list', value: 'No exact match', note: 'edition'}], dates: [{at: '2025-11-04T10:00:00', level: 'high', text: 'Frozen', url: null}], checked: [{name: 'Two-hop check', state: 'Not requested', done: false, detail: 'Not asked for.'}], sources: 'A source.', disclaimer: 'Triage only.', score_method: 'risk-x', purpose: 'general'};
+const row = (category, level, share, usd, entities = []) => ({category, title: category, level, shade: 0, share_pct: share, share_text: share ? `${share}%` : 'under 0.01%', usd, transfers: 2, counterparties: 1, transactions: ['ab'.repeat(32)], entities, people: [{address: 'T<p>', name: null, way: 'in', usd, share_text: 'x%', transactions: ['ab'.repeat(32)]}]});
+const shared = {lead: {title: 'Lead <b>title</b>', text: 'Lead text.'}, next_step: {when: 'Before sending', title: 'Hold it', actions: ['First <u>step</u>.', 'Second step.'], situation: 'flagged', escalation: 'Analyst path.'}, title: 'TRON wallet / <img src=x>', links: [{text: 'Open entry', url: 'https://example.test/1'}, {text: 'Bad', url: 'javascript:alert(1)'}],
+  figures: [{name: 'Sanctions list', value: 'No exact match', note: 'edition'}], dates: [{at: '2025-11-04T10:00:00', level: 'high', text: 'Frozen', url: null}], checked: [{name: 'Two-hop check', state: 'Not requested', done: false, detail: 'Not asked for.'}], sources: 'A source.', disclaimer: 'Triage only.', score_method: 'risk-x', purpose: 'general', network: 'tron', primary: [{level: 'high', title: 'Main finding', text: 'With <b>evidence</b>.'}], identity: [{name: 'Entity', value: '<img src=y>'}], cards: [{name: 'Received', value: '$1,800', note: 'reviewed sample'}],
+  statuses: [{name: 'Sanctions screening', status: 'No match in checked sources', tone: 'named', detail: 'edition'}, {name: 'Indirect exposure', status: 'Not assessed', tone: 'unknown', detail: 'direct only'}, {name: 'Data coverage', status: 'Partial coverage', tone: 'medium', detail: 'x'}], explained: ['What it means.']};
 function check(change = {}) {
-  return {...shared, score: 82, band: 'High', rating: {state: 'partial', base: 40, minimum: {points: 82, rule: 'rule of the model'}}, why: {title: 'Why the score is 82', text: 'Because.'}, firmness: null, previous: null, p2p: [{question: 'Listed?', answer: 'No match', detail: 'x', level: 'unknown'}], behaviour: [], cohort: null, findings: [],
+  return {...shared, score: 82, band: 'High', rating: {state: 'partial', base: 40, minimum: {points: 82, rule: 'rule of the model'}}, why: {title: 'Why the score is 82', text: 'Because.'}, firmness: null, previous: null, address: 'T1', sample: {from: '2026-01-01T00:00:00', to: '2026-02-01T00:00:00', complete: false}, p2p: [{question: 'Listed?', answer: 'No match', detail: 'x', level: 'unknown'}], behaviour: [], cohort: null, findings: [],
     factors: [{factor: 'exposure', points: 12, explanation: '<b>one</b>'}], score_parts: [{factor: 'exposure', weight: 20, score: 60, contribution: 12, available: true}, {factor: 'sanctions', weight: 25, score: null, contribution: null, available: false}],
     exposure: {basis: 'value', transfers: 3, all: [row('mixer', 'high', 18, 1800), row('unknown', 'unknown', 60, 6000), row('exchange', 'service', 0, 0.28, [{name: '<i>Shop</i>'}])], incoming: [row('mixer', 'high', 30, 1800)], outgoing: [row('exchange', 'service', 0, 0.28)], assets: [{asset: 'USDT', contract: 'T<c>', identity: 'unverified', received: '5', sent: '0', usd: null}],
       words: {title: 'Direct exposure by transfer value', incoming: '30% mixer-linked', outgoing: 'under 0.01% exchange', both: 'Both directions: 40% labelled'}, basis_note: 'Shares go by value.', note: 'Unlabelled is no sign of low risk.', risky_means: 'Flagged covers: mixer.'},
@@ -28,29 +29,47 @@ function check(change = {}) {
     safety: {fake_tokens: [{asset: 'USDT', text: 'Not listed.', contract: 'T<c>'}], fake_token_count: 1, lookalikes: [], lookalike_count: 0, network_note: null}, ...change};
 }
 
-test('the result shows the score with its completeness, one next step, both directions and what was checked', () => {
+test('the result shows the score, the main findings, what to do next, the ring in three views, cards and checks', () => {
   const html = load().screeningCheck.html({address: 'T1', screening_id: SID, check: check()});
-  assert.match(html, /aria-label="Model score 82 of 100, High \/ Partial data"/);
-  assert.match(html, /Base 40, minimum 82/);
-  assert.match(html, /Before sending \/ Hold it/);
-  assert.match(html, /See the entry below\./);                                  // the page has no page 2
-  assert.match(html, /30% mixer-linked/);
+  assert.match(html, /aria-label="Model score 82 of 100, High"/);
+  assert.match(html, /<strong>High<\/strong><small>Partial coverage/);
+  assert.match(html, /Main finding/);
+  assert.match(html, /WHAT SHOULD I DO NEXT\?[\s\S]*Hold it[\s\S]*Before sending[\s\S]*<ol><li>[\s\S]*Second step\./);
+  for (const v of ['all', 'incoming', 'outgoing']) assert.match(html, new RegExp(`data-sck-view="${v}"`));
+  assert.match(html, /data-sck-panel="all">/);                                   // the overall view is open, the others wait
+  assert.match(html, /data-sck-panel="incoming" hidden>/);
+  assert.match(html, /\$7\.80K|\$7,800/);                                       // the middle of the ring is the sum of the view
   assert.match(html, /under 0\.01%/);                                           // 28 cents of thousands is not "0%"
-  assert.match(html, /no price/);
+  assert.match(html, /sck-q-named"><i aria-hidden="true">✓/);
+  assert.equal((html.match(/✓/g) || []).length, 1);                             // only the finished check has the tick
   assert.match(html, /sck-t-not-requested">Not requested/);
   assert.match(html, /Copies of known tokens \(1\)/);
   assert.match(html, /04 Nov 2025/);
-  assert.ok(html.indexOf('Quick report (PDF)') < html.indexOf('MODEL SCORE'), 'the download stands beside the result');
-  assert.ok(!html.includes('<img') && !html.includes('<b>one</b>') && !html.includes('T<c>') && !html.includes('<i>Shop') && !html.includes('href="javascript'));
+  assert.match(html, /data-sck-graph="T1" data-net="tron"/);
+  assert.ok(html.indexOf('Quick report (PDF)') < html.indexOf('PRIMARY RESULT'), 'the download stands beside the result');
+  assert.ok(!html.includes('<img') && !html.includes('<b>one</b>') && !html.includes('<b>evidence') && !html.includes('<u>step') && !html.includes('T<c>') && !html.includes('T<p>') && !html.includes('<i>Shop') && !html.includes('href="javascript'));
+});
+
+test('a part of the ring is exactly as large as its share and never made wider', () => {
+  const {slices} = load().screeningCheck, turn = d => { const [x1, y1, x2, y2] = [...d.matchAll(/-?\d+\.\d+ -?\d+\.\d+/g)].flatMap(m => m[0].split(' ').map(Number)); return [x1, y1, x2, y2]; };
+  const parts = slices([{share_pct: 75}, {share_pct: 25}, {share_pct: 0}]);
+  assert.equal(parts.length, 2);                                                // nothing is drawn for a share of zero
+  assert.deepEqual(turn(parts[0].d), [100, 16, 16, 100]);                       // three quarters end on the left
+  assert.match(parts[0].d, / 0 1 1 /);
+  assert.deepEqual(turn(parts[1].d), [16, 100, 100, 16]);
+  const thin = turn(slices([{share_pct: 99.99}, {share_pct: 0.01}])[1].d);
+  assert.ok(Math.hypot(thin[0] - thin[2], thin[1] - thin[3]) < 0.1);
+  assert.equal(slices([{share_pct: 100}]).length, 1);
+  assert.equal(slices([]).length, 0);
 });
 
 test('without a score there is a dash and no colour of a good result', () => {
   const ui = load().screeningCheck, c = check({score: null, band: 'Insufficient data', rating: {state: 'insufficient', base: null, minimum: null}});
   const html = ui.html({address: 'x', screening_id: SID, check: c});
-  assert.match(html, /sck-verdict sck-none/);
+  assert.match(html, /sck-hero sck-none/);
   assert.match(html, /No score: too little is known/);
   assert.match(html, /Insufficient data/);
-  assert.doesNotMatch(html, /<u style|sck-low/);
+  assert.doesNotMatch(html, /sck-g1|sck-low/);
   assert.match(ui.chip(c), /No score/);
   assert.equal(ui.chip(null), '');
   assert.equal(ui.html({address: 'x'}), '');
@@ -58,9 +77,9 @@ test('without a score there is a dash and no colour of a good result', () => {
 
 test('nothing measured is not shown as zero percent', () => {
   const c = check();
-  c.exposure = {...c.exposure, transfers: 0, all: [], incoming: [], outgoing: [], words: {title: 'Direct exposure', incoming: 'none reviewed', outgoing: 'none reviewed', both: 'No transfer with another address was available.'}};
+  c.exposure = {...c.exposure, transfers: 0, all: [], incoming: [], outgoing: [], basis_note: 'No transfer with another address was available.'};
   const html = load().screeningCheck.html({address: 'x', screening_id: SID, check: c});
-  assert.doesNotMatch(html, /Exposure figures|sck-dir|>0%/);
+  assert.doesNotMatch(html, /Exposure figures|sck-ring|>0%/);
   assert.match(html, /No transfer with another address was available/);
 });
 
@@ -99,8 +118,8 @@ test('the Advanced report collects once for the saved screening, then downloads,
   await ctx.screeningCheck.advancedReport(button);
   assert.deepEqual(calls, [['POST', `/api/v1/intel/screen/advanced/address/${SID}`], [`/api/v1/intel/screen/report/address/${SID}?format=pdf&product=advanced`, 'amlpro-advanced-address-0123abcd.pdf']]);
   assert.match(say.textContent, /2 parts are incomplete or not available, and the report says which/);
-  for (const f of ['transactions', 'counterparties', 'graphml', 'svg', 'package']) assert.match(more.innerHTML, new RegExp(`data-sck="${f}" data-product="advanced"`));
-  const refused = load({api: async () => { throw new Error('The Advanced Intelligence Report is not part of your access.'); }, downloadGet: async () => { throw new Error('must not be asked'); }});
+  for (const f of ['transactions', 'counterparties', 'evidence', 'graphml', 'svg', 'package']) assert.match(more.innerHTML, new RegExp(`data-sck="${f}" data-product="advanced"`));
+  const refused = load({api: async () => { throw new Error('The Advanced Investigation Report is not part of your access.'); }, downloadGet: async () => { throw new Error('must not be asked'); }});
   await refused.screeningCheck.advancedReport(button);
   assert.match(say.textContent, /not part of your access/);
   assert.equal(button.disabled, false);

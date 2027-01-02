@@ -3,6 +3,9 @@
 Fixed rules over the saved sample and the collection, no model. Each sentence of weight carries the number of its evidence. A pattern is described as a
 pattern; who owns a wallet, why somebody paid and whether a crime took place are never stated.
 """
+import re
+
+from app.intel import listing_dates
 from app.intel.check_words import PARTIAL, PROOF, amount, count, day, moment, percent, short_source, usd
 
 CERTAIN = {"sanctions": "High: official record", "freeze": "High: contract of the issuer", "label": None, "exposure": None, "indirect": "Low: a possible chain, no proof of flow", "pattern": "Low: a pattern only", "tokens": "Medium: contract address compared", "poisoning": "Medium: address compared"}
@@ -26,12 +29,19 @@ class Evidence:
     def source(self, text: str, url: str | None = None) -> str:
         return self._add([("source", text, "Source", url)])
 
+    def use(self, numbers: str, finding: int, firm: str | None) -> None:
+        """Notes which finding rests on these numbers, and how firm it is."""
+        for n in re.findall(r"E(\d+)", numbers):
+            row = self.rows[int(n) - 1]
+            row["findings"].append(f"F{finding}")
+            row["firm"] = row["firm"] or (firm or "").split(":")[0]
+
     def _add(self, items: list[tuple]) -> str:
         numbers = []
         for kind, value, what, url in items:
             key = (kind, value)
             if key not in self._known:
-                self.rows.append({"id": f"E{len(self.rows) + 1}", "kind": kind, "value": value, "what": what, "url": url})
+                self.rows.append({"id": f"E{len(self.rows) + 1}", "kind": kind, "value": value, "what": what, "url": url, "findings": [], "firm": ""})
                 self._known[key] = len(self.rows)
             numbers.append(f"E{self._known[key]}")
         return ", ".join(numbers) or "–"
@@ -62,6 +72,7 @@ def material(c: dict, kept: dict, ev: Evidence) -> list[dict]:
             b = next((b for b in c["behaviour"] if b["title"] == f["title"]), None)
             against, proof = (b["other_reasons"], ev.tx(*b["transactions"][:2])) if b else ("", "–")
         rows.append({**f, "firm": firm or "Not rated", "against": against, "evidence": proof})
+        ev.use(proof, len(rows), firm)
     return rows
 
 
@@ -78,7 +89,7 @@ def account(c: dict, kept: dict, p: dict, people: list[dict], col: dict, ev: Evi
             best = max(rows, key=lambda q: q[key] or 0, default=None)
             whole = p["in_usd"] if way == "sender" else p["out_usd"]
             if best and best[key] and whole:
-                who = best["name"] or ("an unlabelled address" if best["level"] in ("unknown", "contract") else f"an address of the kind \"{best['title'].lower()}\"")
+                who = best["name"] or ("an unidentified address" if best["level"] in ("unknown", "contract") else f"an address marked \"{best['title'].lower()}\"")
                 lines.append(f"The largest {way} is {who} ({best['address'][:8]}…{best['address'][-6:]}) with {percent(round(100 * best[key] / whole, 2))} of the value [{ev.tx(*best['tx'][:1])}]. ")
         if p["largest"]:
             m = p["largest"]
@@ -90,7 +101,7 @@ def account(c: dict, kept: dict, p: dict, people: list[dict], col: dict, ev: Evi
     if trace.get("data"):
         s = trace["data"]["summary"]
         beyond = [n for n in trace["data"]["nodes"] if n.get("flagged") and n["hop"] > 1]
-        out.append(("Beyond the direct counterparties", f"A trace over two hops saw {s['addresses']} addresses and {s['transfers']} transfers. " + (f"{count(len(beyond), 'flagged address').replace('addresss', 'addresses')} lie at the second hop; section 6 shows the possible chains." if beyond else "No flagged address was seen at the second hop.") + (" The trace stopped at its limits, so paths beyond it are unknown." if s["truncated"] else "")))
+        out.append(("Beyond the direct counterparties", f"A trace over two hops saw {s['addresses']} addresses and {s['transfers']} transfers. " + (f"{count(len(beyond), 'flagged address').replace('addresss', 'addresses')} lie at the second hop; the possible chains are drawn under \"Flow of funds\"." if beyond else "No flagged address was seen at the second hop.") + (" The trace stopped at its limits, so paths beyond it are unknown." if s["truncated"] else "")))
     unnamed = sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract"))
     speak = []
     if x["transfers"] and unnamed:
@@ -101,6 +112,41 @@ def account(c: dict, kept: dict, p: dict, people: list[dict], col: dict, ev: Evi
         speak.append("A service moves money for many customers, so exposure of its wallet describes the service and none of its customers.")
     out.append(("What speaks against a quick conclusion", " ".join(speak) or "The sample is small; a single further transfer could change the picture."))
     return out
+
+
+def timeline(c: dict, kept: dict, people: list[dict], ev: Evidence, most: int = 14) -> list[dict]:
+    """Events in their order, each with the kind of its date. A transfer with a party that was listed or frozen later says so, and is never told as if the listing had stood."""
+    out = [{**x, "kind": "Screening" if x["text"].startswith("Screened") else "List edition" if "OFAC edition" in x["text"] else "Issuer event" if x.get("url") or " froze " in x["text"] or " released " in x["text"] else "Transfer"} for x in c["dates"]]
+    way = {"in": "received from", "out": "sent to"}
+    size = lambda m: f"{amount(m['amount']) if m['amount'] else 'unknown amount of'} {m['asset'][:14]}" + (f" ({usd(float(m['usd']))})" if m["usd"] is not None else "")  # noqa: E731
+    told, called = set(), {p["address"]: p["name"] or ("an unidentified address" if p["level"] in ("unknown", "contract") else f"an address marked \"{p['title'].lower()}\"") for p in people}
+    for p in [p for p in people if p["level"] in ("high", "medium")][:4]:
+        rows = sorted((m for m in kept["moves"] if m["other"] == p["address"] and m["time"]), key=lambda m: m["time"])
+        top = max(rows, key=lambda m: float(m["usd"] or 0), default=None)
+        for m in [m for m in rows if m is rows[0] or m is rows[-1] or m is top]:
+            past = listing_dates.on(p["address"], m["time"]) if p["kind"] == "sanctioned" else None
+            then = "" if p["kind"] != "sanctioned" else " Its listing on that day is not established." if past is None else f" The list edition archived for that day {'held' if past['listed'] else 'did not hold'} this address."
+            out.append({"at": m["time"], "level": p["level"], "kind": "Transfer", "text": f"{size(m)} {way[m['way']]} {called[p['address']]} {p['address'][:8]}…{p['address'][-6:]}.{then} [{ev.tx(m['tx'])}]"})
+            told.add(m["tx"])
+    for m in sorted((m for m in kept["moves"] if m["usd"] is not None and m["time"] and m["tx"] not in told), key=lambda m: -float(m["usd"]))[:3]:
+        out.append({"at": m["time"], "level": "service", "kind": "Transfer", "text": f"{size(m)} {way[m['way']]} {called[m['other']]} {m['other'][:8]}…{m['other'][-6:]}; among the largest. [{ev.tx(m['tx'])}]"})
+    for b in [b for b in c["behaviour"] if b["id"] == "dormant_activation" and b["first"]][:1]:
+        out.append({"at": b["last"], "level": "medium", "kind": "Pattern", "text": f"{b['title']}. {b['observed']}"})
+    fixed = [x for x in out if x["kind"] in ("Screening", "List edition", "Issuer event")]
+    return sorted([*fixed, *[x for x in out if x not in fixed][:most - len(fixed)]], key=lambda x: (x["at"], x["kind"] == "Screening"))
+
+
+def conclusion(c: dict, found: list[dict], col: dict, asked: list[str] | None = None, steps: list[str] | None = None) -> list[tuple[str, list[str]]]:
+    """What is confirmed, what only points to something, what else can explain it, and what stays open. No sentence names a culprit or promises a recovery."""
+    firm = [f for f in found if f["firm"].startswith("High")]
+    soft = [f for f in found if f not in firm]
+    strength = {n: sum(f["firm"].startswith(n) for f in found) for n in ("High", "Medium", "Low")}
+    line = lambda f: f"{f['title']}. {f['text']} [{f['evidence']}]"  # noqa: E731
+    against = list(dict.fromkeys(f["against"] for f in found if f["against"]))
+    return [("Confirmed by a record", [line(f) for f in firm[:5]] or ["No finding rests on an official record, a contract event or an officially confirmed label."]),
+            ("Indicators to review", [line(f) for f in soft[:5]] or ["None beyond the confirmed findings."] if found else ["No finding of weight in what was reviewed."]),
+            ("Other explanations", against[:5] or ["None was needed, because nothing of weight was found."]), ("Strength of the evidence", [", ".join(f"{n} {k.lower()}" for k, n in strength.items()) + f" of {len(found)} findings. The strength is the one of the source and not a probability."] if found else ["There is no finding to grade."]),
+            ("Open questions", questions(c) if asked is None else asked), ("Recommended next steps", actions(c) if steps is None else steps), ("Limits of this investigation", gaps(c, col) or ["Every part that was requested could be read in full."])]
 
 
 def gaps(c: dict, col: dict) -> list[str]:
@@ -129,7 +175,7 @@ def questions(c: dict) -> list[str]:
     if "pattern" in kinds and any(b["id"] in ("rapid_movement", "consolidation", "splitting", "possible_layering") for b in c["behaviour"]):
         out.append("Does the holder run a payment, trading or collection business, and can records show it?")
     if x["transfers"] and sum(r["share_pct"] or 0 for r in x["incoming"] if r["level"] in ("unknown", "contract")) > 50:
-        out.append("Where does the unlabelled incoming value come from? Ask for invoices, platform statements or contracts for the largest amounts.")
+        out.append("Where does the unidentified incoming value come from? Ask for invoices, platform statements or contracts for the largest amounts.")
     if c["own_service"]:
         out.append(f"Which account at {c['entity']['name']} belongs to the payment? Only the service can answer this.")
     return [*out, "Is the address used alone or together with others, and since when?"][:6]
@@ -140,7 +186,7 @@ def actions(c: dict) -> list[str]:
     path = c["next_step"]["escalation"].removeprefix("Analyst path: ")
     out, kinds = [path[0].upper() + path[1:]], {f["kind"] for f in c["findings"]}
     if "exposure" in kinds:
-        out.append("Open the flagged transfers of section 5 in an explorer and confirm amount, direction and date.")
+        out.append("Open the flagged transfers of the evidence register in an explorer and confirm amount, direction and date.")
     for b in c["behaviour"][:2]:
         out.append(STEP.get(b["id"], ""))
     if c["rating"]["state"] == "partial":
@@ -170,4 +216,4 @@ def company(data: dict | None) -> list[tuple[str, str, str, str | None]]:
     return out
 
 
-__all__ = ["Evidence", "account", "actions", "company", "gaps", "material", "questions", "short_source", "trend"]
+__all__ = ["Evidence", "account", "actions", "company", "conclusion", "timeline", "gaps", "material", "questions", "short_source", "trend"]

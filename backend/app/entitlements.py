@@ -218,7 +218,7 @@ def snapshot(user: dict):
 
 # The two screening reports are two rights (S7.21.17). A plan gives its default, and the Super Admin can set another one for a plan or for one person. A right
 # decides who may download a report. It never hides a finding: score, sanctions match, freeze and every warning stand on the screen for everybody.
-REPORTS = {"quick": "Quick Screening Report", "advanced": "Advanced Intelligence Report"}
+REPORTS = {"quick": "Quick Screening Report", "advanced": "Advanced Investigation Report"}
 
 
 def report_rights(db, user: dict) -> dict[str, bool]:

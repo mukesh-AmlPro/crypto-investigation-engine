@@ -4,7 +4,6 @@ They are built once, when the screening is made, and saved with it. The web page
 another story than the next one. Every sentence comes from a fixed rule over the parts of the check (wallet_check.py); no text is written by a model.
 """
 import re
-from decimal import Decimal
 
 from app.intel.risk import FREEZE
 
@@ -80,8 +79,8 @@ def findings(check: dict) -> list[dict]:
     unit = "value" if x["basis"] == "value" else "transfers"
     for r in x["all"]:
         if r["level"] in ("high", "medium"):
-            sides = [f"{side}: {percent(y['share_pct'], True)}" for side, key in (("incoming", "incoming"), ("outgoing", "outgoing")) for y in x[key] if y["category"] == r["category"]]
-            out.append({"kind": "exposure", "level": r["level"], "title": f"Direct exposure: {r['title'][0].lower() + r['title'][1:]}", "text": f"{count(r['transfers'], 'direct transfer')}, {percent(r['share_pct'], True)} of the analysed {unit}" + (f" (USD {r['usd']:,.0f})" if r["usd"] else "") + f"; {', '.join(sides)}.", "source": "Transfers read"})
+            sides = [f"{side}: {y['share_text']}" for side, key in (("incoming", "incoming"), ("outgoing", "outgoing")) for y in x[key] if y["category"] == r["category"]]
+            out.append({"kind": "exposure", "level": r["level"], "title": f"Direct exposure: {r['title'][0].lower() + r['title'][1:]}", "text": f"{count(r['transfers'], 'direct transfer')}, {r['share_text']} of the analysed {unit}" + (f" (USD {r['usd']:,.0f})" if r["usd"] else "") + f"; {', '.join(sides)}.", "source": "Transfers read"})
     if n := check["safety"]["fake_token_count"]:
         out.append({"kind": "tokens", "level": "medium", "title": "Counterfeit token contracts", "text": f"{count(n, 'token')} {'uses' if n == 1 else 'use'} the name of a known asset without coming from its issuer.", "source": "Token contracts"})
     if n := check["safety"]["lookalike_count"]:
@@ -123,8 +122,8 @@ def lead(check: dict) -> dict:
         return {"title": f"This address is labelled: {w['title'].lower()}", "text": f"{w['label'].rstrip('.')}. {PROOF.get(w['classification'], 'Not verified')}. Source: {short_source(w['source'])}."}
     worst = next((r for r in x["all"] if r["level"] in ("high", "medium")), None)
     if worst:
-        side = lambda key: next((percent(r["share_pct"], True) for r in x[key] if r["category"] == worst["category"]), "none") if x[key] else "none reviewed"  # noqa: E731
-        return {"title": f"{percent(worst['share_pct'], True)} of the {unit} is {worst['link']}" if worst["share_pct"] is not None else f"Direct transfers are {worst['link']}", "text": f"Incoming: {side('incoming')}. Outgoing: {side('outgoing')}. {count(worst['transfers'], 'direct transfer')}. Past exposure does not show what a new payment will contain."}
+        side = lambda key: next((r["share_text"] for r in x[key] if r["category"] == worst["category"]), "none") if x[key] else "none reviewed"  # noqa: E731
+        return {"title": f"{worst['share_text']} of the {unit} is {worst['link']}" if worst["share_pct"] is not None else f"Direct transfers are {worst['link']}", "text": f"Incoming: {side('incoming')}. Outgoing: {side('outgoing')}. {count(worst['transfers'], 'direct transfer')}. Past exposure does not show what a new payment will contain."}
     if check["indirect"]:
         return {"title": "A flagged address lies within two hops", "text": f"A possible chain of payments leads from this address to {len(check['indirect'])} flagged {'address' if len(check['indirect']) == 1 else 'addresses'}. This is no direct exposure."}
     if check["score"] is None:
@@ -135,7 +134,7 @@ def lead(check: dict) -> dict:
     if not x["transfers"]:
         return {"title": "No transfer with another address was found", "text": "There is no activity to judge. The score rests on the lists and labels alone and says nothing about a future payment."}
     share = lambda key: sum(r["share_pct"] or 0 for r in x[key] if r["level"] in ("unknown", "contract"))  # noqa: E731
-    title = ("All incoming value was unlabelled" if unit == "value" else "All incoming transfers were unlabelled") if x["incoming"] and share("incoming") >= 99.995 else f"{percent(round(share('all'), 2), True)} of the {unit} was unlabelled" if share("all") >= 10 else "No flagged direct exposure in the activity reviewed"
+    title = ("No flagged exposure found; all incoming value is unidentified" if unit == "value" else "No flagged exposure found; all incoming transfers are unidentified") if x["incoming"] and share("incoming") >= 99.995 else f"{percent(round(share('all'), 2), True)} of the {unit} is unidentified" if share("all") >= 10 else "No flagged direct exposure in the activity reviewed"
     beyond = {DONE: "The two-hop check found no flagged address.", PARTIAL: "The two-hop check reached its address limit.", SKIPPED: "The two-hop check was skipped.", FAILED: "The two-hop check failed.", NOT_ASKED: "Only direct transfers were checked."}[hops["state"]]
     return {"title": title, "text": f"No flagged direct exposure appeared in the {'full history' if check['sample']['complete'] else 'sample'}. {beyond} The score applies only to the activity reviewed."}
 
@@ -199,7 +198,7 @@ def p2p(check: dict, network: str, items: list[dict], services: set[str]) -> lis
     flagged = [r for r in x["incoming"] if r["level"] in ("high", "medium")]
     incoming = sum(r["transfers"] for r in x["incoming"])
     out.append(row("Flagged money received?", "Not known", "No incoming transfer was reviewed.") if not x["incoming"] else row("Flagged money received?", "Yes", f"{percent(bad, True)} of the incoming {unit}: {', '.join(r['link'] for r in flagged[:3])}.", "high" if any(r["level"] == "high" for r in flagged) else "medium") if flagged else
-               row("Flagged money received?", "Not seen", f"{count(incoming, 'incoming transfer')} reviewed; {percent(round(unnamed, 2))} of the {unit} is unlabelled."))
+               row("Flagged money received?", "Not seen", f"{count(incoming, 'incoming transfer')}; {percent(round(unnamed, 2))} of the {unit} is unidentified."))
     seen = next((b for b in check["behaviour"] if b["id"] == "rapid_movement"), None)
     if check["own_service"]:
         return [*out, row("Who would I deal with?", "Not shown", "The label names a service, not its customer. Use the name that the platform verified.")]
@@ -207,7 +206,7 @@ def p2p(check: dict, network: str, items: list[dict], services: set[str]) -> lis
     facts = p2p_indicators.measure(p2p_indicators._rows(network, items), services)
     fits = sum(f["fits"] is True for f in facts["facts"])
     out.append(row("Looks like frequent P2P trading?", f"{fits} of 4 signs", "Shops and exchanges look the same; this is no finding.") if facts["enough"] else row("Looks like frequent P2P trading?", "Not known", f"Fewer than {p2p_indicators.MIN_TRANSFERS} USDT or USDC transfers with people."))
-    return [*out, row("Who holds the wallet?", "Not shown", "No address shows a person. Compare the name on the platform with the bank account.")]
+    return [*out, row("Who holds the wallet?", "Not shown", "Compare the verified name on the platform with the bank account.")]
 
 
 def amount(text) -> str:
@@ -250,12 +249,12 @@ def figures(check: dict) -> list[dict]:
 def sides(x: dict) -> dict:
     """The words above the two bars and the line below them. A service with one name is called by it."""
     name = lambda r: r["entities"][0]["name"] if r["level"] == "service" and len(r["entities"]) == 1 and r["entities"][0]["transfers"] == r["transfers"] else r["link"]  # noqa: E731
-    line = lambda rows: ", ".join(f"{percent(r['share_pct'], True)} {name(r)}" for r in rows[:4]) + (f", {len(rows) - 4} more" if len(rows) > 4 else "") if rows else "none reviewed"  # noqa: E731
+    line = lambda rows: ", ".join(f"{r['share_text']} {name(r)}" for r in rows[:4]) + (f", {len(rows) - 4} more" if len(rows) > 4 else "") if rows else "none reviewed"  # noqa: E731
     if not x["transfers"]:
         return {"title": "Direct exposure", "incoming": "none reviewed", "outgoing": "none reviewed", "both": x["basis_note"]}
     unnamed, flagged = sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract")), any(r["level"] in ("high", "medium") for r in x["all"])
     return {"title": f"Direct exposure by {'transfer value' if x['basis'] == 'value' else 'number of transfers'}", "incoming": line(x["incoming"]), "outgoing": line(x["outgoing"]),
-            "both": f"Both directions: {percent(x['identified_pct'])} labelled, {percent(round(unnamed, 2), True) if unnamed else '0%'} unlabelled, {percent(x['risky_pct']['all'], flagged)} flagged"}
+            "both": f"Both directions: {percent(x['identified_pct'])} identified, {percent(round(unnamed, 2), True) if unnamed else '0%'} unidentified, {percent(x['risky_pct']['all'], flagged)} flagged"}
 
 
 def reconciled(check: dict) -> str:
@@ -284,16 +283,16 @@ def now_and_past(check: dict) -> list[dict]:
     """List, freeze, money and score: the state at screening beside what came before, so that neither is taken for the other."""
     freeze, x, balance, matches = check["safety"]["freeze"], check["exposure"], check["balance"], check["sanctions"]["matches"][:3]
     rows = [{"title": "OFAC SDN List", "now": [*([f"{m['result']}: {party_of(m)}." for m in matches] or [f"{SANCTIONS.get(check['sanctions']['classification'], 'Not screened')}."]), list_used(check["sanctions"]["list"])],
-             "before": [since_line(m) for m in matches] or ["Past editions are searched for a listed address only."], "contract": None}]
+             "before": [since_line(m) for m in matches] or ["Past editions are searched for a listed address only."], "contract": None, "changed": bool(matches)}]
     for t in freeze["tokens"]:
         rows.append({"title": f"{t['token']} by {t['issuer']}", "now": [{"frozen": "Frozen", "not_frozen": "Not frozen", "unknown": "Not read"}[t["now"]] + (f"; read from the contract at {moment(freeze['read_at'])}." if freeze["read_at"] else ".")], "contract": t["contract"],
-                     "before": [f"Freeze event {moment(t['frozen_on'])}." + (f" Released {day(t['released_on'])}." if t["released_on"] else "") + (f" Funds destroyed {day(t['destroyed_on'])}." if t["destroyed_on"] else "") if t["frozen_on"] else "No freeze event known to AMLPro."]})
+                     "before": [f"Freeze event {moment(t['frozen_on'])}." + (f" Released {day(t['released_on'])}." if t["released_on"] else "") + (f" Funds destroyed {day(t['destroyed_on'])}." if t["destroyed_on"] else "") if t["frozen_on"] else "No freeze event known to AMLPro."], "changed": bool(t["frozen_on"]) or t["now"] == "frozen"})
     if not freeze["tokens"]:
-        rows.append({"title": "Issuer freeze", "now": [freeze["text"]], "before": ["–"], "contract": None})
+        rows.append({"title": "Issuer freeze", "now": [freeze["text"]], "before": ["–"], "contract": None, "changed": False})
     held = "Balance not read." if not balance or not balance["read"] else f"Holds {amount(balance['amount'])} {balance['asset']}" + (f"; about {usd(balance['total_usd'])} with {count(balance['tokens_valued'], 'priced token')}." if balance["tokens_valued"] else f" ({usd(balance['usd'])})." if balance["usd"] is not None else ".")
     flagged = any(r["level"] in ("high", "medium") for r in x["all"])
-    return [*rows, {"title": "Money", "now": [held], "before": [f"{percent(x['risky_pct']['all'], flagged)} of the transferred {unit_of(x)} was flagged ({period(check['sample'])})." if x["transfers"] else "No transfer reviewed."], "contract": None},
-            {"title": "Score", "now": ["No score." if check["score"] is None else f"{check['score']:g} of 100, {check['band']}."], "before": ["No score is made for a past date."], "contract": None}]
+    return [*rows, {"title": "Money", "now": [held], "before": [f"{percent(x['risky_pct']['all'], flagged)} of the transferred {unit_of(x)} was flagged ({period(check['sample'])})." if x["transfers"] else "No transfer reviewed."], "contract": None, "changed": False},
+            {"title": "Score", "now": ["No score." if check["score"] is None else f"{check['score']:g} of 100, {check['band']}."], "before": ["No score is made for a past date."], "contract": None, "changed": False}]
 
 
 def links(matches: list[dict], freezes: list[dict]) -> list[dict]:
@@ -311,3 +310,197 @@ def transaction_figures(check: dict) -> list[dict]:
     row = lambda name, value, text: {"name": name, "value": value, "note": text}  # noqa: E731
     return [row("Transfer date", day(t["time"]), f"{str(t['time'])[11:16]} UTC" if t["time"] else "no time was given"), row("Status", "Failed" if t["executed"] is False else "Not confirmed" if t["pending"] else "Completed" if t["executed"] else "Not stated", f"block {t['block']}" if t["block"] is not None else "not in a block"),
             row("Network fee", f"{t['fee']} {t['fee_asset'] or ''}".strip() if t["fee"] is not None else "Not given", "paid to the network, not part of the amount"), row("Value then", usd(check["total_usd"]) if check["total_usd"] else "N/A", "no price was available" if not check["total_usd"] else "priced assets only" if check["without_price"] else "market price of that time")]
+
+
+# ------------------------------------------------------------------ public pages
+EXPLORER_ADDRESS = {"bitcoin": "https://mempool.space/address/{}", "ethereum": "https://etherscan.io/address/{}", "tron": "https://tronscan.org/#/address/{}", "bnb-smart-chain": "https://bscscan.com/address/{}", "polygon": "https://polygonscan.com/address/{}",
+                    "arbitrum-one": "https://arbiscan.io/address/{}", "optimism": "https://optimistic.etherscan.io/address/{}", "avalanche-c": "https://snowtrace.io/address/{}", "solana": "https://solscan.io/account/{}", "litecoin": "https://litecoinspace.org/address/{}",
+                    "bitcoin-cash": "https://blockchair.com/bitcoin-cash/address/{}", "dogecoin": "https://blockchair.com/dogecoin/address/{}", "ton": "https://tonviewer.com/{}"}
+
+
+def tx_page(network: str, tx: str | None) -> str | None:
+    from app.intel.history_export import EXPLORER_TX
+    return EXPLORER_TX[network].format(tx) if network in EXPLORER_TX and re.fullmatch(r"[0-9A-Za-z_=/+-]{20,120}", str(tx or "")) else None
+
+
+def address_page(network: str, address: str | None) -> str | None:
+    return EXPLORER_ADDRESS[network].format(address) if network in EXPLORER_ADDRESS and re.fullmatch(r"[0-9A-Za-z:_-]{20,120}", str(address or "")) else None
+
+
+# ------------------------------------------------------------------ the first page
+MATCH, NO_MATCH, PART, NOT_ASSESSED, UNAVAILABLE, NOT_APPLICABLE = "Match identified", "No match in checked sources", "Partial coverage", "Not assessed", "Data unavailable", "Not applicable"
+TONE = {MATCH: "high", NO_MATCH: "named", PART: "medium", NOT_ASSESSED: "unknown", UNAVAILABLE: "unknown", NOT_APPLICABLE: "unknown", "Full history reviewed": "named", "Full payment read": "named", "Possible match": "medium", "Formerly listed": "medium"}
+FRAUD = ("scam", "ransomware", "hack", "darknet")
+
+
+def primary(check: dict) -> list[dict]:
+    """At most three things that matter most, each with its evidence. Without a finding it says what was not found, what is not identified and what was not read."""
+    x, a, e = check["exposure"], check["sample"], check["entity"]
+    out = [{"level": f["level"], "title": f["title"], "text": f["text"]} for f in check["findings"] if f["kind"] != "pattern"]
+    unnamed = round(sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract")), 2)
+    rest = []
+    if e["known"] and not e["warnings"] and not check["sanctions"]["matches"]:
+        rest.append({"level": "named", "title": f"Label: {e['name']}", "text": f"{PROOF.get(e['classification'], 'Not verified')}. " + ("It names a service and not its customer." if check["own_service"] else "It names a party and not the person who uses the address.")})
+    if x["transfers"] and not any(r["level"] in ("high", "medium") for r in x["all"]):
+        rest.append({"level": "named", "title": "No flagged direct exposure identified", "text": f"In {'the full history' if a['complete'] else 'the reviewed sample'} of {count(a['transactions'] or 0, 'transaction')}."})
+    if not a["read"] or not a["complete"] or check["hops"]["state"] != DONE:
+        gaps = [*([] if a["read"] and a["complete"] else ["Earlier activity was not read." if a["read"] else "The transactions were not read."]), *({PARTIAL: ["The two-hop check reached its address limit."], FAILED: ["The two-hop check failed."], NOT_ASKED: ["Only direct transfers were checked."]}.get(check["hops"]["state"], []))]
+        rest += [{"level": "medium", "title": "Limited data", "text": " ".join(gaps)}] if gaps else []
+    if x["transfers"] and unnamed >= 10:
+        rest.append({"level": "unknown", "title": f"{share_text(unnamed, True, unnamed >= 100)} of the {unit_of(x)} is unidentified", "text": "No source names these counterparties."})
+    if not x["transfers"] and a["read"]:
+        rest.append({"level": "unknown", "title": "No transfer with another address", "text": "There is no activity to judge."})
+    rest += [{"level": f["level"], "title": f["title"], "text": f["text"]} for f in check["findings"] if f["kind"] == "pattern"]
+    return [*out, *rest][:3]
+
+
+def identity(check: dict) -> list[dict]:
+    """Who the address is said to be and how well that is supported. A label never proves who owns a wallet."""
+    e = check["entity"]
+    return [{"name": n, "value": v} for n, v in (("Network", check["network_name"]), ("Entity", e["name"] if e["known"] else "Not identified"), ("Category", e["category"] or "None"), ("Attribution", PROOF.get(e["classification"]) or ("Not verified" if e["known"] else "No source")), ("Purpose", check["purpose_title"]))]
+
+
+def holdings(check: dict) -> list[dict]:
+    """What the address holds and how far the reading went, beside the figures of the first page."""
+    b, x = check["balance"], check["exposure"]
+    row = lambda name, text: {"name": name, "text": text}  # noqa: E731
+    out = [row("Native balance", "Not read." if not b or not b["read"] else f"{amount(b['amount'])} {b['asset']}" + (f" ({usd(b['usd'])})" if b["usd"] is not None else ", no price"))]
+    if b and b["read"]:
+        out.append(row("Token balances", ", ".join(f"{amount(t['amount'])} {t['asset']} ({usd(t['usd'])})" for t in b["largest"][:3]) + (f", {b['tokens'] - len(b['largest'][:3])} more without a price or smaller" if b["tokens"] > len(b["largest"][:3]) else "") if b["largest"] else f"{count(b['tokens'], 'token')}, none with a price" if b["tokens"] else "None found."))
+    return [*out, row("Counterparties", f"{x['counterparties']} different {'address' if x['counterparties'] == 1 else 'addresses'}"), row("Values", x["basis_note"].split(" A transfer without")[0] if not x["without_price"] else x["basis_note"].split(" " + count(x["without_price"], "transfer"))[0])]
+
+
+def _list_status(part: dict) -> tuple[str, str]:
+    """An absent match in a list that is out of date is no result."""
+    listed = part["list"]
+    status = {"Confirmed sanctions address match": MATCH, "Potential match": "Possible match", "Historical exposure": "Formerly listed", "No match found": PART if listed["freshness"] in ("stale", "undated") else NO_MATCH}.get(part["classification"], UNAVAILABLE)
+    return status, (f"OFAC edition {day(listed['published'])}" + {"unconfirmed": "; newest not confirmed", "stale": "; out of date", "undated": "; not dated"}.get(listed["freshness"], "")) if listed["available"] else listed["text"]
+
+
+def statuses(check: dict) -> list[dict]:
+    """Six checks in the same few words. A check that was cut short, skipped or failed never looks like a clean one."""
+    x, a, freeze, hops = check["exposure"], check["sample"], check["safety"]["freeze"], check["hops"]
+    row = lambda name, status, detail: {"name": name, "status": status, "tone": TONE[status], "detail": detail}  # noqa: E731
+    seen = NOT_ASSESSED if not a.get("asked", True) else UNAVAILABLE if not a["read"] else None
+    fraud = [w for w in check["entity"]["warnings"] if w["category"] in FRAUD] or [r for r in x["all"] if r["category"] in FRAUD]
+    flagged = [r for r in x["all"] if r["level"] in ("high", "medium")]
+    reviewed = "the full history" if a["complete"] else f"the latest {count(a['transactions'] or 0, 'transaction')}"
+    return [row("Sanctions screening", *_list_status(check["sanctions"])),
+            row("Issuer freeze", {"frozen": MATCH, "not_frozen": NO_MATCH, "not_applicable": NOT_APPLICABLE}.get(freeze["state"], UNAVAILABLE if freeze.get("asked") else NOT_ASSESSED), {"frozen": f"{' and '.join(t['token'] for t in freeze['tokens'] if t['now'] == 'frozen')} frozen at screening", "not_frozen": f"{freeze['coins']} contract read", "not_applicable": "no issuer contract here"}.get(freeze["state"], "contract not read")),
+            row("Scam and fraud intelligence", MATCH if fraud else seen or (NO_MATCH if a["complete"] else PART), "label on this address" if fraud and check["entity"]["warnings"] and fraud[0] in check["entity"]["warnings"] else "flagged counterparty" if fraud else f"none in {reviewed}" if not seen else "transactions not read"),
+            row("Direct exposure", MATCH if flagged else seen or (NO_MATCH if a["complete"] else PART), f"{share_text(x['risky_pct']['all'], True)} of the {unit_of(x)} flagged" if flagged else f"none in {reviewed}" if not seen else "transactions not read"),
+            row("Indirect exposure", MATCH if check["indirect"] else {DONE: NO_MATCH, PARTIAL: PART, FAILED: UNAVAILABLE}.get(hops["state"], NOT_ASSESSED), hops["note"] if hops["state"] != DONE else f"two hops, {hops['note']}"),
+            row("Data coverage", seen or ("Full history reviewed" if a["complete"] else PART), f"{count(a['transactions'] or 0, 'transaction')}, {count(x['transfers'], 'transfer')}" if a["read"] else "transactions not read")]
+
+
+def share_text(value: float | None, positive: bool = False, alone: bool = True) -> str:
+    """``alone``: nothing else has a part of the whole. Otherwise a share that rounds to 100% is "over 99.99%", because 100% plus something is no sum."""
+    return "over 99.99%" if value is not None and value >= 100 and not alone else percent(value, positive)
+
+
+def cards(check: dict) -> list[dict]:
+    """Eight figures about the wallet. Sums belong to what was reviewed and say so; an unknown figure is "N/A" and never zero."""
+    x, a, b = check["exposure"], check["sample"], check["balance"]
+    scope, value = "full history" if a["complete"] else "reviewed sample", lambda key: usd(sum(r["usd"] or 0 for r in x[key])) if x["basis"] == "value" and x[key] else "N/A" if not x[key] and not a["read"] else "$0" if not x[key] else "no price"  # noqa: E731
+    row = lambda name, text, note: {"name": name, "value": text, "note": note}  # noqa: E731
+    dust = lambda usd_, pct, hit: ("N/A", "no transfer reviewed") if pct is None else (share_text(pct, hit, False if pct < 100 else True), usd(usd_) if x["basis"] == "value" else "by number of transfers")  # noqa: E731
+    flagged, unknown = [r for r in x["all"] if r["level"] in ("high", "medium")], [r for r in x["all"] if r["level"] in ("unknown", "contract")]
+    f, u = dust(sum(r["usd"] or 0 for r in flagged), x["risky_pct"]["all"], bool(flagged)), dust(sum(r["usd"] or 0 for r in unknown), round(sum(r["share_pct"] or 0 for r in unknown), 2) if x["transfers"] else None, bool(unknown))
+    held = ("N/A", "not read") if not b or not b["read"] else (usd(b["total_usd"]), f"{amount(b['amount'])} {b['asset']}" + (f" and {count(b['tokens_valued'], 'token')}" if b["tokens_valued"] else "")) if b["total_usd"] is not None else (f"{amount(b['amount'])} {b['asset']}", "no price")
+    return [row("Balance now", *held), row("Received", value("incoming"), scope), row("Sent", value("outgoing"), scope), row("Transactions", str(a["transactions"]) if a["read"] else "N/A", "all of them" if a["complete"] else "the newest ones" if a["read"] else "not read"),
+            row("Flagged exposure", *f), row("Unidentified", *u), row("First activity" if a["complete"] else "First in the sample", day(a["from"]) if a["from"] else "N/A", "observed" if a["complete"] else "the wallet can be older"), row("Last activity", day(a["to"]) if a["to"] else "N/A", "observed")]
+
+
+def explained(check: dict) -> list[str]:
+    """The result in plain words, without the workings of the model: what raised it, what the exposure means beside it, and what was not seen."""
+    x, r, out = check["exposure"], check["rating"], []
+    share = share_text(x["risky_pct"]["all"], any(q["level"] in ("high", "medium") for q in x["all"])) if x["risky_pct"]["all"] is not None else None
+    if check["score"] is None:
+        return ["Too little could be checked for a score. A missing score is no low score."]
+    if r["minimum"]:
+        out.append(f"The score is high because of one finding about this wallet itself: {r['minimum']['rule']}. Such a finding decides the result, whatever the share of flagged transfers is." + (f" Here {share} of the {unit_of(x)} involved flagged counterparties." if share else ""))
+    elif check["band"] == "Low":
+        out.append("A low score means that little was found in what was checked. It is no proof that the wallet is safe." + (" It rests on a part of the history only." if check["sample"]["read"] and not check["sample"]["complete"] else ""))
+    else:
+        added = {"sanctions": "the sanctions result", "exposure": "flagged counterparties", "behaviour": "patterns in the activity", "attribution": "the label of the address", "source_reliability": "missing data", "relationships": "relations with flagged addresses", "recency": "recent activity"}
+        parts = [added.get(f["factor"], f["factor"]) for f in check["factors"] if f["points"]][:2]
+        out.append(f"The score comes mainly from {' and '.join(parts)}." if parts else "No single finding stands out.")
+    unnamed = round(sum(q["share_pct"] or 0 for q in x["all"] if q["level"] in ("unknown", "contract")), 2)
+    if x["transfers"] and unnamed:
+        out.append(f"{share_text(unnamed, True, unnamed >= 100)} of the {unit_of(x)} involved counterparties that no source identifies. Unidentified is a gap: it is no sign of low risk and no sign of crime.")
+    if x["transfers"]:
+        out.append("The score is no percentage of illicit funds and no probability of a crime. Exposure describes the past of the wallet and not what a new payment will contain.")
+    return out
+
+
+def coverage_lines(check: dict) -> list[dict]:
+    """What was looked at, apart from how much of it is identified: the two are different questions."""
+    x, a, r = check["exposure"], check["sample"], check["reconciliation"]
+    row = lambda name, text: {"name": name, "text": text}  # noqa: E731
+    return [row("History", "Not read." if not a["read"] else f"{'Full history' if a['complete'] else 'The newest part only'}: {count(a['transactions'] or 0, 'transaction')}, {day(a['from'])} to {day(a['to'])}." if a["from"] else "No transaction found."), row("Transfers", f"{count(r['rows'], 'transfer')} read, {r['analysed']} analysed" + (f"; {r['without_price']} without a reliable price {'is' if r['without_price'] == 1 else 'are'} in no share." if x["basis"] == "value" and r["without_price"] else ".") if a["read"] else "None."),
+            row("Identified", "No transfer reviewed." if not x["transfers"] else f"{share_text(x['identified_pct'], bool(x['identified_pct']), False if x['identified_pct'] < 100 else True)} of the {unit_of(x)} involved a counterparty that a source names."), row("Indirect exposure", check["hops"]["text"]), *[row("Sanctions list", list_used(check["sanctions"]["list"]))]]
+
+
+def evidence(check: dict, network: str) -> list[dict]:
+    """The records behind the result: official entry, freeze, and the transactions of each flagged finding."""
+    out = [{"what": f"{m['result']}: {party_of(m)}", "ref": f"{m['list']}, edition {day(check['sanctions']['list']['published'])}", "date": f"listed by {day(m['since']['first'])}" if m["since"] and m["since"]["before"] else "day of listing not known", "url": m["entry_url"] or m["url"], "strength": "Official record"} for m in check["sanctions"]["matches"][:3]]
+    for t in (check.get("safety") or {"freeze": {"tokens": []}})["freeze"]["tokens"]:
+        if t["frozen_tx"]:
+            out.append({"what": f"{t['issuer']} froze {t['token']}", "ref": t["frozen_tx"], "date": moment(t["frozen_on"]), "url": t["frozen_url"], "strength": "Event of the issuer's contract"})
+        elif t["now"] == "frozen":
+            out.append({"what": f"{t['token']} frozen at screening", "ref": t["contract"] or "issuer contract", "date": moment(check["safety"]["freeze"]["read_at"]), "url": None, "strength": "State read from the contract"})
+    for r in check["exposure"]["all"]:
+        if r["level"] in ("high", "medium"):
+            out += [{"what": r["title"], "ref": tx, "date": moment(r["transaction_times"].get(tx)), "url": tx_page(network, tx), "strength": "Transfer on the blockchain; the label is as its source states"} for tx in r["transactions"][:1 if len(out) > 3 or check["purpose"].startswith("p2p") else 2]]
+    return out[:8]
+
+
+# ------------------------------------------------------------------ the first page of a payment
+def transaction_primary(check: dict) -> list[dict]:
+    out = [{"level": f["level"], "title": f["title"], "text": f["text"]} for f in check["findings"]]
+    if not check["signals"]:
+        out.append({"level": "named" if check["score"] is not None else "unknown", "title": "No flagged party identified" if check["score"] is not None else "The parties could not be judged", "text": f"{count(check['party_count'], 'address').replace('addresss', 'addresses')} compared with the list, the labels and reported incidents." if check["score"] is not None else check["lead"]["text"]})
+    if len(out) < 3:
+        out.append({"level": "unknown", "title": "Origin and destination not traced", "text": "Where the funds came from and where they went later is not part of this check."})
+    if check["lead"].get("then") and out:
+        out[0] = {**out[0], "text": f"{out[0]['text']} {check['lead']['then']}"}
+    return out[:3]
+
+
+def transaction_identity(check: dict) -> list[dict]:
+    t = check["transaction"]
+    return [{"name": n, "value": v} for n, v in (("Network", check["network_name"]), ("Status", "Failed" if t["executed"] is False else "Not confirmed" if t["pending"] else "Confirmed" if t["executed"] else "Not stated"), ("Block", str(t["block"]) if t["block"] is not None else "None"), ("Time", moment(t["time"]) if t["time"] else "Not given"), ("Purpose", check["purpose_title"]))]
+
+
+def transaction_cards(check: dict) -> list[dict]:
+    """The payment in eight figures. What is said of a party is a finding about its address and no score of its wallet, which was not read."""
+    t, main = check["transaction"], next(iter(check["transfers"]), None)
+    row = lambda name, text, note: {"name": name, "value": text, "note": note}  # noqa: E731
+
+    def party(role: str) -> tuple[str, str]:
+        rows = [p for p in check["parties"] if role in p["roles"]]
+        flagged = [p for p in rows if p["level"] in ("high", "medium")]
+        return ("Not stated", "no address given") if not rows else ("Flagged", (flagged[0]["name"] or flagged[0]["category"])[:40]) if flagged else ("No finding", (rows[0]["name"] or "no label")[:40])
+    signal = check["signals"][0]["title"] if check["signals"] else "no signal found"
+    return [row("Amount", f"{amount(main['amount'])} {main['asset']}"[:26] if main and main["amount"] else "None" if not main else "Unknown", f"{check['transfer_count'] - 1} more in this transaction" if check["transfer_count"] > 1 else "the only transfer" if main else "no value moved"),
+            row("Value then", usd(check["total_usd"]) if check["total_usd"] else "N/A", "no price was available" if not check["total_usd"] else "priced assets only" if check["without_price"] else "price at payment time"), row("Network fee", f"{amount(t['fee'])} {t['fee_asset'] or ''}".strip() if t["fee"] is not None else "Not given", "not part of the amount"),
+            row("Confirmations", str(t["confirmations"]) if t["confirmations"] is not None else "Not given" if t["block"] is None else "In a block", "at screening"), row("Sender", *party("sender")), row("Receiver", *party("receiver")), row("This payment", "No score" if check["score"] is None else check["band"], signal.lower() if check["signals"] else signal),
+            row("Parties checked", str(check["party_count"]), f"{check['flagged_parties']} flagged")]
+
+
+def transaction_statuses(check: dict) -> list[dict]:
+    frozen = [f for p in check["parties"] for f in p["freezes"]]
+    row = lambda name, status, detail: {"name": name, "status": status, "tone": TONE[status], "detail": detail}  # noqa: E731
+    fraud, whole = [s for s in check["signals"] if s["kind"] in ("documented_incident", "incident_reports") or (s["kind"] == "party_labels" and "freeze" not in s["text"] and "froze" not in s["text"])], check["rating"]["state"] == "complete"
+    return [row("Sanctions screening", *_list_status(check["sanctions"])),
+            row("Issuer freeze", MATCH if frozen else NO_MATCH if check["freeze_known"] else NOT_APPLICABLE, f"{frozen[0]['token']} freeze of a party on {day(frozen[0]['frozen_on'])}" if frozen else "freeze events of the issuers" if check["freeze_known"] else "no issuer events for this network"),
+            row("Scam and fraud intelligence", MATCH if fraud else NO_MATCH if whole else PART, "label or report on this payment" if fraud else "labels and reported incidents"),
+            row("Direct parties", MATCH if check["flagged_parties"] else NO_MATCH if whole else PART, f"{check['flagged_parties']} of {check['party_count']} flagged"), row("Indirect exposure", NOT_ASSESSED, "not traced in this check"), row("Data coverage", "Full payment read" if whole else PART if check["score"] is not None else UNAVAILABLE, f"{count(check['transfer_count'], 'transfer')}, {check['party_count']} parties")]
+
+
+def transaction_evidence(check: dict, network: str, tx_hash: str) -> list[dict]:
+    t = check["transaction"]
+    out = [{"what": "The payment", "ref": tx_hash, "date": moment(t["time"]) if t["time"] else "not in a block", "url": tx_page(network, tx_hash), "strength": "Blockchain record"}]
+    out += [{"what": f"{m['result']}: {party_of(m)}", "ref": f"{m['list']}, edition {day(check['sanctions']['list']['published'])}", "date": f"listed by {day(m['since']['first'])}" if m["since"] and m["since"]["before"] else "day of listing not known", "url": m["entry_url"] or m["url"], "strength": "Official record"} for m in check["sanctions"]["matches"][:4]]
+    out += [{"what": f"{f['issuer']} froze {f['token']}", "ref": f["url"].rsplit("/", 1)[-1], "date": moment(f["frozen_on"]), "url": f["url"], "strength": "Event of the issuer's contract"} for p in check["parties"] for f in p["freezes"]]
+    return out[:10]

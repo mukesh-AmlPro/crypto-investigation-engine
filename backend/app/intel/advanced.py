@@ -1,4 +1,4 @@
-"""What the Advanced Intelligence Report rests on (S7.21.16): the sample of the saved screening, and a dated collection that goes beyond it.
+"""What the Advanced Investigation Report rests on (S7.21.16): the sample of the saved screening, and a dated collection that goes beyond it.
 
 Two records, both written once and never changed. The **sample** is kept with the screening: its transfers with their value and the kind of the other side,
 the known counterparties and the inputs of the score. So the Advanced report holds the figures of the Quick report of the same screening, to the cent. The
@@ -13,7 +13,7 @@ import logging
 import uuid
 import zlib
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Literal
 
@@ -244,6 +244,7 @@ def attach(report: dict, kept: dict | None, collection: dict, scores: list) -> d
         rows.append({"name": names[key], "state": part["state"], "done": part["state"] in ("Completed", "Partial"), "detail": detail})
     c["checked"] = [k for k in c["checked"] if not (k["name"] == "Before and after the payment" and collection["parts"].get("before"))] + rows
     if c.get("kind") == "transaction":
+        c["primary"] = [x if x["title"] != "Origin and destination not traced" else {"level": "named", "title": "Transfers before and after were read", "text": "Within limits. Funds mix in a wallet, so they show possible ways only."} for x in c["primary"]]
         c["unknowns"] = ["Receipts before this payment and payments after it were read within limits. Funds mix in a wallet, so no single receipt is the origin of this payment and no single later payment its destination.", *c["unknowns"][1:]]
     report["advanced"] = {"sample": kept, "collection": {k: collection[k] for k in ("parts", "reassessment", "collected_at", "version", "sha256", "methodology")}, "collected_at": collection["collected_at"], "scores": scores}
     return report
@@ -283,8 +284,25 @@ def profile(kept: dict) -> dict:
     ins, outs = [r for r in rows if r["way"] == "in"], [r for r in rows if r["way"] == "out"]
     priced = sorted((r for r in rows if r["usd"] is not None), key=lambda r: -Decimal(r["usd"]))
     got, sent = _usd(ins), _usd(outs)
-    return {"in_usd": got, "out_usd": sent, "net_usd": None if got is None and sent is None else round((got or 0) - (sent or 0), 2), "average_usd": float(round(sum((Decimal(r["usd"]) for r in priced), Decimal(0)) / len(priced), 2)) if priced else None, "largest": priced[0] if priced else None,
+    biggest = lambda rows: next((r for r in priced if r["way"] == rows), None)  # noqa: E731
+    days = sorted({date.fromisoformat(r["time"][:10]) for r in rows if r["time"]})
+    pauses = [((b - a).days, a.isoformat(), b.isoformat()) for a, b in zip(days, days[1:])]
+    return {"in_usd": got, "out_usd": sent, "net_usd": None if got is None and sent is None else round((got or 0) - (sent or 0), 2), "average_usd": float(round(sum((Decimal(r["usd"]) for r in priced), Decimal(0)) / len(priced), 2)) if priced else None, "largest": priced[0] if priced else None, "largest_in": biggest("in"), "largest_out": biggest("out"), "pause": max(pauses, default=None), "per_day": round(len([r for r in rows if r["time"]]) / len(days), 1) if days else None,
             "active_days": len({r["time"][:10] for r in rows if r["time"]}), "counterparties": len({r["other"] for r in rows}), "senders": len({r["other"] for r in ins}), "recipients": len({r["other"] for r in outs}), "contracts": len({r["other"] for r in rows if r["other"] in kept["codes"] or r["kind"] in ("contract", "defi", "bridge")})}
+
+
+def strength(kept: dict, way: str) -> list[tuple[str, float]]:
+    """How well the names of one side are supported: the share of its value (or of its transfers) per strength of the best label, the strongest first."""
+    from app.intel.check_words import PROOF
+    rows = [m for m in kept["moves"] if m["way"] == way]
+    by_value = any(m["usd"] is not None for m in kept["moves"])
+    sums: dict[str, Decimal] = defaultdict(Decimal)
+    for m in rows:
+        labels = [l for l in (kept["known"].get(m["other"]) or {}).get("labels", []) if l.get("label") or l.get("entity")]
+        best = next((name for key, name in PROOF.items() if any(l.get("classification") == key for l in labels)), "Not verified" if labels else "Officially confirmed" if m["kind"] == "sanctioned" else "No source")
+        sums[best] += Decimal(m["usd"] or 0) if by_value else 1
+    whole = sum(sums.values(), Decimal(0))
+    return [(name, round(float(100 * sums[name] / whole), 2)) for name in (*PROOF.values(), "Not verified", "No source") if whole and sums.get(name)]
 
 
 def months(kept: dict) -> list[dict]:

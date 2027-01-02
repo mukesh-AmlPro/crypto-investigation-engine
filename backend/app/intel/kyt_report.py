@@ -204,6 +204,12 @@ def _check_rows(check: dict):
     r = check["rating"]
     yield "rating", f"{r['state']}; base {r['base']}" + (f"; minimum {r['minimum']['points']} ({r['minimum']['rule']})" if r["minimum"] else "")
     yield "next_step", f"{check['next_step']['when']}: {check['next_step']['title']}. {check['next_step']['text']}"
+    for i, x in enumerate(check["primary"], 1):
+        yield f"main_finding[{i}]", f"{x['title']}. {x['text']}"
+    for x in check["statuses"]:
+        yield f"status.{x['name']}", f"{x['status']}; {x['detail']}"
+    for x in check["cards"]:
+        yield f"figure.{x['name']}", f"{x['value']} ({x['note']})"
     for key in ("name", "category", "classification", "source", "contract_type"):
         if "entity" in check:
             yield f"entity.{key}", check["entity"].get(key) or ""
@@ -256,7 +262,7 @@ def to_csv(report: dict) -> str:
             w.writerow(["collection", "reassessed_score", _cell(f"{col['reassessment']['score']} ({col['reassessment']['band']})")])
     for key, value in report["screening"].items():
         if key == "check":
-            for field, item in _check_rows(value):
+            for field, item in _check_rows(value) if value and "primary" in value else []:
                 w.writerow(["screening", f"check.{field}", _cell(item)])
         elif isinstance(value, list):
             for i, item in enumerate(value, 1):
@@ -285,7 +291,7 @@ def to_csv(report: dict) -> str:
 @router.get("/report/{kind}/{screening_id}")
 def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
                screening_id: str = Path(min_length=36, max_length=36, pattern=r"^[0-9a-f-]{36}$"),
-               format: Literal["json", "csv", "pdf", "transactions", "counterparties", "graphml", "svg", "package"] = Query(default="json"), product: Literal["quick", "advanced"] = "quick", user=Depends(download_user)):
+               format: Literal["json", "csv", "pdf", "transactions", "counterparties", "evidence", "graphml", "svg", "package"] = Query(default="json"), product: Literal["quick", "advanced"] = "quick", user=Depends(download_user)):
     """Download one of this investigator's saved screenings as a report. Reads saved records only. ``product``: the Quick report, or the Advanced one with what
     was collected for it (POST /advanced/...). Both hold the same score, shares and findings."""
     from app.intel import advanced, advanced_export, advanced_report, issued_reports, kyt_decisions, quick_report
@@ -303,11 +309,13 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
     report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at, kyt_decisions.for_screening(kind, row["id"], user))
     if (format == "pdf" or product == "advanced") and not report["screening"].get("check"):
         raise HTTPException(status_code=409, detail="This screening was saved before AMLPro kept a score with it, so it has no PDF report. Screen again, or download the CSV or JSON report.")
+    if (format == "pdf" or product == "advanced") and "primary" not in report["screening"]["check"]:
+        raise HTTPException(status_code=409, detail="This screening was saved with an earlier form of the result, which the present report cannot show. Screen again, or download the CSV or JSON report.")
     if product == "advanced":
         if not collected:
             raise HTTPException(status_code=409, detail="The evidence for the Advanced report has not been collected yet.")
         advanced.attach(report, kept, collected, scores)
-        report["title"] = "AMLPro Advanced Intelligence Report"
+        report["title"] = "AMLPro Advanced Investigation Report"
     media = {"json": "application/json", "csv": "text/csv; charset=utf-8", "pdf": "application/pdf"}.get(format)
     extension = format
     with connect() as db:  # fail closed: no number, no record of the file or no audit record means no download
@@ -324,5 +332,5 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
         audit.record(db, "screening.report_exported", actor=user, target_type=f"{kind}_screening", target_id=row["id"], tenant_id=tenant,
                      details={"product": product, "format": format, "report_id": report["report_id"], "result": row["status"], "network": row["network"], "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
                               "analyst_reviews": len(report["analyst_reviews"]), "risk_decisions": len(report["risk_decisions"])})
-    name = f"amlpro-{product}-{kind}-{row['id'][:8]}" + (f"-{format}" if format in ("transactions", "counterparties") else "")
+    name = f"amlpro-{product}-{kind}-{row['id'][:8]}" + (f"-{format}" if format in ("transactions", "counterparties", "evidence") else "")
     return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}.{extension}"', "X-Content-SHA256": file_sha256, "Cache-Control": "no-store"})

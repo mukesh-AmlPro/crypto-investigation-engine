@@ -19,7 +19,7 @@ from app.db import connect
 
 public_router = APIRouter(prefix="/api/v1/public", tags=["Public website"])
 SITE = os.getenv("AMLPRO_PUBLIC_URL", "https://amlpro-intelligence.up.railway.app").rstrip("/")
-PRODUCTS = {"QSR": "Quick Screening Report", "AIR": "Advanced Intelligence Report"}
+PRODUCTS = {"QSR": "Quick Screening Report", "AIR": "Advanced Investigation Report"}
 NUMBER = r"^[A-Z]{3}-[0-9A-F]{12}(-V[0-9]{1,3})?$"
 NOTE = "This confirms who issued the report and that it is unchanged. It is no statement about the findings."
 

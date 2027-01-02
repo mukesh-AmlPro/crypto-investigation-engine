@@ -33,6 +33,10 @@ def _edges(report: dict) -> list[dict]:
         frm, to = (m["other"], own) if m["way"] == "in" else (own, m["other"])
         seen.add((m["tx"], frm, to, m["asset"], m["amount"]))
         out.append({"from": frm, "to": to, "tx": m["tx"], "time": m["time"], "block": m["block"], "asset": m["asset"], "contract": m["contract"], "amount": m["amount"], "usd": m["usd"], "kind": m["kind"], "name": m["name"], "seen_in": "screening"})
+    c = report["screening"]["check"]
+    for t in c["transfers"] if c.get("kind") == "transaction" else []:
+        seen.add((report["screening"]["tx_hash"], t["from"], t["to"], t["asset"], t["amount"]))
+        out.append({"from": t["from"], "to": t["to"], "tx": report["screening"]["tx_hash"], "time": c["transaction"]["time"], "block": c["transaction"]["block"], "asset": t["asset"], "contract": t["contract"], "amount": t["amount"], "usd": t["usd"], "kind": None, "name": None, "seen_in": "screening"})
     for name in ("trace", "before", "after"):
         for e in ((parts.get(name) or {}).get("data") or {}).get("edges") or []:
             key = (e.get("tx_hash"), e["from"], e["to"], e["asset"], e["amount"])
@@ -43,7 +47,7 @@ def _edges(report: dict) -> list[dict]:
 
 
 def transactions(report: dict) -> bytes:
-    return _table(["time", "from", "to", "transaction", "block", "asset", "contract", "amount", "usd_at_screening", "kind_of_counterparty", "name", "seen_in"],
+    return _table(["time", "from", "to", "transaction", "block", "asset", "contract", "amount", "usd_value", "kind_of_counterparty", "name", "seen_in"],
                   ([e[k] for k in ("time", "from", "to", "tx", "block", "asset", "contract", "amount", "usd", "kind", "name", "seen_in")] for e in _edges(report)))
 
 
@@ -54,6 +58,17 @@ def counterparties(report: dict) -> bytes:
     if not kept:
         parties = [[p["address"], p["name"], p["category"], p["level"], None, None, None, None, None, None, None, None, f"{'; '.join(p['now'])}"] for p in report["screening"]["check"]["parties"]]
     return _table(["address", "name", "kind", "level", "transfers_from_it", "transfers_to_it", "usd_from_it", "usd_to_it", "share_percent", "first", "last", "example_transactions", "labels_and_sources"], parties)
+
+
+def evidence(report: dict) -> bytes:
+    """The evidence register of the PDF with every column: record, transfer, value, finding and strength."""
+    from app.intel import advanced_report, check_words
+    edges, network = advanced_report._by_tx(report), report["screening"]["network"]
+    rows = []
+    for e in advanced_report.register(report):
+        for m in (edges.get(e["value"]) or [{}])[:20] if e["kind"] == "tx" else [{}]:
+            rows.append([e["id"], e["value"], network if e["kind"] == "tx" else None, m.get("time"), m.get("from"), m.get("to"), m.get("asset"), m.get("amount"), m.get("usd"), "blockchain record" if e["kind"] == "tx" else e["what"].lower(), " ".join(dict.fromkeys(e["findings"])), e["firm"], check_words.tx_page(network, e["value"]) if e["kind"] == "tx" else e["url"]])
+    return _table(["evidence", "record", "network", "time", "from", "to", "asset", "amount", "usd_value", "source", "findings", "strength", "page"], rows)
 
 
 def graph(report: dict) -> bytes:
@@ -105,7 +120,7 @@ def advanced_site() -> str:
 def package(report: dict, pdf: bytes) -> bytes:
     """Everything in one ZIP, the same bytes for the same report."""
     stamp = tuple(int(x) for x in (report["generated_at"][:10] + "-" + report["generated_at"][11:19].replace(":", "-")).split("-"))
-    files = {"report.pdf": pdf, "report.json": json.dumps(report, indent=1, ensure_ascii=False, default=str).encode(), "transactions.csv": transactions(report), "counterparties.csv": counterparties(report), "graph.graphml": graph(report), "incident-summary-draft.txt": incident_draft(report)}
+    files = {"report.pdf": pdf, "report.json": json.dumps(report, indent=1, ensure_ascii=False, default=str).encode(), "transactions.csv": transactions(report), "counterparties.csv": counterparties(report), "evidence.csv": evidence(report), "graph.graphml": graph(report), "incident-summary-draft.txt": incident_draft(report)}
     if (report["advanced"]["sample"] or {}).get("moves"):
         files["fund-flow.svg"] = drawing(report)
     manifest = {"report_id": report["report_id"], "generated_at": report["generated_at"], "content_sha256": report["content_sha256"], "note": "SHA-256 of each file in this package. Check the report at " + advanced_site(), "files": {n: {"sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b)} for n, b in files.items()}}
@@ -119,5 +134,5 @@ def package(report: dict, pdf: bytes) -> bytes:
     return out.getvalue()
 
 
-WRITERS = {"transactions": (transactions, "csv", "text/csv; charset=utf-8"), "counterparties": (counterparties, "csv", "text/csv; charset=utf-8"), "graphml": (graph, "graphml", "application/graphml+xml"), "svg": (drawing, "svg", "image/svg+xml"), "package": (package, "zip", "application/zip")}
+WRITERS = {"transactions": (transactions, "csv", "text/csv; charset=utf-8"), "counterparties": (counterparties, "csv", "text/csv; charset=utf-8"), "evidence": (evidence, "csv", "text/csv; charset=utf-8"), "graphml": (graph, "graphml", "application/graphml+xml"), "svg": (drawing, "svg", "image/svg+xml"), "package": (package, "zip", "application/zip")}
 

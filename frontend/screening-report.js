@@ -4,7 +4,7 @@
 'use strict';
 (function () {
   const KINDS = ['address', 'transaction', 'deposit', 'withdrawal'];
-  const FORMATS = ['pdf', 'csv', 'json'], ADVANCED = [...FORMATS, 'transactions', 'counterparties', 'graphml', 'svg', 'package'];
+  const FORMATS = ['pdf', 'csv', 'json'], ADVANCED = [...FORMATS, 'transactions', 'counterparties', 'evidence', 'graphml', 'svg', 'package'];
 
   function reportPath(kind, screeningId, format, product = 'quick') {
     if (!KINDS.includes(kind) || !(product === 'advanced' ? ADVANCED : FORMATS).includes(format) || !/^[0-9a-f-]{36}$/.test(String(screeningId || ''))) return null;

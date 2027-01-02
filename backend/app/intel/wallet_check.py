@@ -3,7 +3,7 @@
 Nothing is scored anew. The number is the risk score of the wallet page (app/intel/risk.py), worked out from the transfers that this screening read.
 The percentages add up every settled transfer that was read by what is known about the other side. They go by value when a market price is known
 (today's price, for every asset the same way), otherwise by the number of transfers, and the answer says which of the two.
-Rules for every reader of it: "unlabelled" is a part of its own and is never called clean; a score that rests on too little is no score; what was skipped,
+Rules for every reader of it: "unidentified" is a part of its own and is never called clean; a score that rests on too little is no score; what was skipped,
 failed or cut short says so; a transfer without a price is named and never counted as zero; and what is true now stands apart from what happened before.
 """
 import asyncio
@@ -17,22 +17,22 @@ from app import address_index
 from app.chains.base import ChainError
 from app.intel import check_words, exposure_breakdown, listing_dates, next_step, usd_value
 from app.intel.behaviour import _transaction_hashes
-from app.intel.check_words import DONE, FAILED, LEVELS, NOT_ASKED, NOT_HERE, PARTIAL, SKIPPED, count, day, moment, percent
+from app.intel.check_words import DONE, FAILED, LEVELS, NOT_ASKED, NOT_HERE, PARTIAL, SKIPPED, count, day, moment
 from app.intel.poisoning import _identity
 from app.intel.risk import FREEZE, HIGH_RISK_CATEGORIES, SERVICE_CATEGORIES
 
 log = logging.getLogger(__name__)
-METHODOLOGY = "wallet-check-2"
+METHODOLOGY = "wallet-check-3"
 PRICE_SECONDS, PRICE_TTL = 8, 300
 MIN_PRICE_CONFIDENCE = 0.7                # a thinly traded token must not decide a percentage
 MAX_TRANSACTIONS, MAX_ENTITIES, MAX_FACTORS, MAX_TOKENS = 5, 5, 4, 30
 TITLES = {"sanctioned": "Sanctioned", "ransomware": "Ransomware", "darknet": "Darknet market", "mixer": "Mixing service", "scam": "Scam", "hack": "Stolen funds", "law-enforcement-seizure": "Seized by an authority", "issuer-freeze": "Frozen by the issuer",
-          "gambling": "Gambling", "exchange": "Exchange", "bridge": "Bridge", "defi": "DeFi", "custodian": "Custodian", "merchant": "Merchant", "other-labelled": "Other labelled address", "contract": "Contract without a label", "unknown": "Unlabelled"}
+          "gambling": "Gambling", "exchange": "Exchange", "bridge": "Bridge", "defi": "DeFi", "custodian": "Custodian", "merchant": "Merchant", "other-labelled": "Other labelled address", "contract": "Contract without a label", "unknown": "Unidentified"}
 # The same as a caption beside a percentage: "59.54% freeze-linked". A link to a kind of address, not a statement about this wallet.
 LINKS = {"sanctioned": "sanctions-linked", "ransomware": "ransomware-linked", "darknet": "darknet-linked", "mixer": "mixer-linked", "scam": "scam-linked", "hack": "linked to stolen funds", "law-enforcement-seizure": "linked to seized funds",
-         "issuer-freeze": "freeze-linked", "exchange": "exchange", "other-labelled": "other labels", "contract": "contracts without a label", "unknown": "unlabelled"}
-LEVEL_TITLES = {"high": "Flagged", "medium": "Elevated", "service": "Known service", "named": "Other label", "contract": "Contract, no label", "unknown": "Unlabelled"}
-NO_LABEL = "Unlabelled means that no source names the counterparty. It is no sign of low risk."
+         "issuer-freeze": "freeze-linked", "exchange": "exchange", "other-labelled": "other labels", "contract": "contracts without a label", "unknown": "unidentified"}
+LEVEL_TITLES = {"high": "Flagged", "medium": "Elevated", "service": "Known service", "named": "Other label", "contract": "Contract, no label", "unknown": "Unidentified"}
+NO_LABEL = "Unidentified means that no source names the counterparty. It is no sign of low risk."
 EDITION_DAYS = 7                          # an older edition may still be the newest one; the answer then says that this is not confirmed
 _prices: dict[str, tuple[float, dict | None]] = {}
 
@@ -91,26 +91,49 @@ def _name(labels: list, screen: dict | None) -> str | None:
     return (listed or next((str(l.get("entity") or l.get("label")) for l in labels if l.get("category") != FREEZE and (l.get("entity") or l.get("label"))), None) or "")[:80].removeprefix("OFAC SDN: ") or None
 
 
+def _people(moves: list[dict], whole, weight: str, most: int = 5) -> list[dict]:
+    """The other addresses of these transfers, the largest first: what came from each and went to it, its part of the whole, and two transactions that show it."""
+    groups: dict[str, list[dict]] = {}
+    for m in moves:
+        groups.setdefault(m["other"], []).append(m)
+    out = []
+    for address, rows in groups.items():
+        part, side = sum((m[weight] or 0 for m in rows), Decimal(0)), lambda way, rows=rows: [m for m in rows if m["direction"] == way]
+        value = lambda rows: float(round(sum((m["usd"] or 0 for m in rows), Decimal(0)), 2)) if any(m["usd"] is not None for m in rows) else None  # noqa: E731
+        out.append({"address": address, "name": next((m["name"] for m in rows if m["name"]), None), "title": title_of(rows[0]["category"]), "level": level_of(rows[0]["category"]), "way": "both" if side("in") and side("out") else "in" if side("in") else "out", "usd": value(rows), "in_usd": value(side("in")), "out_usd": value(side("out")),
+                    "part": part, "share_text": check_words.share_text(_share(part, whole), part > 0, part == whole), "transfers": len(rows), "transactions": list(dict.fromkeys(m["tx"] for m in rows if m["tx"]))[:2]})
+    return [{k: v for k, v in p.items() if k != "part"} for p in sorted(out, key=lambda p: (-p["part"], -p["transfers"], p["address"]))[:most]]
+
+
+def _top(moves: list[dict], weight: str) -> list[dict]:
+    """Up to five counterparties that matter most: flagged ones first, then the largest."""
+    whole = sum((m[weight] or 0 for m in moves), Decimal(0))
+    return sorted(_people(moves, whole, weight, most=len(moves)), key=lambda p: p["level"] not in ("high", "medium"))[:5]
+
+
 def _rows(moves: list[dict], weight: str) -> list[dict]:
     """One row per kind of counterparty: what share it has, who is in it, and the transactions that show it."""
     whole = sum((m[weight] or 0 for m in moves), Decimal(0))
     kinds: dict[str, dict] = {}
     for m in moves:
-        k = kinds.setdefault(m["category"], {"sum": Decimal(0), "usd": Decimal(0), "transfers": 0, "without_price": 0, "transactions": [], "names": {}, "others": set(), "times": []})
+        k = kinds.setdefault(m["category"], {"sum": Decimal(0), "usd": Decimal(0), "transfers": 0, "without_price": 0, "transactions": [], "names": {}, "others": set(), "times": [], "rows": [], "at": {}})
         k["sum"] += m[weight] or 0
         k["usd"] += m["usd"] or 0
         k["transfers"] += 1
         k["without_price"] += m["usd"] is None
         k["others"].add(m["other"])
+        k["rows"].append(m)
         k["times"] += [m["time"]] if m["time"] else []
         if m["tx"] and m["tx"] not in k["transactions"] and len(k["transactions"]) < MAX_TRANSACTIONS:
             k["transactions"].append(m["tx"])
+            k["at"][m["tx"]] = m["time"]
         if m["name"]:
             named = k["names"].setdefault(m["name"], [Decimal(0), 0])
             named[0] += m[weight] or 0
             named[1] += 1
-    rows = [{"category": c, "title": title_of(c), "link": link_of(c), "level": level_of(c), "counterparties": len(k["others"]), "first": min(k["times"], default=None), "last": max(k["times"], default=None), "share_pct": _share(k["sum"], whole), "usd": float(round(k["usd"], 2)) if k["without_price"] < k["transfers"] else None,
-             "transfers": k["transfers"], "without_price": k["without_price"], "transactions": k["transactions"],
+    parts = sum(k["sum"] > 0 for k in kinds.values())
+    rows = [{"category": c, "title": title_of(c), "share_text": check_words.share_text(_share(k["sum"], whole), k["sum"] > 0, parts == 1), "people": _people(k["rows"], whole, weight), "link": link_of(c), "level": level_of(c), "counterparties": len(k["others"]), "first": min(k["times"], default=None), "last": max(k["times"], default=None), "share_pct": _share(k["sum"], whole), "usd": float(round(k["usd"], 2)) if k["without_price"] < k["transfers"] else None,
+             "transfers": k["transfers"], "without_price": k["without_price"], "transactions": k["transactions"], "transaction_times": k["at"],
              "entities": [{"name": n, "share_pct": _share(v, whole), "transfers": t} for n, (v, t) in sorted(k["names"].items(), key=lambda x: (-x[1][0], -x[1][1], x[0]))[:MAX_ENTITIES]]}
             for c, k in kinds.items()]
     return sorted(rows, key=lambda r: (LEVELS.index(r["level"]), -(r["share_pct"] or 0), r["title"]))
@@ -167,10 +190,15 @@ def exposure(network: str, symbol: str, address: str, real: list[dict], cp_label
         by_value = sum((m["usd"] for m in priced), Decimal(0)) > 0
         weight = "usd" if by_value else "count"
         sides = {"all": _rows(moves, weight), "incoming": _rows([m for m in moves if m["direction"] == "in"], weight), "outgoing": _rows([m for m in moves if m["direction"] == "out"], weight)}
+        shade: dict[str, int] = {}
+        for r in sides["all"]:                                                # a kind keeps its colour in every view
+            shade[r["category"]] = sum(1 for q in sides["all"][:sides["all"].index(r)] if q["level"] == r["level"])
+        for r in (r for rows in sides.values() for r in rows):
+            r["shade"] = min(shade[r["category"]], 3)
         levels = [{"level": x, "title": LEVEL_TITLES[x], "share_pct": round(sum(r["share_pct"] or 0 for r in sides["all"] if r["level"] == x), 2), "transfers": sum(r["transfers"] for r in sides["all"] if r["level"] == x)} for x in LEVELS]
         named = [r for r in sides["all"] if r["level"] not in ("unknown", "contract")]
         return {"basis": "value" if by_value else "transfers", "transfers": len(moves), "without_price": len(moves) - len(priced) if by_value else None,
-                "total_usd": float(round(sum((m["usd"] for m in priced), Decimal(0)), 2)) if by_value else None, **sides, "levels": [x for x in levels if x["transfers"]], "alone": alone, "assets": _assets(network, moves), "priced": len(priced), "counterparties": len({m["other"] for m in moves}),
+                "total_usd": float(round(sum((m["usd"] for m in priced), Decimal(0)), 2)) if by_value else None, **sides, "levels": [x for x in levels if x["transfers"]], "alone": alone, "assets": _assets(network, moves), "top": _top(moves, weight), "priced": len(priced), "counterparties": len({m["other"] for m in moves}),
                 "identified_pct": round(sum(r["share_pct"] or 0 for r in named), 2) if moves else None,
                 "risky_pct": {k: round(sum(r["share_pct"] or 0 for r in sides[k] if r["level"] in ("high", "medium")), 2) if sides[k] else None for k in sides},
                 "risky_means": "Flagged covers: " + ", ".join(TITLES[c][0].lower() + TITLES[c][1:] for c in TITLES if c in HIGH_RISK_CATEGORIES) + ", and addresses on your own lists.",
@@ -391,7 +419,7 @@ def build(*, network: str, address: str, symbol: str, score: dict, real: list, l
     held, further = freeze_part(network, freeze, freeze_events or [], screened_at, freeze_asked), _indirect(trace_exposure)
     hops = hops_part(indirect, len(further), hops_seen)
     checked = _checked(listed, sample, len(labels), hops, held)
-    check = {"methodology": METHODOLOGY, "purpose": purpose, "purpose_title": next_step.PURPOSES[purpose], "score": score["score"], "band": score["band"], "rating": rating(score, checked), "score_method": score["methodology_version"], "inputs_sha256": score.get("inputs_sha256"),
+    check = {"methodology": METHODOLOGY, "purpose": purpose, "purpose_title": next_step.PURPOSES[purpose], "symbol": symbol, "network": network, "address": address, "score": score["score"], "band": score["band"], "rating": rating(score, checked), "score_method": score["methodology_version"], "inputs_sha256": score.get("inputs_sha256"),
              "factors": [{"factor": f["factor"], "points": round(f["contribution"], 1), "explanation": _explained(f["explanation"], behaviour)} for f in factors], "minimum_rules": score["overrides"],
              "firmness": (score.get("sensitivity") or {}).get("text"), "disclaimer": score["disclaimer"], "entity": entity(network, address, labels), "own_service": service, "sanctions": sanctions_part(sanc, listed),
              "exposure": parts, "reconciliation": reconcile(sample, parts), "indirect": further, "indirect_state": indirect or "not_asked", "hops": hops, "behaviour": [] if service else _behaviour(behaviour, network, {t["tx_hash"]: str(t["timestamp"]) for t in real if t.get("tx_hash") and t.get("timestamp")}), "behaviour_read": bool(behaviour) and sample["read"], "cohort": cohort(behaviour, network),
@@ -409,6 +437,8 @@ def build(*, network: str, address: str, symbol: str, score: dict, real: list, l
     check["p2p"] = check_words.p2p(check, network, items or [], {a for a, xs in cp_labels.items() if any(l.get("category") in SERVICE_CATEGORIES for l in xs)})
     parts["words"], check["reconciliation"]["text"], check["title"], check["figures"], check["now_past"] = check_words.sides(parts), check_words.reconciled(check), check_words.title(check), check_words.figures(check), check_words.now_and_past(check)
     check["links"] = check_words.links(check["sanctions"]["matches"], [{"text": f"Open the {t['token']} freeze transaction", "url": t["frozen_url"]} for t in held["tokens"]])
+    check["statuses"], check["cards"], check["explained"], check["coverage"], check["evidence"] = check_words.statuses(check), check_words.cards(check), check_words.explained(check), check_words.coverage_lines(check), check_words.evidence(check, network)
+    check["primary"], check["identity"], check["holdings"], check["address_url"] = check_words.primary(check), check_words.identity(check), check_words.holdings(check), check_words.address_page(network, address)
     check["sources"] = check_words.sources(check, "values at screening-time prices (DefiLlama)" if parts["basis"] == "value" else None)
     return check
 

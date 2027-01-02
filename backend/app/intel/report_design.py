@@ -10,9 +10,9 @@ import io
 from pathlib import Path
 
 from reportlab.graphics.barcode.qr import QrCodeWidget
-from reportlab.graphics.shapes import Drawing, Path as Shape, Rect, String
+from reportlab.graphics.shapes import Circle, Drawing, Path as Shape, Rect, String, Wedge
 from reportlab.lib.colors import HexColor, white
-from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -62,7 +62,7 @@ def styles() -> dict:
             "body": _style("body", 9.5, 14), "strong": _style("strong", 9.5, 14, SEMI), "lead": _style("lead", 11.5, 16.5), "small": _style("small", 8.2, 11.6, color=MUTED), "label": _style("label", 8.2, 11.6, color=MUTED),
             "cell": _style("cell", 8.6, 12), "cellstrong": _style("cellstrong", 8.6, 12, SEMI), "cellright": _style("cellright", 8.6, 12, alignment=TA_RIGHT), "smallright": _style("smallright", 7.6, 10.4, color=MUTED, alignment=TA_RIGHT), "tiny": _style("tiny", 6.6, 9, MONO, wordWrap="CJK"), "head": _style("head", 8, 11, SEMI, MUTED), "headright": _style("headright", 8, 11, SEMI, MUTED, alignment=TA_RIGHT),
             "mono": _style("mono", 8.4, 12, MONO, wordWrap="CJK"), "monosmall": _style("monosmall", 7.4, 10.4, MONO, wordWrap="CJK"), "figure": _style("figure", 13.5, 17, BOLD, NAVY), "subject": _style("subject", 21, 26, BOLD, NAVY), "kicker": _style("kicker", 8.6, 12, SEMI, MUTED), "h3": _style("h3", 11, 15, BOLD, NAVY, spaceAfter=4, keepWithNext=1), "right": _style("right", 8.8, 12, SEMI, MUTED, alignment=TA_RIGHT),
-            "side": _style("side", 9.6, 13, SEMI, NAVY), "boxhead": _style("boxhead", 12, 15.5, BOLD, white), "boxtext": _style("boxtext", 9.4, 14, REGULAR, HexColor("#DCE5F2")), "boxlabel": _style("boxlabel", 7.8, 10, SEMI, HexColor("#A9BBD3")), "note": _style("note", 9, 13.2, color=MUTED), "link": _style("link", 8.8, 12, SEMI, BLUE)}
+            "side": _style("side", 9.6, 13, SEMI, NAVY), "boxhead": _style("boxhead", 12, 15.5, BOLD, white), "boxtext": _style("boxtext", 9.4, 14, REGULAR, HexColor("#DCE5F2")), "boxlabel": _style("boxlabel", 7.8, 10, SEMI, HexColor("#A9BBD3")), "note": _style("note", 9, 13.2, color=MUTED), "result": _style("result", 13.5, 17.5, BOLD, NAVY), "act": _style("act", 8.8, 12.2), "tilename": _style("tilename", 7.6, 10.2, color=MUTED), "tile": _style("tile", 11.2, 14.6, BOLD, NAVY), "tilenote": _style("tilenote", 7.6, 10.2, color=MUTED), "link": _style("link", 8.8, 12, SEMI, BLUE)}
 
 
 def p(text, style="body", bold=False) -> Paragraph:
@@ -146,17 +146,23 @@ def document(story: list, *, product: str, subject: str, reference: str, made_at
 
 
 def _kept(story: list) -> list:
-    """Joins each heading with the block after it. A block inside a block would be measured wrongly and leave the heading alone at the end of a page."""
+    """Joins each heading with what follows it. A block inside a block would be measured wrongly, and a heading bound to a whole table would push the table to
+    the next page; there the heading only asks for room for itself and the first rows."""
     out, heads = [], []
     for item in story:
-        if isinstance(item, Table) and getattr(item, "keepWithNext", 0):
+        if isinstance(item, (Table, Paragraph)) and item.getKeepWithNext():
             heads.append(item)
-        elif heads and isinstance(item, KeepTogether):
-            out.append(KeepTogether([*heads, *item._content]))
-            heads = []
+            continue
+        if heads and isinstance(item, KeepTogether):
+            item = KeepTogether([*heads, *item._content])
+        elif heads and isinstance(item, Table):
+            for head in heads:
+                head.keepWithNext = 0
+            out += [CondPageBreak(38 * mm), *heads]
         else:
-            out += [*heads, item]
-            heads = []
+            out += heads
+        out.append(item)
+        heads = []
     return [*out, *heads]
 
 
@@ -236,6 +242,125 @@ def verdict(score: float | None, band: str, state: str, minimum: str | None, tit
     return Rounded(body, NAVY, 16)
 
 
+# A kind of counterparty keeps its colour in every view; kinds of one level are shades of its colour, and a number or a word always stands beside it.
+SHADES = {"high": ("#B91C1C", "#E2675E", "#7F1D1D", "#F2A6A0"), "medium": ("#B7791F", "#DDA94A", "#855512", "#EBCB8F"), "service": ("#2563EB", "#7AA2F4", "#1E3A8A", "#B3CAF9"), "named": ("#0F766E", "#54A9A1", "#134E4A", "#A3D0CB"),
+          "contract": ("#7B8CA3",) * 4, "unknown": ("#B7C3D1",) * 4}
+
+
+def shade(row: dict):
+    return HexColor(SHADES[row["level"]][row.get("shade", 0)])
+
+
+def ring(rows: list[dict], size: float, lines: list[tuple[str, float, str]]) -> Drawing:
+    """Parts of one whole. A part that is too thin to see is not made wider: the table beside it names it. ``lines``: text, size and font of the middle."""
+    from app.intel.report_charts import slices
+    dr, r = Drawing(size, size), size / 2
+    for a, b, row in slices(rows):
+        dr.add(Wedge(r, r, r, a, b, radius1=r * 0.68, fillColor=shade(row), strokeColor=white if b - a < 359 else None, strokeWidth=0.8))
+    if not rows:
+        dr.add(Circle(r, r, r * 0.84, fillColor=None, strokeColor=BORDER, strokeWidth=r * 0.32))
+    y = r + sum(s for _, s, _ in lines) * 0.62 - lines[0][1] * 0.95
+    for i, (text, s, font) in enumerate(lines):
+        dr.add(String(r, y, plain(text), textAnchor="middle", fontName=font, fontSize=s, fillColor=NAVY if font == BOLD else MUTED))
+        y -= (lines[i + 1][1] if i + 1 < len(lines) else 0) * 1.28
+    return dr
+
+
+def gauge(score: float | None, band: str, size: float = 110) -> Drawing:
+    """The model score on a circle from 0 to 100, with the four classes as a thin scale around it. A missing score leaves the circle empty."""
+    dr, r, colour = Drawing(size, size), size / 2, BANDS.get(band, NO_BAND)
+    for name, start, end in (("Low", 0, 25), ("Medium", 25, 60), ("High", 60, 90), ("Critical", 90, 100)):
+        dr.add(Wedge(r, r, r, 90 - end * 3.6 + 1.2, 90 - start * 3.6 - 1.2, radius1=r - 2.6, fillColor=BANDS[name], strokeColor=None))
+    inner = r - 5.4
+    dr.add(Wedge(r, r, inner, 0, 360, radius1=inner - 11, fillColor=HexColor("#E3E9F0"), strokeColor=None))
+    if score:
+        dr.add(Wedge(r, r, inner, 90 - min(score, 100) * 3.6, 90, radius1=inner - 11, fillColor=colour, strokeColor=None))
+    dr.add(String(r, r - 3, "–" if score is None else format(score, "g"), textAnchor="middle", fontName=BOLD, fontSize=31 if score is None or len(format(score, "g")) < 4 else 25, fillColor=NAVY))
+    dr.add(String(r, r - 15, "of 100", textAnchor="middle", fontName=REGULAR, fontSize=8, fillColor=MUTED))
+    return dr
+
+
+def hero(score: float | None, band: str, word: str, coverage: str, title: str, points: list[dict]) -> Table:
+    """What must be understood in ten seconds: the number with its class, the main reason, and at most three findings."""
+    left = 42 * mm
+    under = _style("under", 8, 11, color=MUTED, alignment=TA_CENTER)
+    chip_, half = chip(word, BANDS.get(band, NO_BAND), 9), (left - 110) / 2
+    side_ = [grid([["", gauge(score, band)]], [half, 110]), Spacer(1, 6), Table([[chip_]], colWidths=[left], style=TableStyle([*PLAIN, ("ALIGN", (0, 0), (-1, -1), "CENTER")])), Spacer(1, 4), Paragraph(html.escape(plain(coverage)), under)]
+    rows = [[dot(x["level"]), [p(x["title"], "cellstrong"), p(x["text"], "cell")]] for x in points]
+    body = [p("PRIMARY RESULT", "head"), Spacer(1, 2), p(title, "result"), Spacer(1, 7), grid(rows, [5 * mm, WIDTH - left - 46 - 5 * mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 5)) if rows else ""]
+    return Table([[side_, body]], colWidths=[left + 18, WIDTH - left - 18], style=TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BACKGROUND", (0, 0), (-1, -1), SURFACE), ("ROUNDEDCORNERS", [8, 8, 8, 8]), ("LEFTPADDING", (0, 0), (0, 0), 9), ("RIGHTPADDING", (0, 0), (0, 0), 9),
+                 ("LEFTPADDING", (1, 0), (1, 0), 14), ("RIGHTPADDING", (1, 0), (1, 0), 12), ("TOPPADDING", (0, 0), (-1, -1), 11), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
+
+
+def steps(situation: str, band: str, when: str, title: str, actions: list[str]) -> Rounded:
+    """What the reader can do now, in the colour of the situation: a heading and two to four actions."""
+    tint, ink = TINTS["match" if situation == "flagged" and band in ("High", "Critical") else situation]
+    colour = ink.hexval().replace("0x", "#")
+    head = [Paragraph(f'<font color="{colour}">WHAT SHOULD I DO NEXT?</font>', _style("ask", 7.8, 10, SEMI)), Paragraph(f'<font color="{colour}">{html.escape(plain(title))}</font>', _style("adv", 11.4, 15, BOLD)), p(when, "small")]
+    body = grid([[Paragraph(f'<font color="{colour}">{i}</font>', _style("no", 9, 12.6, BOLD)), p(a, "act")] for i, a in enumerate(actions, 1)], [5 * mm, WIDTH - 26 - 52 * mm], ("BOTTOMPADDING", (0, 0), (-1, -2), 2.6))
+    return Rounded(grid([[head, body]], [47 * mm, WIDTH - 26 - 47 * mm], ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("RIGHTPADDING", (0, 0), (0, 0), 12)), tint, 12)
+
+
+def tiles(items: list[dict], columns: int = 4, width: float = WIDTH) -> Table:
+    """Figures on small cards. Each has its name, its value and what it covers."""
+    gap, w = 6, (width - 6 * (columns - 1)) / columns
+    widths = [w if i % 2 == 0 else gap for i in range(2 * columns - 1)]
+    rows, look = [], [*PLAIN]
+    for start in range(0, len(items), columns):
+        part = items[start:start + columns]
+        rows.append([c for x in part for c in ([p(x["name"], "tilename"), p(x["value"], "tile"), p(x["note"], "tilenote")], "")][:-1] + [""] * (2 * (columns - len(part))))
+        rows.append([""] * (2 * columns - 1))
+        for i in range(len(part)):
+            look += [("BACKGROUND", (2 * i, len(rows) - 2), (2 * i, len(rows) - 2), SURFACE), ("LEFTPADDING", (2 * i, len(rows) - 2), (2 * i, len(rows) - 2), 9), ("RIGHTPADDING", (2 * i, len(rows) - 2), (2 * i, len(rows) - 2), 4), ("TOPPADDING", (2 * i, len(rows) - 2), (2 * i, len(rows) - 2), 5.5), ("BOTTOMPADDING", (2 * i, len(rows) - 2), (2 * i, len(rows) - 2), 6)]
+    return Table(rows[:-1], colWidths=widths, rowHeights=[None if i % 2 == 0 else gap for i in range(len(rows) - 1)], hAlign="LEFT", style=TableStyle(look))
+
+
+def _sign(tone: str) -> Drawing:
+    """A sign with a shape of its own for each kind of answer, so that no reader needs the colour."""
+    dr, ink = Drawing(13, 12), {"high": HexColor("#B91C1C"), "medium": HexColor("#92500B"), "named": TEAL}.get(tone, HexColor("#64748B"))
+    dr.add(Circle(6, 5.4, 5.2, fillColor=ink, strokeColor=None) if tone != "unknown" else Circle(6, 5.4, 4.7, fillColor=None, strokeColor=ink, strokeWidth=1))
+    line = lambda *q: dr.add(Shape(points=list(q), operators=[0] + [1] * (len(q) // 2 - 1), strokeColor=white if tone != "unknown" else ink, strokeWidth=1.3, fillColor=None, strokeLineCap=1, strokeLineJoin=1))  # noqa: E731
+    if tone == "named":
+        line(3.7, 5.3, 5.4, 3.6, 8.4, 7.4)
+    elif tone == "high":
+        line(6, 8.2, 6, 5.2)
+        line(6, 3, 6, 2.9)
+    elif tone == "medium":
+        line(3.8, 5.4, 8.2, 5.4)
+    else:
+        line(4, 5.4, 8, 5.4)
+    return dr
+
+
+def status_grid(items: list[dict], columns: int = 3) -> Table:
+    """Each check with one of a few fixed answers."""
+    w, rows = WIDTH / columns, []
+    for start in range(0, len(items), columns):
+        rows.append([c for x in items[start:start + columns] for c in (_sign(x["tone"]), [p(x["name"], "tilename"), p(x["status"], "cellstrong"), p(x["detail"], "tilenote")])])
+    return grid(rows, [6 * mm, w - 6 * mm] * columns, ("BOTTOMPADDING", (0, 0), (-1, -2), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 1))
+
+
+def reference(text: str, url: str | None) -> Paragraph:
+    """A hash or a name of a record; it opens the public page where there is one."""
+    kind = "tiny" if " " not in str(text) else "cell"
+    safe = html.escape(plain(text), quote=False)
+    return Paragraph(f'<a href="{html.escape(url, quote=True)}" color="#2563EB">{safe}</a>' if str(url or "").startswith("https://") else safe, styles()[kind])
+
+
+def named(symbol: str, name: str) -> Table:
+    chip_ = chip_of(symbol)
+    return grid([[chip_, p(name, "cellstrong")]], [chip_.width + 5, 74], ("TOPPADDING", (0, 0), (0, 0), 1))
+
+
+def chip_of(text: str) -> Drawing:
+    """The short name of a network on a small tile; the logos of the networks belong to others."""
+    w = pdfmetrics.stringWidth(plain(text), BOLD, 7.4) + 9
+    dr = Drawing(w, 12)
+    dr.add(Rect(0, -1, w, 12, rx=3, ry=3, fillColor=NAVY2, strokeColor=None))
+    dr.add(String(w / 2, 2.3, plain(text), textAnchor="middle", fontName=BOLD, fontSize=7.4, fillColor=white))
+    return dr
+
+
 def advice(situation: str, band: str, when: str, title: str, text: str) -> Rounded:
     """The one next step, in the colour of its situation."""
     tint, ink = TINTS["match" if situation == "flagged" and band in ("High", "Critical") else situation]
@@ -254,7 +379,7 @@ def link(text: str, url: str) -> Paragraph:
     return Paragraph(f'<a href="{html.escape(url, quote=True)}" color="#2563EB">{safe}</a>' if str(url).startswith("https://") else safe, styles()["link"])
 
 
-def timeline(events: list[dict], day) -> Table:
+def timeline(events: list[dict], day, kinds: bool = False) -> Table:
     """Dates in their order on one line, each with what happened. The dot is coloured; the words carry the meaning."""
     class Line(Flowable):
         def __init__(self, level, first, last):
@@ -273,8 +398,8 @@ def timeline(events: list[dict], day) -> Table:
                 self.canv.line(6, 9, 6, -6)
             self.canv.setFillColor(LEVELS[self.level])
             self.canv.circle(6, 9, 3.6, stroke=0, fill=1)
-    rows = [[Line(e["level"], i == 0, i == len(events) - 1), p(day(e["at"]), "cellstrong"), link(e["text"], e["url"]) if e.get("url") else p(e["text"], "cell")] for i, e in enumerate(events)]
-    return grid(rows, [8 * mm, 27 * mm, WIDTH - 35 * mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 5))
+    rows = [[Line(e["level"], i == 0, i == len(events) - 1), p(day(e["at"]), "cellstrong"), *([p(e["kind"], "cell")] if kinds else []), link(e["text"], e["url"]) if e.get("url") else p(e["text"], "cell")] for i, e in enumerate(events)]
+    return grid(rows, [8 * mm, 25 * mm, 23 * mm, WIDTH - 56 * mm] if kinds else [8 * mm, 27 * mm, WIDTH - 35 * mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 5))
 
 
 def flow(left: tuple, right: tuple, amount: str) -> Drawing:
@@ -356,9 +481,10 @@ def legend(rows: list[dict], titles: dict) -> Table:
     return Table([cells], colWidths=[w for x in levels for w in (4.2 * mm, pdfmetrics.stringWidth(titles[x], REGULAR, 8.2) + 15)], hAlign="LEFT", style=TableStyle(PLAIN))
 
 
-def dot(level: str) -> Drawing:
+def dot(level) -> Drawing:
+    """``level``: a level, or a row of the exposure, which has a shade of its own."""
     d = Drawing(8, 9)
-    d.add(Rect(0, 1, 7, 7, rx=1.6, ry=1.6, fillColor=LEVELS[level], strokeColor=None))
+    d.add(Rect(0, 1, 7, 7, rx=1.6, ry=1.6, fillColor=shade(level) if isinstance(level, dict) else LEVELS[level], strokeColor=None))
     return d
 
 
@@ -391,7 +517,7 @@ def table(head: list[str], rows: list[list], widths: list[float], right: tuple =
 def facts(rows: list[tuple], width: float = WIDTH, label: float = 42 * mm) -> Table:
     """Name and value in two columns."""
     return Table([[p(k, "label"), v if not isinstance(v, (str, int, float, type(None))) else p(v, "cell")] for k, v in rows], colWidths=[label, width - label], style=TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 3.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2), ("LINEBELOW", (0, 0), (-1, -2), 0.4, BORDER)]))
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 2.7), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.7), ("LINEBELOW", (0, 0), (-1, -2), 0.4, BORDER)]))
 
 
 def facts2(rows: list[tuple], width: float = WIDTH, label: float = 30 * mm, gap: float = 8 * mm) -> Table:
@@ -428,5 +554,5 @@ def block(*flowables) -> KeepTogether:
     return KeepTogether([x for f in flowables for x in (f._content if isinstance(f, KeepTogether) else [f])])
 
 
-__all__ = ["inner_link", "subheading", "section_heading", "BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
+__all__ = ["chip_of", "named", "reference", "gauge", "hero", "ring", "shade", "status_grid", "steps", "tiles", "inner_link", "subheading", "section_heading", "BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
            "p", "plain", "qr", "rich", "rule", "side", "state_word", "styles", "table", "timeline", "usd", "verdict"]

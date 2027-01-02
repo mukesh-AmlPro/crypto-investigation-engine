@@ -1,15 +1,15 @@
-"""AMLPro Advanced Intelligence Report (S7.21.16): the main part on at most ten pages, the full lists in the appendix.
+"""AMLPro Advanced Investigation Report (S7.21.16): the main part on at most ten pages, the full lists in the appendix.
 
 It is drawn from saved records alone: the screening with its sample, and the numbered collection that was made for this report (advanced.py). Score,
 shares and findings are those of the Quick report of the same screening. What the collection adds stands apart with its own time, and where it would change
 the score both numbers are shown. A chart or section appears only when there is data for it; what could not be read is listed under the gaps.
 """
-from app.intel import advanced, advanced_words as words, issued_reports, report_charts as charts, report_design as d
-from app.intel.check_words import PROOF, amount, count, day, moment, percent, period, title, usd
-from app.intel.quick_report import IDENTITY, PARTS, W, _closing, _coverage, _now_and_past, _sanctions, _score
+from app.intel import advanced, advanced_words as words, report_charts as charts, report_design as d
+from app.intel.check_words import PROOF, amount, count, day, moment, percent, period, title, tx_page, usd
+from app.intel.quick_report import IDENTITY, LIMITS, PARTS, W, _closing, _coverage, _head, _now_and_past, _ring, _sanctions, _score
 from app.intel.wallet_check import title_of
 
-PRODUCT, PRIVATE = "Advanced Intelligence Report", "Confidential"
+PRODUCT, PRIVATE = "Advanced Investigation Report", "Confidential"
 MAX_PEOPLE, MAX_ROWS = 60, 160
 
 
@@ -35,40 +35,33 @@ class _Book:
 
 # ------------------------------------------------------------------ page 1
 def _dashboard(report: dict, name: str, subject: str, figures: list[tuple], summary: str) -> list:
-    s, c = report["screening"], report["screening"]["check"]
-    step = c["next_step"]
-    state = "INSUFFICIENT DATA" if c["score"] is None else c["band"].upper() + ("  /  PARTIAL DATA" if c["rating"]["state"] == "partial" else "")
-    minimum = f"Base {c['rating']['base']:g}, minimum {c['rating']['minimum']['points']:g}" if c["rating"]["minimum"] else None
-    out = [d.p(f"{report['report_id']}  /  Screened {moment(s['screened_at'])}  /  Evidence collected {moment(report['advanced']['collected_at'])}", "kicker"), d.Spacer(1, 3), d.p(name, "subject"), d.Spacer(1, 2), d.p(subject, "mono"), d.Spacer(1, 10),
-           d.verdict(c["score"], c["band"], state, minimum, c["lead"]["title"], c["lead"]["text"]), d.Spacer(1, 9), d.advice(step["situation"], c["band"], step["when"], step["title"], step["text"]), d.Spacer(1, 12)]
-    for i in range(0, len(figures), 4):
-        out += [d.figures(figures[i:i + 4]), d.Spacer(1, 10)]
-    return [*out, d.rule(2, 8), d.p("Summary", "h3"), d.p(summary, "note"), d.Spacer(1, 8)]
+    """The first page of the Quick report with more figures: the same score, findings and steps, and what the collection adds."""
+    return [*_head(report, name, subject), d.tiles([{"name": n, "value": v, "note": t} for n, v, t in figures]), d.Spacer(1, 9), d.p(f"Executive summary  ·  automated assessment, evidence collected {moment(report['advanced']['collected_at'])}", "h3"), d.p(summary, "note"), d.Spacer(1, 8)]
 
 
 def _wallet_figures(c: dict, people: list, hop: dict) -> list[tuple]:
-    x, a = c["exposure"], c["sample"]
+    x = c["exposure"]
     lit = lambda key: any(r["level"] in ("high", "medium") for r in x[key])  # noqa: E731
     share = lambda key: "N/A" if x["risky_pct"][key] is None else percent(x["risky_pct"][key], lit(key))  # noqa: E731
     unit = "of the value" if x["basis"] == "value" else "of the transfers"
     beyond = [f for f in hop["flagged"] if f["hop"] > 1]
     seen = sum(h["addresses"] for h in hop["hops"])
     return [*[(f["name"], f["value"], f["note"]) for f in c["figures"][:2]], ("Incoming, flagged", share("incoming"), f"{unit} received"), ("Outgoing, flagged", share("outgoing"), f"{unit} sent"),
-            ("Second hop, flagged", str(len(beyond)) if hop["hops"] else "Not known", f"of {seen} addresses seen" if hop["hops"] else "no trace was read"), ("Labelled", "N/A" if x["identified_pct"] is None else percent(x["identified_pct"]), f"{unit}, both directions"),
+            ("Second hop, flagged", str(len(beyond)) if hop["hops"] else "Not known", f"of {seen} addresses seen" if hop["hops"] else "no trace was read"), ("Identified", "N/A" if x["identified_pct"] is None else percent(x["identified_pct"]), f"{unit}, both directions"),
             ("Counterparties", str(len(people)), f"{sum(1 for p in people if p['name'])} with a name"), (c["figures"][2]["name"], c["figures"][2]["value"], c["figures"][2]["note"])]
 
 
 # ------------------------------------------------------------------ the parts of a wallet report
 def _findings(c: dict, rows: list[dict], book) -> list:
-    table = [[d.dot(f["level"]), [d.p(f["title"], "cellstrong"), d.p(f["text"], "cell")], [d.p(f["firm"], "cell"), d.p(f["against"], "small")], f["evidence"]] for f in rows]
-    return [book("Findings and their evidence"), d.table(["", "Finding", "How firm it is, and what else can explain it", "Evidence"], table, [5 * d.mm, W - 91 * d.mm, 66 * d.mm, 20 * d.mm]) if rows else d.p("No finding of weight. The gaps in section 9 say what was not covered.", "note"), d.Spacer(1, 11)]
+    table = [[d.dot(f["level"]), f"F{i}", [d.p(f["title"], "cellstrong"), d.p(f["text"], "cell")], [d.p(f["firm"], "cell"), d.p(f["against"], "small")], f["evidence"]] for i, f in enumerate(rows, 1)]
+    return [book("Findings and their evidence"), d.table(["", "No.", "Finding", "How firm it is, and what else can explain it", "Evidence"], table, [5 * d.mm, 9 * d.mm, W - 100 * d.mm, 66 * d.mm, 20 * d.mm]) if rows else d.p("No finding of weight. The conclusion names what was not covered.", "note"), d.Spacer(1, 11)]
 
 
 def _profile(c: dict, kept: dict, p: dict, book, ev) -> list:
     e, b = c["entity"], c["balance"]
-    largest = p["largest"]
-    facts = [("Network", c["network_name"]), ("Kind of address", e["contract_type"] or "Wallet"), ("Label", e["name"] or "No label"), ("Received", usd(p["in_usd"])), ("Sent", usd(p["out_usd"])), ("Net flow", usd(p["net_usd"]) if p["net_usd"] is not None else "N/A"),
-             ("Average transfer", usd(p["average_usd"])), ("Largest transfer", f"{amount(largest['amount'])} {largest['asset']} [{ev.tx(largest['tx'])}]" if largest else "N/A"), ("Active days", str(p["active_days"])), ("Senders / recipients", f"{p['senders']} / {p['recipients']}"), ("Contracts dealt with", str(p["contracts"])),
+    big = lambda m: f"{amount(m['amount'])} {m['asset'][:12]} [{ev.tx(m['tx'])}]" if m else "N/A"  # noqa: E731
+    facts = [("Network", c["network_name"]), ("Kind of address", e["contract_type"] or "Wallet"), ("Entity", e["name"] or "Not identified"), ("Attribution", PROOF.get(e["classification"]) or ("Not verified" if e["known"] else "No source")), ("Balance", "Not read" if not b or not b["read"] else f"{amount(b['amount'])} {b['asset']}" + (f" ({usd(b['usd'])})" if b["usd"] is not None else "")), ("Received", usd(p["in_usd"])), ("Sent", usd(p["out_usd"])), ("Net flow", usd(p["net_usd"]) if p["net_usd"] is not None else "N/A"),
+             ("Average transfer", usd(p["average_usd"])), ("Largest received", big(p["largest_in"])), ("Largest sent", big(p["largest_out"])), ("Active days", f"{p['active_days']}" + (f", {p['per_day']:g} transfers each" if p["per_day"] else "")), ("Longest pause", f"{count(p['pause'][0], 'day')} from {day(p['pause'][1])}" if p["pause"] else "None seen"), ("Senders / recipients", f"{p['senders']} / {p['recipients']}"), ("Contracts dealt with", str(p["contracts"])),
              ("First in the sample" if not c["sample"]["complete"] else "First activity", day(c["sample"]["from"]) if c["sample"]["from"] else "None"), ("Last activity", day(c["sample"]["to"]) if c["sample"]["to"] else "None")]
     out = [d.block(book("Profile of the address", period(c["sample"])), d.facts2(facts)), d.Spacer(1, 9)]
     x = c["exposure"]
@@ -103,6 +96,7 @@ def _exposure(c: dict, kept: dict, people: list, rows: list, book, ev) -> list:
     x = c["exposure"]
     if not x["transfers"]:
         return [d.block(book("Exposure"), d.p(x["basis_note"], "note")), d.Spacer(1, 11)]
+    half = W / 2 - 5 * d.mm
     side = lambda key: [{"text": r["entities"][0]["name"] if len(r["entities"]) == 1 and r["level"] == "service" else r["title"], "share": r["share_pct"], "words": percent(r["share_pct"], True), "level": r["level"]} for r in x[key]]  # noqa: E731
     out = [d.block(book("Exposure by direction", period(c["sample"])), charts.distribution(side("incoming"), side("outgoing"), "This wallet"), d.Spacer(1, 2), d.p(x["words"]["both"] + f". {x['basis_note']} A band is as wide as its share.", "small")), d.Spacer(1, 8)]
     table = []
@@ -110,12 +104,17 @@ def _exposure(c: dict, kept: dict, people: list, rows: list, book, ev) -> list:
         for r in [r for r in rows if r["way"] == way]:
             table.append([d.dot(r["level"]), [d.p(r["title"], "cellstrong"), d.p(name, "small")], percent(r["share_pct"], True) if r["share_pct"] is not None else "–", [d.p(d.usd(r["usd"]) if r["usd"] is not None else "no price", "cellright"), *[d.p(f"{amount(a['amount'])} {a['asset'][:10]}", "smallright") for a in r["amounts"][:1]]], f"{r['transactions']} / {r['counterparties']}", [d.p(day(r["first"]), "cell"), d.p(f"to {day(r['last'])}", "small")], ev.tx(*r["tx"][:2]) if r["level"] in ("high", "medium") else "–"])
     out += [d.table(["", "Counterparty", "Share", "Value", "Tx / adr.", "First – last", "Evidence"], table, [5 * d.mm, 50 * d.mm, 23 * d.mm, 36 * d.mm, 20 * d.mm, 24 * d.mm, W - 158 * d.mm], right=(2, 3, 4)), d.Spacer(1, 9)]
+    sides = []
+    for key, way, name, word in (("incoming", "in", "Source of funds", "received"), ("outgoing", "out", "Destination of funds", "sent")):
+        names = [[d.dot(r), d.p(r["title"], "cell"), d.p(r["share_text"], "cellright", bold=True)] for r in x[key][:5]] or [["", d.p("No transfer reviewed", "note"), ""]]
+        strong = "; ".join(f"{share}% {label.lower()}" for label, share in advanced.strength(kept, way))
+        sides.append([d.p(name, "h3"), d.grid([[_ring(x, key, 84, word), d.grid(names, [5 * d.mm, half - 58 * d.mm, 21 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 3))]], [32 * d.mm, half - 32 * d.mm], ("VALIGN", (0, 0), (-1, -1), "MIDDLE")), d.Spacer(1, 4), d.p(f"Support of the names: {strong}." if strong else "", "small")])
+    out += [d.block(d.grid([[sides[0], "", sides[1]]], [half, 10 * d.mm, half]), d.p("These are the direct senders and recipients on the blockchain. They do not show where the wealth or the income of a person comes from.", "small")), d.Spacer(1, 9)]
     top = people[:6]
     rest = round(100 - sum(p["share_pct"] for p in top), 2)
     bars = [(p["name"] or f"{p['address'][:10]}…{p['address'][-6:]}", p["share_pct"], percent(p["share_pct"], True), p["level"]) for p in top] + ([(f"{len(people) - 6} others together", rest, percent(rest), "unknown")] if len(people) > 6 and rest > 0 else [])
-    parts = [[d.p(str(i), "label"), d.dot(r["level"]), d.p(f"{r['title']}  {percent(r['share_pct'], True)}", "label")] for i, r in enumerate(x["all"][:7], 1)]
-    half = W / 2 - 5 * d.mm
-    out += [d.block(d.grid([[d.p("Both directions, by kind", "h3"), "", d.p("Concentration: largest counterparties", "h3")], [d.grid([[charts.donut(x["all"]), d.grid(parts, [4 * d.mm, 4.5 * d.mm, half - 48.5 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2))]], [40 * d.mm, half - 40 * d.mm]), "", charts.ranking(bars, half)]], [half, 10 * d.mm, half])), d.Spacer(1, 11)]
+    parts = [[d.p(str(i), "label"), d.dot(r), d.p(f"{r['title']}  {r['share_text']}", "label")] for i, r in enumerate(x["all"][:7], 1)]
+    out += [d.block(d.grid([[d.p("Overall exposure, both directions", "h3"), "", d.p("Concentration: largest counterparties", "h3")], [d.grid([[_ring(x, "all", 104, "in and out"), d.grid(parts, [4 * d.mm, 4.5 * d.mm, half - 48.5 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2))]], [40 * d.mm, half - 40 * d.mm]), "", charts.ranking(bars, half)]], [half, 10 * d.mm, half])), d.Spacer(1, 11)]
     return out
 
 
@@ -152,8 +151,8 @@ def _flow(c: dict, kept: dict, people: list, col: dict, hop: dict, book, ev) -> 
     else:
         out += [d.block(book("Flow of funds"), d.p("No transfer with another address was available, so there is no flow to draw.", "note")), d.Spacer(1, 9)]
     if hop["hops"]:
-        rows = [[f"Hop {h['hop']}", str(h["addresses"]), str(h["named"]), str(h["flagged"])] for h in hop["hops"]]
-        out += [d.block(d.p("Addresses seen by the trace", "h3"), d.table(["Distance", "Addresses", "With a label", "Flagged"], rows, [40 * d.mm, 40 * d.mm, 40 * d.mm, W - 120 * d.mm], right=(1, 2, 3))), d.Spacer(1, 8)]
+        cut = (col["parts"]["trace"]["data"].get("summary") or {}).get("truncated")
+        out += [d.block(d.p("Indirect exposure: addresses seen at each distance", "h3"), charts.layers(hop["hops"]), d.Spacer(1, 2), d.p(("The trace met its limits, so paths stay unresolved at the last distance. " if cut else "") + "The same money can pass several distances, so these are counts of addresses and no shares of a whole.", "small")), d.Spacer(1, 8)]
     known = {p["address"] for p in people}
     if hop["flagged"]:
         rows = [[[d.p(f["address"], "monosmall"), d.p("; ".join(x for x in f["labels"] if x) or f["sanctions"], "small")], str(f["hop"]), "In the screening" if f["address"] in known else "New: seen by the trace only"] for f in hop["flagged"][:8]]
@@ -213,8 +212,8 @@ def _activity(c: dict, kept: dict, book, ev) -> list:
     return out
 
 
-def _history(c: dict, book, ev) -> list:
-    return [d.block(book("Sanctions, freezes and dates"), d.timeline(c["dates"], day)), d.Spacer(1, 7), *_now_and_past(c, d.subheading)]
+def _history(c: dict, kept: dict, people: list, book, ev) -> list:
+    return [book("Timeline, sanctions and freezes", "each date with its kind"), d.timeline(words.timeline(c, kept, people, ev), day, kinds=True), d.Spacer(1, 7), *_now_and_past(c, d.subheading)]
 
 
 def _entity(c: dict, kept: dict, col: dict, book, ev) -> list:
@@ -251,34 +250,57 @@ def _members(data: dict, own: str) -> list[dict]:
     return out
 
 
-def _assessment(c: dict, story: list[tuple[str, str]], col: dict, book) -> list:
-    out = [book("Assessment"), *[x for head, text in story for x in (d.p(head, "h3"), d.p(text, "body"), d.Spacer(1, 5))]]
-    half = W / 2 - 4 * d.mm
-    listed = lambda items: [d.grid([[d.p("•", "cell"), d.p(i, "cell")]], [4 * d.mm, half - 4 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5)) for i in items]  # noqa: E731
-    out += [d.Spacer(1, 3), d.grid([[[d.p("Questions for due diligence", "h3"), *listed(words.questions(c))], "", [d.p("Steps for the analyst", "h3"), *listed(words.actions(c))]]], [half, 8 * d.mm, half]), d.Spacer(1, 8)]
-    missing = words.gaps(c, col)
-    return [*out, d.p("What is missing", "h3"), *[d.grid([[d.p("•", "cell"), d.p(g, "cell")]], [4 * d.mm, W - 4 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2)) for g in missing], d.Spacer(1, 10)] if missing else out
+def _assessment(story: list[tuple[str, str]], ends: list[tuple[str, list[str]]], book) -> list:
+    """The account of the case, then the conclusion in its fixed parts."""
+    out = [book("Account of the case"), *[x for head, text in story for x in (d.p(head, "h3"), d.p(text, "body"), d.Spacer(1, 5))], d.Spacer(1, 4), book("Conclusion and next steps", "automated assessment")]
+    rows = [[d.p(name, "cellstrong"), [x for i, t in enumerate(items) for x in (*([d.Spacer(1, 3)] if i else []), d.p(t, "cell"))]] for name, items in ends]
+    return [*out, d.table(["Part", "What the evidence shows"], rows, [38 * d.mm, W - 38 * d.mm]), d.Spacer(1, 11)]
 
 
 # ------------------------------------------------------------------ appendix
-def _appendix(kept: dict, people: list, ev, book) -> list:
+def _appendix(kept: dict, people: list, ev, book, edges: dict) -> list:
+    worth = lambda v: "no price" if v is None else "under $0.01" if v == 0 else d.usd(v)  # noqa: E731
     out = [d.PageBreak(), book("Counterparties", f"{min(len(people), MAX_PEOPLE)} of {len(people)}, by value", "A")]
-    rows = [[d.dot(p["level"]), [d.p(p["address"], "monosmall"), d.p(p["name"] or p["code"] or p["title"], "small")], d.usd(p["in_usd"]) if p["in"] else "–", d.usd(p["out_usd"]) if p["out"] else "–", f"{p['in']} / {p['out']}", day(p["last"])] for p in people[:MAX_PEOPLE]]
+    rows = [[d.dot(p["level"]), [d.p(p["address"], "monosmall"), d.p(p["name"] or p["code"] or p["title"], "small")], worth(p["in_usd"]) if p["in"] else "–", worth(p["out_usd"]) if p["out"] else "–", f"{p['in']} / {p['out']}", day(p["last"])] for p in people[:MAX_PEOPLE]]
     out += [d.table(["", "Address", "Received from", "Sent to", "In / out", "Last"], rows, [5 * d.mm, W - 99 * d.mm, 26 * d.mm, 26 * d.mm, 18 * d.mm, 24 * d.mm], right=(2, 3, 4)), d.Spacer(1, 11)]
-    moves = sorted(kept["moves"], key=lambda m: str(m["time"] or ""), reverse=True)
+    every = sorted(kept["moves"], key=lambda m: str(m["time"] or ""), reverse=True)
+    moves = [m for m in every if m["usd"] is None or float(m["usd"]) >= 1]
+    dust = len(every) - len(moves)
     rows = [[day(m["time"]), "in" if m["way"] == "in" else "out", [d.p(m["tx"] or "–", "tiny"), d.p(m["other"], "tiny")], [d.p(f"{amount(m['amount']) if m['amount'] else 'unknown'} {m['asset'][:14]}", "cellright"), d.p(d.usd(float(m["usd"])) if m["usd"] is not None else "no price", "smallright")]] for m in moves[:MAX_ROWS]]
     left = len(moves) + kept["moves_left_out"] - len(rows)
-    out += [book("Transfers", f"{len(rows)} of {len(moves) + kept['moves_left_out']}, newest first", "B"), d.table(["Date", "Way", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 11 * d.mm, W - 75 * d.mm, 42 * d.mm], right=(3,)),
-            *([d.Spacer(1, 3), d.p(f"{left} further transfers are in the transaction file (CSV) of this report.", "small")] if left > 0 else []), d.Spacer(1, 11)]
-    return [*out, *_evidence(ev, book)]
+    out += [book("Transfers", f"{len(rows)} of {len(every) + kept['moves_left_out']}, newest first", "B"), d.table(["Date", "Way", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 11 * d.mm, W - 75 * d.mm, 42 * d.mm], right=(3,)),
+            d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under $1, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + (f"{left} further transfers follow. " if left > 0 else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
+    return [*out, *_evidence(ev, book, edges, kept["network"])]
 
 
-def _evidence(ev, book) -> list:
-    rows = [[e["id"], e["what"], d.p(e["value"], "tiny") if e["kind"] == "tx" else d.link(e["value"], e["url"]) if e["url"] else e["value"]] for e in ev.rows]
-    return [book("Evidence", "numbers in the text refer to this list", "C"), d.table(["No.", "Kind", "Reference"], rows, [12 * d.mm, 40 * d.mm, W - 52 * d.mm]), d.Spacer(1, 11)] if rows else []
+def _evidence(ev, book, edges: dict, network: str) -> list:
+    """The register: each number with its record, the transfer behind it, and the findings that rest on it. ``edges``: transaction -> its transfers."""
+    rows = []
+    for e in ev.rows:
+        moved = (edges.get(e["value"]) or [None])[0] if e["kind"] == "tx" else None
+        what = [d.reference(e["value"], tx_page(network, e["value"])) if e["kind"] == "tx" else d.reference(e["value"], e["url"])]
+        if moved:
+            what.append(d.p(f"{moved['from']} > {moved['to']}", "tiny"))
+        worth = [d.p(f"{amount(moved['amount']) if moved['amount'] else 'unknown'} {str(moved['asset'])[:12]}", "cellright"), d.p(d.usd(float(moved["usd"])) if moved["usd"] is not None else "no price", "smallright")] if moved else ""
+        rows.append([e["id"], what, moment(moved["time"]) if moved else e["what"] if e["what"] not in ("Source", "Transaction") else "–", worth, [d.p(", ".join(dict.fromkeys(e["findings"])) or "Context", "cell"), d.p(e["firm"], "small")]])
+    return [book("Evidence register", "numbers in the text refer to this list", "C"), d.table(["No.", "Record, sender and recipient", "Time", "Amount", "Finding"], rows, [10 * d.mm, W - 76 * d.mm, 24 * d.mm, 27 * d.mm, 15 * d.mm], right=(3,)), d.Spacer(1, 3), d.p("Values at screening-time prices. Each reference opens the record in a public explorer or at its source. The same register is in the evidence file (CSV).", "small"), d.Spacer(1, 11)] if rows else []
 
 
-def _wallet_story(report: dict, pages: dict | None) -> tuple[list, str, list]:
+def register(report: dict) -> list[dict]:
+    """The evidence register of a report as plain rows, for its CSV file."""
+    _, _, _, ev = (_payment_story if report["screening"]["check"].get("kind") == "transaction" else _wallet_story)(report, {})
+    return ev.rows
+
+
+def _by_tx(report: dict) -> dict[str, list[dict]]:
+    from app.intel.advanced_export import _edges
+    out: dict[str, list[dict]] = {}
+    for e in _edges(report):
+        out.setdefault(e["tx"], []).append(e)
+    return out
+
+
+def _wallet_story(report: dict, pages: dict | None) -> tuple[list, str, list, object]:
     s, c, kept, col = report["screening"], report["screening"]["check"], report["advanced"]["sample"], report["advanced"]["collection"]
     book, ev = _Book(pages), words.Evidence()
     people, rows, p = advanced.counterparties(kept), advanced.kinds(kept), advanced.profile(kept)
@@ -287,9 +309,9 @@ def _wallet_story(report: dict, pages: dict | None) -> tuple[list, str, list]:
     story = words.account(c, kept, p, people, col, ev)
     subject = s["tx_hash"] if s["kind"] == "deposit" else kept["address"]
     first = _dashboard(report, title(c, s["kind"] if s["kind"] in ("deposit", "withdrawal") else None), subject, _wallet_figures(c, people, hop), f"{story[0][1]} {story[1][1].split(' The largest')[0] if len(story) > 2 else ''}".strip())
-    body = [d.PageBreak(), *_findings(c, found, book), *_profile(c, kept, p, book, ev), *_risk(report, c, col, report["advanced"]["scores"], book), *_exposure(c, kept, people, rows, book, ev), *_flow(c, kept, people, col, hop, book, ev), *_activity(c, kept, book, ev), *_history(c, book, ev), *_entity(c, kept, col, book, ev),
-            *_assessment(c, story, col, book), book("Coverage, method and check"), *_coverage(report, d.subheading), *_closing(report, "The score is made by fixed rules (0 to 100). It supports a decision; it is no probability and no finding of misconduct. Transfers between addresses do not prove who owns them. Exposure describes the past of the wallet and not the content of a future payment. This is no legal advice.", d.subheading), *_appendix(kept, people, ev, book)]
-    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body], subject, book.found
+    body = [d.PageBreak(), *_findings(c, found, book), *_profile(c, kept, p, book, ev), *_risk(report, c, col, report["advanced"]["scores"], book), *_exposure(c, kept, people, rows, book, ev), *_flow(c, kept, people, col, hop, book, ev), *_activity(c, kept, book, ev), *_history(c, kept, people, book, ev), *_entity(c, kept, col, book, ev),
+            *_assessment(story, words.conclusion(c, found, col), book), book("Coverage, method and check"), *_coverage(report, d.subheading), *_closing(report, LIMITS + " Exposure describes the past of the wallet and not the content of a future payment.", d.subheading), *_appendix(kept, people, ev, book, _by_tx(report))]
+    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body], subject, book.found, ev
 
 
 def render(report: dict) -> bytes:
@@ -297,9 +319,9 @@ def render(report: dict) -> bytes:
     c, build = report["screening"]["check"], _payment_story if report["screening"]["check"].get("kind") == "transaction" else _wallet_story
     look = {"product": PRODUCT, "reference": report["report_id"], "made_at": moment(report["generated_at"]), "confidentiality": PRIVATE, "accent": d.BANDS.get(c["band"], d.NO_BAND)}
     pages: dict = {}
-    story, subject, _ = build(report, pages)
+    story, subject, *_ = build(report, pages)
     d.document(story, subject=subject, **look)
-    story, subject, _ = build(report, dict(pages))
+    story, subject, *_ = build(report, dict(pages))
     return d.document(story, subject=subject, **look)
 
 
@@ -320,12 +342,12 @@ def _side(subject: tuple, left: dict, right: dict, heads: tuple, most: int = 5) 
         rows = side["rows"]
         shown = rows[:most] + [r for r in rows[most:] if r["level"] == "high"][:2]
         rest = len(rows) - len(shown)
-        return [{"address": r["address"], "name": r["name"] and str(r["name"]).removeprefix("OFAC SDN: "), "title": "Unlabelled", "level": r["level"], "label": _round(r["amount"], r["asset"]), "note": count(r["transfers"], "transfer")} for r in shown], f"{rest} more" if rest > 0 else None
+        return [{"address": r["address"], "name": r["name"] and str(r["name"]).removeprefix("OFAC SDN: "), "title": "Unidentified", "level": r["level"], "label": _round(r["amount"], r["asset"]), "note": count(r["transfers"], "transfer")} for r in shown], f"{rest} more" if rest > 0 else None
     (a, ma), (b, mb) = pick(left), pick(right)
     return charts.fund_flow(subject, a, b, (ma, mb), heads)
 
 
-def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list]:
+def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list, object]:
     s, c, col = report["screening"], report["screening"]["check"], report["advanced"]["collection"]
     book, ev, parts = _Book(pages), words.Evidence(), col["parts"]
     t, moves, known = c["transaction"], c["transfers"], {p["address"]: p for p in c["parties"]}
@@ -348,6 +370,7 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list]:
         f = next(iter(p["freezes"]), None) if p and x["kind"] == "party_labels" else None
         proof = ev.source(f"{m['list']}, edition {day(c['sanctions']['list']['published'])}" + (f", entry {m['uid']}" if m["uid"] else ""), m["entry_url"]) if m else ev.source(f"Freeze of {f['token']} on {day(f['frozen_on'])}", f["url"]) if f else ev.source(x["source"])
         rows.append({"level": x["level"], "title": f"{x['title']}: {x['points']} points", "text": x["text"], "firm": "High: official record" if m else "High: event of the issuer's contract" if f else "As its source states", "against": f"{x['effect']}. " + ("The listing of an address does not date the knowledge of the other party." if m else "A later event says nothing about the day of the payment."), "evidence": proof})
+        ev.use(proof, len(rows), rows[-1]["firm"])
     first = _dashboard(report, c["title"], s["tx_hash"], figures, summary)
     body = [d.PageBreak(), *_findings(c, rows, book)]
     if main and sender and receiver:
@@ -373,19 +396,19 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list]:
     body += [d.block(book("Dates and the sanctions list"), d.timeline(c["dates"], day)), d.Spacer(1, 7), *_sanctions(c, d.subheading)]
     story = [("Scope", f"This report covers one transaction and its {c['party_count']} parties, the sender's receipts up to it and the receiver's payments from then on, read on {moment(col['collected_at'])}."), ("What stands out", c["lead"]["text"]),
              ("What speaks against a quick conclusion", "The payment is older than what was learned later. Who knew what on its day is not in the data. " + ("The list edition archived for that day did not hold the address." if "did not hold" in c["lead"]["text"] else "")), ("What remains unknown", " ".join(c["unknowns"]))]
-    out = [d.block(book("Assessment"), d.p(story[0][0], "h3"), d.p(story[0][1], "body")), d.Spacer(1, 5), *[x for head, text in story[1:] for x in (d.p(head, "h3"), d.p(text, "body"), d.Spacer(1, 5))]]
     asked = ["What was the payment for, and is there an order, an invoice or a chat that shows it?", "Who controls the address of the other party, and how was this checked at the time?", *(["Which relation existed to the listed party on the day of the payment?"] if c["sanctions"]["matches"] else []), *(["Did the issuer or the platform contact the customer about the freeze?"] if any(p["freezes"] for p in c["parties"]) else [])]
-    out += [d.p("Questions for due diligence", "h3"), *[d.grid([[d.p("•", "cell"), d.p(q, "cell")]], [4 * d.mm, W - 4 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2)) for q in asked], d.Spacer(1, 6)]
-    missing = words.gaps(c, col)
-    out += [d.p("What is missing", "h3"), *[d.grid([[d.p("•", "cell"), d.p(g, "cell")]], [4 * d.mm, W - 4 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 2)) for g in missing], d.Spacer(1, 10)] if missing else []
-    body += [*out, book("Coverage, method and check"), *_coverage(report, d.subheading), *_closing(report, "The score covers this payment and its parties (0 to 100). It is no score of their wallets, no probability and no finding of misconduct. This is no legal advice.", d.subheading)]
+    path = c["next_step"]["escalation"].removeprefix("Analyst path: ")
+    out = _assessment(story, words.conclusion(c, [{**r, "title": r["title"].split(":")[0]} for r in rows], col, asked, [*c["next_step"]["actions"], f"For an analyst: {path}"]), book)
+    body += [*out, book("Coverage, method and check"), *_coverage(report, d.subheading), *_closing(report, LIMITS + " The score covers this payment and its parties. It is no score of their wallets.", d.subheading)]
     listed = [(name, r, e) for name, side in (("before", before), ("after", after)) for r in side["rows"] for e in r["edges"]]
+    every, small = len(listed), {"USDT", "USDC"}
+    listed = [x for x in listed if x[1]["asset"] not in small or float(x[2]["amount"]) >= 1]
+    dust = every - len(listed)
     if listed:
-        every = len(listed)
         listed = sorted(listed, key=lambda x: (x[0] == "before", x[2]["time"] if x[0] == "after" else "".join(chr(255 - ord(ch)) for ch in x[2]["time"])))[:MAX_ROWS]      # what is nearest to the payment first
         rows = [[day(e["time"]), name, [d.p(e["tx"], "tiny"), d.p(r["address"], "tiny")], f"{amount(e['amount'])} {r['asset'][:10]}"] for name, r, e in listed]
-        body += [d.PageBreak(), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 11)]
-    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body, *_evidence(ev, book)], s["tx_hash"], book.found
+        body += [d.PageBreak(), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under 1 dollar, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
+    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body, *_evidence(ev, book, _by_tx(report), s["network"])], s["tx_hash"], book.found, ev
 
 
 __all__ = ["flow_drawing", "render"]

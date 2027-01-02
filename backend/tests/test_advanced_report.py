@@ -1,4 +1,4 @@
-"""The Advanced Intelligence Report (S7.21.16) and the rights to both reports (S7.21.17). All data is TEST FIXTURE data; no provider is asked."""
+"""The Advanced Investigation Report (S7.21.16) and the rights to both reports (S7.21.17). All data is TEST FIXTURE data; no provider is asked."""
 import csv
 import hashlib
 import io
@@ -89,10 +89,10 @@ def test_the_advanced_report_has_the_score_and_shares_of_the_quick_one(engines, 
     pdf = get("address", sid, "pdf")
     text = paper()
     assert pdf.status_code == 200 and get("address", sid, "pdf").content == pdf.content                   # the same report is the same file
-    for part in ("ADVANCED INTELLIGENCE REPORT", "Findings and their evidence", "Exposure by direction", "Flow of funds", "tb1-flagged-two", "New: seen by the trace only", "tb1-together", "Questions for due diligence", "What is missing", "Appendix A", "Transfers", "E1"):
+    for part in ("ADVANCED INVESTIGATION REPORT", "Findings and their evidence", "Exposure by direction", "Flow of funds", "tb1-flagged-two", "New: seen by the trace only", "tb1-together", "Source of funds", "Destination of funds", "Indirect exposure", "Hop 3 and beyond", "not reviewed", "Conclusion and next steps", "Confirmed by a record", "Other explanations", "Limits of this investigation", "Evidence register", "Appendix A", "Transfers", "E1"):
         assert part in text, part
     check = client.get("/api/v1/public/issued-file/" + hashlib.sha256(pdf.content).hexdigest()).json()
-    assert check["product"] == "Advanced Intelligence Report" and PEER not in json.dumps(check)
+    assert check["product"] == "Advanced Investigation Report" and PEER not in json.dumps(check)
 
 
 def test_new_evidence_gives_a_second_number_and_leaves_the_first(engines, monkeypatch):
@@ -242,12 +242,12 @@ def test_a_long_advanced_report_keeps_its_main_part_short(engines, paper, monkey
     pdf = get("address", sid, "pdf")
     text = paper()
     n = page_count(pdf.content)
-    assert n < 24 and f"Page {n} of {n}" in text and "further transfers are in the transaction file" in text
+    assert n < 24 and f"Page {n} of {n}" in text and "further transfers follow" in text
     with connect() as db:
         rep = json.loads(json.dumps(get("address", sid, "json").json()))
         assert db is not None
     pages = {}
-    story, _, sections = advanced_report._wallet_story(rep, pages)
+    story, _, sections, _ = advanced_report._wallet_story(rep, pages)
     from app.intel import report_design
     report_design.document(story, product="T", subject="S", reference="R", made_at="now", confidentiality="C", accent=report_design.NAVY)
     assert pages["sA"] <= 11 and [s[1] for s in sections][:10] == [str(i) for i in range(1, 11)]          # the appendix begins after at most ten pages

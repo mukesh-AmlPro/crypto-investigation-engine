@@ -173,6 +173,17 @@ def ranking(rows: list[tuple], width: float) -> Drawing:
     return d
 
 
+def slices(rows: list[dict]) -> list[tuple[float, float, dict]]:
+    """Start and end in degrees of each part with a share, clockwise from the top. The parts are exact shares of their sum and never stretched."""
+    rows, out, at = [r for r in rows if (r["share_pct"] or 0) > 0], [], 90.0
+    whole = sum(r["share_pct"] for r in rows) or 1
+    for r in rows:
+        turn = 360 * r["share_pct"] / whole
+        out.append((at - turn, at, r) if turn < 359.99 else (0, 360, r))
+        at -= turn
+    return out
+
+
 def donut(rows: list[dict], size: float = 104) -> Drawing:
     """Both directions together, by kind. The number of a part is the number of its row in the legend beside it."""
     d, c, r, at = Drawing(size, size), size / 2, size / 2, 90.0
@@ -186,6 +197,28 @@ def donut(rows: list[dict], size: float = 104) -> Drawing:
             a = math.radians(at - turn / 2)
             _write(d, c + r * 0.79 * math.cos(a), c + r * 0.79 * math.sin(a) - 3, str(i), 8, SEMI, NAVY if x["level"] == "unknown" else white, "middle")
         at -= turn
+    return d
+
+
+def layers(hops: list[dict]) -> Drawing:
+    """One bar for each distance from the wallet: flagged, identified and unidentified addresses. What was not reviewed stands there as an empty, dashed bar."""
+    line, rows = 19, [*hops, {"hop": max(h["hop"] for h in hops) + 1, "addresses": None}]
+    most, left, room = max(h["addresses"] for h in hops) or 1, 92, WIDTH - 92 - 232
+    d = Drawing(WIDTH, line * len(rows))
+    for i, h in enumerate(rows):
+        y = line * (len(rows) - 1 - i)
+        _write(d, 0, y + 6, "Direct (hop 1)" if h["hop"] == 1 else f"Hop {h['hop']}" + (" and beyond" if h["addresses"] is None else ""), 8.2, SEMI, NAVY)
+        if h["addresses"] is None:
+            d.add(Rect(left, y + 3, room, 10, fillColor=None, strokeColor=BORDER, strokeWidth=0.8, strokeDashArray=[3, 2]))
+            _write(d, left + room + 10, y + 5.5, "not reviewed", 8, REGULAR, MUTED)
+            continue
+        plain_, x = h["addresses"] - h["flagged"] - max(0, h["named"] - h["flagged"]), left
+        for n, level in ((h["flagged"], "high"), (max(0, h["named"] - h["flagged"]), "service"), (plain_, "unknown")):
+            w = room * n / most
+            if n:
+                d.add(Rect(x, y + 3, w, 10, fillColor=LEVELS[level], strokeColor=None))
+            x += w
+        _write(d, left + room + 10, y + 5.5, f"{h['addresses']} addresses: {h['flagged']} flagged, {max(0, h['named'] - h['flagged'])} identified, {plain_} unidentified", 8, REGULAR, TEXT, room=222)
     return d
 
 

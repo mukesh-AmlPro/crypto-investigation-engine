@@ -152,12 +152,13 @@ def test_a_listed_wallet_shows_the_match_the_score_and_one_next_step(chain, pape
     c = row["check"]
     assert (c["band"], c["score"]) == ("Critical", 90) and c["entity"]["name"] == "TEST FIXTURE ENTITY" and c["findings"][0]["title"] == "Sanctions match" and "listed as TEST FIXTURE ENTITY" in c["lead"]["text"]
     assert c["rating"]["minimum"] == {"points": 90, "rule": "sanctions match"} and c["rating"]["base"] < 90 and c["lead"]["title"].startswith("Exact match in the")
-    assert c["next_step"]["when"] == "Before receiving" and c["next_step"]["title"] == "Do not accept funds from this address for now" and [q["answer"] for q in c["p2p"]][0] == "Yes"
+    assert c["next_step"]["when"] == "Before receiving" and c["next_step"]["title"] == "Pause and verify" and len(c["next_step"]["actions"]) == 3 and [q["answer"] for q in c["p2p"]][0] == "Yes"
     pdf = report("address", row["screening_id"], "pdf")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
     text = paper()
-    for part in ("QUICK SCREENING REPORT", SANCTIONED, "CRITICAL", "TEST FIXTURE ENTITY", c["lead"]["title"], c["next_step"]["text"][:40], "What was checked", "Now, and in the past", "P2P trade check", "Page 1 of", "QSR-"):
+    for part in ("QUICK SCREENING REPORT", SANCTIONED, "CRITICAL", "TEST FIXTURE ENTITY", c["lead"]["title"], c["next_step"]["actions"][0][:40], "WHAT SHOULD I DO NEXT?", "360° wallet exposure", "What the result means", "Evidence", "Now, and in the past", "Page 1 of", "QSR-"):
         assert part in text, part
+    assert "minimum 90" not in text and "points" not in text                                                 # the workings of the model belong to the Advanced report
     saved = report("address", row["screening_id"], "json").json()
     assert {k: saved["screening"]["check"][k] for k in ("score", "exposure", "lead", "figures", "now_past")} == {k: c[k] for k in ("score", "exposure", "lead", "figures", "now_past")}      # page, JSON and PDF hold the same
     assert "screening,check.score,90" in report("address", row["screening_id"], "csv").text
@@ -171,7 +172,7 @@ def test_too_little_data_gives_no_number_and_is_never_called_low(chain, paper):
     assert (c["score"], c["band"], c["rating"]["state"]) == (None, "Insufficient data", "insufficient") and "not a low-risk result" in c["headline"] and c["sanctions"]["classification"] == "Insufficient data" and c["checked"][0]["state"] == "Not available"
     assert report("address", row["screening_id"], "pdf").status_code == 200
     text = paper()
-    assert "INSUFFICIENT DATA" in text and "LOW" not in text and "Not screened" in text and "no score" in text and "treat the address as not checked" in text
+    assert "NOT RATED" in text and "Insufficient data" in text and "LOW" not in text and "Data unavailable" in text and "treat the address as not checked" in text
 
 
 def test_a_score_of_one_address_is_the_score_of_its_wallet_page(chain, monkeypatch):
@@ -218,13 +219,13 @@ def test_a_transaction_has_its_own_score_parties_and_dates(chain, paper):
     d = r.json()
     c = d["check"]
     assert c["kind"] == "transaction" and c["band"] == "Critical" and {p["address"] for p in c["parties"]} == {CLEAN, SANCTIONED, SCAMMER, REPORTED} and c["transfer_count"] == 2
-    assert c["lead"]["title"] == "Receiver matched at screening time" and "Its status on the payment date is not established" in c["lead"]["text"] and c["total_usd"] is None                  # no price was there, so no value is claimed
+    assert c["lead"]["title"] == "The receiver is on a sanctions list at screening time" and "Its status on the payment date is not established" in c["lead"]["text"] and c["total_usd"] is None                  # no price was there, so no value is claimed
     assert [x["effect"] for x in c["signals"]][:2] == ["Decides the score", "Weaker; not added"] and c["signals"][0]["points"] == c["score"]
     assert "stop" not in c["next_step"]["text"].lower() and c["next_step"]["when"] == "Unconfirmed transaction" and "not confirmed yet" in c["lead"]["text"]           # the fixture names no block
     pdf = report("transaction", d["saved"]["id"], "pdf")
     assert pdf.status_code == 200 and page_count(pdf.content) <= 3
     text = paper()
-    assert "The parties, then and now" in text and "Flow of this payment" in text and "no price was available" in text and "What remains unknown" in text
+    assert "The parties, then and now" in text and "This payment" in text and "no price was available" in text and "What remains unknown" in text
     assert "party[1]" in report("transaction", d["saved"]["id"], "csv").text
 
 
@@ -245,6 +246,11 @@ def test_a_record_from_before_has_no_pdf_and_says_why(chain):
         db.execute("UPDATE screening_results SET check_json=NULL WHERE id=?", (row["screening_id"],))
     r = report("address", row["screening_id"], "pdf")
     assert r.status_code == 409 and "saved before" in r.json()["detail"] and report("address", row["screening_id"], "json").status_code == 200
+    with connect() as db:
+        db.execute("DROP TRIGGER IF EXISTS screening_results_no_update")
+        db.execute("UPDATE screening_results SET check_json=? WHERE id=?", (json.dumps({"methodology": "wallet-check-1", "score": 5, "band": "Low", "disclaimer": "TEST FIXTURE"}), row["screening_id"]))
+    earlier = report("address", row["screening_id"], "pdf")
+    assert earlier.status_code == 409 and "earlier form" in earlier.json()["detail"] and report("address", row["screening_id"], "csv").status_code == 200
 
 
 def test_the_score_never_takes_the_result_away(chain, monkeypatch):
@@ -271,6 +277,7 @@ def test_a_very_long_report_keeps_its_frame(chain, paper):
     c["findings"] = [{"kind": "label", "level": "high", "title": f"Finding {i}", "text": "word " * 60, "source": "S"} for i in range(40)]
     c["title"] = "T" * 400
     c["main_findings"] = 40
+    c["primary"] = [{"level": "high", "title": "T" * 300, "text": "word " * 80}] * 3
     with connect() as db:
         issued_reports.issue(db, rep, "QSR", row["screening_id"])
     n, text = page_count(quick_report.render(rep)), paper()

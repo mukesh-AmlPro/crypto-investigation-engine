@@ -14,7 +14,7 @@ from app.intel import check_words, documented_incidents, incidents, issuer_freez
 from app.intel.labels import labels_for
 
 log = logging.getLogger(__name__)
-METHODOLOGY = "transaction-check-2"
+METHODOLOGY = "transaction-check-3"
 MAX_TRANSFERS, MAX_PARTIES = 25, 25
 LEVEL = {"sanctions": "high", "documented_incident": "high", "incident_reports": "medium", "party_labels": "medium"}
 TITLES = {"sanctions": "Sanctioned party", "documented_incident": "Documented attack", "incident_reports": "Incident report", "party_labels": "Flagged party"}
@@ -108,7 +108,7 @@ async def build(network: str, symbol: str, tx: dict, *, roles: dict, executed: b
     checked = [wallet_check.list_row(listed), wallet_check._row("Labels", check_words.DONE, f"{check_words.count(sum(len(v) for v in labels.values()), 'label')} on {len(addresses)} {'party' if len(addresses) == 1 else 'parties'}."),
                wallet_check._row("Parties", check_words.DONE if read and not parties_truncated else check_words.PARTIAL, f"{len(addresses)} of {len(addresses)} parties were checked." if read and not parties_truncated else "Not every party is known or was checked."),
                wallet_check._row("Documented attacks", check_words.DONE, "Compared with public analyses and reviewed reports that AMLPro holds."), wallet_check._row("Before and after the payment", check_words.NOT_ASKED, "Where the funds came from and where they went later is not part of this check.")]
-    check = {"kind": "transaction", "methodology": METHODOLOGY, "purpose": purpose, "purpose_title": next_step.PURPOSES[purpose], "score": score["score"], "band": score["band"], "rating": {"state": "insufficient" if score["score"] is None else "complete" if read and not parties_truncated else "partial", "base": score["score"], "minimum": None},
+    check = {"kind": "transaction", "methodology": METHODOLOGY, "purpose": purpose, "purpose_title": next_step.PURPOSES[purpose] if purpose != "general" else "Checking a transaction", "symbol": symbol, "network": network, "score": score["score"], "band": score["band"], "rating": {"state": "insufficient" if score["score"] is None else "complete" if read and not parties_truncated else "partial", "base": score["score"], "minimum": None},
             "score_method": score["methodology_version"], "disclaimer": score["disclaimer"], "lead": lead, "headline": f"{lead['title']}. {lead['text']}", "next_step": next_step.transaction(situation, purpose, pending),
             "transaction": {"time": tx.get("timestamp"), "block": tx.get("block"), "status": tx.get("status"), "executed": executed, "pending": pending, "fee": tx.get("fee"), "fee_asset": tx.get("fee_asset"), "confirmations": tx.get("confirmations"), "source": tx.get("source")},
             "transfers": [{"from": r["from_address"], "to": r["to_address"], "asset": r["asset"], "contract": r["contract"], "identity": wallet_check._assets(network, [{"asset": str(r["asset"] or symbol), "contract": r["contract"], "direction": "in", "amount": None, "usd": None}])[0]["identity"],
@@ -122,6 +122,9 @@ async def build(network: str, symbol: str, tx: dict, *, roles: dict, executed: b
     check["figures"], check["title"] = check_words.transaction_figures(check), _title(check, network)
     check["links"] = check_words.links(matches, [{"text": f"Open the {' and '.join(p['roles']) or 'party'}'s {f['token']} freeze", "url": f["url"]} for p in parties for f in p["freezes"]])
     check["sources"] = check_words.sources(check, "value at payment-time prices (DefiLlama)" if check["total_usd"] else None)
+    from app.chains.registry import get_adapter
+    check.update(network_name=get_adapter(network, include_disabled=True).name, freeze_known=network in issuer_freezes.TX_PAGES)
+    check.update(primary=check_words.transaction_primary(check), identity=check_words.transaction_identity(check), cards=check_words.transaction_cards(check), statuses=check_words.transaction_statuses(check), evidence=check_words.transaction_evidence(check, network, tx["tx_hash"]), tx_url=check_words.tx_page(network, tx["tx_hash"]))
     return check
 
 
@@ -144,10 +147,11 @@ def _lead(score: dict, signals: list[dict], known: dict, executed: bool | None, 
         return {"title": "No flagged party in this payment", "text": "Neither the addresses nor the transaction matched a list, a risk label or a reported incident. The other activity of these wallets was not reviewed."}
     first, rest = signals[0], signals[1:]
     role = (" and ".join(known[first["address"]]["roles"]) or "party").capitalize() if first["address"] in known else None
-    title = f"{role} {'matched' if first['kind'] == 'sanctions' else 'flagged'} at screening time" if role else first["title"]
+    exact = first["kind"] == "sanctions" and (known.get(first["address"]) or {}).get("sanctions") == "Confirmed sanctions address match"
+    title = (f"The {role.lower()} is on a sanctions list at screening time" if exact else f"The {role.lower()} {'matched a sanctions list' if first['kind'] == 'sanctions' else 'is flagged'} at screening time") if role else first["title"]
     past = listing_dates.on(first["address"], paid_at) if first["kind"] == "sanctions" else None
     status = "" if first["kind"] != "sanctions" else "Its status on the payment date is not established." if past is None else f"The list edition archived for the payment date ({check_words.day(past['edition'])}) {'held this address already' if past['listed'] else 'did not hold this address'}."
-    return {"title": title, "text": " ".join(t for t in (first["text"], status, rest[0]["text"] if rest else "", "The transaction is not confirmed yet." if pending else "") if t)}
+    return {"title": title, "then": status or None, "text": " ".join(t for t in (first["text"], status, rest[0]["text"] if rest else "", "The transaction is not confirmed yet." if pending else "") if t)}
 
 
 def _dates(tx: dict, moves: list, known: dict, matches: list[dict], lead: dict, executed: bool | None, screened_at: str) -> list[dict]:
