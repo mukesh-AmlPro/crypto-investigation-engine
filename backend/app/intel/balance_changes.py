@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
-from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.evm import EVM_CONFIG, EVMChain, l1_data_fee
 from app.chains.registry import ORDER
 
 router = APIRouter(prefix="/intel/balance-changes", tags=["Execution forensics"])
@@ -70,7 +70,7 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
             to = created
     to = to.lower() if to else None
     gas_price = _hex(receipt.get("effectiveGasPrice") or tx.get("gasPrice"))
-    fee = _hex(receipt.get("gasUsed")) * gas_price
+    fee = _hex(receipt.get("gasUsed")) * gas_price + (l1_data_fee(receipt) or 0)
     add(sender, NATIVE, -fee)
     value = _hex(tx.get("value"))
     if success and value and to:

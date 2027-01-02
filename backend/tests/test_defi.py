@@ -39,8 +39,8 @@ def receipt(*logs, status="0x1"):
 
 class FakeAdapter:
     """eth_call answers for a pool whose factory is the official Uniswap V3 factory."""
-    def __init__(self, factory=UNI_V3_FACTORY):
-        self.factory = factory
+    def __init__(self, factory=UNI_V3_FACTORY, listed=POOL):
+        self.factory, self.listed = factory, listed
 
     async def rpc(self, method, params, cache=True):
         to, data = params[0]["to"], params[0]["data"]
@@ -50,6 +50,11 @@ class FakeAdapter:
             return addr_topic(TOKEN0)
         if to == POOL and data == defi.TOKEN1_SELECTOR:
             return addr_topic(TOKEN1)
+        if to == POOL and data == defi.POOL_FEE_SELECTOR:
+            return "0x" + word(500)
+        # The factory's own answer for exactly these two tokens and this fee.
+        if self.listed and to.lower() == UNI_V3_FACTORY.lower() and data == defi.GET_POOL_SELECTOR + addr_topic(TOKEN0)[2:] + addr_topic(TOKEN1)[2:] + word(500):
+            return addr_topic(self.listed)
         return "0x"
 
     async def _token_meta(self, token):
@@ -114,6 +119,21 @@ async def test_pool_is_attributed_only_after_its_factory_is_verified_on_chain(pa
     assert ev["scaled"]["amount0"] == {"value": "-5", "symbol": "USDC"}
     assert ev["scaled"]["amount1"] == {"value": "2", "symbol": "WETH"}
     assert out["protocols"] == ["Uniswap"] and out["actions"] == {"swap": 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("listed,words", [("0x" + "00" * 20, "does not list it"), ("0x" + "77" * 20, "does not list it"), (None, "could not be asked")])
+async def test_a_pool_that_only_claims_the_official_factory_gets_no_protocol_name(packs, listed, words):
+    """S5.9.01: any contract can answer factory() with Uniswap's address; only the factory can say that the pool is its own."""
+    out = await defi.decode_receipt("ethereum", receipt(v3_swap_log()), FakeAdapter(listed=listed))
+    found = out["events"][0]["attribution"]
+    assert found["level"] == "SIGNATURE ONLY" and found["protocol"] is None and words in found["note"]
+    assert out["protocols"] == []
+
+
+def test_the_selectors_of_the_factory_questions():
+    for text, selector in (("fee()", defi.POOL_FEE_SELECTOR), ("getPair(address,address)", defi.GET_PAIR_SELECTOR), ("getPool(address,address,uint24)", defi.GET_POOL_SELECTOR)):
+        assert defi.topic(text)[:10] == selector
 
 
 @pytest.mark.asyncio

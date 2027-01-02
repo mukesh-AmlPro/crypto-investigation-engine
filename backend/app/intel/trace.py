@@ -19,6 +19,7 @@ from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, history_window, received_check, sanctions
 from app.intel.burn_addresses import is_burn
+from app.intel.forensic_report import _time
 from app.intel.labels import labels_for, norm
 from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
@@ -29,6 +30,18 @@ def _d(v):
         return Decimal(str(v))
     except (InvalidOperation, TypeError):
         return None
+
+
+def _out_of_order(direction: str, edge: dict, bound: dict | None) -> bool:
+    """Is this transfer certainly on the wrong side of the bound: earlier than it when following money forward, later when going back?
+    Block times can run backwards by minutes, so a block order that says otherwise is believed."""
+    a, b = (edge, bound) if direction == "forward" else (bound, edge)
+    if not a or not b:
+        return False
+    first, second = _time(a["timestamp"]), _time(b["timestamp"])
+    if not first or not second or first >= second:
+        return False
+    return not (isinstance(a["block"], int) and isinstance(b["block"], int) and a["block"] >= b["block"])
 
 
 # The checksum test is pure Python and the same addresses repeat across thousands of transfers.
@@ -235,12 +248,44 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "amount_filtered_records": 0,
         "date_filtered_records": 0,
         "endpoint_filtered_records": 0,
+        "time_order_records": 0,
         "cross_history_duplicates_suppressed": 0,
         "movement_records_included": 0,
         "included_records_missing_transaction_hash": 0,
     }
     parent = {seed: None}
     queue = deque([(seed, 0)])
+    # Money cannot leave a wallet before it arrives (S3.1). In a one-way trace each wallet gets a bound: the first known arrival (backward: the
+    # last known departure). None means no bound, because one of the transfers that reached it has no time. Transfers beyond it are held
+    # back, and come in again when another way to the same wallet moves the bound.
+    bounds, held = {seed: None}, {}
+
+    def include(edge: dict, sender: str, other: str) -> None:
+        waiting = deque([(edge, sender, other)])
+        while waiting:
+            edge, sender, other = waiting.popleft()
+            edges.append(edge)
+            reconciliation["movement_records_included"] += 1
+            if not edge["tx_hash"]:
+                reconciliation["included_records_missing_transaction_hash"] += 1
+            if other not in nodes:
+                reached = nodes[sender]["hop"] + 1
+                nodes[other] = {"address": other, "hop": reached, "role": "counterparty", "expanded": False}
+                parent[other] = sender
+                if is_burn(network, other):
+                    nodes[other]["role"] = "mint_or_burn"  # an end, never a way to the next wallet
+                elif reached < max_hops:
+                    queue.append((other, reached))
+            if direction == "both" or (other in bounds and bounds[other] is None):
+                continue
+            timed = edge if _time(edge["timestamp"]) else None
+            if other not in bounds or timed is None or _out_of_order(direction, timed, bounds[other]):
+                bounds[other] = timed
+                still = []
+                for kept in held.pop(other, []):
+                    (still if _out_of_order(direction, kept[0], timed) else waiting).append(kept)
+                if still:
+                    held[other] = still
     expanded = 0
     truncated = False
     page_budget = {"remaining": MAX_HISTORY_PAGES_PER_TRACE}
@@ -368,26 +413,21 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                 reconciliation["cross_history_duplicates_suppressed"] += 1
                 continue
             seen_edges.add(key)
-            reconciliation["movement_records_included"] += 1
-            if not t.get("tx_hash"):
-                reconciliation["included_records_missing_transaction_hash"] += 1
-            edges.append({"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t.get("tx_hash"), "asset": t.get("asset"),
+            edge = {"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t.get("tx_hash"), "asset": t.get("asset"),
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
                           **{k: t[k] for k in ("flags", replaced.FIELD) if t.get(k)},
                           **{k: t[k] for k in ("token_id", "token_standard") if t.get(k) is not None},
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
-                          "retrieved_at": page_meta["retrieved_at"]})
-            if other not in nodes:
-                nodes[other] = {"address": other, "hop": hop + 1, "role": "counterparty", "expanded": False}
-                parent[other] = address
-                if is_burn(network, other):
-                    nodes[other]["role"] = "mint_or_burn"  # an end, never a way to the next wallet
-                elif hop + 1 < max_hops:
-                    queue.append((other, hop + 1))
+                          "retrieved_at": page_meta["retrieved_at"]}
+            if direction != "both" and _out_of_order(direction, edge, bounds.get(address)):
+                held.setdefault(address, []).append((edge, address, other))
+            else:
+                include(edge, address, other)
     if queue:
         truncated = True
+    reconciliation["time_order_records"] = sum(len(rows) for rows in held.values())
     reconciled = sum(value for key, value in reconciliation.items()
                      if key not in {"provider_records_returned", "included_records_missing_transaction_hash"})
     reconciliation["reconciled_records"] = reconciled
@@ -470,6 +510,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Edges show value movement only; they do not establish ownership or control.",
             *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
                "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),
+            *([f"{reconciliation['time_order_records']} transfer(s) were left out because they "
+               + ("left a wallet before the first known arrival of the traced money" if direction == "forward" else
+                  "reached a wallet after the last known payment that is traced back")
+               + ". An arrival on a page that was not read would change this."] if reconciliation["time_order_records"] else []),
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
     }

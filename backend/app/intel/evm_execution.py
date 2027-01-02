@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotSupported, SourceUnavailable, now_iso, scaled
-from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.evm import EVM_CONFIG, MOVING_CALLS, EVMChain, l1_data_fee
 from app.chains.registry import ORDER
 
 TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
@@ -133,7 +133,8 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
             "log_count": 0,
         }
         calls.append(item)
-        if depth > 0 and Decimal(value) > 0 and item["from"] and item["to"]:
+        # A delegatecall repeats the value of the call around it and moves nothing; the wallet history leaves it out too.
+        if depth > 0 and item["type"].lower() in MOVING_CALLS and Decimal(value) > 0 and item["from"] and item["to"]:
             internal_transfers.append({
                 "call_index": index,
                 "from_address": item["from"],
@@ -275,6 +276,7 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
     result["receipt_gas_used"] = None
     result["effective_gas_price_wei"] = None
     result["transaction_fee_native"] = None
+    result["l1_data_fee_native"] = None
     result["fee_asset"] = adapter.symbol
     result["fee_calculation"] = "Transaction receipt gas fields unavailable"
     if isinstance(receipt, dict):
@@ -290,8 +292,10 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
                 else:
                     price_wei = _hex_int(effective_price, "effective gas price")
                     result["effective_gas_price_wei"] = str(price_wei)
-                    result["transaction_fee_native"] = scaled(gas_used * price_wei, 18)
-                    result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice"
+                    l1_fee = l1_data_fee(receipt)
+                    result["transaction_fee_native"] = scaled(gas_used * price_wei + (l1_fee or 0), 18)
+                    result["l1_data_fee_native"] = None if l1_fee is None else scaled(l1_fee, 18)
+                    result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice" + ("" if l1_fee is None else " + receipt.l1Fee (data fee of the main chain)")
             except SourceUnavailable:
                 result["receipt_gas_used"] = None
                 result["effective_gas_price_wei"] = None

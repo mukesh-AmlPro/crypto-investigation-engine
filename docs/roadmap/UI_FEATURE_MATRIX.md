@@ -122,7 +122,7 @@ Design reference: `docs/design/references/04-explorer.jpg`
 | S4.1 | Wallet overview | Transaction details, balance changes, event decoding, call trace | ACCEPTED | Sankey of value by hop and interactive relationship graph; Asset composition donut and protocol interaction bars | hop depth slider, direction toggle, asset filter, node drill-down; asset filter, protocol drill-down | /api/v1/intel/trace, /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.11.02 | Wallet overview | NFT collection risk profile | TESTING | Score gauge with contribution waterfall; Asset composition donut and protocol interaction bars | factor expand, model version selector; asset filter, protocol drill-down | /api/v1/intel/wallet (risk), /api/v1/risk-models, /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.12.02 | Wallet overview | Expected versus simulated balance changes | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
-| S4.3 | Wallet overview | Transaction simulation and gas profiler | ACCEPTED | KPI cards and an advanced table (sort, filter, column chooser, sticky header) | search, column filters, pagination | tool API | 0% |
+| S4.3 | Wallet overview | Transaction simulation and gas profiler | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 | S4.8 | Wallet overview | NFT transfers (ERC-721/1155) in transaction and wallet views | ACCEPTED | Asset composition donut and protocol interaction bars | asset filter, protocol drill-down | /api/v1/intel/wallet (defi, balances) | 0% |
 
 ## AMLPro DeFi

@@ -12,6 +12,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.chains.base import safe_cell
+
 DISCLAIMER = ("This report presents public blockchain data retrieved from the sources listed, together with analytical "
               "indicators. Indicators and risk scores are triage aids, not proof of wrongdoing or of wallet ownership. "
               "Absence of a sanctions match does not mean an address is safe. Coverage limitations are stated below.")
@@ -243,5 +245,5 @@ def transfers_csv(profile: dict) -> str:
     w = csv.DictWriter(out, fieldnames=fields, extrasaction="ignore")
     w.writeheader()
     for t in profile.get("transfers", []):
-        w.writerow({k: t.get(k) for k in fields})
+        w.writerow({k: safe_cell(t.get(k)) for k in fields})
     return out.getvalue()

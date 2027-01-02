@@ -42,6 +42,16 @@ async def test_execution_trace_calculates_fee_only_from_receipt_fields():
 
 
 @pytest.mark.asyncio
+async def test_the_main_chain_fee_of_an_op_stack_receipt_is_added_and_shown_apart():
+    trace = {"type": "CALL", "from": FROM, "to": TO, "gas": "0x10000", "gasUsed": "0x5208"}
+    with patch("app.intel.evm_execution.EVMChain.rpc", new_callable=AsyncMock) as rpc:
+        rpc.side_effect = [trace, {"gasUsed": "0x5208", "effectiveGasPrice": "0x3b9aca00", "l1Fee": hex(9 * 10 ** 12)}]
+        result = await trace_evm_execution("optimism", TX_HASH)
+    assert result["transaction_fee_native"] == "0.00003" and result["l1_data_fee_native"] == "0.000009"
+    assert result["fee_calculation"].endswith("receipt.l1Fee (data fee of the main chain)")
+
+
+@pytest.mark.asyncio
 async def test_missing_effective_gas_price_does_not_guess_transaction_fee():
     trace = {"type": "CALL", "from": FROM, "to": TO, "gas": "0x10000", "gasUsed": "0x5208"}
     with patch("app.intel.evm_execution.EVMChain.rpc", new_callable=AsyncMock) as rpc:

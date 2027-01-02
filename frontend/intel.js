@@ -1331,6 +1331,7 @@ function recordReconciliationHtml(r) {
     ['Rows excluded by amount', r.amount_filtered_records],
     ['Rows excluded by date', r.date_filtered_records],
     ['Rows excluded by endpoint', r.endpoint_filtered_records],
+    ['Left out: before the traced money arrived', r.time_order_records],
     ['Repeated movements suppressed across histories', r.cross_history_duplicates_suppressed],
     ['Movement rows included', r.movement_records_included],
     ['Included rows without transaction hash', r.included_records_missing_transaction_hash],
