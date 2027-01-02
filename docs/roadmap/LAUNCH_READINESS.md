@@ -8,12 +8,12 @@ Generated from the tracker of 2027-01-02 by `scripts/requirements_trace.py`. Do 
 |---|---|---|---|
 | Canonical roadmap completion | 88.92% | weighted over 213 parents | Tracker weighted parent score: ACCEPTED 100, TESTING 80, CODE COMPLETE 60, IN PROGRESS 30, others 0, over every parent. |
 | Granular feature coverage | 82.2% | 157 / 191 requirements | Requirements from the 31 Dec 2026 roadmap PDF that are accepted or implemented but unverified, over all requirements except duplicates, deferred and not applicable ones. |
-| Production acceptance | 58.99% | 328 / 556 entries (parents only: 63.38%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
+| Production acceptance | 58.36% | 328 / 562 entries (parents only: 63.38%) | Tracker entries (parents and subtasks) ACCEPTED after CI and a dated production check with real data. |
 | Commercial launch readiness | 20.0% | 3 / 15 critical gates | Critical security, legal, licensing, production and operational gates passed. Launch-ready only when all pass. |
 
 ## History and denominators
 
-Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 88.92% over 213 parents, 556 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 556 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
+Baseline 2026-12-31: canonical 69.3% over 213 parents, 554 task IDs. Now: 88.92% over 213 parents, 562 task IDs. The canonical denominator stays 213 parents. Task IDs went from 554 to 562 because genuine gaps found in this audit became subtasks; subtasks never enter the canonical score.
 
 ## Critical launch gates
 

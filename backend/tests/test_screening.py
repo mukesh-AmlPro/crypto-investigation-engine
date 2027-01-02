@@ -417,7 +417,7 @@ def test_history_evidence_preserves_page_time_and_excludes_raw_cursor(monkeypatc
                 "next_cursor": cursor, "complete_history": complete, "source_url": "private-url"}
 
     monkeypatch.setattr(Fake, "history", history)
-    result = screen([CLEAN])["results"][0]
+    result = screen([CLEAN, PEER])["results"][0]                                  # a list reads one page for each address
     assert result["history_evidence"] == {"status": status, "source": "fixture",
                                           "retrieved_at": "2026-01-01T00:00:00Z", "transfer_count": 0}
     assert "fixture-cursor" not in str(result) and "private-url" not in str(result)
@@ -438,7 +438,7 @@ def test_transfer_rule_outcome_is_independent_of_sanctions_and_page_availability
     assert rows[SANCTIONED]["status"] == "Official Sanctions Match"
     assert screen([CLEAN], check_exposure=False)["results"][0]["rule_status"] == "NOT_REQUESTED"
 
-    async def with_hit(self, address, limit):
+    async def with_hit(self, address, limit, cursor=None):
         item = transfer("bitcoin", "fixture", from_address=SCAMMER, to_address=address, amount="1",
                         asset="BTC", source="TEST FIXTURE", address=address)
         return self.history_result(address, [item], complete=True)

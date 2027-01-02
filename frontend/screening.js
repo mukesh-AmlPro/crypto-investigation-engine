@@ -252,12 +252,12 @@
   }
 
   function render(d) {
-    const net = d.network;
+    const net = d.network, check = globalThis.screeningCheck || {chip: () => '', html: () => ''};
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
     $('scResult').innerHTML = `<p>${counts || 'No valid addresses.'}</p>` +
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
-      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)} ${freshnessIndicator(r.sanctions)}</summary>` +
-        `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
+      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"${d.results.length === 1 ? ' open' : ''}><summary>${addrLink(net, r.address, r.address)} ${check.chip(r.check)} ${screeningBadge(r.status)} ${freshnessIndicator(r.sanctions)}</summary>` +
+        `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` + check.html(r, h => txLink(net, h)) + (r.check ? '<details class="sck-side"><summary><b>All evidence</b></summary>' : '') +
         sanctionsEvidence(r.address, r.sanctions) +
         sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
@@ -270,16 +270,18 @@
         ((r.rule_hits || []).length ? '<p><b>Your risk rules matched:</b></p>' + table(['Rule', 'Severity', 'Counterparty', 'Amount', 'Transactions'], r.rule_hits.map(h => [e(h.rule), `<span class="badge ${h.severity === 'critical' || h.severity === 'high' ? 'b-bad' : 'b-warn'}">${e(h.severity)}</span>`, `${e(h.direction)} ${addrLink(net, h.counterparty)}<br><span class="hint">${e(h.categories.join(', '))}</span>`, `${e(h.amount)} ${e(h.asset)}`, h.transactions.map(x => txLink(net, x)).join(', ')])) : '') +
         ((r.blacklist_interactions || []).length ? '<p><b>Interactions with your blacklist:</b></p>' + table(['Counterparty', 'Reason', 'Transactions'], r.blacklist_interactions.map(x => [addrLink(net, x.address), e(x.reason || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.data_gaps.length ? `<p class="hint"><b>Data gaps:</b> ${e(r.data_gaps.join(' '))}</p>` : '') +
-        `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}</p>` + monitorButton(net, r.address) + `</details>`).join('') +
+        (r.check ? '</details>' : '') + `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}${r.entered_address && r.entered_address !== r.address ? '. Entered as ' + e(r.entered_address) : ''}</p>` + monitorButton(net, r.address) + `</details>`).join('') +
       `<p class="hint">${e(d.note)} ${e(d.indirect_note || '')} · ${e(d.methodology_version)}</p>`;
   }
 
   function csv() {
     const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at',
-      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count', 'transfer_rule_outcome']]
+      ...snapshotColumns, ...syncColumns, 'history_coverage', 'history_source', 'history_retrieved_at', 'history_transfer_count', 'transfer_rule_outcome',
+      'risk_score', 'risk_band', 'known_as', 'counterparties_known_pct', 'exposure']]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence), ruleOutcome(r)]));
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions), ...syncCells(r.sanctions), ...historyCells(r.history_evidence), ruleOutcome(r),
+        r.check?.score ?? '', r.check?.band ?? '', r.check?.entity.name ?? '', r.check?.exposure.identified_pct ?? '', (r.check?.exposure.all || []).map(x => `${x.title} ${x.share_pct === null ? 'no price' : x.share_pct + '%'}`).join(' | ')]));
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
@@ -325,7 +327,7 @@
     $('scTxResult').innerHTML = '<p class="hint">Retrieving transaction and screening participants…</p>';
     try {
       const d = await api('/api/v1/intel/screen/transaction', {
-        method: 'POST', body: JSON.stringify({network, tx_hash: txHash})
+        method: 'POST', body: JSON.stringify({network, tx_hash: txHash, purpose: $('scTxPurpose')?.value || 'general'})
       });
       lastTx = d; $('scTxCsv').classList.remove('hidden');
       const counts = Object.entries(d.counts).filter(([, n]) => n)
@@ -347,6 +349,7 @@
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
         '<p class="hint">' + e(d.note) + '</p>';
       if (d.overall) $('scTxResult').insertAdjacentHTML('afterbegin', overallHtml(d));
+      if (d.check && globalThis.screeningCheck) $('scTxResult').insertAdjacentHTML('afterbegin', globalThis.screeningCheck.transaction(d.check, d.saved && d.saved.id, network, d.tx_hash));
       if (d.saved && d.saved.status !== 'saved') {
         $('scTxResult').insertAdjacentHTML('afterbegin', '<div class="message error">' +
           e(d.saved.warning || 'This screening could not be saved to your screening history.') + '</div>');
@@ -391,7 +394,7 @@
       while (done < addresses.length) {
         if (addresses.length > BATCH) b.textContent = `Screening ${done + 1}–${Math.min(done + BATCH, addresses.length)} of ${addresses.length}…`;
         merged = merge(merged, await api('/api/v1/intel/screen', {method: 'POST', body: JSON.stringify({network, addresses: addresses.slice(done, done + BATCH),
-          check_exposure: exposure, include_indirect: $('scIndirect').checked && addresses.length === 1})}));
+          check_exposure: exposure, include_indirect: $('scIndirect').checked && addresses.length === 1, purpose: $('scPurpose')?.value || 'general'})}));
         done += BATCH;
       }
     } catch (err) { failure = err; }

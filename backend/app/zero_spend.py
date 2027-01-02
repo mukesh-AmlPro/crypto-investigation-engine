@@ -44,7 +44,7 @@ _REFERENCE = {
     "chaingate.dev", "dev.blockscout.com", "developers.cloudflare.com", "developers.google.com",
     "docs.chaingate.dev", "docs.hyperlane.xyz", "enterprise.defillama.com", "etherscan.io",
     "explorer.aptoslabs.com", "fastnear.com", "koios.rest", "livenet.xrpl.org", "mantlescan.xyz",
-    "nearblocks.io", "nodely.io", "ofac.treasury.gov", "optimistic.etherscan.io", "polkadot.network",
+    "nearblocks.io", "nodely.io", "ofac.treasury.gov", "sanctionssearch.ofac.treas.gov", "optimistic.etherscan.io", "polkadot.network",
     "polkadot.subscan.io", "polygonscan.com", "publicnode.com", "snowtrace.io", "solana.com", "solscan.io",
     "sonicscan.org", "stellar.expert", "stellar.org", "sui.io", "suiscan.xyz", "tonviewer.com", "tronscan.org",
     "urlhaus.abuse.ch", "www.blockcypher.com", "www.blockscout.com", "www.mintscan.io", "www.subscan.io",

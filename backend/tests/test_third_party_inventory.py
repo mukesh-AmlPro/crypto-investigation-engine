@@ -29,7 +29,7 @@ def test_current_inventory_covers_declared_requirements_and_vendored_files():
     errors, warnings, report = inventory.validate(ROOT, manifest())
     assert errors == []
     assert report["python_direct_count"] == 16
-    assert report["vendored_asset_count"] == 12
+    assert report["vendored_asset_count"] == 16
     # backend/requirements.lock pins every direct requirement; the inventory records the same versions.
     assert report["python_unpinned_count"] == 0
     assert report["python_lock_checked"] is True

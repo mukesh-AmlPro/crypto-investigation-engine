@@ -45,8 +45,12 @@ def ensure_schema(db) -> None:
         id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, network TEXT NOT NULL,
         address TEXT NOT NULL, address_key TEXT NOT NULL, status TEXT NOT NULL, complete INTEGER NOT NULL,
         findings_json TEXT NOT NULL, reasons_json TEXT NOT NULL, gaps_json TEXT NOT NULL,
-        methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL
+        methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL, entered_address TEXT, check_json TEXT
     )""")
+    present = {r[1] for r in db.execute("PRAGMA table_info(screening_results)")}
+    for column in ("entered_address", "check_json"):     # NULL: saved before the typed spelling, or the score, was kept with the screening
+        if column not in present:
+            db.execute(f"ALTER TABLE screening_results ADD COLUMN {column} TEXT")
     db.execute("""CREATE INDEX IF NOT EXISTS idx_screening_results_owner
                   ON screening_results(tenant_id,user_id,network,address_key,created_at)""")
     for action in ("UPDATE", "DELETE"):
@@ -86,21 +90,52 @@ def _rule_versions(db, tenant_id: str) -> dict[str, int]:
     return dict(db.execute("SELECT rule_id, MAX(version) FROM risk_rule_versions WHERE tenant_id=? GROUP BY rule_id", (tenant_id,)).fetchall())
 
 
+def compare_with_last(results: list[dict], user: dict) -> None:
+    """Puts beside each answer what this investigator's last screening of the address said, and what is different now (S7.21.14)."""
+    with connect() as db:
+        ensure_schema(db)
+        for r in results:
+            check = r.get("check")
+            if not check:
+                continue
+            row = db.execute("SELECT * FROM screening_results WHERE tenant_id=? AND user_id=? AND network=? AND address_key=? AND check_json IS NOT NULL ORDER BY created_at DESC,rowid DESC LIMIT 1",
+                             (str(user.get("tenant_id") or "default"), str(user["id"]), r["network"], norm(r["network"], r["address"]))).fetchone()
+            if row is None:
+                check["previous"] = None
+                continue
+            old = json.loads(row["check_json"])
+            changes = []
+            if old["score"] != check["score"]:
+                changes.append(f"Score {'none' if old['score'] is None else format(old['score'], 'g')} then, {'none' if check['score'] is None else format(check['score'], 'g')} now.")
+            if row["status"] != r["status"]:
+                changes.append(f"Result then: {row['status']}.")
+            new = [f["title"] for f in check["findings"] if f["title"] not in {x["title"] for x in old["findings"]}]
+            gone = [f["title"] for f in old["findings"] if f["title"] not in {x["title"] for x in check["findings"]}]
+            changes += [f"New: {', '.join(new)}."] if new else []
+            changes += [f"No longer found: {', '.join(gone)}."] if gone else []
+            if changes and old["score_method"] != check["score_method"]:
+                changes.append("The method of the score changed in between, so the numbers cannot be compared.")
+            check["previous"] = {"screening_id": row["id"], "screened_at": row["created_at"], "score": old["score"], "band": old["band"], "changes": changes or ["Nothing changed in the result."]}
+
+
 def record(results: list[dict], user: dict, methodology_version: str) -> int:
-    """Save the results of one screening request for the investigator who ran it."""
+    """Save the results of one screening request for the investigator who ran it. The sample behind a score is kept apart and leaves the answer."""
+    from app.intel import advanced
     tenant_id, user_id = str(user.get("tenant_id") or "default"), str(user["id"])
     with connect() as db:
         ensure_schema(db)
         versions = _rule_versions(db, tenant_id) if any(r.get("rule_hits") for r in results) else {}
-        for r in results:
+        for r, sample in zip(results, advanced.detach(results)):
             screening_id = str(uuid.uuid4())
             db.executemany("INSERT INTO screening_rule_hits VALUES (?,?,?,?,?)", [
                 (screening_id, tenant_id, str(h.get("rule_id") or ""), versions.get(h.get("rule_id")), json.dumps(h, default=str)) for h in r.get("rule_hits") or []])
-            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 screening_id, tenant_id, user_id, r["network"], r["address"], norm(r["network"], r["address"]),
                 r["status"], int(r["freshness"]["transactions_retrieved_at"] is not None),
                 json.dumps(findings(r)), json.dumps(r["reasons"]), json.dumps(r["data_gaps"]), methodology_version,
-                (r["sanctions"].get("dataset_version") or {}).get("id"), _now()))
+                (r["sanctions"].get("dataset_version") or {}).get("id"), _now(), r.get("entered_address"), json.dumps(r["check"]) if r.get("check") else None))
+            advanced.keep(db, screening_id, user, sample)
+            r["screening_id"] = screening_id
     return len(results)
 
 
@@ -218,5 +253,6 @@ def screening_results(network: str = Query(min_length=2, max_length=40), address
     return {"items": [{"id": r["id"], "network": r["network"], "address": r["address"], "status": r["status"],
                        "complete": bool(r["complete"]), "reasons": json.loads(r["reasons_json"]),
                        "data_gaps": json.loads(r["gaps_json"]), "methodology_version": r["methodology_version"],
-                       "sanctions_snapshot_id": r["sanctions_snapshot_id"], "screened_at": r["created_at"]}
+                       "sanctions_snapshot_id": r["sanctions_snapshot_id"], "screened_at": r["created_at"],
+                       "score": (saved := json.loads(r["check_json"] or "{}")).get("score"), "band": saved.get("band")}
                       for r in rows[:limit]], "truncated": len(rows) > limit, "note": NOTE}

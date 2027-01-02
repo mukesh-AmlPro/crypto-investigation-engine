@@ -27,7 +27,8 @@ test('report paths accept only known kinds, formats and saved-screening ids', ()
   const ux = load();
   assert.equal(ux.reportPath('deposit', SID, 'csv'), `/api/v1/intel/screen/report/deposit/${SID}?format=csv`);
   assert.equal(ux.reportPath('wallet', SID, 'json'), null);
-  assert.equal(ux.reportPath('address', SID, 'pdf'), null);
+  assert.equal(ux.reportPath('address', SID, 'docx'), null);
+  assert.equal(ux.reportPath('address', SID, 'pdf'), `/api/v1/intel/screen/report/address/${SID}?format=pdf`);
   assert.equal(ux.reportPath('address', '../../etc/passwd', 'json'), null);
   assert.equal(ux.reportPath('address', undefined, 'json'), null);
 });

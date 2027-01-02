@@ -6137,6 +6137,48 @@
               "status": "ACCEPTED",
               "evidence": "2026-12-18: backend/app/intel/screening_queue.py saves every address screening as an append-only record private to the investigator and lists one entry per address in a fixed, explained order (screening result, escalated, longest wait) with no new score; Insufficient Data ranks above No Direct Match Found. A screening that did not read transactions cannot clear an earlier finding, and a review covers only the evidence known when it was recorded, so new evidence reopens the entry. GET /api/v1/intel/screen/queue and /results; Screening queue card on the Screening page with review and screen-again actions. Tests: backend/tests/test_screening_queue.py, scripts/tests/test_screening_queue_ui.cjs. Limit: transaction screenings are not saved to the queue (2026-12-18: their participants now are, see S7.21.02) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 20:50-21:05 UTC, the owner's investigator account, real public addresses; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): after the screening above GET /api/v1/intel/screen/queue listed the Ronin exploiter (Official Sanctions Match) above Binance 14 (High-Risk Exposure), with no-finding entries counted apart (5), the stated order (result, escalated, longest wait) and the note that it is a work list, not a score; after a review ('confirm', with rationale) was recorded the open queue held only Binance 14 and the Ronin entry moved to state 'reviewed' with its last review, reasons, data gaps ('the most recent ~50 transfers only'), waiting since and 9 screenings.",
               "next": ""
+            },
+            {
+              "id": "S7.21.14",
+              "title": "Screening result with score, exposure in percent and warnings",
+              "status": "TESTING",
+              "evidence": "2027-01-03 (owner orders of 2027-01-02 and the release brief of 2027-01-03): app/intel/wallet_check.py, transaction_check.py and check_words.py join what already existed: the score of the wallet page (profile.assess_sample is the one place that works it out, so both pages agree), the share of the value by kind of counterparty, incoming and outgoing apart, the official list with edition, receipt and whether anybody can say that it was the newest, the freeze of USDT and USDC with its event and its present state apart, per-asset amounts with the identity of the contract, and a reconciliation from transactions to priced transfers. The main statement, the reason for the number (sum of the parts, minimum rule, final score), the dates, the figures and the table of now and before are saved once and printed alike on the page, in the PDF and in the data files. One next step per purpose (app/intel/next_step.py: ten purposes, six situations; no promise of safety, recovery or a bank's decision), a table for person-to-person trades without a score of its own, and a line for analysts. Skipped, partial, failed and not requested checks say so. A transaction keeps the payment date apart from the screening: archived list editions (app/intel/listing_dates.py) and freeze events decide what is said about that day, otherwise it is not established. Prevalence of a pattern is given only for the networks where it was measured, with size, day and rule version. Page: frontend/screening-check.js. Tests: backend/tests/test_quick_report.py, test_report_fixtures.py (the three cases of the brief rebuilt with synthetic data, because the original snapshots are private), scripts/tests/test_screening_check_ui.cjs. Not taken from the owner's comparison: a second score for each direction and amounts in rupees (no exchange rate source is registered). Since the owner's report order of 2027-01-03: score on a circle, at most three main findings, two to four steps chosen by purpose, finding and coverage (app/intel/next_step.py), exposure on a ring in three views (overall, incoming, outgoing) with addresses and transactions behind each kind, eight figures, and six checks with fixed answers of which only a finished one gets the tick. A share that rounds to 100% beside something else reads \"over 99.99%\". Tests: backend/tests/test_report_edge_cases.py (empty, new, busy, unpriced, mixed, tiny, huge, stale, missing, contradicting, failed, repeated, foreign account), scripts/tests/test_screening_check_ui.cjs.",
+              "next": "Owner production check with real wallets after the merge. Five new readers must still say within 15 seconds what was flagged, the main limit and the next step: pending."
+            },
+            {
+              "id": "S7.21.15",
+              "title": "Quick Screening Report (PDF)",
+              "status": "TESTING",
+              "evidence": "2027-01-03: app/intel/quick_report.py and report_design.py after the owner's design reference: white A4, the score in a navy field with its band and completeness, one next step, four figures, one bar per direction with the shares in words, the reason for the score, links to the official records. Page 2 holds the figures, the reconciliation and the table of now and before; page 3 the patterns, the model, the coverage, the limits and the check of the report. Two to three pages; four when the table for a trade is printed. Embedded fonts, vector charts, selectable text, no advice beyond the one step, no finding left out because of a plan. Every page of real public examples (an exchange wallet, a listed wallet, a payment, a deposit) was looked at. English only (owner, 2027-01-03). A screening saved before this version has no PDF and says so. Since the owner's report order of 2027-01-03 page 1 holds identity, score, main findings, steps, ring, figures and checks; page 2 both directions, breakdown, five counterparties and the meaning in plain words; page 3 profile, coverage, evidence with public links, then and now, and verification. The points behind the score belong to the Advanced report. Three pages for the Binance-labelled, the sanctioned, the P2P and the payment case, each page looked at.",
+              "next": "Owner production check: download one report."
+            },
+            {
+              "id": "S7.21.16",
+              "title": "Advanced Investigation Report (PDF, at most 10 pages, no appendix)",
+              "status": "TESTING",
+              "evidence": "2027-01-03: app/intel/advanced.py (the sample kept with the screening and the numbered collection; both are written once and never changed), advanced_words.py (account, evidence numbers, what speaks against a finding, questions and steps by fixed rules, no model), report_charts.py (flow, distribution, chains, months, hours, ranking, score over time; vector shapes), advanced_report.py (wallet and payment) and advanced_export.py (transfers, counterparties, GraphML, SVG, evidence package with the SHA-256 of each file and a draft incident summary). Score, shares and findings are those of the Quick report of the same screening; what the collection adds stands apart with its time, and where it would change the score both numbers are shown. POST /intel/screen/advanced/{kind}/{id} collects once; a new collection gets the next version. Failed, partial and missing parts are named. Tests: backend/tests/test_advanced_report.py, scripts/tests/test_screening_check_ui.cjs. Drawn and looked at page by page with public TRON and Bitcoin examples. Since the owner's report order of 2027-01-03 it is called Advanced Investigation Report: source and destination of funds with the support of the names, addresses per distance, a timeline with the kind of each date, a conclusion in fixed parts (confirmed, indicators, other explanations, strength, questions, steps, limits), a list of the evidence behind the numbers, and the same as CSV with sender and recipient. The interactive graph is the fund-flow canvas of the platform, opened from the result. Owner's decision of 2027-01-03, 02:36: no appendix for any kind of wallet or payment and at most ten pages in all; the report is laid out again with shorter tables until it fits, each of them says what it leaves to the files, and transfers, counterparties and evidence stand in full in the CSV files (test_no_advanced_report_is_longer_than_ten_pages_and_none_has_an_appendix).",
+              "next": "Not part of it yet: balances of past days, cluster drawing, cross-chain drawing, comparison report. Owner production check after the merge."
+            },
+            {
+              "id": "S7.21.17",
+              "title": "Rights for the two reports and upgrade from Quick to Advanced",
+              "status": "TESTING",
+              "evidence": "2027-01-03: the Quick and the Advanced report are two rights (app/entitlements.py, report_rights): a default per plan, a right of their own for a plan or one person, set by the Super Admin in the control centre with fresh sign-in and audit. The server checks the right for the collection and for every file, so neither the page nor the interface gives the report without it. Every finding stays on the screen for everybody. No price and no payment belongs to it. The Advanced report is made from the saved screening, without typing the address again. Tests: test_advanced_report.py, test_rbac_matrix.py.",
+              "next": "Owner decides which plan or person gets which report."
+            },
+            {
+              "id": "S7.21.18",
+              "title": "Report history, comparison and verification",
+              "status": "IN PROGRESS",
+              "evidence": "2027-01-03: each report has a number, a signature (Ed25519, as the case reports) and a fingerprint of every file (app/intel/issued_reports.py). The same content keeps its number and its file byte for byte; changed content gets a version, and the earlier one stays valid and says that a newer one exists. /verify-report checks by number (also from the code in the PDF), by file (the browser sends only the fingerprint) or by the signed JSON export. The answer names the product and the day, never the address, the result or the customer. Tests: test_quick_report.py, test_security_perimeter.py, test_screening_check_ui.cjs.",
+              "next": "History of a report and comparison of two screenings on the page."
+            },
+            {
+              "id": "S7.21.19",
+              "title": "Reports in Hindi",
+              "status": "BLOCKED",
+              "evidence": "2027-01-03: the owner decided that reports are in English only.",
+              "next": "Only on a new order of the owner."
             }
           ]
         },
@@ -10450,13 +10492,13 @@
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
     "updated": "2027-01-02",
-    "total_entries": 556,
+    "total_entries": 562,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 88.92,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
-    "subtasks": 343,
-    "subtask_weighted_completion_pct": 90.03,
+    "subtasks": 349,
+    "subtask_weighted_completion_pct": 89.48,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,11 +10507,11 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 144,
+      "TESTING": 148,
       "ACCEPTED": 193,
-      "NOT STARTED": 1,
-      "BLOCKED": 3,
-      "IN PROGRESS": 2
+      "IN PROGRESS": 3,
+      "BLOCKED": 4,
+      "NOT STARTED": 1
     }
   }
 }

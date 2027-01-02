@@ -1,14 +1,14 @@
-// AMLPro S7.21.07: download one saved screening as a KYT report (JSON or CSV).
+// AMLPro S7.21.07: download one saved screening as a KYT report (PDF, CSV or JSON).
 // The server builds the report from the saved record, checks the plan and writes the audit record;
 // the browser only asks for the file and shows the server's answer.
 'use strict';
 (function () {
   const KINDS = ['address', 'transaction', 'deposit', 'withdrawal'];
-  const FORMATS = ['json', 'csv'];
+  const FORMATS = ['pdf', 'csv', 'json'], ADVANCED = [...FORMATS, 'transactions', 'counterparties', 'evidence', 'graphml', 'svg', 'package'];
 
-  function reportPath(kind, screeningId, format) {
-    if (!KINDS.includes(kind) || !FORMATS.includes(format) || !/^[0-9a-f-]{36}$/.test(String(screeningId || ''))) return null;
-    return `/api/v1/intel/screen/report/${kind}/${screeningId}?format=${format}`;
+  function reportPath(kind, screeningId, format, product = 'quick') {
+    if (!KINDS.includes(kind) || !(product === 'advanced' ? ADVANCED : FORMATS).includes(format) || !/^[0-9a-f-]{36}$/.test(String(screeningId || ''))) return null;
+    return `/api/v1/intel/screen/report/${kind}/${screeningId}?format=${format}${product === 'advanced' ? '&product=advanced' : ''}`;
   }
 
   function mount(host, subject) {
@@ -16,8 +16,9 @@
     const box = typeof document !== 'undefined' && document.createElement ? document.createElement('div') : null;
     const html = '<div class="formrow"><span class="hint">KYT report of this saved screening (result, factor explanations with evidence references, analyst reviews, ' +
       'limits and a SHA-256 to check it)</span>' +
-      '<button class="btn secondary sm" type="button" data-skyt="json">Download report (JSON)</button>' +
-      '<button class="btn secondary sm" type="button" data-skyt="csv">Download report (CSV)</button></div>' +
+      '<button class="btn secondary sm" type="button" data-skyt="pdf">Download report (PDF)</button>' +
+      '<button class="btn secondary sm" type="button" data-skyt="csv">Download report (CSV)</button>' +
+      '<button class="btn secondary sm" type="button" data-skyt="json">Download report (JSON)</button></div>' +
       '<div class="message hidden" data-skyt-msg role="status"></div>';
     let root = host;
     if (box) { box.innerHTML = html; host.appendChild(box); root = box; } else { host.innerHTML += html; }

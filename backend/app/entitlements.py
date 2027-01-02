@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from app import audit
@@ -58,6 +58,10 @@ def ensure_schema(db):
       wallet_searches INTEGER NOT NULL CHECK(wallet_searches >= 0),
       transaction_searches INTEGER NOT NULL CHECK(transaction_searches >= 0),
       updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS report_rights (
+      holder TEXT NOT NULL, report TEXT NOT NULL CHECK(report IN ('quick','advanced')), allowed INTEGER NOT NULL CHECK(allowed IN (0,1)),
+      updated_at TEXT NOT NULL, updated_by TEXT NOT NULL, PRIMARY KEY(holder, report)
     );
     CREATE TABLE IF NOT EXISTS user_plan_assignments (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -188,7 +192,7 @@ def snapshot(user: dict):
     with connect() as db:
         ensure_schema(db)
         release_stale_reservations(db)
-        plan = _assigned_plan(db, user["id"])
+        plan, reports = _assigned_plan(db, user["id"]), report_rights(db, user)
         limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         usage = {}
         for metric in METRICS:
@@ -203,13 +207,44 @@ def snapshot(user: dict):
             usage[metric]["remaining"] = None
             usage[metric]["unlimited"] = True
         return {"plan": plan, "period": period, "usage": usage, "billing_enabled": False, "unlimited": True,
-                "capabilities": {**CAPABILITIES["pro"], "browse_datasets": True},
+                "capabilities": {**CAPABILITIES["pro"], "browse_datasets": True}, "reports": reports,
                 "message": "Super Admin: searches are recorded but not limited."}
     capabilities = CAPABILITIES[plan]
     message = ("Free access is active." if plan == "free" else
                f"{plan.capitalize()} plan assigned by your administrator.")
-    return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,"capabilities":capabilities,
+    return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,"capabilities":capabilities,"reports":reports,
             "message":message + " Paid plan checkout is not enabled."}
+
+
+# The two screening reports are two rights (S7.21.17). A plan gives its default, and the Super Admin can set another one for a plan or for one person. A right
+# decides who may download a report. It never hides a finding: score, sanctions match, freeze and every warning stand on the screen for everybody.
+REPORTS = {"quick": "Quick Screening Report", "advanced": "Advanced Investigation Report"}
+
+
+def report_rights(db, user: dict) -> dict[str, bool]:
+    ensure_schema(db)
+    if user.get("role") == SUPER_ADMIN:
+        return dict.fromkeys(REPORTS, True)
+    plan = _assigned_plan(db, user["id"])
+    rights = dict.fromkeys(REPORTS, plan == "pro")
+    for holder in (f"plan:{plan}", f"user:{user['id']}"):                       # the person's own right is read last, so it wins
+        rights |= {r["report"]: bool(r["allowed"]) for r in db.execute("SELECT report, allowed FROM report_rights WHERE holder=?", (holder,))}
+    return rights
+
+
+def require_report(user: dict, report: str) -> None:
+    if os.getenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS") == "1" and os.getenv("ENVIRONMENT", "production") in ("development", "test"):
+        return                                                                  # test suite only; never honoured in production
+    with connect() as db:
+        if report_rights(db, user)[report]:
+            return
+    raise HTTPException(status_code=402, detail=f"The {REPORTS[report]} is not part of your access. The result on the screen shows every finding. Ask your administrator to add the report.")
+
+
+class ReportRights(BaseModel):
+    """None: this person or plan follows the default again."""
+    quick: bool | None = None
+    advanced: bool | None = None
 
 
 class PlanLimits(BaseModel):
@@ -232,13 +267,17 @@ def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
         ensure_schema(db)
         plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 ELSE 1 END")]
+        rights: dict[str, dict] = {}
+        for r in db.execute("SELECT r.holder, r.report, r.allowed FROM report_rights r LEFT JOIN users u ON r.holder='user:'||u.id WHERE r.holder LIKE 'plan:%' OR u.tenant_id=?", (user.get("tenant_id", "default"),)):
+            rights.setdefault(r["holder"], {})[r["report"]] = bool(r["allowed"])
         assignments = [dict(r) for r in db.execute(
             "SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a "
             "JOIN users u ON u.id=a.user_id WHERE u.tenant_id=? ORDER BY u.email",
             (user.get("tenant_id", "default"),))]
     for p in plans:
         p["capabilities"] = CAPABILITIES.get(p["plan"], {})
-    return {"plans":plans,"assignments":assignments,"billing_enabled":False,
+        p["reports"] = dict.fromkeys(REPORTS, p["plan"] == "pro") | rights.get(f"plan:{p['plan']}", {})
+    return {"plans":plans,"assignments":assignments,"report_titles": REPORTS, "user_reports": {k.removeprefix("user:"): v for k, v in rights.items() if k.startswith("user:")},"billing_enabled":False,
             "visibility_note": "Investigators never browse the imported datasets; they see dataset labels only for an address they "
                                "look up. Downloads and reports need the Pro plan. The Super Admin sees and downloads everything."}
 
@@ -283,6 +322,27 @@ def preview_plan_change(user_id: str, plan: str = Query(pattern="^(free|pro)$"),
                  "left_after": max(0, limits[m] - usage[m]["used"] - usage[m]["reserved"])} for m in METRICS}
     return {"email": member["email"], "from": now_plan, "to": plan, "change": "none" if plan == now_plan else "upgrade" if PLANS.index(plan) > PLANS.index(now_plan) else "downgrade", "usage": after,
             "downloads_now": CAPABILITIES[now_plan]["downloads_and_reports"], "downloads_after": CAPABILITIES[plan]["downloads_and_reports"], "what_happens": LIFECYCLE, "history": history}
+
+
+@admin_router.put("/reports/{kind}/{holder}")
+def set_report_rights(payload: ReportRights, kind: str = Path(pattern="^(plan|user)$"), holder: str = Path(min_length=1, max_length=64), user=Depends(require_roles(SUPER_ADMIN)), _step_up=Depends(require_recent_authentication)):
+    """Sets which of the two reports a plan or one person may download. No price and no payment belongs to it."""
+    now = datetime.now(timezone.utc).isoformat()
+    with connect() as db:
+        ensure_schema(db)
+        if kind == "plan" and holder not in PLANS:
+            raise HTTPException(status_code=404, detail="Unknown plan")
+        if kind == "user":
+            _member(db, holder, user)
+        key = f"{kind}:{holder}"
+        before = {r["report"]: bool(r["allowed"]) for r in db.execute("SELECT report, allowed FROM report_rights WHERE holder=?", (key,))}
+        for report, allowed in payload.model_dump().items():
+            if allowed is None:
+                db.execute("DELETE FROM report_rights WHERE holder=? AND report=?", (key, report))
+            else:
+                db.execute("INSERT INTO report_rights VALUES (?,?,?,?,?) ON CONFLICT(holder, report) DO UPDATE SET allowed=excluded.allowed, updated_at=excluded.updated_at, updated_by=excluded.updated_by", (key, report, int(allowed), now, user["email"]))
+        audit.record(db, "entitlements.report_rights_updated", actor=user, target_type=kind, target_id=holder, details={"from": before, "to": payload.model_dump()})
+    return {"kind": kind, "holder": holder, **payload.model_dump(), "updated_at": now}
 
 
 @admin_router.put("/{plan}")

@@ -62,7 +62,7 @@ def parse_lock(contents: str) -> dict[str, set[str]]:
 
 def discover_assets(root: Path) -> set[str]:
     result: set[str] = set()
-    for directory in ("frontend/vendor", "frontend/fonts"):
+    for directory in ("frontend/vendor", "frontend/fonts", "backend/app/fonts"):
         folder = root / directory
         if folder.exists():
             result.update(path.relative_to(root).as_posix() for path in folder.rglob("*") if path.is_file())

@@ -249,6 +249,27 @@ async def balance_and_history(adapter, address: str, pages: int, balance_seconds
     return result, items, coverage
 
 
+def assess_sample(*, network: str, address: str, family: str, real: list, summary: dict, coverage: dict, own_labels: list, cp_labels: dict, cp_screens: dict,
+                  screen: dict, stale: bool, complete: bool, trace_exposure: dict | None = None) -> tuple[dict, dict, dict]:
+    """Exposure, behaviour and risk score of one address from the transfers that were read. The wallet page and the screening both use it, so that they cannot disagree."""
+    cp_addrs = [c["address"] for c in summary["counterparties"]]
+    direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
+              for cp, s in cp_screens.items() if s["classification"] in ("Confirmed sanctions address match", "Potential match")]
+    historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
+    high_risk = [{"address": cp, "labels": [l["label"] for l in ls],
+                  "freeze_only": all(l.get("category") == risk.FREEZE for l in ls if l.get("category") in HIGH_RISK)} for cp, ls in cp_labels.items()
+                 if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
+    exposure = {"direct_sanctioned": direct, "direct_high_risk": high_risk, "historical_sanctioned": historical,
+                "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
+                "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
+                                   "No direct exposure found in sample" if cp_addrs and not stale and len(cp_addrs) <= 500 else "Insufficient data")}
+    beh = behaviour.analyse(real, address, family, network, complete=coverage.get("complete_history"))
+    score = risk.assess(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
+                        coverage={"transfers": len(real), "complete_history": complete}, counterparties=summary["counterparties"],
+                        last_seen=max((t["timestamp"] for t in real if t.get("timestamp")), default=None), trace_exposure=trace_exposure)
+    return exposure, beh, score
+
+
 async def build_profile(network: str, address: str, pages: int = 2, tenant_id: str = "default") -> dict:
     adapter = get_adapter(network)
     a = adapter.validate(address)
@@ -289,20 +310,11 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         mbal_labels = mbal_lookup(db, network, a)
         incident_matches = incidents.accepted_for_address(db, network, a) + incidents.accepted_for_addresses(db, network, cp_addrs, limit=50)
         incident_matches = list({m["id"]: m for m in incident_matches}.values())
-    direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
-              for cp, s in cp_screens.items() if s["classification"] in ("Confirmed sanctions address match", "Potential match")]
-    historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
-    high_risk = [{"address": cp, "labels": [l["label"] for l in ls],
-                  "freeze_only": all(l.get("category") == risk.FREEZE for l in ls if l.get("category") in HIGH_RISK)} for cp, ls in cp_labels.items()
-                 if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
     for c in result["counterparties"]:
         c["labels"], c["code"] = cp_labels.get(c["address"], []), address_index.short(network, c["address"])
         c["sanctions"] = cp_screens.get(c["address"], {}).get("classification")
-    exposure = {"direct_sanctioned": direct, "direct_high_risk": high_risk, "historical_sanctioned": historical,
-                "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
-                "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
-                                   "No direct exposure found in sample" if cp_addrs and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    beh = behaviour.analyse(real, a, adapter.family, network, complete=coverage.get("complete_history"))
+    exposure, beh, score = assess_sample(network=network, address=a, family=adapter.family, real=real, summary=summary, coverage=coverage, own_labels=own_labels, cp_labels=cp_labels,
+                                         cp_screens=cp_screens, screen=screen, stale=snapshot["stale"], complete=value_complete)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}
@@ -332,10 +344,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "destination_priority": funding.destination_priority(real, a, cp_labels, cp_screens),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
-        "risk": risk.assess(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
-                                 coverage={"transfers": len(real), "complete_history": value_complete},
-                                 counterparties=summary["counterparties"],
-                                 last_seen=max((t["timestamp"] for t in real if t.get("timestamp")), default=None)),
+        "risk": score,
         "history_notice": history_notice.assess(transfers=len(items), first_seen=summary["first_seen_in_sample"], last_seen=summary["last_seen_in_sample"],
                                                 complete_history=coverage.get("complete_history")),
         "data_freshness": data_freshness,

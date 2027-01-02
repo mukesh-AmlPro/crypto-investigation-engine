@@ -64,6 +64,9 @@ def test_screening_routes_are_blockchain_only():
                                     # transaction, deposit or withdrawal screening as a report; it screens nothing and
                                     # takes no person field (kind, screening_id and format only).
                                     "/api/v1/intel/screen/report/{kind}/{screening_id}",
+                                    # Reviewed 2027-01-03 (S7.21.16): collects a trace, related addresses and company records for
+                                    # the caller's own saved blockchain screening; it takes its kind and id only and no person field.
+                                    "/api/v1/intel/screen/advanced/{kind}/{screening_id}",
                                     # Reviewed 2026-12-19 (S7.21.08/.09): records the caller's decision on their own saved
                                     # blockchain screening and a colleague's approval; it screens nothing. The only email
                                     # taken is an approver who must be an active user of the caller's own organisation.

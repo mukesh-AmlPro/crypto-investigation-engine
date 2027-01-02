@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Check that an AMLPro case report was issued by AMLPro and not changed.">
+<meta name="description" content="Check that a report was issued by AMLPro and that the file is unchanged.">
 <meta name="theme-color" content="#050505">
 <title>AMLPro — Verify a report</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
@@ -40,8 +40,11 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 <!--site:header-->
 <main class="wrap">
 <h1>Verify an AMLPro report</h1>
-<p class="muted">Choose the report's JSON export. AMLPro recomputes its content SHA-256 from the report itself (so edits after export are caught) and checks the signature with AMLPro's published Ed25519 keys. A valid signature proves the report came from AMLPro and was not changed; it does not prove its findings are correct. For a PDF, compare the content SHA-256 and signature printed in it with the JSON export.</p>
-<div class="card"><input class="field" type="file" id="vFile" accept="application/json,.json" aria-label="Report JSON file"><div id="vMsg" class="msg" hidden></div></div>
+<p class="muted">Check that AMLPro issued a report and that the file you hold is unchanged. This says who issued it and when. It says nothing about the findings, and it never shows the address, the result or the customer.</p>
+<div class="card"><h2 style="border:0;margin:0;padding:0">By report number</h2><p class="muted">The number stands on the first page and in the code at the end of the report.</p>
+<form id="vForm" class="grid g2"><input class="field" id="vNumber" maxlength="24" autocomplete="off" spellcheck="false" placeholder="QSR-0123456789AB" aria-label="Report number" required><button class="btn" type="submit" style="justify-content:center">Check number</button></form><div id="vNumberMsg" class="msg" role="status" hidden></div></div>
+<div class="card"><h2 style="border:0;margin:0;padding:0">By file</h2><p class="muted">Choose the PDF, CSV or JSON file exactly as you received it. For a PDF or CSV your browser works out its fingerprint and sends only that. A JSON export is sent once, checked with its signature, and not stored.</p>
+<input class="field" type="file" id="vFile" accept="application/pdf,.pdf,text/csv,.csv,application/json,.json" aria-label="Report file"><div id="vMsg" class="msg" role="status" hidden></div></div>
 <div class="card" style="margin-top:14px"><h2>Published keys</h2><div id="vKeys" class="muted">Loading…</div></div>
 </main>
 <!--site:footer-->

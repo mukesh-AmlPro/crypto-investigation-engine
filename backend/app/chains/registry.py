@@ -72,6 +72,9 @@ def describe(network: str) -> dict:
         "id": a.id, "name": a.name, "symbol": a.symbol, "family": a.family, "decimals": a.decimals,
         "capabilities": caps, "implementation_status": implementation, "history_note": a.history_note,
         "sources": a.sources,
+        # Only EVM networks share one address format, so their number is what keeps two records of one address apart.
+        "chain_id": EVM_CONFIG[network][2] if network in EVM_CONFIG else None,
+        "chain_identifier": f"eip155:{EVM_CONFIG[network][2]}" if network in EVM_CONFIG else None,
     }
     from app.chains import chaingate
     if network in chaingate.SLUGS:

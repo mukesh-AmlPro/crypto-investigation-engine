@@ -49,6 +49,8 @@
       `<td>${e((r.reasons || []).concat(r.data_gaps || []).join(' '))}</td></tr>`).join('');
     return `<p><b>${d.direction === 'deposit' ? 'Deposit' : 'Withdrawal'} result:</b> ${badge(o.status)} ${review}</p>` +
       `<p><b>${e(o.action || '')}</b></p>` +
+      (d.check && globalThis.screeningCheck ? `<p class="hint">Score of ${link('addr', d.network, d.check.address)}${d.check.one_of > 1 ? ', the sender with the most serious result of ' + e(d.check.one_of) : ''}</p>` +
+        globalThis.screeningCheck.wallet(d.check, d.direction, d.saved && d.saved.id, h => link('tx', d.network, h)) : '') +
       (reasons.length ? `<p class="hint">${e(reasons.join(' '))}</p>` : '') +
       (d.direction === 'deposit' ? `<p class="hint">${link('tx', d.network, d.tx_hash)} · received by ${link('addr', d.network, d.address)}` +
         `${received ? ': ' + received : ''} · ${e(d.senders_found)} sender(s) found` +

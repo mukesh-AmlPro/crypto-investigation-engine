@@ -114,8 +114,8 @@ def validate_address(network: str = NETWORK, address: str = ADDRESS):
     try:
         normalised = validate(network, address)
     except InvalidAddress as exc:
-        return {"network": network, "address": address, "valid": False, "reason": str(exc)}
-    return {"network": network, "address": normalised, "valid": True,
+        return {"network": network, "address": address, "entered_address": address, "valid": False, "reason": str(exc)}
+    return {"network": network, "address": normalised, "entered_address": address.strip(), "valid": True,
             "validation": "format_only" if network in FORMAT_ONLY else "checksum_or_format"}
 
 

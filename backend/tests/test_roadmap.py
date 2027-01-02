@@ -146,7 +146,7 @@ def test_execution_matrix_preserves_scope_and_independent_subtask_evidence():
     assert rows["S12.16"]["parent"] is None
     registered = {row["id"]: row for row in matrix["registered_scope"]["entries"]}
     assert (matrix["registered_scope"]["item_count"], matrix["registered_scope"]["subtask_count"],
-            matrix["registered_scope"]["total"]) == (213, 343, 556)  # +S3.18.02, S10.8.02 (requirements audit 2027-01-01)
+            matrix["registered_scope"]["total"]) == (213, 349, 562)  # +S7.21.14 to .19 (owner order of the two reports 2027-01-02), +S3.18.02, S10.8.02 (requirements audit 2027-01-01)
     assert registered["S12.16.02"]["status"] == "IN PROGRESS"
     assert registered["S12.16.02"]["evidence_present"] is True
     parent["subtasks"].remove(child)
