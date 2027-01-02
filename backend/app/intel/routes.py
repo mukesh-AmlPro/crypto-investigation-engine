@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Upload
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app import audit
+from app import address_index, audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains.base import ChainError, current_provider_call_budget, now_iso
@@ -475,7 +475,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         dataset = sanctions.dataset_available(db)
         matches = incidents.accepted_for_tx_hash(db, network, tx_hash) + incidents.accepted_for_addresses(db, network, parties)
     tx["incident_matches"] = list({m["id"]: m for m in matches}.values())
-    tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
+    tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, []), "code": address_index.short(network, p)} for p in parties]
     if not dataset:  # without a loaded list no address was screened, so nothing may read as checked
         screens = {p: {"classification": "Insufficient data"} for p in parties}
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties, incomplete=risk.transfers_unknown(tx),
@@ -571,11 +571,11 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
     if not dataset:
         screens = {x: "Insufficient data" for x in addrs}
     for c in cps:
-        c["labels"] = labels.get(c["address"], [])
+        c["labels"], c["code"] = labels.get(c["address"], []), address_index.short(network, c["address"])
         c["sanctions"] = screens.get(c["address"])
     return {"network": network, "address": a, "generated_at": now_iso(), "labels": labels.get(a, []),
             "sanctions": screens[a], "sanctions_dataset": dataset, "transfers": items, "counterparties": cps,
-            "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x)} for x in addrs},
+            "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x), **({"code": code} if (code := address_index.short(network, x)) else {})} for x in addrs},
             "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
             "coverage_note": (page.get("coverage_note") or adapter.history_note)
             + (f" {spam_hidden} suspected spam transfer(s) (zero-value, dust or fake token) are hidden."

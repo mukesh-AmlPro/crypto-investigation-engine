@@ -5,6 +5,7 @@ import time
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 
+from app import address_index
 from app.chains import replaced
 from app.chains.base import CACHE, ChainError, NotSupported, RepeatedRows, address_key, now_iso, read_lists
 from app.chains.registry import get_adapter
@@ -295,7 +296,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                   "freeze_only": all(l.get("category") == risk.FREEZE for l in ls if l.get("category") in HIGH_RISK)} for cp, ls in cp_labels.items()
                  if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
     for c in result["counterparties"]:
-        c["labels"] = cp_labels.get(c["address"], [])
+        c["labels"], c["code"] = cp_labels.get(c["address"], []), address_index.short(network, c["address"])
         c["sanctions"] = cp_screens.get(c["address"], {}).get("classification")
     exposure = {"direct_sanctioned": direct, "direct_high_risk": high_risk, "historical_sanctioned": historical,
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
@@ -317,7 +318,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "source_retrievals": source_retrievals,
     }
     result.update({
-        "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
+        "labels": own_labels, "contract_type": address_index.find(network, a), "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "behaviour_profile": dna.profile(real, a),
         "timing": timing.view(real),   # S3.18.02: 7×24 UTC grid and gap statistics per transfer or transaction
         "time_view": wallet_time.view(real, a, value_complete),

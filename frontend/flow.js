@@ -103,7 +103,7 @@ function fcEnsureNode(net, address, near, dir) {
       if (!taken.some(t => Math.abs(t - cand) < FC_ROW - 4)) { y = cand; break; } }
   }
   const info = fcInfo(net, address);
-  const n = {id, net, address, x, y, labels: info.labels || [], sanctions: info.sanctions || null, color: '', note: '', alias: ''};
+  const n = {id, net, address, x, y, labels: info.labels || [], code: info.code || null, sanctions: info.sanctions || null, color: '', note: '', alias: ''};
   FC.nodes.set(id, n); return n;
 }
 function fcInfo(net, address) {
@@ -144,8 +144,8 @@ async function fcLoad(id, more) {
   const d = fcNormalise(await api(`/api/v1/intel/flow/${net}/${encodeURIComponent(address)}${q}`));
   if (c && more) { c.transfers = c.transfers.concat(fcTwins(d.transfers, c.transfers)); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.spam_hidden = (c.spam_hidden || 0) + (d.spam_hidden || 0); c.pages++; }
   else FC.cache.set(id, {...d, transfers: fcTwins(d.transfers), pages: 1});
-  const n = FC.nodes.get(id); if (n) { n.labels = d.labels; n.sanctions = d.sanctions; }
-  for (const [a, info] of Object.entries(d.node_info || {})) { const m = FC.nodes.get(nid(net, a)); if (m) { m.labels = info.labels; m.sanctions = info.sanctions; } }
+  const n = FC.nodes.get(id); if (n) { n.labels = d.labels; n.sanctions = d.sanctions; n.code = ((d.node_info || {})[n.address] || n).code || null; }
+  for (const [a, info] of Object.entries(d.node_info || {})) { const m = FC.nodes.get(nid(net, a)); if (m) { m.labels = info.labels; m.sanctions = info.sanctions; m.code = info.code || null; } }
   setFcStatus(''); return FC.cache.get(id);
 }
 
@@ -450,13 +450,13 @@ function fcDrawGraph() {
     const cls = ['fcn', a === FC.seed ? 'seed' : '', fcNodeClass(n), fcIsBridge(n) ? 'bridge' : '', FC.sel === a ? 'sel' : '', FC.multi.has(a) ? 'msel' : '',
       FC.hl ? (FC.hl.nodes.has(a) ? 'hl' : FC.hl.seen?.has(a) ? '' : 'fc-dim') : (!FC.hl && FC.hlMode === 'risk' && !['bad', 'risk'].includes(fcNodeClass(n)) && a !== FC.seed ? 'fc-dim' : '')].join(' ');
     const fill = n.color ? ` style="fill:${escapeHtml(n.color)}"` : '';
-    const sub = (n.alias || (n.labels || []).length) ? short(n.address) : (n.sanctions && !/No match|Insufficient/.test(n.sanctions) ? n.sanctions : netName(n.net));
+    const sub = (n.alias || (n.labels || []).length) ? short(n.address) : (n.sanctions && !/No match|Insufficient/.test(n.sanctions) ? n.sanctions : n.code ? `${n.code.title} · ${netName(n.net)}` : netName(n.net));
     const name = `${fcTitle(n)} · ${netName(n.net)} · ${n.address}`;
     ns += `<g class="${cls}" data-node="${escapeHtml(a)}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}" transform="translate(${n.x},${n.y})"><rect class="card" x="${-FC_W / 2}" y="${-FC_H / 2}" width="${FC_W}" height="${FC_H}" rx="11"${fill}></rect>` +
       `<circle cx="${-FC_W / 2 + 20}" cy="0" r="12" fill="${n.net === FC.net ? '#f2b544' : '#c79bff'}"></circle><text class="sym" x="${-FC_W / 2 + 20}" y="3" text-anchor="middle">${escapeHtml(fcSym(n.net))}</text>` +
       `<text class="t1" x="${-FC_W / 2 + 40}" y="-4">${escapeHtml(fcTitle(n).slice(0, 22))}</text><text class="t2" x="${-FC_W / 2 + 40}" y="13">${escapeHtml(String(sub).slice(0, 26))}</text>` +
       (fcNodeClass(n) === 'bad' ? `<text class="flag" x="${FC_W / 2 - 16}" y="-6">⚠</text>` : fcIsBridge(n) ? `<text class="flag br" x="${FC_W / 2 - 18}" y="-6">⇄</text>` : '') + (n.note ? `<text class="note" x="${FC_W / 2 - 16}" y="16">✎</text>` : '') + (FC.collapsed.has(a) ? `<text class="col" x="${FC_W / 2 - 4}" y="4" text-anchor="end" transform="translate(16,0)">⊕</text>` : '') +
-      `<title>${escapeHtml(netName(n.net) + ': ' + n.address + (n.sanctions ? '\nSanctions: ' + n.sanctions : '') + (n.labels || []).map(l => '\n' + l.label + ' (' + l.source + ')').join('') + (n.note ? '\nNote: ' + n.note : ''))}</title></g>`;
+      `<title>${escapeHtml(netName(n.net) + ': ' + n.address + (n.sanctions ? '\nSanctions: ' + n.sanctions : '') + (n.code ? '\nContract type: ' + n.code.title : '') + (n.labels || []).map(l => '\n' + l.label + ' (' + l.source + ')').join('') + (n.note ? '\nNote: ' + n.note : ''))}</title></g>`;
   });
   $('fcEdges').innerHTML = es; $('fcNodes').innerHTML = ns + fcMemosSvg();
   if (focus) fcRestoreGraphFocus(focus.dataset.node, focus.dataset.edge);
@@ -578,7 +578,7 @@ function fcCloseEvidence() {
 async function fcSelectNode(id) {
   FC.sel = id; FC.selEdge = null; fcRender(); const n = FC.nodes.get(id), a = n.address; const p = $('fcPanel'); fcToggleDrawer(true);
   const head = () => `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(n))}</h2><small>${escapeHtml(netName(n.net))}</small><br><small class="mono">${escapeHtml(a)}</small></div><button class="btn secondary" data-fc="close">✕</button></div>
-    <p><span class="${sancClass(n.sanctions)}">${escapeHtml(n.sanctions || 'Not screened yet')}</span> ${(n.labels || []).map(l => `<span class="badge b-warn" title="${escapeHtml(l.classification + ' · ' + l.source + (l.source_url ? ' · ' + l.source_url : ''))}">${escapeHtml(l.label)}</span>`).join(' ')}</p>`;
+    <p><span class="${sancClass(n.sanctions)}">${escapeHtml(n.sanctions || 'Not screened yet')}</span> ${(n.labels || []).map(l => `<span class="badge b-warn" title="${escapeHtml(l.classification + ' · ' + l.source + (l.source_url ? ' · ' + l.source_url : ''))}">${escapeHtml(l.label)}</span>`).join(' ')} ${codeBadge(n.code)}</p>${n.code ? `<p class="hint">${escapeHtml(n.code.meaning)}${n.code.shared_funds ? ' The money of many people is pooled here.' : ''}</p>` : ''}`;
   p.innerHTML = head() + '<p class="hint">Retrieving transfers…</p>';
   let d; try { d = await fcLoad(id); } catch (e) { if (FC.sel === id) p.innerHTML = head() + `<div class="message error">${escapeHtml(e.message)}</div>` + fcBridgeTools(n) + fcNodeTools(n); return; }
   if (FC.sel !== id) return; fcRender();
@@ -597,7 +597,7 @@ async function fcSelectNode(id) {
     list.map((t, i) => { const inc = t.to_address === a, cp = inc ? t.from_address : t.to_address, on = FC.tx.has(fcKey({...t, net: n.net})); const info = fcInfo(n.net, cp);
       const cpn = FC.nodes.get(nid(n.net, cp)) || {address: cp, labels: info.labels || []};
       return `<div class="fc-item ${on ? 'on' : ''}"><input type="checkbox" data-fci="${i}" ${on ? 'checked disabled' : ''}><span class="fc-dir ${inc ? 'fc-in' : 'fc-out'}">${inc ? 'IN' : 'OUT'}</span>` +
-        `<span><b>${escapeHtml(fcAmt(fcNum(t.amount)))} ${escapeHtml(t.asset)}</b><br><span class="mono" title="${escapeHtml(cp || '')}">${escapeHtml(fcTitle(cpn))}</span>${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}${(info.labels || []).some(l => l.category === 'bridge') ? ' <span class="badge b-warn">bridge</span>' : ''}</span>` +
+        `<span><b>${escapeHtml(fcAmt(fcNum(t.amount)))} ${escapeHtml(t.asset)}</b><br><span class="mono" title="${escapeHtml(cp || '')}">${escapeHtml(fcTitle(cpn))}</span>${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}${(info.labels || []).some(l => l.category === 'bridge') ? ' <span class="badge b-warn">bridge</span>' : ''} ${codeBadge(info.code)}</span>` +
         `<span class="hint" style="text-align:right">${escapeHtml(t.timestamp ? new Date(t.timestamp).toLocaleDateString() : '')}<br>${txLink(n.net, t.tx_hash)}</span></div>`; }).join('') +
     (matching.length > list.length ? `<p class="hint">Showing the first ${list.length} of ${matching.length} transfers.</p>` : '') +
     (list.length ? '' : '<p class="hint">No transfers in this direction in the retrieved sample.</p>'))) +
@@ -720,7 +720,7 @@ function fcRelatedHtml(n, d, filter) {
       return `<div class="fc-item ${shown ? 'on' : ''}"><button class="btn ${shown ? 'secondary' : ''}" type="button" data-fcrel="${escapeHtml(r.address)}" title="${shown ? 'Remove from canvas' : 'Add to canvas'}" aria-label="${shown ? 'Remove' : 'Add'} ${escapeHtml(title)}">${shown ? '✓' : '+'}</button>` +
         `<span class="fc-dir ${r.in && !r.out ? 'fc-in' : 'fc-out'}">${dir}</span>` +
         `<span>${node ? `<a href="#" data-fcgo="${escapeHtml(cid)}">${escapeHtml(title)}</a>` : `<span class="mono" title="${escapeHtml(r.address)}">${escapeHtml(title)}</span>`}` +
-        `${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}<br><span class="hint">${escapeHtml(assets)}</span></span>` +
+        `${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''} ${codeBadge(info.code)}<br><span class="hint">${escapeHtml(assets)}</span></span>` +
         `<span class="hint" style="text-align:right">${r.in + r.out} transfer${r.in + r.out === 1 ? '' : 's'}<br>${escapeHtml(r.last ? new Date(r.last).toLocaleDateString() : '')}</span></div>`;
     }).join('');
 }
@@ -1059,13 +1059,13 @@ async function openCanvasFromTx(net, hash) {
     if (!transfers.length) return notify('This transaction has no address-to-address transfers to draw.', 'error');
     FC.net = net; FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.hl = null;
     const sender = t.from || transfers[0].from_address; const root = fcEnsureNode(net, sender); FC.seed = root.id;
-    FC.cache.set('tx|' + hash, {network: net, transfers: [], counterparties: [], node_info: Object.fromEntries((t.parties || []).map(q => [q.address, {labels: q.labels, sanctions: q.sanctions}]))});
+    FC.cache.set('tx|' + hash, {network: net, transfers: [], counterparties: [], node_info: Object.fromEntries((t.parties || []).map(q => [q.address, {labels: q.labels, sanctions: q.sanctions, code: q.code}]))});
     transfers.forEach(x => {
       const tr = fcTransfer(net, x, {...t, tx_hash: t.tx_hash || hash});
       fcEnsureNode(net, tr.from_address, root, 'in'); fcEnsureNode(net, tr.to_address, root, 'out');
       FC.tx.set(fcKey(tr), tr);
     });
-    FC.nodes.forEach(n => { const i = fcInfo(net, n.address); if (i.labels) { n.labels = i.labels; n.sanctions = i.sanctions; } });
+    FC.nodes.forEach(n => { const i = fcInfo(net, n.address); if (i.labels) { n.labels = i.labels; n.sanctions = i.sanctions; n.code = i.code || null; } });
     fcLayout(); FC.undo = []; notify(`Transaction ${short(hash)}: ${transfers.length} transfer(s). Click any address to keep tracing.`, 'success');
   } catch (err) { setFcStatus(''); notify(err.message, 'error'); }
 }

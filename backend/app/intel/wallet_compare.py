@@ -9,6 +9,7 @@ from collections import defaultdict
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from app import address_index
 from app.auth import get_current_user
 from app.chains.base import ChainError, SourceUnavailable, now_iso
 from app.chains.registry import get_adapter
@@ -30,7 +31,7 @@ RULES = {
     "unknown": "The history of one of the two was not read."}
 NOTES = (
     "A lead says where to look. No level here means that one person controls both wallets.",
-    "Known services (exchanges, bridges, protocols and others with a label) serve many unrelated people, so sharing one is not a lead. A service without a label can look like an ordinary counterparty.",
+    "Known services (exchanges, bridges, protocols and others with a label) and contracts that anyone can use (tokens, pools, routers, known by their code) serve many unrelated people, so sharing one is not a lead. A service without a label can look like an ordinary counterparty.",
     "Only the newest pages of each history are compared. Older contacts are missing, so \"nothing shared\" is not proof that nothing is shared.")
 
 
@@ -77,10 +78,10 @@ async def compare(network: str, addresses: list[str], tenant_id: str = "default"
         labels = labels_for(db, network, everyone, tenant_id)
         loaded = sanctions.dataset_available(db)
         screens = {o: sanctions.screen_address(db, network, o) for o in [*wallets, *both[:500]]}
-    service = lambda a: any(x.get("category") in SERVICE_CATEGORIES for x in labels.get(a, []))
+    service = lambda a: any(x.get("category") in SERVICE_CATEGORIES for x in labels.get(a, [])) or address_index.is_program(network, a)
     named = lambda a: [{k: x.get(k) for k in ("label", "category", "classification", "source")} for x in labels.get(a, [])][:5]
     funder = {a: funding.first_funder(w["items"], a, w["complete"], labels, {}) for a, w in read.items()}
-    shared = [{"address": o, "service": service(o), "labels": named(o), "sanctions": screens[o]["classification"] if loaded and o in screens else "not checked",
+    shared = [{"address": o, "service": service(o), "labels": named(o), "code": address_index.short(network, o), "sanctions": screens[o]["classification"] if loaded and o in screens else "not checked",
                "wallets": [{"address": a, **{k: read[a]["met"][o][k] for k in ("in", "out", "first", "last")}} for a in where[o]]} for o in both]
     shared.sort(key=lambda s: (s["service"], -len(s["wallets"]), -sum(w["in"] + w["out"] for w in s["wallets"]), s["address"]))
     pairs = []
@@ -119,7 +120,7 @@ async def compare(network: str, addresses: list[str], tenant_id: str = "default"
     return {"network": network, "wallets": [{"address": a, "read": a in read, "labels": named(a), "sanctions": screens[a]["classification"] if loaded else "not checked", **({} if a not in read else {
                 "transfers": read[a]["transfers"], "whole_history": read[a]["complete"], "problem": read[a]["error"], "first_day": (read[a]["days"] or [None])[0], "last_day": (read[a]["days"] or [None])[-1],
                 "active_days": len(read[a]["days"]), "counterparties": len(read[a]["met"]), "first_funder": funder[a], "source": read[a]["source"],
-                "services": [{"address": o, "labels": named(o), "in": c["in"], "out": c["out"]} for o, c in read[a]["met"].items() if service(o)][:20]})} for a in wallets],
+                "services": [{"address": o, "labels": named(o), "in": c["in"], "out": c["out"]} for o, c in read[a]["met"].items() if labels.get(o) and service(o)][:20]})} for a in wallets],
             "pairs": pairs, "shared": shared[:MAX_SHARED], "shared_omitted": max(0, len(shared) - MAX_SHARED), "not_read": missing, "sanctions_checked": loaded, "rules": RULES, "steps_rule": step_similarity.RULE, "notes": [*NOTES, step_similarity.NOTE],
             "retrieved_at": now_iso()}
 

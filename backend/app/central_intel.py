@@ -7,6 +7,7 @@ Evidence is kept in separate layers and never mixed:
 - official_sanctions: exact matches against official government lists (OFAC SDN, UK Sanctions List);
 - attributed_labels: labels with a recorded source and classification (GraphSense, BitcoinHeist, curated packs, analysts);
 - unverified_intelligence: research labels whose rights or provenance are unverified (MBAL), never a sanctions match;
+- technical_classification: the contract type, read from the code of the address (address_index), never an owner;
 - research_observations: an address seen in a study, with no label (BitcoinHeist observations, SolRPDS Solana tokens);
 - workspace: the caller's own private tiers and entity groups.
 
@@ -21,6 +22,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from app import address_index
 from app.chains.evm_config import EVM_CONFIG
 from app.db import connect
 from app.intel.labels import CURRENT_LABEL
@@ -43,6 +45,8 @@ POLICY = {
                                           "licence": "Montreal labels CC BY 4.0; Padua and Princeton labels: permission requested"},
     "MBAL": {"layer": "unverified_intelligence", "investigator_search": "exact address", "export": False,
              "commercial_use": "pending (no licence published)", "licence": "Not stated by the publisher; rights unverified"},
+    "AWS Public Blockchain Data": {"layer": "technical_classification", "investigator_search": "exact address", "export": True,
+                                   "commercial_use": "allowed", "licence": "MIT No Attribution"},
     "BitcoinHeist observations": {"layer": "research_observations", "investigator_search": "exact address", "export": False,
                                   "commercial_use": "allowed (CC BY 4.0)", "licence": "CC BY 4.0"},
     "SolRPDS study": {"layer": "research_observations", "investigator_search": "exact address", "export": False,
@@ -81,7 +85,7 @@ def lookup(db, network: str, address: str, tenant: str | None = None, *, for_exp
     from app.intel.labels import labels_for
     a = norm(network, address)
     out = {"network": network, "address": a, "official_sanctions": [], "attributed_labels": [], "unverified_intelligence": [],
-           "research_observations": [], "workspace": {}}
+           "technical_classification": [], "research_observations": [], "workspace": {}}
     sc = sanctions.screen_address(db, network, a)
     if sc.get("classification") in ("Confirmed sanctions address match", "Potential match"):
         out["official_sanctions"] = [{"list": m.get("source"), "entity": m.get("entity_name"), "programs": m.get("programs"),
@@ -97,6 +101,8 @@ def lookup(db, network: str, address: str, tenant: str | None = None, *, for_exp
                                          "classification": l.get("classification"),
                                          "confidence": confidence(l.get("classification"), l.get("confidence")),
                                          "licence": pol["licence"], "exportable": pol["export"]})
+    if typed := address_index.find(network, a):
+        out["technical_classification"] = [{**typed, "licence": typed["source"]["licence"], "exportable": True}]
     if not for_export:
         from app.intel.mbal_import import lookup as mbal_lookup
         for m in mbal_lookup(db, network, a):
@@ -124,6 +130,7 @@ def lookup(db, network: str, address: str, tenant: str | None = None, *, for_exp
                       "attributed_labels": len(out["attributed_labels"]),
                       "unverified_labels": len(out["unverified_intelligence"]),
                       "research_observations": len(out["research_observations"]),
+                      "contract_type": out["technical_classification"][0]["title"] if out["technical_classification"] else None,
                       "highest_confidence": next((c for c in ("high", "medium", "low") if any(x["confidence"] == c for x in out["attributed_labels"])), None)}
     out["note"] = ("Layers are kept apart: only official_sanctions are sanctions matches. Labels are leads, not proof; "
                    "no result does not mean safe.")
@@ -164,23 +171,91 @@ SHARED_LABELS = f"""SELECT network,
     AND classification<>'USER-ADDED NOTE' AND trim(network)<>'' AND trim(address)<>''"""
 
 
-def _union_sql(tables: set) -> str:
+TARGET, STRETCH = 250_000_000, 1_000_000_000  # owner's targets: classified addresses, and observed ones for research
+ILLICIT = ("sanctioned", "mixer", "scam", "ransomware", "darknet", "hack", "law-enforcement-seizure")
+ORDINARY = ("exchange", "bridge", "defi", "custodian", "merchant")
+TIERS = (  # every observed address is either classified or unknown; the others are parts of "classified" and are never added to it
+    ("observed", "Observed", None, "Every network and address once, whatever is known about it. Nothing is said about its owner."),
+    ("unknown", "Unknown", "observed", "Observed, and no record names a category. Unknown does not mean safe, suspicious or criminal."),
+    ("classified", "Classified", "observed", "At least one record names a category."),
+    ("classified_usable", "Classified by an approved label", "classified", "The category comes from an approved shared label with a recorded source."),
+    ("classified_by_code", "Contract type read from its code", "classified", "The address is a contract, and its type was read from the code in open blockchain data. It is a technical fact, not an owner. Some of these addresses also hold a label."),
+    ("classified_research_only", "Classified in research data only", "classified", "Only the MBAL research set names a category. Its rights and sources are not verified, so it is a lead."),
+    ("entity_attributed", "Linked to a named entity", "classified_usable", "An approved label names the exchange, protocol, person or group."),
+    ("evidence_verified", "Entity verified with a reference", "entity_attributed", "The label is officially confirmed or independently verified and holds a source with a reference."),
+)
+
+
+def _union_sql(tables: set, mbal_named: str = "0", mbal_entity: str = "0") -> str:
+    """One row per record: layer, strength of its reference, and whether it names a category (named), an entity, or is only inferred (guess).
+    bad and good: an illicit or an ordinary business category. mbal_named and mbal_entity are conditions on the coded MBAL columns."""
     parts = []
     if "address_labels" in tables:
+        marks = lambda names: ",".join(f"'{x}'" for x in names)  # noqa: E731
         parts.append(f"""SELECT network AS n, address AS a, 'labels' AS layer,
             CASE WHEN classification IN ('OFFICIALLY CONFIRMED','INDEPENDENTLY VERIFIED')
                  THEN CASE WHEN trim(source)<>'' AND (trim(evidence_reference)<>'' OR trim(source_url)<>'')
                            THEN 2 ELSE 1 END
-                 ELSE 0 END AS verified
+                 ELSE 0 END AS verified,
+            category NOT IN ('other','') AS named, trim(entity)<>'' AS entity, classification='HEURISTIC' AS guess,
+            category IN ({marks(ILLICIT)}) AS bad, category IN ({marks(ORDINARY)}) AS good
             FROM ({SHARED_LABELS})""")
     if "mbal_labels" in tables:
         parts.append("SELECT CASE net WHEN 1 THEN 'ethereum' WHEN 2 THEN 'bitcoin' WHEN 3 THEN 'bnb-smart-chain' WHEN 4 THEN 'polygon' "
                      "WHEN 5 THEN 'avalanche-c' END, CASE WHEN typeof(address)='blob' THEN '0x'||lower(hex(address)) ELSE address END, "
-                     "'unverified', 0 FROM mbal_labels")
+                     f"'unverified', 0, {mbal_named}, {mbal_entity}, 0, 0, 0 FROM mbal_labels")
     if "bitcoinheist_observed" in tables:
         parts.append("SELECT 'bitcoin', CASE WHEN address LIKE 'bc1%' THEN lower(address) ELSE address END, "
-                     "'research', 0 FROM bitcoinheist_observed")
+                     "'research', 0, 0, 0, 0, 0, 0 FROM bitcoinheist_observed")
     return " UNION ALL ".join(parts)
+
+
+def _mbal_conditions(db, tables: set) -> tuple[str, str]:
+    """MBAL keeps its texts in a dictionary. An entry without a category or a name is no classification."""
+    if "mbal_dict" not in tables:
+        return "0", "0"
+    from app.intel.mbal_import import _categories
+    empty = {"", "none", "unknown", "other", "null", "nan", "unlabeled", "unlabelled"}
+    named = [r[0] for r in db.execute("SELECT id, value FROM mbal_dict WHERE kind='cat'") if {c.lower() for c in _categories(r[1])} - empty]
+    nameless = [r[0] for r in db.execute("SELECT id, value FROM mbal_dict WHERE kind='ent'") if str(r[1]).strip().lower() in empty]
+    return f"cat IN ({','.join(map(str, named)) or 'NULL'})", f"ent NOT IN ({','.join(map(str, nameless)) or -1})"
+
+
+def _tiers(db, tables: set, observed: int, counts: dict, sanctions: dict, typed: dict) -> dict:
+    """The counts of the owner's tiers, with what each is a part of, and the records that are in none of them.
+
+    typed: contracts of the address index, and how many of the addresses in the database are among them (all, with a category, with an approved label)."""
+    classified = counts["classified"] + typed["records"] - typed["classified"]
+    usable = counts["classified_usable"] + typed["records"] - typed["classified_usable"]
+    values = {"observed": observed, "unknown": observed - classified, "classified": classified, "classified_usable": counts["classified_usable"], "classified_by_code": typed["records"],
+              "classified_research_only": classified - usable, "entity_attributed": counts["entity_attributed"], "evidence_verified": counts["evidence_verified"]}
+    one = lambda sql: db.execute(sql).fetchone()[0]  # noqa: E731
+    beside = {"heuristic_only": counts["heuristic_only"], "conflicting": counts["conflicting"], "research_only": counts["research_only"],
+              "quarantined_records": one("SELECT COUNT(*) FROM mbal_quarantine") if "mbal_quarantine" in tables else 0,
+              "expired_or_withdrawn_labels": one(f"SELECT COUNT(*) FROM address_labels WHERE tenant_id IS NULL AND NOT ({CURRENT_LABEL})") if "address_labels" in tables else 0,
+              "official_sanctions_matches": sum(sanctions.values())}
+    return {"tiers": [{"id": k, "name": name, "part_of": part, "meaning": meaning, "addresses": values[k]} for k, name, part, meaning in TIERS], "beside": beside,
+            "code_index": {"editions": typed["editions"], "addresses": typed["records"], "without_use": typed["without_use"], "sampled": typed["sampled"]},
+            "target": {"classified": TARGET, "reached_percent": round(100 * classified / TARGET, 2), "usable_percent": round(100 * usable / TARGET, 2), "observed_research": STRETCH},
+            "note": "Classified and unknown together are all observed addresses. Every other row is a part of the row that it names; adding them up would count addresses twice. Records are counted, not owners."
+                    + (f" How many contracts are also in the database was read from one in {typed['sampled']} addresses, so the totals are close, not exact." if typed["sampled"] > 1 else "")}
+
+
+SAMPLE_ROWS = 300_000   # addresses of the database that are looked up in the index at a recount
+
+
+def _index_overlap(db, tables: set, indexes: dict):
+    """An SQL function that says whether an address of the database is in the address index. In a large database it looks at one address in N and counts it N times."""
+    rows = sum(db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("address_labels", "mbal_labels") if t in tables) if indexes else 0
+    every = max(1, rows // SAMPLE_ROWS)
+
+    def typed(network, address):
+        index = indexes.get(network)
+        if index is None or not address_index.ADDRESS.match(address or "") or (every > 1 and address_index.key_of(address) % every):
+            return 0
+        return every if index.has(address) else 0
+    db.create_function("in_index", 2, typed, deterministic=True)
+    return every
 
 
 def compute() -> dict:
@@ -190,31 +265,52 @@ def compute() -> dict:
     with connect() as db:
         db.execute("PRAGMA temp_store=FILE")
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        union = _union_sql(tables)
+        union = _union_sql(tables, *_mbal_conditions(db, tables))
+        indexes = address_index.load()
+        index_info = {name: index.summary() for name, index in indexes.items()}
+        typed = {"sampled": _index_overlap(db, tables, indexes), "records": sum(i["addresses"] for i in index_info.values()), "all": 0, "classified": 0, "classified_usable": 0,
+                 "editions": {name: i["as_of"] for name, i in index_info.items()},
+                 "without_use": sum(k["addresses"] for i in index_info.values() for k in i["kinds"] if k["kind"] in ("empty", "gas-storage"))}
+        counts = dict.fromkeys(("classified", "classified_usable", "entity_attributed", "evidence_verified", "heuristic_only", "conflicting", "research_only"), 0)
         per_net = {}
         layers_per_net = {}
         verified = referenced = label_rows = overlap = 0
         if union:
             # One grouping of the union replaces two disk sorts. A pair may occur in many layers
             # or carry several classifications, but has only one strongest reference status.
-            query = f"""WITH records(n, a, layer, verified) AS ({union}),
+            query = f"""WITH records(n, a, layer, verified, named, entity, guess, bad, good) AS ({union}),
                 pairs AS (
                     SELECT n, a, SUM(layer='labels') AS labels, MAX(layer='unverified') AS unverified,
-                           MAX(layer='research') AS research, MAX(verified) AS strongest
+                           MAX(layer='research') AS research, MAX(verified) AS strongest,
+                           MAX(named) AS named, MAX(named AND layer='labels') AS usable, MAX(named AND entity AND layer='labels') AS owned,
+                           MAX(named AND entity AND verified=2) AS proven, MIN(CASE WHEN layer='labels' THEN guess END) AS guessed, MAX(bad)=1 AND MAX(good)=1 AS disputed,
+                           in_index(n, a) AS typed
                     FROM records WHERE n IS NOT NULL AND a IS NOT NULL AND a<>''
                     GROUP BY n, a
                 )
                 SELECT n, COUNT(*), SUM(labels>0), SUM(unverified), SUM(research), SUM(labels),
-                       SUM(strongest>0), SUM(strongest=2), SUM((labels>0)+unverified+research>1)
+                       SUM(strongest>0), SUM(strongest=2), SUM((labels>0)+unverified+research>1),
+                       SUM(named), SUM(usable), SUM(owned), SUM(proven), SUM(COALESCE(guessed, 0) AND NOT unverified), SUM(disputed), SUM(labels=0),
+                       SUM(typed), SUM(named*typed), SUM(usable*typed)
                 FROM pairs GROUP BY n ORDER BY 2 DESC, n"""
-            for network, total, labelled, unverified, research, rows, strong, cited, shared in db.execute(query):
+            for network, total, labelled, unverified, research, rows, strong, cited, shared, *parts in db.execute(query):
                 per_net[network] = total
+                *parts, both, both_named, both_usable = parts
+                for name, value in zip(counts, parts):
+                    counts[name] += value or 0
+                per_net[network] -= both or 0
+                typed["all"] += both or 0
+                typed["classified"] += both_named or 0
+                typed["classified_usable"] += both_usable or 0
                 layers = {"labels": labelled, "unverified": unverified, "research": research}
                 layers_per_net[network] = {k: v for k, v in layers.items() if v}
                 label_rows += rows
                 verified += strong
                 referenced += cited
                 overlap += shared
+        for name, info in index_info.items():
+            per_net[name] = per_net.get(name, 0) + info["addresses"]
+            layers_per_net.setdefault(name, {})["code"] = info["addresses"]
         layer_totals = {}
         for net in layers_per_net.values():
             for k, v in net.items():
@@ -225,7 +321,8 @@ def compute() -> dict:
                 "unique_addresses_by_layer": layer_totals, "official_sanctions_unique_addresses": sanc,
                 "shared_label_records": label_rows, "multi_layer_addresses": overlap,
                 "verified_label_addresses": verified, "referenced_verified_addresses": referenced,
-                "note": "Each network and address counts once across current approved shared labels, MBAL and research. "
+                "tiers": _tiers(db, tables, sum(per_net.values()), counts, sanc, typed),
+                "note": "Each network and address counts once across current approved shared labels, MBAL, research and the index of contract types. "
                         "Addresses can appear in multiple layers. Only confirmed or independently verified shared labels "
                         "count toward the verified subset. A recorded reference does not establish reuse rights."}
         secs = round(time.time() - t0, 1)
@@ -266,3 +363,11 @@ def recount_background() -> bool:
 
 def recount_running() -> bool:
     return _state["running"]
+
+
+def index_ready() -> None:
+    """Count again when the address index holds another edition than the last count."""
+    with connect() as db:
+        last = latest(db)
+    if last and ((last.get("tiers") or {}).get("code_index") or {}).get("editions", {}) != {name: index.as_of for name, index in address_index.load().items()}:
+        recount_background()
