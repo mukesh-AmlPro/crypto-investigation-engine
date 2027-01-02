@@ -113,7 +113,7 @@ test('a research observation is shown to the investigator in words', async () =>
 test('tiers name what each is a part of, the target honestly, and what does not fit', () => {
   const tier = (id, name, part_of, addresses) => ({id, name, part_of, addresses, meaning: `meaning of ${id}`});
   const data = {tiers: {target: {classified: 250000000, reached_percent: 44.21, usable_percent: 44.2}, note: 'Records are counted, not owners.',
-    beside: {heuristic_only: 3, conflicting: 2, official_sanctions_matches: 7}, tiers: [tier('observed', 'Observed', null, 120), tier('unknown', 'Unknown', 'observed', 20), tier('classified', 'Classified', 'observed', 100)]},
+    code_index: {without_use: 31}, beside: {heuristic_only: 3, conflicting: 2, official_sanctions_matches: 7}, tiers: [tier('observed', 'Observed', null, 120), tier('unknown', 'Unknown', 'observed', 20), tier('classified', 'Classified', 'observed', 100)]},
     storage: {available: true, bytes_per_address: 70.5, volume: {usable: 2e8, total: 5e8}, note: 'A larger volume costs money.', goals: [{addresses: 250000000, more_bytes: 3.5e10, fits: false, short_by: 3.48e10}]},
     index: {not_found_means: 'can be a wallet', limits: 'never an owner', files: [{network: 'ton', status: 'loading', done_bytes: 1, total_bytes: 4}, {network: 'x<b>', status: 'refused', reason: 'limit <i>'}],
       indexes: [{network: 'ethereum', addresses: 100, programs: 9, as_of: '2027-01-01', bytes_per_address: 3.71, file_bytes: 4.1e8, source: {name: 'AWS', licence: 'MIT No Attribution'}, kinds: [{kind: 'liquidity-pool', addresses: 60, meaning: 'pool'}]}]}};
@@ -123,6 +123,8 @@ test('tiers name what each is a part of, the target honestly, and what does not 
   assert.match(html, /<b>Observed<\/b><\/td><td>120<\/td><td>—</);
   assert.match(html, /Labels contradict each other<\/td><td>2/);
   assert.match(html, /short by 34\.8 GB/);
+  assert.match(html, /31 of the contracts are gas storage stubs or hold no code/);
+  assert.match(html, /target of 25,00,00,000 addresses needs about 0\.93 GB/);
   assert.match(html, /liquidity pool<\/td><td>60/);
   assert.match(html, /ton: being loaded \(25%\)/);
   assert.match(html, /refused\. limit &lt;i>/);

@@ -33,12 +33,13 @@
     const files = (x.files || []).filter(f => f.status !== 'ready').map(f => `<p class="hint">Index for ${e(f.network)}: ${e(states[f.status] || f.status)}${f.status === 'loading' ? ` (${Math.floor(100 * f.done_bytes / f.total_bytes)}%)` : ''}${f.reason ? '. ' + e(f.reason) : ''}</p>`).join('');
     const tiers = !t ? `<p class="hint">${d.recount_needed ? 'The last count is older than this table. Choose Recount now.' : 'The first count has not finished yet.'}</p>` :
       `<p><b>${e(t.target.reached_percent)}%</b> of the target of ${n(t.target.classified)} classified addresses. ${e(t.target.usable_percent)}% counts only data that may be used commercially.</p>` +
+      (t.code_index && t.code_index.without_use ? `<p class="hint">${n(t.code_index.without_use)} of the contracts are gas storage stubs or hold no code. They are counted, but they say little in an investigation.</p>` : '') +
       tbl(['Tier', 'Addresses', 'Part of', 'Meaning'], t.tiers.map(r => [`<b>${e(r.name)}</b>`, n(r.addresses), e((t.tiers.find(p => p.id === r.part_of) || {name: '—'}).name), e(r.meaning)])) +
       `<p class="hint">${e(t.note)}</p>` + tbl(['Counted beside the tiers', 'Number'], Object.entries(t.beside).map(([k, v]) => [e(names[k] || k), n(v)]));
     const kinds = x.indexes.map(i => `<h4>Contract types on ${e(i.network)}: ${n(i.addresses)} addresses</h4>` + tbl(['Type', 'Addresses', 'What the code shows'], i.kinds.map(k => [e(k.kind.replace(/-/g, ' ')), n(k.addresses), e(k.meaning)])) +
       `<p class="hint">${e(i.source.name)}, ${e(i.source.licence)}, as of ${e(i.as_of)}. ${n(i.programs)} different programs. ${e(i.bytes_per_address)} bytes per address, ${gb(i.file_bytes)} in all, kept beside the database.</p>`).join('');
     const room = s.available ? `<p class="hint">Measured: ${e(s.bytes_per_address)} bytes for one address in the database, with one backup copy. ${gb(s.volume.usable)} of ${gb(s.volume.total)} can still be used.</p>` +
-      tbl(['Addresses in the database', 'More space needed', 'Fits'], s.goals.map(g => [n(g.addresses), gb(g.more_bytes), pill(g.fits ? 'ok' : 'short by ' + gb(g.short_by))])) + `<p class="hint">${e(s.note)}</p>` : `<p class="hint">${e(s.reason || 'The storage was not measured.')}</p>`;
+      tbl(['Addresses in the database', 'More space needed', 'Fits'], s.goals.map(g => [n(g.addresses), gb(g.more_bytes), pill(g.fits ? 'ok' : 'short by ' + gb(g.short_by))])) + `<p class="hint">${e(s.note)}</p>` + (x.indexes.length ? `<p class="hint">In the compact index the target of ${n((t || {target: {classified: 250000000}}).target.classified)} addresses needs about ${gb((t || {target: {classified: 250000000}}).target.classified * x.indexes[0].bytes_per_address)}, with a contract type and nothing else for each.</p>` : '') : `<p class="hint">${e(s.reason || 'The storage was not measured.')}</p>`;
     return '<div class="ci-card mt" id="ciTiers"><h3>What is known about the addresses</h3>' + tiers + '</div>' +
       `<div class="ci-card mt"><h3>Index of contract types</h3>${files}${kinds || '<p class="hint">No index is loaded.</p>'}<p class="hint">${e(x.not_found_means || '')} ${e(x.limits || '')}</p></div>` +
       `<div class="ci-card mt"><h3>Room for more addresses</h3>${room}</div>`;
@@ -121,8 +122,8 @@
       return (tiers.error ? `<p class="message error">The tiers could not be loaded: ${e(tiers.error)}</p>` : tiersHtml(tiers)) + details + '<h3>Coverage by network</h3>' +
         '<p class="hint">' + (d.snapshot_at ? 'Recounted ' + e(d.snapshot_at) + '. ' : 'No recount yet. ') +
         'AMLPro has ' + n(d.supported_networks) + ' enabled networks. Stored observations can also cover disabled networks.</p>' +
-        tbl(['Network', 'Unique addresses', 'Attributed labels', 'Unverified (MBAL)', 'Research'], Object.entries(d.by_network).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-          const l = d.layers_by_network[k] || {}; return [e(k), n(v), n(l.labels), n(l.unverified), n(l.research)]; }));
+        tbl(['Network', 'Unique addresses', 'Attributed labels', 'Contract type', 'Unverified (MBAL)', 'Research'], Object.entries(d.by_network).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+          const l = d.layers_by_network[k] || {}; return [e(k), n(v), n(l.labels), n(l.code), n(l.unverified), n(l.research)]; }));
     },
     async sources() {
       const d = await api(`${B}/sources`);
