@@ -538,6 +538,10 @@ class ChainAdapter:
             except ValueError as exc:
                 raise SourceUnavailable(f"{name} returned invalid JSON") from exc
             return data
+        # Only an internally constructed HTTP status is safe to report. Transport
+        # exception strings may contain URLs or credentials.
+        if isinstance(last_error, SourceUnavailable):
+            raise last_error
         raise SourceUnavailable(f"{name} is unreachable ({type(last_error).__name__})")
 
     def provenance(self, url: str | None = None) -> dict:
