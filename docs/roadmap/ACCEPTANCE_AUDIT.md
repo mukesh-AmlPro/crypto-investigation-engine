@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 253 (CODE COMPLETE 1, TESTING 252), parents and subtasks.
+Audited entries: 247 (CODE COMPLETE 1, TESTING 246), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 253 |
+| Cited regression tests exist and run in hosted CI | 247 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 24 |
-| No production observation written down | 229 |
+| Production observation written down (owner to confirm) | 23 |
+| No production observation written down | 224 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 253 (CODE COMPLETE 1, TESTING 252), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 26 |
-| Owner production check | 175 |
-| Engineering (no owner step named) | 32 |
+| Owner production check | 170 |
+| Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
 
@@ -184,13 +184,11 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S7.8 Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status: Production check with a signed-in owner
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
 - [ ] S7.13.01 Entity attribution dispute and appeal tracking: Check one real correction from report to rechecked wallets on production with the owner.
 - [ ] S7.15 Financial Crime DNA behavioural profile: Owner production check
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
-- [ ] S7.17.01 Configurable jurisdiction policy templates: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
 - [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
@@ -280,11 +278,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.11.03 Public fraud-as-a-service indicator correlation: Short recordings are refused by the upload rule against web pages, which stays. A real pair of scam sites.
 - [ ] S10.12 Intelligence Commons moderation: Owner production check
 - [ ] S10.12.01 Threat intelligence poisoning and source reliability: Owner production check
-- [ ] S10.13 Threat sharing interoperability: Owner production check; aggregate crime trends stay in Analytics
-- [ ] S10.13.01 Approved sharing groups: Owner production check
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
 - [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
-- [ ] S10.15.01 Versioned attribution packs: Owner production check
 - [ ] S10.15.05 Certificate relationship graph: Read one real pair when the log answers.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
@@ -392,7 +387,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.14.07 | TESTING | Privilege-change correlation | Check with a real watch that has a large-transfer limit. | no production observation written down |
 | S6.14.12 | TESTING | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
-| S7.8.01 | TESTING | Independent sanctions and behavioural risk reconciliation | Check with an active rule of an organisation. | — |
 | S7.15.04 | TESTING | Data completeness | None beyond S7.15. | — |
 | S7.15.07 | TESTING | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
 | S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
