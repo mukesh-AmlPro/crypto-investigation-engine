@@ -2474,15 +2474,15 @@
             {
               "id": "S3.17.01",
               "title": "L1/L2 settlement evidence",
-              "status": "TESTING",
-              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier. 2026-12-25: Arbitrum One deposits and withdrawals are linked by identifier: 66 of 66 real deposits, 14 of 14 retryable executions and 10 of 10 real withdrawals matched; three real pairs and one wrong pair were also run through the whole check. A retryable ticket's creation and execution are named apart. Withdrawals from before Nitro (August 2022) stay unknown. Production 2026-12-25 (#781): one real withdrawal pair matched as High by message ID in 7 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_bridge_ids.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check one pair on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: OP Mainnet and Base withdrawals are linked to their finalisation on Ethereum by withdrawal hash; without it they are \"started, not finalised\". One real withdrawal checked. 2026-12-24: OP Mainnet and Base deposits are linked too: the L2 transaction hash is derived from the L1 log; 12 of 12 real deposits matched. Withdrawals were added earlier. 2026-12-25: Arbitrum One deposits and withdrawals are linked by identifier: 66 of 66 real deposits, 14 of 14 retryable executions and 10 of 10 real withdrawals matched; three real pairs and one wrong pair were also run through the whole check. A retryable ticket's creation and execution are named apart. Withdrawals from before Nitro (August 2022) stay unknown. Production 2026-12-25 (#781): one real withdrawal pair matched as High by message ID in 7 s. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_bridge_ids.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 08:12 UTC as the investigator podarmukesh1996@gmail.com (POST /api/v1/intel/crosschain) with three real pairs and one wrong pair: OP Mainnet deposit (Ethereum 0x796c3877…0819dc → OP Mainnet 0xec209629…bcdd5aa) High by message ID in 5.5 s; Arbitrum One ETH deposit (Ethereum 0x4083a79b…5fe6 → Arbitrum 0x79106b20…874aae) High by message ID in 4.8 s; Arbitrum One LINK withdrawal (Arbitrum 0x8edd7c17…81d4b9 → Ethereum 0xe34b066c…dd9b87) High by message ID in 6.3 s, with the soft note that the issuer does not list both LINK contracts; the wrong pair (that withdrawal against the deposit) Low by correlation, 175.3 hours apart and LINK against ETH. Withdrawals from before Nitro stay unknown. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S3.17.02",
               "title": "Bridge message-ID verification",
               "status": "TESTING",
-              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py. 2026-12-24: CCTP v2 is compared by message contents, because its nonce is assigned off the chain: at most Medium, twins are ambiguous. Four real pairs checked. 2026-12-25: LayerZero v2 and the Wormhole Token Bridge match by an identifier that both sides give: 14 and 8 networks confirmed on the chain, six real pairs matched, 346 real deliveries gave the same LayerZero ID as their source packet. With CCTP, Across, Hyperlane and OP-stack the common bridges are covered. Tests: backend/tests/test_bridge_ids.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-24: CCTP v1 (domain and nonce) and Across (origin chain and deposit ID) match only when the documented contract emitted the same identifier on both sides. All 11 addresses were compared with the operators' pages and checked on the chain; three real pairs matched. Tests: backend/tests/test_bridge_ids.py. 2026-12-24: CCTP v2 is compared by message contents, because its nonce is assigned off the chain: at most Medium, twins are ambiguous. Four real pairs checked. 2026-12-25: LayerZero v2 and the Wormhole Token Bridge match by an identifier that both sides give: 14 and 8 networks confirmed on the chain, six real pairs matched, 346 real deliveries gave the same LayerZero ID as their source packet. With CCTP, Across, Hyperlane and OP-stack the common bridges are covered. Tests: backend/tests/test_bridge_ids.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production observation (not accepted): at 08:13 UTC as the investigator podarmukesh1996@gmail.com the LayerZero v2 pair OP Mainnet 0xfefbc088…39a671 → Ethereum 0x725372d4…ce785df matched High by message ID (guid 0xd81310ce…5888fc), with the soft note that the issuer does not list both ETHFI contracts. Still open: a real CCTP, Across and Wormhole pair on production.",
               "next": "LayerZero v1 and other Wormhole applications stay a correlation."
             },
             {
@@ -8149,9 +8149,9 @@
             {
               "id": "S10.15.05",
               "title": "Certificate relationship graph",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Other sites on these certificates\" on a website lookup: up to six certificates from the public log, spread over time, their other websites in a small graph and a table; a certificate for ten or more websites is marked as saying little; a certificate that did not answer is unread, not empty. The websites are never opened. Tests: backend/tests/test_cert_links.py, scripts/tests/test_cert_links_ui.cjs. The log listed the certificates of two real sites but answered 502 for each single certificate that day, so no real pair was seen. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Read one real pair when the log answers."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Other sites on these certificates\" on a website lookup: up to six certificates from the public log, spread over time, their other websites in a small graph and a table; a certificate for ten or more websites is marked as saying little; a certificate that did not answer is unread, not empty. The websites are never opened. Tests: backend/tests/test_cert_links.py, scripts/tests/test_cert_links_ui.cjs. The log listed the certificates of two real sites but answered 502 for each single certificate that day, so no real pair was seen. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open. 2027-01-02 ACCEPTED: production check at 08:20–08:21 UTC as the investigator podarmukesh1996@gmail.com. \"Other sites on these certificates\" for roninchain.com (OSINT page, Chromium; GET /api/v1/osint/certificate-links) read 6 of the 721 certificates in the crt.sh log in 11.5 s and found one real pair: roninchain.com and cloudflaressl.com on one Cloudflare certificate (crt.sh id 3979655435, 2021-01-25 to 2022-01-24), shown in the small graph and the table as a lead (same person or same hosting company), with the notes that AMLPro opened none of the websites and that a certificate does not show who ran them. Only the first certificates of a large log are read. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S10.15.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.54,
+    "subtask_weighted_completion_pct": 88.66,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 166,
-      "ACCEPTED": 170,
+      "TESTING": 164,
+      "ACCEPTED": 172,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

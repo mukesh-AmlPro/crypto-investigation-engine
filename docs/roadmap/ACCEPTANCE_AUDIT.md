@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 237 (CODE COMPLETE 1, TESTING 236), parents and subtasks.
+Audited entries: 235 (CODE COMPLETE 1, TESTING 234), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 237 |
+| Cited regression tests exist and run in hosted CI | 235 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 215 |
+| No production observation written down | 213 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 237 (CODE COMPLETE 1, TESTING 236), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 24 |
-| Owner production check | 162 |
+| Owner production check | 160 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -84,7 +84,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S3.10.01 Multi-victim campaign graph: Owner review.
 - [ ] S3.11 Every graph edge opens its evidence; unresolved hops drawn dashed: Production check with a signed-in owner
 - [ ] S3.11.01 Observed inferred unverified edge evidence: Owner review.
-- [ ] S3.17.01 L1/L2 settlement evidence: Check one pair on production.
 - [ ] S3.19 Graph studio scalability and replay: Measure on a real phone (S12.20.04).
 - [ ] S3.19.04 Offline graph workspace: Production check, and open it in Firefox and Safari. Draws at most 300 addresses.
 
@@ -270,7 +269,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.12.01 Threat intelligence poisoning and source reliability: Owner production check
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
 - [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
-- [ ] S10.15.05 Certificate relationship graph: Read one real pair when the log answers.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
 ### S11 Admin control centre
@@ -368,7 +366,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S1.17 | TESTING | Security disclosure and AI permission boundaries | One check with a real free model before AI is switched on. Look-alike letters outside Cyrillic, Greek, Armenian and Cherokee are not recognised. | no production observation written down |
 | S2.17 | TESTING | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
-| S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | no production observation written down |
+| S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | — |
 | S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
