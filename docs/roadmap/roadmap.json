@@ -6711,23 +6711,23 @@
             {
               "id": "S8.20.02",
               "title": "Screenshot extraction",
-              "status": "TESTING",
-              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read. 2026-12-25: text in evidence pictures is read inside the investigator's browser under the unchanged security policy; the picture is not sent anywhere. On 48 made-up chat pictures not used for tuning, 54% of the addresses with a checksum were read exactly, 32% got the right spelling suggested, the rest was refused, and none came out wrong; 12 of 96 codes without a checksum were read wrongly, with the differing readings shown. Nothing is added without a click per entry. Tests: backend/tests/test_picture_text.py, scripts/tests/test_picture_text_ui.cjs, backend/scripts/browser_picture_text_check.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: not built. Free text recognition in the browser needs WebAssembly, which the content security policy refuses, and the server has no recognition program; a paid or outside service would receive case evidence. The page says that pictures are not read. 2026-12-25: text in evidence pictures is read inside the investigator's browser under the unchanged security policy; the picture is not sent anywhere. On 48 made-up chat pictures not used for tuning, 54% of the addresses with a checksum were read exactly, 32% got the right spelling suggested, the rest was refused, and none came out wrong; 12 of 96 codes without a checksum were read wrongly, with the differing readings shown. Nothing is added without a click per entry. Tests: backend/tests/test_picture_text.py, scripts/tests/test_picture_text_ui.cjs, backend/scripts/browser_picture_text_check.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 07:58 UTC as the investigator podarmukesh1996@gmail.com in Chromium (Playwright). A real PNG screenshot of the AMLPro transaction preview of the Ronin bridge USDC withdrawal (block 14442840), uploaded to the QA case AML-20270101-E68F18F9 as ronin_usdc_preview.png (SHA-256 21a0b0c0…8c9a9f), was read in the browser with \"Read text in this picture\": the SHA-256 was checked and 9 lines were read (37–91% sure). \"Find wallets, transactions and websites\" found 2 wallets, 0x098b716b8aaf21512996dc57eb0615e2383e2f96 (line 3) and 0x1a2a1c938ce3ec39b6d47113c7955baa9dd454f2 (line 7), both matching the picture and offered with a network choice and a check box to compare every character; line 8, read with a wrong capital letter, was listed as not usable with \"Correct line 8\". Nothing was added to the case. Not checked: photos of screens, Hindi text, Firefox, Safari and real phones. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S8.20.03",
               "title": "Media provenance metadata",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Picture details\" lists camera, software, time, place and PNG text entries of a picture as written, and says when content credentials (C2PA) are present but not verified. Their presence or absence is never a finding. Tests: backend/tests/test_media_evidence.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check on production with a real case and its investigator."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Picture details\" lists camera, software, time, place and PNG text entries of a picture as written, and says when content credentials (C2PA) are present but not verified. Their presence or absence is never a finding. Tests: backend/tests/test_media_evidence.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 07:59 UTC as the investigator podarmukesh1996@gmail.com on the QA case AML-20270101-E68F18F9. \"Picture details\" (GET …/evidence/files/{file}/media) of ronin_usdc_preview_meta.png listed format PNG and the PNG text entries Software, Creation Time and Source as written, content credentials absent, and the note that anyone can change these entries; the same picture without entries (ronin_usdc_preview.png, 1464×392) listed no entries and no place. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S8.20.04",
               "title": "Deepfake uncertainty assessment",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Picture details\" also says what the file states about being made by a machine (IPTC source type, entries of picture generators), that this can be removed or added by anyone, and what a person can do to lower the doubt. No detector and no score. Tests: backend/tests/test_media_evidence.py, scripts/tests/test_evidence_text_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check on production with a real case. Sound and video are not read."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Picture details\" also says what the file states about being made by a machine (IPTC source type, entries of picture generators), that this can be removed or added by anyone, and what a person can do to lower the doubt. No detector and no score. Tests: backend/tests/test_media_evidence.py, scripts/tests/test_evidence_text_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 07:59 UTC as the investigator podarmukesh1996@gmail.com on the QA case AML-20270101-E68F18F9. For both uploaded screenshots \"Picture details\" said that the file states nothing about being made by a machine and that this does not make it genuine, that AMLPro does not judge whether a picture is genuine, gave no score, and listed five steps to lower the doubt (original file, ask who made it, older independent source, compare with checkable facts, call back). Sound and video are not read. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S8.20.05",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.13,
+    "subtask_weighted_completion_pct": 88.31,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 173,
-      "ACCEPTED": 163,
+      "TESTING": 170,
+      "ACCEPTED": 166,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
