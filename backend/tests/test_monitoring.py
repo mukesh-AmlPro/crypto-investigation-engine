@@ -218,6 +218,43 @@ def test_empty_block_scan_pages_older_than_the_last_check_reach_coverage():
     assert adapter.cursors == [None] and not result["gap"] and result["pages"] == 1
 
 
+def test_empty_explorer_pages_stop_at_the_time_of_the_oldest_block_they_reached():
+    """Production 2027-01-02: the Compound Governor's explorer pages held only votes and proposals, which move
+    nothing, so five empty pages were still reported as a gap. The oldest block every list reached ends the walk."""
+    last_check = datetime(2027, 1, 2, 6, 13, tzinfo=timezone.utc)
+
+    class CallsOnly:
+        cursors, heights = [], []
+
+        async def history(self, address, limit, cursor=None):
+            self.cursors.append(cursor)
+            n = len(self.cursors)
+            return {"items": [], "next_cursor": f"page-{n}", "read_from": {"native": 2000 - n, "token": 0, "internal": 2100 - n}}
+
+        async def block(self, height):
+            self.heights.append(height)
+            return {"height": height, "timestamp": (last_check - timedelta(days=30)).isoformat()}
+
+    adapter = CallsOnly()
+    result = asyncio.run(monitoring.read_since_last_check(adapter, W, set(), last_check, False))
+    assert adapter.cursors == [None] and adapter.heights == [2099] and not result["gap"]
+
+
+def test_empty_pages_whose_reach_is_unknown_stay_a_gap():
+    class Unknown:
+        cursors = []
+
+        async def history(self, address, limit, cursor=None):
+            self.cursors.append(cursor)
+            return {"items": [], "next_cursor": f"p{len(self.cursors)}", "read_from": {"native": 50, "token": None}}
+
+        async def block(self, height):
+            raise AssertionError("an unknown reach must not be turned into a time")
+
+    result = asyncio.run(monitoring.read_since_last_check(Unknown(), W, set(), datetime(2027, 1, 2, tzinfo=timezone.utc), False))
+    assert result["gap"] and result["pages"] == monitoring.catchup_pages()
+
+
 def test_empty_pages_that_never_reach_the_last_check_are_a_gap_with_a_true_reason():
     class NoTime:
         cursors = []
