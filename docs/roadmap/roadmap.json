@@ -3629,9 +3629,9 @@
             {
               "id": "S4.11.04",
               "title": "NFT ownership and transfer timeline",
-              "status": "TESTING",
-              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py. Tests only; production acceptance is still open. 2026-12-31: batch-minted collections. When no mint Transfer is found, the contract's EIP-2309 ConsecutiveTransfer events (one event for a range of IDs, used for example by OpenZeppelin ERC721Consecutive) are read; the one whose range holds the token becomes its first event, labelled with the range. A missing, unreadable, partial or malformed batch answer keeps the timeline incomplete and says why. Tests: backend/tests/test_nft_batch_mint.py (9), scripts/tests/test_contract_signals_ui.cjs. Fixture data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Read a real batch-minted (EIP-2309) collection on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: owner timeline of one ERC-721 token from Transfer events with mint and burn named, the current owner, and whether the history is complete. ERC-1155 is said to have no single owner. 2026-12-24: production: the full history of one ERC-721 token was read, from mint to the current owner. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_contract_signals_and_nft.py. Tests only; production acceptance is still open. 2026-12-31: batch-minted collections. When no mint Transfer is found, the contract's EIP-2309 ConsecutiveTransfer events (one event for a range of IDs, used for example by OpenZeppelin ERC721Consecutive) are read; the one whose range holds the token becomes its first event, labelled with the range. A missing, unreadable, partial or malformed batch answer keeps the timeline incomplete and says why. Tests: backend/tests/test_nft_batch_mint.py (9), scripts/tests/test_contract_signals_ui.cjs. Fixture data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 11:19 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/contract/ethereum/0xb5af0c7f3885c1007e6699c357566610291585cb?section=nft&token_id=94832): for this real batch-minted ERC-721 collection the timeline began with the mint of 2024-10-18 in transaction 0xa52f36ef…ba95 labelled 'ConsecutiveTransfer (EIP-2309)' with the range 90000–94999, followed by one transfer on 2024-11-23; state complete, current owner 0x262c3ed0…d62c from ownerOf() at the latest block, and the patterns (return to an earlier owner, repeated pair, short round trip) not found, with the note that a transfer is not a sale. Three other collections whose tokens were minted by ordinary Transfer events showed those mints instead. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S4.11.05",
@@ -4074,9 +4074,9 @@
             {
               "id": "S5.10.03",
               "title": "Token vesting and unlock analysis",
-              "status": "TESTING",
-              "evidence": "2026-12-25: schedule, vested, released and still locked for OpenZeppelin VestingWallet and Sablier Lockup, with future dates asked from the VestingWallet itself. Read live from this machine: two VestingWallets and two Sablier streams. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): Sablier Lockup 0xafb979d9afad1ad27c5eff4e27226e3ab9e5dcc9 stream 1 (NFD, 25,000,000 total, cliff 2024-12-25, end 2028-12-20, streaming, cancelable): vested 15,130,004.26, released 10,675,131.72, ready 4,454,872.55, locked 9,869,995.74 (the figures add up); stream 100 (WETH) shown as depleted. Still open: a real OpenZeppelin VestingWallet in production.",
-              "next": "Production check. Older TokenVesting and claim contracts are not read; Sablier gives no future amounts."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: schedule, vested, released and still locked for OpenZeppelin VestingWallet and Sablier Lockup, with future dates asked from the VestingWallet itself. Read live from this machine: two VestingWallets and two Sablier streams. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): Sablier Lockup 0xafb979d9afad1ad27c5eff4e27226e3ab9e5dcc9 stream 1 (NFD, 25,000,000 total, cliff 2024-12-25, end 2028-12-20, streaming, cancelable): vested 15,130,004.26, released 10,675,131.72, ready 4,454,872.55, locked 9,869,995.74 (the figures add up); stream 100 (WETH) shown as depleted. Still open: a real OpenZeppelin VestingWallet in production. 2027-01-02 ACCEPTED: production check at 11:19–11:20 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/defi/ethereum/vesting/{address}) on real OpenZeppelin VestingWallets on Ethereum found through public explorer pages: 0xaee0360b…0e57 running from 2026-07-24 to 2029-07-24 for 0x59a0f983…b596, with the later vested amounts asked from the wallet itself for six dates; 0x3af3544d…69db ended, 15.3027009 ETH in total, 15.3027 released and 0.0000009 ready; five more ended or empty wallets with their beneficiaries and the note to enter a token address when the wallet holds another token; a contract that is neither form was refused (422). A wallet with start and duration 0 showed no dates beside 'ended'; that display is fixed in #961. Older TokenVesting and claim contracts are still not read. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S5.10.04",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 89.65,
+    "subtask_weighted_completion_pct": 89.77,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 147,
-      "ACCEPTED": 189,
+      "TESTING": 145,
+      "ACCEPTED": 191,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
