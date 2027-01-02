@@ -157,6 +157,23 @@ def _parse_time(value):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+async def _reached_time(adapter, page: dict):
+    """How far back an explorer page without any transfer read: the time of the oldest block that every one of its
+    lists reached (S6 monitoring, 2027-01-02). A contract used only for calls fills whole pages with transactions that
+    move nothing; without this bound such pages were counted as missed transfers. None when it cannot be known."""
+    reached = page.get("read_from")
+    if not isinstance(reached, dict) or not reached or not all(type(v) is int and v >= 0 for v in reached.values()):
+        return None
+    height = max(reached.values())          # every list reached back at least this far
+    block = getattr(adapter, "block", None)
+    if height <= 0 or not callable(block):
+        return None
+    try:
+        return _parse_time((await block(height)).get("timestamp"))
+    except (ChainError, AttributeError, TypeError, ValueError):
+        return None
+
+
 async def read_since_last_check(adapter, address: str, seen: set, covered_until, baseline: bool) -> dict:
     """Read newest-first history pages until the previous check's coverage is reached.
 
@@ -185,6 +202,8 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
         timestamps = [_parse_time(t.get("timestamp")) for t in batch]
         # A block scan can read a range without any transfer; the time of its oldest block still bounds what was read.
         timestamps.append(_parse_time((page.get("scanned_range") or {}).get("from_time")))
+        if covered_until and not batch and cursor not in (None, ""):
+            timestamps.append(await _reached_time(adapter, page))
         oldest = min((stamp for stamp in timestamps if stamp is not None), default=None)
         if covered_until and oldest and oldest <= covered_until - INDEXING_LAG:
             break
