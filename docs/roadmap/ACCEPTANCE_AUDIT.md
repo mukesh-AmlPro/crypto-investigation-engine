@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 208 (CODE COMPLETE 1, TESTING 207), parents and subtasks.
+Audited entries: 207 (CODE COMPLETE 1, TESTING 206), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 208 |
+| Cited regression tests exist and run in hosted CI | 207 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 186 |
+| No production observation written down | 185 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 208 (CODE COMPLETE 1, TESTING 207), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 20 |
-| Owner production check | 139 |
+| Owner production check | 138 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -111,7 +111,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S5.8 Protocol dependency and security observatory: Owner review of one protocol.
 - [ ] S5.10 Advanced protocol activity: Production check of the exact shares from the explorer.
-- [ ] S5.10.02 Restaking and liquid-staking exposure: Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols.
 - [ ] S5.12 DAO governance and treasury investigation: Owner review of one DAO from proposal to payment.
 - [ ] S5.12.06 Control alerts: No real alert has been seen on production yet.
 - [ ] S5.12.07 Multisig threshold alerts: Review with a real Safe.

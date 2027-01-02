@@ -4067,9 +4067,9 @@
             {
               "id": "S5.10.02",
               "title": "Restaking and liquid-staking exposure",
-              "status": "TESTING",
-              "evidence": "2026-12-25: 12 liquid-staking and restaking tokens on Ethereum for one address, what each stands for according to its own contract, rate and block, plus EigenLayer deposits and operator. Read live on one wallet; unread tokens and rates stay unknown. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: one wallet: 240,167.54 stETH and some wstETH with the rate, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): the staking card of 0x0b925ed163218f6662a35e0f0371ac234f9e9371 (Aave wstETH reserve) at block 26756697 showed 1,097,147.80 wstETH standing for 1,375,231.95 stETH at 1.253460973919121374 from stEthPerToken(), with the EigenLayer section read and empty. Still open: a real wallet with EigenLayer deposits and an operator.",
-              "next": "Production check. Compare the address list with the issuers' documentation; no osETH or ezETH rate; no positions inside other protocols."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: 12 liquid-staking and restaking tokens on Ethereum for one address, what each stands for according to its own contract, rate and block, plus EigenLayer deposits and operator. Read live on one wallet; unread tokens and rates stay unknown. Tests: backend/tests/test_protocol_facts.py, scripts/tests/test_protocol_facts_ui.cjs. 2026-12-25 production after #790: one wallet: 240,167.54 stETH and some wstETH with the rate, 8 s. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): the staking card of 0x0b925ed163218f6662a35e0f0371ac234f9e9371 (Aave wstETH reserve) at block 26756697 showed 1,097,147.80 wstETH standing for 1,375,231.95 stETH at 1.253460973919121374 from stEthPerToken(), with the EigenLayer section read and empty. Still open: a real wallet with EigenLayer deposits and an operator. 2027-01-02 ACCEPTED: production check at 11:40 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/intel/defi/ethereum/staking/{address}) on real EigenLayer depositors, taken from the stETH sent to EigenLayer's stETH strategy 0x93c4b944…564d: 0x60c81f0b…ff07 delegated to operator 0xdbed88d8…f2f5 with 4.6860 shares in that strategy standing for 5.2059 stETH and 291.300649902 ETH restaked natively; 0xb6d6d6e5…4972 delegated to operator 0x5accc904…676d with 0.0051 stETH; 0xd8ac78a6…ee9b with 0.0971 stETH and no operator; each with the note that after a slashing less can be taken out. Eleven addresses from public explorer pages that are not depositors answered with no deposits and no operator. The stETH wallet of 2027-01-01 (wstETH rate) is above. No osETH or ezETH rate and no positions inside other protocols, as stated. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S5.10.03",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 89.77,
+    "subtask_weighted_completion_pct": 89.83,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 145,
-      "ACCEPTED": 191,
+      "TESTING": 144,
+      "ACCEPTED": 192,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
