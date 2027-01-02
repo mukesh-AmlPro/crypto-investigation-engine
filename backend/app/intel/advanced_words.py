@@ -6,7 +6,7 @@ pattern; who owns a wallet, why somebody paid and whether a crime took place are
 import re
 
 from app.intel import listing_dates
-from app.intel.check_words import PARTIAL, PROOF, amount, count, day, moment, percent, short_source, usd
+from app.intel.check_words import PARTIAL, PROOF, amount, count, day, moment, share_text, short_source, usd
 
 CERTAIN = {"sanctions": "High: official record", "freeze": "High: contract of the issuer", "label": None, "exposure": None, "indirect": "Low: a possible chain, no proof of flow", "pattern": "Low: a pattern only", "tokens": "Medium: contract address compared", "poisoning": "Medium: address compared"}
 PROOF_LEVEL = {"OFFICIALLY CONFIRMED": "High: officially confirmed label", "INDEPENDENTLY VERIFIED": "Medium: independently verified label", "PUBLICLY REPORTED": "Low: publicly reported label"}
@@ -90,7 +90,7 @@ def account(c: dict, kept: dict, p: dict, people: list[dict], col: dict, ev: Evi
             whole = p["in_usd"] if way == "sender" else p["out_usd"]
             if best and best[key] and whole:
                 who = best["name"] or ("an unidentified address" if best["level"] in ("unknown", "contract") else f"an address marked \"{best['title'].lower()}\"")
-                lines.append(f"The largest {way} is {who} ({best['address'][:8]}…{best['address'][-6:]}) with {percent(round(100 * best[key] / whole, 2))} of the value [{ev.tx(*best['tx'][:1])}]. ")
+                lines.append(f"The largest {way} is {who} ({best['address'][:8]}…{best['address'][-6:]}) with {share_text(round(100 * best[key] / whole, 2), True, len(rows) == 1)} of the value [{ev.tx(*best['tx'][:1])}]. ")
         if p["largest"]:
             m = p["largest"]
             lines.append(f"The largest single transfer was {amount(m['amount'])} {m['asset']} on {day(m['time'])} [{ev.tx(m['tx'])}].")
@@ -105,7 +105,7 @@ def account(c: dict, kept: dict, p: dict, people: list[dict], col: dict, ev: Evi
     unnamed = sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract"))
     speak = []
     if x["transfers"] and unnamed:
-        speak.append(f"{percent(round(unnamed, 2), True)} of the {'value' if x['basis'] == 'value' else 'transfers'} concerns counterparties without a label. That is a gap and no finding in either direction.")
+        speak.append(f"{share_text(round(unnamed, 2), True, all(r["level"] in ("unknown", "contract") for r in x["all"]))} of the {'value' if x['basis'] == 'value' else 'transfers'} concerns counterparties without a label. That is a gap and no finding in either direction.")
     if serious:
         speak.append("A flagged counterparty does not show that the holder of this wallet knew of it, and a freeze or a listing of a later date says nothing about an earlier payment.")
     if c["own_service"]:
@@ -129,7 +129,7 @@ def timeline(c: dict, kept: dict, people: list[dict], ev: Evidence, most: int = 
             out.append({"at": m["time"], "level": p["level"], "kind": "Transfer", "text": f"{size(m)} {way[m['way']]} {called[p['address']]} {p['address'][:8]}…{p['address'][-6:]}.{then} [{ev.tx(m['tx'])}]"})
             told.add(m["tx"])
     for m in sorted((m for m in kept["moves"] if m["usd"] is not None and m["time"] and m["tx"] not in told), key=lambda m: -float(m["usd"]))[:3]:
-        out.append({"at": m["time"], "level": "service", "kind": "Transfer", "text": f"{size(m)} {way[m['way']]} {called[m['other']]} {m['other'][:8]}…{m['other'][-6:]}; among the largest. [{ev.tx(m['tx'])}]"})
+        out.append({"at": m["time"], "level": next((p["level"] for p in people if p["address"] == m["other"] and p["level"] in ("high", "medium")), "service"), "kind": "Transfer", "text": f"{size(m)} {way[m['way']]} {called[m['other']]} {m['other'][:8]}…{m['other'][-6:]}; among the largest. [{ev.tx(m['tx'])}]"})
     for b in [b for b in c["behaviour"] if b["id"] == "dormant_activation" and b["first"]][:1]:
         out.append({"at": b["last"], "level": "medium", "kind": "Pattern", "text": f"{b['title']}. {b['observed']}"})
     fixed = [x for x in out if x["kind"] in ("Screening", "List edition", "Issuer event")]

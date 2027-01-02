@@ -193,11 +193,10 @@ def p2p(check: dict, network: str, items: list[dict], services: set[str]) -> lis
     out = [row("On a sanctions list?", "Yes", "Exact match in the official list.", "high") if classification == "Confirmed sanctions address match" else row("On a sanctions list?", "Possible", "Compare the address with the entry.", "medium") if classification == "Potential match" else
            row("On a sanctions list?", "No match", f"Edition of {day(listed['published'])}.") if classification == "No match found" else row("On a sanctions list?", "Formerly", "Removed from the list since.", "medium") if classification == "Historical exposure" else row("On a sanctions list?", "Not known", listed["text"])]
     out.append(row("USDT or USDC frozen here now?", {"frozen": "Yes", "not_frozen": "No"}.get(freeze["state"], "Not known"), freeze["text"], "high" if freeze["state"] == "frozen" else "unknown"))
-    bad = x["risky_pct"]["incoming"]
     unnamed = sum(r["share_pct"] or 0 for r in x["incoming"] if r["level"] in ("unknown", "contract"))
     flagged = [r for r in x["incoming"] if r["level"] in ("high", "medium")]
     incoming = sum(r["transfers"] for r in x["incoming"])
-    out.append(row("Flagged money received?", "Not known", "No incoming transfer was reviewed.") if not x["incoming"] else row("Flagged money received?", "Yes", f"{percent(bad, True)} of the incoming {unit}: {', '.join(r['link'] for r in flagged[:3])}.", "high" if any(r["level"] == "high" for r in flagged) else "medium") if flagged else
+    out.append(row("Flagged money received?", "Not known", "No incoming transfer was reviewed.") if not x["incoming"] else row("Flagged money received?", "Yes", f"{flagged_share(x, 'incoming')} of the incoming {unit}: {', '.join(r['link'] for r in flagged[:3])}.", "high" if any(r["level"] == "high" for r in flagged) else "medium") if flagged else
                row("Flagged money received?", "Not seen", f"{count(incoming, 'incoming transfer')}; {percent(round(unnamed, 2))} of the {unit} is unidentified."))
     seen = next((b for b in check["behaviour"] if b["id"] == "rapid_movement"), None)
     if check["own_service"]:
@@ -252,9 +251,9 @@ def sides(x: dict) -> dict:
     line = lambda rows: ", ".join(f"{r['share_text']} {name(r)}" for r in rows[:4]) + (f", {len(rows) - 4} more" if len(rows) > 4 else "") if rows else "none reviewed"  # noqa: E731
     if not x["transfers"]:
         return {"title": "Direct exposure", "incoming": "none reviewed", "outgoing": "none reviewed", "both": x["basis_note"]}
-    unnamed, flagged = sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract")), any(r["level"] in ("high", "medium") for r in x["all"])
+    unnamed = sum(r["share_pct"] or 0 for r in x["all"] if r["level"] in ("unknown", "contract"))
     return {"title": f"Direct exposure by {'transfer value' if x['basis'] == 'value' else 'number of transfers'}", "incoming": line(x["incoming"]), "outgoing": line(x["outgoing"]),
-            "both": f"Both directions: {percent(x['identified_pct'])} identified, {percent(round(unnamed, 2), True) if unnamed else '0%'} unidentified, {percent(x['risky_pct']['all'], flagged)} flagged"}
+            "both": f"Both directions: {percent(x['identified_pct'])} identified, {percent(round(unnamed, 2), True) if unnamed else '0%'} unidentified, {flagged_share(x, 'all')} flagged"}
 
 
 def reconciled(check: dict) -> str:
@@ -290,8 +289,7 @@ def now_and_past(check: dict) -> list[dict]:
     if not freeze["tokens"]:
         rows.append({"title": "Issuer freeze", "now": [freeze["text"]], "before": ["–"], "contract": None, "changed": False})
     held = "Balance not read." if not balance or not balance["read"] else f"Holds {amount(balance['amount'])} {balance['asset']}" + (f"; about {usd(balance['total_usd'])} with {count(balance['tokens_valued'], 'priced token')}." if balance["tokens_valued"] else f" ({usd(balance['usd'])})." if balance["usd"] is not None else ".")
-    flagged = any(r["level"] in ("high", "medium") for r in x["all"])
-    return [*rows, {"title": "Money", "now": [held], "before": [f"{percent(x['risky_pct']['all'], flagged)} of the transferred {unit_of(x)} was flagged ({period(check['sample'])})." if x["transfers"] else "No transfer reviewed."], "contract": None, "changed": False},
+    return [*rows, {"title": "Money", "now": [held], "before": [f"{flagged_share(x, 'all')} of the transferred {unit_of(x)} was flagged ({period(check['sample'])})." if x["transfers"] else "No transfer reviewed."], "contract": None, "changed": False},
             {"title": "Score", "now": ["No score." if check["score"] is None else f"{check['score']:g} of 100, {check['band']}."], "before": ["No score is made for a past date."], "contract": None, "changed": False}]
 
 
@@ -388,7 +386,7 @@ def statuses(check: dict) -> list[dict]:
     return [row("Sanctions screening", *_list_status(check["sanctions"])),
             row("Issuer freeze", {"frozen": MATCH, "not_frozen": NO_MATCH, "not_applicable": NOT_APPLICABLE}.get(freeze["state"], UNAVAILABLE if freeze.get("asked") else NOT_ASSESSED), {"frozen": f"{' and '.join(t['token'] for t in freeze['tokens'] if t['now'] == 'frozen')} frozen at screening", "not_frozen": f"{freeze['coins']} contract read", "not_applicable": "no issuer contract here"}.get(freeze["state"], "contract not read")),
             row("Scam and fraud intelligence", MATCH if fraud else seen or (NO_MATCH if a["complete"] else PART), "label on this address" if fraud and check["entity"]["warnings"] and fraud[0] in check["entity"]["warnings"] else "flagged counterparty" if fraud else f"none in {reviewed}" if not seen else "transactions not read"),
-            row("Direct exposure", MATCH if flagged else seen or (NO_MATCH if a["complete"] else PART), f"{share_text(x['risky_pct']['all'], True)} of the {unit_of(x)} flagged" if flagged else f"none in {reviewed}" if not seen else "transactions not read"),
+            row("Direct exposure", MATCH if flagged else seen or (NO_MATCH if a["complete"] else PART), f"{flagged_share(x, 'all')} of the {unit_of(x)} flagged" if flagged else f"none in {reviewed}" if not seen else "transactions not read"),
             row("Indirect exposure", MATCH if check["indirect"] else {DONE: NO_MATCH, PARTIAL: PART, FAILED: UNAVAILABLE}.get(hops["state"], NOT_ASSESSED), hops["note"] if hops["state"] != DONE else f"two hops, {hops['note']}"),
             row("Data coverage", seen or ("Full history reviewed" if a["complete"] else PART), f"{count(a['transactions'] or 0, 'transaction')}, {count(x['transfers'], 'transfer')}" if a["read"] else "transactions not read")]
 
@@ -398,14 +396,20 @@ def share_text(value: float | None, positive: bool = False, alone: bool = True) 
     return "over 99.99%" if value is not None and value >= 100 and not alone else percent(value, positive)
 
 
+def flagged_share(x: dict, side: str) -> str:
+    """The flagged part of one side, in the words of its table: over 99.99% when something else has a part as well."""
+    bad = sum(r["level"] in ("high", "medium") for r in x[side])
+    return "N/A" if x["risky_pct"][side] is None else share_text(x["risky_pct"][side], bad > 0, bad == len(x[side]))
+
+
 def cards(check: dict) -> list[dict]:
     """Eight figures about the wallet. Sums belong to what was reviewed and say so; an unknown figure is "N/A" and never zero."""
     x, a, b = check["exposure"], check["sample"], check["balance"]
     scope, value = "full history" if a["complete"] else "reviewed sample", lambda key: usd(sum(r["usd"] or 0 for r in x[key])) if x["basis"] == "value" and x[key] else "N/A" if not x[key] and not a["read"] else "$0" if not x[key] else "no price"  # noqa: E731
     row = lambda name, text, note: {"name": name, "value": text, "note": note}  # noqa: E731
-    dust = lambda usd_, pct, hit: ("N/A", "no transfer reviewed") if pct is None else (share_text(pct, hit, False if pct < 100 else True), usd(usd_) if x["basis"] == "value" else "by number of transfers")  # noqa: E731
+    dust = lambda usd_, pct, hit: ("N/A", "no transfer reviewed") if pct is None else (share_text(pct, hit, True), usd(usd_) if x["basis"] == "value" else "by number of transfers")  # noqa: E731
     flagged, unknown = [r for r in x["all"] if r["level"] in ("high", "medium")], [r for r in x["all"] if r["level"] in ("unknown", "contract")]
-    f, u = dust(sum(r["usd"] or 0 for r in flagged), x["risky_pct"]["all"], bool(flagged)), dust(sum(r["usd"] or 0 for r in unknown), round(sum(r["share_pct"] or 0 for r in unknown), 2) if x["transfers"] else None, bool(unknown))
+    f, u = (flagged_share(x, "all"), dust(sum(r["usd"] or 0 for r in flagged), x["risky_pct"]["all"], bool(flagged))[1]), dust(sum(r["usd"] or 0 for r in unknown), round(sum(r["share_pct"] or 0 for r in unknown), 2) if x["transfers"] else None, bool(unknown))
     held = ("N/A", "not read") if not b or not b["read"] else (usd(b["total_usd"]), f"{amount(b['amount'])} {b['asset']}" + (f" and {count(b['tokens_valued'], 'token')}" if b["tokens_valued"] else "")) if b["total_usd"] is not None else (f"{amount(b['amount'])} {b['asset']}", "no price")
     return [row("Balance now", *held), row("Received", value("incoming"), scope), row("Sent", value("outgoing"), scope), row("Transactions", str(a["transactions"]) if a["read"] else "N/A", "all of them" if a["complete"] else "the newest ones" if a["read"] else "not read"),
             row("Flagged exposure", *f), row("Unidentified", *u), row("First activity" if a["complete"] else "First in the sample", day(a["from"]) if a["from"] else "N/A", "observed" if a["complete"] else "the wallet can be older"), row("Last activity", day(a["to"]) if a["to"] else "N/A", "observed")]
@@ -414,7 +418,7 @@ def cards(check: dict) -> list[dict]:
 def explained(check: dict) -> list[str]:
     """The result in plain words, without the workings of the model: what raised it, what the exposure means beside it, and what was not seen."""
     x, r, out = check["exposure"], check["rating"], []
-    share = share_text(x["risky_pct"]["all"], any(q["level"] in ("high", "medium") for q in x["all"])) if x["risky_pct"]["all"] is not None else None
+    share = flagged_share(x, "all") if x["risky_pct"]["all"] is not None else None
     if check["score"] is None:
         return ["Too little could be checked for a score. A missing score is no low score."]
     if r["minimum"]:

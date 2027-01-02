@@ -5,7 +5,7 @@ shares and findings are those of the Quick report of the same screening. What th
 the score both numbers are shown. A chart or section appears only when there is data for it; what could not be read is listed under the gaps.
 """
 from app.intel import advanced, advanced_words as words, report_charts as charts, report_design as d
-from app.intel.check_words import PROOF, amount, count, day, moment, percent, period, title, tx_page, usd
+from app.intel.check_words import PROOF, amount, count, day, flagged_share, moment, percent, period, share_text, title, tx_page, usd
 from app.intel.quick_report import IDENTITY, LIMITS, PARTS, W, _closing, _coverage, _head, _now_and_past, _ring, _sanctions, _score
 from app.intel.wallet_check import title_of
 
@@ -41,8 +41,7 @@ def _dashboard(report: dict, name: str, subject: str, figures: list[tuple], summ
 
 def _wallet_figures(c: dict, people: list, hop: dict) -> list[tuple]:
     x = c["exposure"]
-    lit = lambda key: any(r["level"] in ("high", "medium") for r in x[key])  # noqa: E731
-    share = lambda key: "N/A" if x["risky_pct"][key] is None else percent(x["risky_pct"][key], lit(key))  # noqa: E731
+    share = lambda key: flagged_share(x, key)  # noqa: E731
     unit = "of the value" if x["basis"] == "value" else "of the transfers"
     beyond = [f for f in hop["flagged"] if f["hop"] > 1]
     seen = sum(h["addresses"] for h in hop["hops"])
@@ -97,17 +96,18 @@ def _exposure(c: dict, kept: dict, people: list, rows: list, book, ev) -> list:
     if not x["transfers"]:
         return [d.block(book("Exposure"), d.p(x["basis_note"], "note")), d.Spacer(1, 11)]
     half = W / 2 - 5 * d.mm
-    side = lambda key: [{"text": r["entities"][0]["name"] if len(r["entities"]) == 1 and r["level"] == "service" else r["title"], "share": r["share_pct"], "words": percent(r["share_pct"], True), "level": r["level"]} for r in x[key]]  # noqa: E731
+    side = lambda key: [{"text": r["entities"][0]["name"] if len(r["entities"]) == 1 and r["level"] == "service" else r["title"], "share": r["share_pct"], "words": r["share_text"], "level": r["level"]} for r in x[key]]  # noqa: E731
     out = [d.block(book("Exposure by direction", period(c["sample"])), charts.distribution(side("incoming"), side("outgoing"), "This wallet"), d.Spacer(1, 2), d.p(x["words"]["both"] + f". {x['basis_note']} A band is as wide as its share.", "small")), d.Spacer(1, 8)]
-    table = []
+    table, words_of = [], {(w, r["category"]): r["share_text"] for w, key in (("in", "incoming"), ("out", "outgoing")) for r in x[key]}
     for way, name in (("in", "Incoming"), ("out", "Outgoing")):
         for r in [r for r in rows if r["way"] == way]:
-            table.append([d.dot(r["level"]), [d.p(r["title"], "cellstrong"), d.p(name, "small")], percent(r["share_pct"], True) if r["share_pct"] is not None else "–", [d.p(d.usd(r["usd"]) if r["usd"] is not None else "no price", "cellright"), *[d.p(f"{amount(a['amount'])} {a['asset'][:10]}", "smallright") for a in r["amounts"][:1]]], f"{r['transactions']} / {r['counterparties']}", [d.p(day(r["first"]), "cell"), d.p(f"to {day(r['last'])}", "small")], ev.tx(*r["tx"][:2]) if r["level"] in ("high", "medium") else "–"])
+            table.append([d.dot(r["level"]), [d.p(r["title"], "cellstrong"), d.p(name, "small")], words_of.get((r["way"], r["kind"]), percent(r["share_pct"], True)) if r["share_pct"] is not None else "–", [d.p(d.usd(r["usd"]) if r["usd"] is not None else "no price", "cellright"), *[d.p(f"{amount(a['amount'])} {a['asset'][:10]}", "smallright") for a in r["amounts"][:1]]], f"{r['transactions']} / {r['counterparties']}", [d.p(day(r["first"]), "cell"), d.p(f"to {day(r['last'])}", "small")], ev.tx(*r["tx"][:2]) if r["level"] in ("high", "medium") else "–"])
     out += [d.table(["", "Counterparty", "Share", "Value", "Tx / adr.", "First – last", "Evidence"], table, [5 * d.mm, 50 * d.mm, 23 * d.mm, 36 * d.mm, 20 * d.mm, 24 * d.mm, W - 158 * d.mm], right=(2, 3, 4)), d.Spacer(1, 9)]
     sides = []
     for key, way, name, word in (("incoming", "in", "Source of funds", "received"), ("outgoing", "out", "Destination of funds", "sent")):
         names = [[d.dot(r), d.p(r["title"], "cell"), d.p(r["share_text"], "cellright", bold=True)] for r in x[key][:5]] or [["", d.p("No transfer reviewed", "note"), ""]]
-        strong = "; ".join(f"{share}% {label.lower()}" for label, share in advanced.strength(kept, way))
+        support = advanced.strength(kept, way)
+        strong = "; ".join(f"{share_text(share, True, len(support) == 1)} {label.lower()}" for label, share in support)
         sides.append([d.p(name, "h3"), d.grid([[_ring(x, key, 84, word), d.grid(names, [5 * d.mm, half - 58 * d.mm, 21 * d.mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 3))]], [32 * d.mm, half - 32 * d.mm], ("VALIGN", (0, 0), (-1, -1), "MIDDLE")), d.Spacer(1, 4), d.p(f"Support of the names: {strong}." if strong else "", "small")])
     out += [d.block(d.grid([[sides[0], "", sides[1]]], [half, 10 * d.mm, half]), d.p("These are the direct senders and recipients on the blockchain. They do not show where the wealth or the income of a person comes from.", "small")), d.Spacer(1, 9)]
     top = people[:6]
@@ -260,7 +260,7 @@ def _assessment(story: list[tuple[str, str]], ends: list[tuple[str, list[str]]],
 # ------------------------------------------------------------------ appendix
 def _appendix(kept: dict, people: list, ev, book, edges: dict) -> list:
     worth = lambda v: "no price" if v is None else "under $0.01" if v == 0 else d.usd(v)  # noqa: E731
-    out = [d.PageBreak(), book("Counterparties", f"{min(len(people), MAX_PEOPLE)} of {len(people)}, by value", "A")]
+    out = [d.CondPageBreak(60 * d.mm), book("Counterparties", f"{min(len(people), MAX_PEOPLE)} of {len(people)}, by value", "A")]
     rows = [[d.dot(p["level"]), [d.p(p["address"], "monosmall"), d.p(p["name"] or p["code"] or p["title"], "small")], worth(p["in_usd"]) if p["in"] else "–", worth(p["out_usd"]) if p["out"] else "–", f"{p['in']} / {p['out']}", day(p["last"])] for p in people[:MAX_PEOPLE]]
     out += [d.table(["", "Address", "Received from", "Sent to", "In / out", "Last"], rows, [5 * d.mm, W - 99 * d.mm, 26 * d.mm, 26 * d.mm, 18 * d.mm, 24 * d.mm], right=(2, 3, 4)), d.Spacer(1, 11)]
     every = sorted(kept["moves"], key=lambda m: str(m["time"] or ""), reverse=True)
@@ -391,7 +391,7 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list, o
             body += [d.p("Flagged addresses two hops after the payment", "h3"), d.table(["Address and label", "Hop"], [[[d.p(f["address"], "monosmall"), d.p("; ".join(x for x in f["labels"] if x) or f["sanctions"], "small")], str(f["hop"])] for f in beyond[:8]], [W - 20 * d.mm, 20 * d.mm]), d.Spacer(1, 10)]
     both = [(role, parts[role]["data"]["check"]) for role in ("sender", "receiver") if (parts[role]["data"] or {}).get("check")]
     if both:
-        table = [[role.capitalize(), [d.p(w["title"], "cellstrong"), d.p(w["lead"]["title"], "cell")], "No score" if w["score"] is None else f"{w['score']:g} ({w['band']})", "N/A" if w["exposure"]["risky_pct"]["incoming"] is None else percent(w["exposure"]["risky_pct"]["incoming"]), "N/A" if w["exposure"]["risky_pct"]["outgoing"] is None else percent(w["exposure"]["risky_pct"]["outgoing"]), w["figures"][2]["value"]] for role, w in both]
+        table = [[role.capitalize(), [d.p(w["title"], "cellstrong"), d.p(w["lead"]["title"], "cell")], "No score" if w["score"] is None else f"{w['score']:g} ({w['band']})", "N/A" if w["exposure"]["risky_pct"]["incoming"] is None else flagged_share(w["exposure"], "incoming"), "N/A" if w["exposure"]["risky_pct"]["outgoing"] is None else flagged_share(w["exposure"], "outgoing"), w["figures"][2]["value"]] for role, w in both]
         body += [d.block(book("The two wallets today", f"read {moment(parts['sender']['at'])}"), d.table(["Role", "Result", "Score", "In, flagged", "Out, flagged", "Transactions"], table, [20 * d.mm, W - 118 * d.mm, 28 * d.mm, 22 * d.mm, 24 * d.mm, 24 * d.mm]), d.Spacer(1, 3), d.p("These results describe the wallets today and all of their reviewed activity. They are no part of the score of the payment.", "small")), d.Spacer(1, 10)]
     body += [d.block(book("Dates and the sanctions list"), d.timeline(c["dates"], day)), d.Spacer(1, 7), *_sanctions(c, d.subheading)]
     story = [("Scope", f"This report covers one transaction and its {c['party_count']} parties, the sender's receipts up to it and the receiver's payments from then on, read on {moment(col['collected_at'])}."), ("What stands out", c["lead"]["text"]),
@@ -407,7 +407,7 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list, o
     if listed:
         listed = sorted(listed, key=lambda x: (x[0] == "before", x[2]["time"] if x[0] == "after" else "".join(chr(255 - ord(ch)) for ch in x[2]["time"])))[:MAX_ROWS]      # what is nearest to the payment first
         rows = [[day(e["time"]), name, [d.p(e["tx"], "tiny"), d.p(r["address"], "tiny")], f"{amount(e['amount'])} {r['asset'][:10]}"] for name, r, e in listed]
-        body += [d.PageBreak(), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under 1 dollar, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
+        body += [d.CondPageBreak(60 * d.mm), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under 1 dollar, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
     return [*first, d.p("Contents", "h3"), book.contents(book.found), *body, *_evidence(ev, book, _by_tx(report), s["network"])], s["tx_hash"], book.found, ev
 
 

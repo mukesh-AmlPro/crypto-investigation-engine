@@ -7,7 +7,6 @@ payment stands apart and rests on archived evidence; without such evidence it is
 import asyncio
 import logging
 
-from app import address_index
 from app.chains.base import ChainError
 from app.db import connect
 from app.intel import check_words, documented_incidents, incidents, issuer_freezes, listing_dates, next_step, risk, sanctions, usd_value, wallet_check
