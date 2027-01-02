@@ -143,3 +143,29 @@ test('the contract type is shown as its own layer of the search', async () => {
   assert.match(html, /Contract type, read from the code<\/b> \(1\)/);
   assert.match(html, /<b>NFT contract<\/b>.*runs the code of.*0xabc.*1,200 addresses run exactly this program/);
 });
+
+test('the overview shows the addresses with a contract type, and what is still open', async () => {
+  const state = {snapshot: {consolidated_unique_addresses: 5, unique_addresses_by_layer: {}, by_network: {}}, live: {}, recount_running: false,
+    index: {addresses: 110522478, counted: true, enabled: true, files: [{network: 'ethereum', status: 'ready', done_bytes: 9, total_bytes: 9}]}};
+  const box = {innerHTML: ''}, timers = [];
+  const scope = {escapeHtml: s => String(s).replace(/</g, '&lt;'), document: {addEventListener() {}, getElementById: () => box}, location: {hash: '#central'}, clearTimeout() {}, setTimeout: fn => timers.push(fn), api: async url => { if (url.endsWith('/overview')) return state; throw new Error('not here'); }};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/central.js'), 'utf8'), scope);
+  const page = () => scope.centralUx.RENDER.overview();
+  let html = await page();
+  assert.match(box.innerHTML, /<b>11,05,22,478<\/b><span>Addresses with a contract type/);
+  assert.match(html, /Contract types read from the code<\/td><td>11,05,22,478/);
+  assert.doesNotMatch(html, /are loaded and can be searched|being loaded/);
+  assert.equal(timers.length, 0);
+  state.index.counted = false; state.recount_running = true;
+  html = await page();
+  assert.match(html, /join the consolidated total when the running count ends/);
+  assert.equal(timers.length, 1);
+  state.index = {addresses: 0, counted: true, enabled: true, files: [{network: 'ethereum', status: 'loading', done_bytes: 45, total_bytes: 100}]}; state.recount_running = false;
+  html = await page();
+  assert.match(box.innerHTML, /<b>45% loaded<\/b>/);
+  assert.match(html, /being loaded \(45%\)/);
+  state.index.files[0] = {network: 'ethereum', status: 'failed', reason: 'ConnectError: <x>'};
+  html = await page();
+  assert.match(box.innerHTML, /<b>—<\/b><span>Addresses with a contract type/);
+  assert.match(html, /is not loaded: ConnectError: &lt;x[^<]*tried again by itself/);
+});

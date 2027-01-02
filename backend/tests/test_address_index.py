@@ -284,3 +284,39 @@ def test_sizes_are_measured_from_the_tables(monkeypatch):
     plan = storage_plan.plan(3000)
     assert plan["available"] and 40 < plan["bytes_per_address"] < 250 and plan["goals"][0]["addresses"] == 50_000_000
     assert plan["goals"][0]["more_bytes"] == int((50_000_000 - 3000) * plan["bytes_per_address"] * 2)
+
+
+def test_a_count_that_began_without_the_index_is_made_again(index, monkeypatch):
+    from app import central_intel as ci
+    with connect() as db:
+        ci.ensure_schema(db)
+        db.execute("DELETE FROM central_intel_snapshots")
+        db.execute("INSERT INTO central_intel_snapshots (computed_at, seconds, data_json) VALUES ('2027-01-02T00:00:00+00:00', 1, '{}')")
+    started, waits = [], []
+    monkeypatch.setattr(ci, "recount_background", lambda: started.append(1))
+    monkeypatch.setitem(ci._state, "running", True)
+
+    def pause(_seconds):
+        waits.append(1)
+        assert not started                                                          # never beside the running one
+        if len(waits) == 3:
+            ci._state["running"] = False
+    ci.index_ready(pause)
+    assert (len(waits), started) == (3, [1])
+    ci.compute()
+    ci.index_ready(pause)
+    assert started == [1]                                                           # the same edition is in the count now
+
+
+def test_the_overview_says_what_is_loaded_and_what_is_counted(index, client, monkeypatch):
+    from app import central_intel as ci
+    with connect() as db:
+        ci.ensure_schema(db)
+        db.execute("DELETE FROM central_intel_snapshots")
+        db.execute("INSERT INTO central_intel_snapshots (computed_at, seconds, data_json) VALUES ('2027-01-02T00:00:00+00:00', 1, '{}')")
+    monkeypatch.setattr(count_cache, "cached", lambda _key, _seconds, build: build())   # the counts of this test must not reach the next one
+    read = lambda: client.get("/api/v1/admin/central-intel/overview").json()["index"]  # noqa: E731
+    before = read()
+    assert before["addresses"] == index.records and before["counted"] is False
+    ci.compute()
+    assert read()["counted"] is True

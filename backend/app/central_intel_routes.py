@@ -75,7 +75,9 @@ def overview(user=SA):
     quick = count_cache.cached("central:live", 120, _live_counts)
     if snap is None and not ci.recount_running():
         ci.recount_background()
+    index = address_index.status()
     return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
+            "index": {"addresses": index["addresses"], "counted": ci.index_counted(snap), "files": index["files"], "enabled": index["enabled"]},
             "note": "Consolidated counts come from the latest recount (time shown); record counts are refreshed in the background when the page is opened."}
 
 
