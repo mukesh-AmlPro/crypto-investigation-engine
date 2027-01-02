@@ -150,7 +150,7 @@ def _reconcile(c: dict) -> list:
 def _now_and_past(c: dict, head=d.heading, changes_only: bool = False) -> list:
     """``changes_only``: the rows in which something happened, for the short report."""
     rows = [[d.p(r["title"], "cellstrong"), [*[d.p(t, "cell") for t in (r["now"] if not changes_only else r["now"][:-1] or r["now"])], *([d.p(r["contract"], "monosmall")] if r["contract"] else [])], [d.p(t, "cell") for t in r["before"]]] for r in c["now_past"] if not changes_only or r["changed"]]
-    if before := c.get("previous"):
+    if (before := c.get("previous")) and not (changes_only and before["changes"] == ["Nothing changed in the result."]):
         rows.append([d.p("Last screening", "cellstrong"), d.p(" ".join(before["changes"]), "cell"), d.p(f"{moment(before['screened_at'])}: {'no score' if before['score'] is None else format(before['score'], 'g') + ' of 100'}.", "cell")])
     return [] if not rows else [d.block(head("Now, and in the past"), d.table(["", "At screening", "Before"], rows, [30 * d.mm, 80 * d.mm, W - 110 * d.mm])), d.Spacer(1, 11)]
 

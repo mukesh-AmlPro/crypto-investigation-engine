@@ -143,7 +143,9 @@ def conclusion(c: dict, found: list[dict], col: dict, asked: list[str] | None = 
     strength = {n: sum(f["firm"].startswith(n) for f in found) for n in ("High", "Medium", "Low")}
     line = lambda f: f"{f['title']}. {f['text']} [{f['evidence']}]"  # noqa: E731
     against = list(dict.fromkeys(f["against"] for f in found if f["against"]))
-    return [("Confirmed by a record", [line(f) for f in firm[:5]] or ["No finding rests on an official record, a contract event or an officially confirmed label."]),
+    e = c.get("entity") or {}
+    named = [f"The address carries the officially confirmed label {e['name']}. It names a {'service and not its customer' if c.get('own_service') else 'party and not the person who uses the address'}."] if e.get("known") and e["classification"] == "OFFICIALLY CONFIRMED" and not e["warnings"] and not c["sanctions"]["matches"] else []
+    return [("Confirmed by a record", [*named, *[line(f) for f in firm[:5]]] or ["No finding rests on an official record, a contract event or an officially confirmed label."]),
             ("Indicators to review", [line(f) for f in soft[:5]] or ["None beyond the confirmed findings."] if found else ["No finding of weight in what was reviewed."]),
             ("Other explanations", against[:5] or ["None was needed, because nothing of weight was found."]), ("Strength of the evidence", [", ".join(f"{n} {k.lower()}" for k, n in strength.items()) + f" of {len(found)} findings. The strength is the one of the source and not a probability."] if found else ["There is no finding to grade."]),
             ("Open questions", questions(c) if asked is None else asked), ("Recommended next steps", actions(c) if steps is None else steps), ("Limits of this investigation", gaps(c, col) or ["Every part that was requested could be read in full."])]

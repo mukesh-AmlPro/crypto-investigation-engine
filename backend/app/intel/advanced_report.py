@@ -260,7 +260,7 @@ def _assessment(story: list[tuple[str, str]], ends: list[tuple[str, list[str]]],
 # ------------------------------------------------------------------ appendix
 def _appendix(kept: dict, people: list, ev, book, edges: dict) -> list:
     worth = lambda v: "no price" if v is None else "under $0.01" if v == 0 else d.usd(v)  # noqa: E731
-    out = [d.CondPageBreak(60 * d.mm), book("Counterparties", f"{min(len(people), MAX_PEOPLE)} of {len(people)}, by value", "A")]
+    out = [d.Spacer(1, 12), d.CondPageBreak(60 * d.mm), book("Counterparties", f"{min(len(people), MAX_PEOPLE)} of {len(people)}, by value", "A")]
     rows = [[d.dot(p["level"]), [d.p(p["address"], "monosmall"), d.p(p["name"] or p["code"] or p["title"], "small")], worth(p["in_usd"]) if p["in"] else "–", worth(p["out_usd"]) if p["out"] else "–", f"{p['in']} / {p['out']}", day(p["last"])] for p in people[:MAX_PEOPLE]]
     out += [d.table(["", "Address", "Received from", "Sent to", "In / out", "Last"], rows, [5 * d.mm, W - 99 * d.mm, 26 * d.mm, 26 * d.mm, 18 * d.mm, 24 * d.mm], right=(2, 3, 4)), d.Spacer(1, 11)]
     every = sorted(kept["moves"], key=lambda m: str(m["time"] or ""), reverse=True)
@@ -273,7 +273,7 @@ def _appendix(kept: dict, people: list, ev, book, edges: dict) -> list:
     return [*out, *_evidence(ev, book, edges, kept["network"])]
 
 
-def _evidence(ev, book, edges: dict, network: str) -> list:
+def _evidence(ev, book, edges: dict, network: str, letter: str = "C") -> list:
     """The register: each number with its record, the transfer behind it, and the findings that rest on it. ``edges``: transaction -> its transfers."""
     rows = []
     for e in ev.rows:
@@ -283,7 +283,7 @@ def _evidence(ev, book, edges: dict, network: str) -> list:
             what.append(d.p(f"{moved['from']} > {moved['to']}", "tiny"))
         worth = [d.p(f"{amount(moved['amount']) if moved['amount'] else 'unknown'} {str(moved['asset'])[:12]}", "cellright"), d.p(d.usd(float(moved["usd"])) if moved["usd"] is not None else "no price", "smallright")] if moved else ""
         rows.append([e["id"], what, moment(moved["time"]) if moved else e["what"] if e["what"] not in ("Source", "Transaction") else "–", worth, [d.p(", ".join(dict.fromkeys(e["findings"])) or "Context", "cell"), d.p(e["firm"], "small")]])
-    return [book("Evidence register", "numbers in the text refer to this list", "C"), d.table(["No.", "Record, sender and recipient", "Time", "Amount", "Finding"], rows, [10 * d.mm, W - 76 * d.mm, 24 * d.mm, 27 * d.mm, 15 * d.mm], right=(3,)), d.Spacer(1, 3), d.p("Values at screening-time prices. Each reference opens the record in a public explorer or at its source. The same register is in the evidence file (CSV).", "small"), d.Spacer(1, 11)] if rows else []
+    return [book("Evidence register", "numbers in the text refer to this list", letter), d.table(["No.", "Record, sender and recipient", "Time", "Amount", "Finding"], rows, [10 * d.mm, W - 76 * d.mm, 24 * d.mm, 27 * d.mm, 15 * d.mm], right=(3,)), d.Spacer(1, 3), d.p("Values at screening-time prices. Each reference opens the record in a public explorer or at its source. The same register is in the evidence file (CSV).", "small"), d.Spacer(1, 11)] if rows else []
 
 
 def register(report: dict) -> list[dict]:
@@ -398,7 +398,7 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list, o
              ("What speaks against a quick conclusion", "The payment is older than what was learned later. Who knew what on its day is not in the data. " + ("The list edition archived for that day did not hold the address." if "did not hold" in c["lead"]["text"] else "")), ("What remains unknown", " ".join(c["unknowns"]))]
     asked = ["What was the payment for, and is there an order, an invoice or a chat that shows it?", "Who controls the address of the other party, and how was this checked at the time?", *(["Which relation existed to the listed party on the day of the payment?"] if c["sanctions"]["matches"] else []), *(["Did the issuer or the platform contact the customer about the freeze?"] if any(p["freezes"] for p in c["parties"]) else [])]
     path = c["next_step"]["escalation"].removeprefix("Analyst path: ")
-    out = _assessment(story, words.conclusion(c, [{**r, "title": r["title"].split(":")[0]} for r in rows], col, asked, [*c["next_step"]["actions"], f"For an analyst: {path}"]), book)
+    out = _assessment(story, words.conclusion(c, [{**r, "title": r["title"].split(":")[0], "against": r["against"].split(". ", 1)[-1]} for r in rows], col, asked, [*c["next_step"]["actions"], f"For an analyst: {path}"]), book)
     body += [*out, book("Coverage, method and check"), *_coverage(report, d.subheading), *_closing(report, LIMITS + " The score covers this payment and its parties. It is no score of their wallets.", d.subheading)]
     listed = [(name, r, e) for name, side in (("before", before), ("after", after)) for r in side["rows"] for e in r["edges"]]
     every, small = len(listed), {"USDT", "USDC"}
@@ -407,8 +407,9 @@ def _payment_story(report: dict, pages: dict | None) -> tuple[list, str, list, o
     if listed:
         listed = sorted(listed, key=lambda x: (x[0] == "before", x[2]["time"] if x[0] == "after" else "".join(chr(255 - ord(ch)) for ch in x[2]["time"])))[:MAX_ROWS]      # what is nearest to the payment first
         rows = [[day(e["time"]), name, [d.p(e["tx"], "tiny"), d.p(r["address"], "tiny")], f"{amount(e['amount'])} {r['asset'][:10]}"] for name, r, e in listed]
-        body += [d.CondPageBreak(60 * d.mm), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under 1 dollar, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
-    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body, *_evidence(ev, book, _by_tx(report), s["network"])], s["tx_hash"], book.found, ev
+        body += [d.Spacer(1, 12), d.CondPageBreak(60 * d.mm), book("Transfers around the payment", f"{len(rows)} of {every}, same asset, nearest first", "A"), d.table(["Date", "Side", "Transaction, and the other address", "Amount"], rows, [22 * d.mm, 16 * d.mm, W - 76 * d.mm, 38 * d.mm], right=(3,)), d.Spacer(1, 3), d.p((f"{count(dust, 'transfer')} under 1 dollar, often sent without being asked for, {'is' if dust == 1 else 'are'} left out here. " if dust else "") + "The transaction file (CSV) of this report holds every one.", "small"), d.Spacer(1, 11)]
+    body += _evidence(ev, book, _by_tx(report), s["network"], "B" if listed else "A")
+    return [*first, d.p("Contents", "h3"), book.contents(book.found), *body], s["tx_hash"], book.found, ev
 
 
 __all__ = ["flow_drawing", "render"]
