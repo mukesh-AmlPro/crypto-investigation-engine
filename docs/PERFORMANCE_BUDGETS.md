@@ -79,9 +79,11 @@ Chrome with a processor slowed down four times, at 1440 px, and times a full dra
 picture. "Fit" is the whole graph on the screen; "100 %" is the normal zoom around the root. It runs in the browser job without blocking, like the budgets above,
 with the same room for a slower computer.
 
-| 2,000 addresses | Draw | Pan, fit | Drag, fit | Pan, 100 % | Drag, 100 % |
-|---|---|---|---|---|---|
-| Budget | 2,500 ms | 200 ms | 200 ms | 300 ms | 320 ms |
+| 2,000 addresses | Draw | Pan, fit | Drag, fit | Draw, 100 % | Pan, 100 % | Drag, 100 % |
+|---|---|---|---|---|---|---|
+| Budget | 2,500 ms | 200 ms | 200 ms | 1,000 ms | 120 ms | 120 ms |
+
+The 100 % budgets were tightened on 2027-01-02 (pan 300 to 120 ms, drag 320 to 120 ms, new full drawing at 100 %) when only the addresses near the screen were drawn; see below.
 
 **Measured on 2027-01-02** (middle of three runs, same computer, same script, fixed work without extra room), before and after two changes: the minimap is drawn again
 only after the canvas was drawn again, and a pan or zoom step moves only its frame; below 35 % zoom (names smaller than 4.2 px) the names, edge labels, network circles
@@ -101,3 +103,20 @@ between runs, so the budgets leave that room and the step does not block yet.
 
 **Open:** at 100 % zoom every address and line is still in the page, so a step with 2,000 addresses takes about 0.2 s on the slowed processor; drawing only what is near
 the screen would fix that and needs a keyboard path to addresses outside it. A slowed-down desktop browser is not a phone; a real phone has not been measured.
+
+**Only what is near the screen, 2027-01-02.** Above 300 addresses the canvas puts in the page only the addresses and lines within one screen around the view;
+a line is drawn too when one of its addresses is drawn or its curve crosses that area. The root, the selected address or line, the chosen addresses and the focused
+element are always drawn. The view is drawn again when the screen leaves that area, or when zooming in leaves less than half of the drawn addresses near the screen.
+Every address stays reachable by keyboard: "Go to address" lists all of them (root first) and its Go button moves the view to the address, opens its evidence and
+focuses it on the canvas; the transfer table and Find move the view the same way. Counts, 3D, GraphML and the PNG export use the whole graph. Same script and
+computer, middle of three runs, before and after (fixed work 1.3 to 1.6 times slower than the reference, so both sides had the same room). Times in milliseconds.
+
+| Addresses | Cards in the page at 100 % | Draw, 100 % | Pan, 100 % | Drag, 100 % |
+|---|---|---|---|---|
+| 1,000, before | 1,000 | 1,569 | 129 | 138 |
+| 1,000, after | 67 | 776 | 43 | 41 |
+| 2,000, before | 2,000 | 3,435 | 214 | 263 |
+| 2,000, after | 67 | 1,136 | 50 | 43 |
+
+With 300 addresses everything is drawn, as before. The rest of a full drawing at 100 % is work that does not depend on what is drawn (the transfer table, the minimap
+dots and the evidence digest). Fit is unchanged: the whole graph is on the screen, so everything is drawn. Not measured on a real phone.
