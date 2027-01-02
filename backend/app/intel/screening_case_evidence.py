@@ -50,6 +50,15 @@ def _sentences(values) -> str:
     return " ".join(str(v).strip() for v in values if str(v).strip())
 
 
+def _score_line(row) -> str:
+    """The score that stood beside the result, with what it rests on."""
+    check = json.loads((row["check_json"] if "check_json" in row.keys() else None) or "null")
+    if not check:
+        return ""
+    return (f"Risk score {check['score']:g} of 100 ({check['band']}), from {check['sample']['transfers']} transfers, method {check['score_method']}." if check["score"] is not None
+            else "No risk score: too little was known.")
+
+
 def evidence_fields(kind: str, row) -> dict:
     """The case evidence entry for one saved screening. Pure: used by the endpoint and the tests."""
     snapshot = row["sanctions_snapshot_id"] or ("no shared snapshot recorded" if kind == "transaction" else "none synced at screening time")
@@ -65,7 +74,8 @@ def evidence_fields(kind: str, row) -> dict:
             limits.append("Data gaps at screening time: " + _sentences(gaps))
         return {"label": f"Address screening: {row['status']}"[:180], "reference": f"{row['network']}:{row['address']} · screening {row['id']}",
                 "description": _sentences([f"Network {row['network']}, address {row['address']}.",
-                                           f"Entered as {row['entered_address']}." if row["entered_address"] not in (None, row["address"]) else "",
+                                           f"Entered as {row['entered_address']}." if "entered_address" in row.keys() and row["entered_address"] not in (None, row["address"]) else "",
+                                           _score_line(row),
                                            f"Result: {row['status']}.", *reasons])[:5000],
                 "source": source, "limitations": _sentences(limits)[:3000]}
     participants = json.loads(row["participants_json"])

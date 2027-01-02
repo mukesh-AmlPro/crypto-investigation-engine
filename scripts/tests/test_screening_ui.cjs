@@ -301,10 +301,11 @@ test('both CSV exports preserve per-address sync warnings and omit internal erro
     element(tx ? 'scTxCsv' : 'scCsv').listeners.click();
     const [header, failed, fresh] = downloads[0].data.split('\n');
     const headerSuffix = tx ? '' : ',"history_coverage","history_source","history_retrieved_at","history_transfer_count"';
+    const empty = tx ? '' : ',"","","","",""';                                      // no score was saved with these rows
     const rowSuffix = tx ? '' : ',"Coverage unverified","","",""';
-    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix + ',"transfer_rule_outcome"'));
-    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix + ',"Assessment unavailable"'));
-    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix + ',"Assessment unavailable"'));
+    assert.ok(header.endsWith('"sanctions_last_successful_sync","sanctions_last_failed_sync","sanctions_freshness_warning"' + headerSuffix + ',"transfer_rule_outcome"' + (tx ? '' : ',"risk_score","risk_band","known_as","counterparties_known_pct","exposure"')));
+    assert.ok(failed.endsWith(`"2026-12-12T00:00:00Z","2026-12-12T01:00:00Z","'=fixture"` + rowSuffix + ',"Assessment unavailable"' + empty));
+    assert.ok(fresh.endsWith('"2026-12-13T00:00:00Z","",""' + rowSuffix + ',"Assessment unavailable"' + empty));
     assert.doesNotMatch(downloads[0].data, /internal detail/);
   }
 });
@@ -374,7 +375,7 @@ test('transfer rule outcomes remain separate from the primary sanctions decision
     assert.ok(html.includes('Organisation transfer rules:</b> ' + label));
   }
   element('scCsv').listeners.click();
-  assert.match(downloads[0].data.split('\n')[1], /"Official Sanctions Match".*"Confirmed sanctions address match".*"Rule matches found"$/);
+  assert.match(downloads[0].data.split('\n')[1], /"Official Sanctions Match".*"Confirmed sanctions address match".*"Rule matches found","","","","",""$/);
   replies.push({network: 'bitcoin', tx_hash: 'fixture', counts: {}, invalid_addresses: [],
     transaction: {source: 'fixture'}, results: [{...exact, rule_status: 'NOT_REQUESTED'}]});
   await element('scTxForm').listeners.submit(submit);

@@ -13,9 +13,11 @@ One result status per address, decided in this order (the first that applies):
 6. Insufficient Data             missing or stale sanctions dataset, or transactions could not be retrieved.
 Matching is exact and network-aware; addresses are never fuzzy-matched.
 """
+import asyncio
 import hashlib
 import json
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -24,7 +26,7 @@ from app import audit
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotSupported, history_coverage_confidence, now_iso
 from app.chains.registry import ORDER, get_adapter
-from app.chains.validation import InvalidAddress
+from app.chains.validation import InvalidAddress, detect
 from app.db import connect
 from app.intel import documented_incidents, sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
@@ -45,6 +47,7 @@ router.include_router(transfer_screenings.router)
 router.include_router(kyt_report.router)
 router.include_router(kyt_decisions.router)
 METHODOLOGY = "screening-0.2"
+BALANCE_SECONDS, FREEZE_SECONDS = 15, 10   # a slow balance source must not hold up the screening
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
 SERVICE = {"exchange", "bridge", "defi", "custodian", "merchant", "gambling"}
@@ -60,6 +63,7 @@ class ScreenIn(BaseModel):
     addresses: list[str] = Field(min_length=1, max_length=25)
     check_exposure: bool = True
     include_indirect: bool = False
+    purpose: Literal["general", "before_sending", "before_receiving", "received", "own_wallet"] = "general"
 
 
 class ScreenTransactionIn(BaseModel):
@@ -90,8 +94,10 @@ def _weak(labels):
 
 
 async def screen_one(network: str, address: str, adapter, *, check_exposure=True, include_indirect=False,
-                     tenant_id="default") -> dict:
+                     tenant_id="default", pages: int = 1, with_check: bool = False, purpose: str = "general") -> dict:
+    """``pages``: how many pages of the history are read. ``with_check``: add the score and the exposure in percent (wallet_check)."""
     reasons, direct, indirect, gaps = [], [], [], []
+    page, cp_labels, cp_screens, tiers, traced, trace_state = {}, {}, {}, {}, None, None
     with connect() as db:
         snapshot = sanctions.snapshot_state(db)
         dataset_version = snapshot["last_successful_update"]
@@ -108,7 +114,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     history_evidence = {"status": "NOT_REQUESTED"}
     if check_exposure:
         try:
-            page = await adapter.history(address, 50)
+            page = await _history(adapter, address, pages)
             retrieved_at, history_ok = now_iso(), True
             coverage = history_coverage_confidence(page.get("complete_history"), page.get("next_cursor"))
             history_evidence = {
@@ -127,7 +133,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                     if entry["list"] == "blacklist":
                         txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
                         blacklisted_cps.append({"address": cp, "reason": entry["reason"], "transactions": txs})
-                cp_categories, cp_screens = {}, {}
+                cp_categories = {}
                 for cp in cps:
                     s = sanctions.screen_address(db, network, cp)
                     cp_screens[cp] = s
@@ -151,20 +157,26 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                     risk_rules.record_sample(sample_db, tenant_id, network, address, page.get("items", []), cp_categories)
             except Exception:  # noqa: BLE001  the sample is optional; screening must not fail because of it
                 pass
+            if page.get("stopped"):
+                gaps.append(f"The source stopped answering after {len(page['items'])} transfers, so later pages are missing. Screen again to read more.")
             if page.get("next_cursor"):
-                gaps.append("Exposure checked against the most recent ~50 transfers only.")
+                gaps.append("Only the newest transfers were read, so exposure through older ones is not covered." if pages > 1 else "Exposure checked against the most recent ~50 transfers only.")
         except ChainError as exc:
             history_ok = False
             history_evidence = {"status": "UNAVAILABLE"}
             gaps.append(f"Transactions could not be retrieved: {exc}")
+        if include_indirect and direct:
+            trace_state = "not_needed"
         if include_indirect and history_ok and not direct:
             from app.intel.trace import trace
+            trace_state = "failed"
             try:
-                t = await trace(network, address, direction="both", max_hops=2, max_addresses=15, tenant_id=tenant_id)
+                t = traced = await trace(network, address, direction="both", max_hops=2, max_addresses=15, tenant_id=tenant_id)
                 indirect = [x for x in t["exposures"] if x["exposure"] == "Indirect exposure"]
                 if only := [x for x in t["exposures"] if x["exposure"] == "Connection only"]:
                     gaps.append(f"{len(only)} flagged address(es) within two hops are connected to this one, but no possible chain of payments runs between them, so they "
                                 f"are not counted as exposure: {', '.join(x['address'] for x in only[:5])}{' and more' if len(only) > 5 else ''}.")
+                trace_state = "read"
                 if t["summary"]["truncated"]:
                     gaps.append("Indirect exposure trace reached its address limit.")
             except ChainError as exc:
@@ -234,6 +246,10 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     else:
         rule_status = "NO_HITS_ON_PAGE"
     services = [_label_view(l) for l in own_labels if l.get("category") in SERVICE]
+    check = None
+    if with_check:
+        check = await _check(network, address, adapter, page=page, read=bool(history_ok), own_labels=own_labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, sanc=sanc,
+                             dataset=dataset_version, stale=dataset_stale, traced=traced, trace_state=trace_state, purpose=purpose, live=pages > 1)
     decided_on = {"network": network, "address": address, "method": METHODOLOGY, "sanctions_list": (dataset_version or {}).get("version_id") or (dataset_version or {}).get("id"),
                   "labels": sorted((str(l.get("id")), str(l.get("last_reviewed") or "")) for l in own_labels if l.get("id")),
                   "organisation_list": [org_entry["list"], org_entry["created_at"]] if org_entry else None, "rules": hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:16] if rules else None,
@@ -255,8 +271,58 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "history_evidence": history_evidence,
         "source_use": source_use,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
-        "data_gaps": gaps, "note": NOTE,
+        "data_gaps": gaps, "note": NOTE, **({"check": check} if with_check else {}),
     }
+
+
+async def _history(adapter, address: str, pages: int) -> dict:
+    """One page as the source gives it, or several as the wallet page reads them, so that both show the same score for the same address."""
+    if pages <= 1:
+        return await adapter.history(address, 50)
+    from app.intel.profile import balance_and_history
+    balance, items, seen = await balance_and_history(adapter, address, getattr(adapter, "first_view_pages", pages), BALANCE_SECONDS)
+    if not seen["pages_fetched"]:
+        raise ChainError(seen["history_error"] or "The history could not be read.")
+    first = next(iter(seen["source_retrievals"]), {})
+    return {"items": items, "complete_history": seen["complete_history"], "next_cursor": seen["next_cursor"], "source": first.get("source") or next(iter(seen["sources"]), None), "retrieved_at": first.get("retrieved_at"), "balance": balance, "stopped": seen["history_error"]}
+
+
+async def _freeze(network: str, address: str, adapter) -> dict | None:
+    """Asks the contracts of USDT and USDC whether the address is blocked now. No answer stays "not known"."""
+    from app.intel import stablecoin_freeze
+    if not stablecoin_freeze.supported(network):
+        return None
+    try:
+        return await asyncio.wait_for(stablecoin_freeze.freeze_status(network, address, adapter), FREEZE_SECONDS)
+    except (ChainError, ValueError, asyncio.TimeoutError, AttributeError):
+        return None
+
+
+async def _check(network: str, address: str, adapter, *, page: dict, read: bool, own_labels: list, cp_labels: dict, cp_screens: dict, tiers: dict, sanc: dict, dataset: dict | None, stale: bool,
+                 traced: dict | None, trace_state: str | None, purpose: str, live: bool) -> dict | None:
+    """The score and the percentages. Whatever goes wrong here must not take the screening result away."""
+    from app.intel import profile, risk, wallet_check
+    try:
+        labels = [l for l in own_labels if (l.get("review_status") or "approved") == "approved"]
+        summary, real = profile._wallet_sample(page.get("items") or [])
+        omitted = summary["volume_exclusions"]
+        whole = page.get("complete_history") is True and not page.get("next_cursor")
+        traced = risk.summarize_trace_exposure(traced)
+        _, seen, score = profile.assess_sample(
+            network=network, address=address, family=adapter.family, real=real, summary=summary, coverage={"complete_history": whole}, own_labels=labels, cp_labels=cp_labels, cp_screens=cp_screens,
+            screen={**sanc, "dataset_available": dataset is not None}, stale=stale, complete=whole and not (omitted["invalid_amount"] or omitted["missing_identity"]), trace_exposure=traced)
+        frozen = await _freeze(network, address, adapter) if live else None
+        prices = await wallet_check.quotes(list(dict.fromkeys(wallet_check.price_keys(network, adapter.symbol, real) + wallet_check.balance_keys(network, adapter.symbol, page.get("balance"))))[:80])
+        times = sorted(t["timestamp"] for t in real if t.get("timestamp"))
+        return wallet_check.build(
+            network=network, address=address, symbol=adapter.symbol, score=score, real=real, labels=labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, prices=prices, indirect=trace_state, sanc=sanc, behaviour=seen, balance=page.get("balance"), trace_exposure=traced, items=page.get("items") or [], freeze=frozen,
+            family=adapter.family, network_name=adapter.name, purpose=purpose,
+            sanctions_list={"available": dataset is not None, "stale": stale, "published": wallet_check.iso_day((dataset or {}).get("publish_date")), "version": (dataset or {}).get("id"), "source": (dataset or {}).get("source"), "retrieved_at": (dataset or {}).get("retrieved_at")},
+            sample={"read": read, "transfers": len(real), "complete": whole, "from": times[0] if times else None, "to": times[-1] if times else None, "transactions": summary.get("transaction_count_in_sample"),
+                    "source": page.get("source"), "retrieved_at": page.get("retrieved_at"), "stopped": bool(page.get("stopped"))})
+    except Exception:  # noqa: BLE001
+        logger.exception("the score of a screening could not be worked out")
+        return None
 
 
 @router.post("")
@@ -271,7 +337,8 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
         try:
             normalized = adapter.validate(address)
         except (InvalidAddress, ValueError) as exc:
-            invalid.append({"address": address, "status": "Invalid address", "reason": str(exc)})
+            fits = [get_adapter(n).name for n in detect(address) if n in ORDER and n != payload.network][:4]      # the most common slip: the right address on the wrong network
+            invalid.append({"address": address, "status": "Invalid address", "reason": str(exc) + (f". It has the form of an address on {', '.join(fits)}. Choose that network if it is the one you use." if fits else "")})
             continue
         if normalized not in seen:
             seen.add(normalized)
@@ -294,7 +361,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
         try:
             result = await screen_one(payload.network, address, adapter, check_exposure=payload.check_exposure,
                                       include_indirect=payload.include_indirect and len(payload.addresses) == 1,
-                                      tenant_id=user.get("tenant_id", "default"))
+                                      tenant_id=user.get("tenant_id", "default"), pages=2 if len(valid_addresses) == 1 else 1, with_check=True, purpose=payload.purpose)
         except BaseException:
             finish_search(reservation, False)
             for pending in reservations[index + 1:]:
@@ -311,6 +378,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
                             details={"addresses": len(results), "counts": {k: v for k, v in counts.items() if v}})
     # Saving to the review queue must never hide or fail the screening itself.
     try:
+        screening_queue.compare_with_last(results, user)
         screening_queue.record(results, user, METHODOLOGY)
         saved = {"status": "saved"}
     except Exception:
@@ -319,6 +387,17 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
     return {"methodology_version": METHODOLOGY, "network": payload.network, "results": results, "invalid": invalid,
             "counts": counts, "note": NOTE, "queue": saved,
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}
+
+
+async def _transaction_check(network: str, adapter, tx: dict, roles: dict, executed: bool | None, user: dict, truncated: bool) -> dict | None:
+    """The transaction score and its facts. A failure here must not take the screening result away."""
+    from app.intel import transaction_check
+    try:
+        return await transaction_check.build(network, adapter.symbol, {**tx, "tx_hash": tx.get("tx_hash") or ""}, roles={a: sorted(r, key=ROLE_ORDER.index) for a, r in roles.items()}, executed=executed,
+                                             tenant_id=user.get("tenant_id", "default"), parties_truncated=truncated)
+    except Exception:  # noqa: BLE001
+        logger.exception("the score of a transaction screening could not be worked out")
+        return None
 
 
 ROLE_ORDER = ["sender", "receiver", "owner", "spender", "operator", "token or contract", "named in a log"]
@@ -433,6 +512,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             "overall": transaction_screenings.overall(results, addresses_truncated, transfers_unknown(tx),
                                                      documented_incidents.find(payload.network, payload.tx_hash)),
             "scope": transaction_screenings.SCOPE,
+            "check": await _transaction_check(payload.network, adapter, tx, roles, False if failed else True if str(tx.get("status") or "").lower() in ("success", "confirmed", "ok") else None, user, addresses_truncated),
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }
     except BaseException:

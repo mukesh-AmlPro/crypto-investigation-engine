@@ -147,7 +147,7 @@ def test_only_the_investigator_who_screened_can_download_and_bad_input_is_reject
     report("transaction", rid, status=404)
     report("address", "0" * 8 + "-0000-0000-0000-" + "0" * 12, status=404)
     assert client.get("/api/v1/intel/screen/report/wallet/" + rid).status_code == 422
-    assert client.get(f"/api/v1/intel/screen/report/address/{rid}", params={"format": "pdf"}).status_code == 422
+    assert client.get(f"/api/v1/intel/screen/report/address/{rid}", params={"format": "docx"}).status_code == 422
     become("analyst-1")
     report("address", rid, status=404)
     become("admin-2", tenant_id="tenant-other", role="super_admin")

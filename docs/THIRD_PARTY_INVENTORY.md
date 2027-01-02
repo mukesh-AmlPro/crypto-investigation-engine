@@ -4,7 +4,7 @@ The machine-readable register is `docs/third_party_inventory.json`. `scripts/thi
 
 - every direct entry in `backend/requirements.txt` is registered with the exact declaration;
 - each direct entry records the exact version that `backend/requirements.lock` pins for it (`version_status: PINNED`); an entry that still says `NOT_PINNED`, a different version, or a requirement missing from the lock fails the check;
-- every tracked file under `frontend/vendor/`, `frontend/fonts/`, each root-level `*.bundle.js`, and the explicitly listed inline-icon/globe data assets has a corresponding inventory row;
+- every tracked file under `frontend/vendor/`, `frontend/fonts/`, `backend/app/fonts/`, each root-level `*.bundle.js`, and the explicitly listed inline-icon/globe data assets has a corresponding inventory row;
 - declared license evidence files and header markers exist, paths remain within the repository, SPDX identifiers are in the reviewed parser set, and reviewed records include evidence.
 
 The check uses only the Python standard library and is run in the existing security workflow after Python setup. It adds no package, paid service, remote scan or data transfer. The gate checks inventory coverage and evidence shape; a green result does **not** mean all dependencies or data sources are legally cleared. The emitted SHA-256 values are report-only digests of the current files; they are not pinned expected values and do not detect later edits by themselves.

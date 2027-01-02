@@ -1,7 +1,7 @@
 """KYT screening report export (roadmap S7.21.07).
 
 An investigator downloads one of their own saved screenings (an address screening, a transaction screening, or a
-deposit or withdrawal screening) as a report, in JSON or CSV. The report is built only from saved records: nothing is
+deposit or withdrawal screening) as a report, in PDF, JSON or CSV. The report is built only from saved records: nothing is
 screened again and no provider is called. It holds:
 
 - the saved result exactly as it was at screening time, with its reasons, data gaps, methodology version, sanctions list
@@ -36,7 +36,7 @@ from app.intel import result_coverage, screening_queue, transaction_screenings, 
 
 router = APIRouter(tags=["Address screening"])
 
-REPORT_VERSION = "kyt-report-4"
+REPORT_VERSION = "kyt-report-5"
 TITLE = "AMLPro KYT screening report"
 GENERAL_LIMITS = [
     "A screening result is a lead to review, not proof. It does not establish ownership, control or intent.",
@@ -67,6 +67,12 @@ def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]
             "sanctions_snapshot_id": row["sanctions_snapshot_id"] or (
                 "no shared OFAC snapshot recorded" if kind in ("transaction", "deposit") else "none synced at screening time")}
     limits = []
+    check = json.loads((row["check_json"] if "check_json" in row.keys() else None) or "null")
+    if check:
+        base["check"] = check
+        limits.append("The score is a triage aid, not a probability. " + check["disclaimer"])
+        if "exposure" in check:
+            limits.append(check["exposure"]["basis_note"] + " " + check["exposure"]["note"])
     if kind == "address":
         complete = bool(row["complete"])
         base.update({"address": row["address"], "transactions_read": complete, "data_gaps": json.loads(row["gaps_json"]),
@@ -191,6 +197,31 @@ def _csv_evidence(pointer: str) -> str:
     return field
 
 
+def _check_rows(check: dict):
+    """The score and the percentages as plain rows, one figure in each."""
+    for key in ("address", "score", "band", "headline", "score_method", "methodology", "firmness", "inputs_sha256"):
+        if key in check:
+            yield key, "" if check[key] is None else str(check[key])
+    for key in ("name", "category", "classification", "source", "contract_type"):
+        if "entity" in check:
+            yield f"entity.{key}", check["entity"].get(key) or ""
+    for i, f in enumerate(check["findings"], 1):
+        yield f"finding[{i}]", f"{f['title']}. {f['text']}"
+    for i, f in enumerate(check.get("factors") or [], 1):
+        yield f"factor[{i}]", f"{f['factor'].replace('_', ' ')}: {f['points']} points. {f['explanation']}"
+    for side in ("all", "incoming", "outgoing") if "exposure" in check else ():
+        for r in check["exposure"][side]:
+            yield f"exposure.{side}.{r['category']}", ("no price" if r["share_pct"] is None else f"{r['share_pct']}%") + f"; {r['transfers']} transfers" + ("" if r["usd"] is None else f"; USD {r['usd']:.2f}")
+    if "exposure" in check:
+        yield "exposure.basis", check["exposure"]["basis"]
+    for i, x in enumerate(check.get("parties") or [], 1):
+        yield f"party[{i}]", f"{x['address']}; {', '.join(x['roles']) or 'role not known'}; {x['name'] or x['category']}"
+    for i, t in enumerate(check.get("transfers") or [], 1):
+        yield f"transfer[{i}]", f"{t['amount']} {t['asset']} from {t['from']} to {t['to']}" + ("" if t["usd"] is None else f"; USD {t['usd']:.2f} then")
+    for c in check["checked"]:
+        yield f"checked.{c['name']}", ("done. " if c["done"] else "not done. ") + c["detail"]
+
+
 def to_csv(report: dict) -> str:
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
@@ -198,7 +229,10 @@ def to_csv(report: dict) -> str:
     for key in ("title", "report_version", "generated_at", "generated_by", "content_sha256", "verification"):
         w.writerow(["report", key, _cell(report[key])])
     for key, value in report["screening"].items():
-        if isinstance(value, list):
+        if key == "check":
+            for field, item in _check_rows(value):
+                w.writerow(["screening", f"check.{field}", _cell(item)])
+        elif isinstance(value, list):
             for i, item in enumerate(value, 1):
                 w.writerow(["screening", f"{key}[{i}]", _cell(item)])
         elif isinstance(value, dict):
@@ -225,7 +259,7 @@ def to_csv(report: dict) -> str:
 @router.get("/report/{kind}/{screening_id}")
 def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
                screening_id: str = Path(min_length=36, max_length=36, pattern=r"^[0-9a-f-]{36}$"),
-               format: Literal["json", "csv"] = Query(default="json"), user=Depends(download_user)):
+               format: Literal["json", "csv", "pdf"] = Query(default="json"), user=Depends(download_user)):
     """Download one of this investigator's saved screenings as a KYT report. Reads saved records only."""
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with connect() as db:
@@ -236,8 +270,14 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
     from app.intel import kyt_decisions
     report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at,
                    kyt_decisions.for_screening(kind, row["id"], user))
-    body = json.dumps(report, indent=2, ensure_ascii=False) if format == "json" else to_csv(report)
-    file_sha256 = hashlib.sha256(body.encode()).hexdigest()
+    if format == "pdf":
+        from app.intel import quick_report
+        if not report["screening"].get("check"):
+            raise HTTPException(status_code=409, detail="This screening was saved before AMLPro kept a score with it, so it has no PDF report. Screen again, or download the CSV or JSON report.")
+        body = quick_report.render(report)
+    else:
+        body = (json.dumps(report, indent=2, ensure_ascii=False) if format == "json" else to_csv(report)).encode()
+    file_sha256 = hashlib.sha256(body).hexdigest()
     with connect() as db:  # fail closed: no audit record, no download
         audit.record(db, "screening.report_exported", actor=user, target_type=f"{kind}_screening", target_id=row["id"],
                      tenant_id=str(user.get("tenant_id") or "default"),
@@ -245,7 +285,7 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
                               "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
                               "analyst_reviews": len(report["analyst_reviews"]),
                               "risk_decisions": len(report["risk_decisions"])})
-    media = "application/json" if format == "json" else "text/csv; charset=utf-8"
+    media = {"json": "application/json", "csv": "text/csv; charset=utf-8", "pdf": "application/pdf"}[format]
     return Response(body, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="amlpro-kyt-{kind}-{row["id"][:8]}.{format}"',
         "X-Content-SHA256": file_sha256, "Cache-Control": "no-store"})

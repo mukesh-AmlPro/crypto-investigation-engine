@@ -49,8 +49,10 @@ def ensure_schema(db) -> None:
         tx_hash TEXT NOT NULL, tx_key TEXT NOT NULL, status TEXT NOT NULL, reasons_json TEXT NOT NULL,
         counts_json TEXT NOT NULL, participants_json TEXT NOT NULL, participants_truncated INTEGER NOT NULL,
         invalid_count INTEGER NOT NULL, methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT,
-        transaction_source TEXT, created_at TEXT NOT NULL
+        transaction_source TEXT, created_at TEXT NOT NULL, check_json TEXT
     )""")
+    if "check_json" not in {r[1] for r in db.execute("PRAGMA table_info(transaction_screenings)")}:
+        db.execute("ALTER TABLE transaction_screenings ADD COLUMN check_json TEXT")     # NULL: saved before the score was kept with the screening
     db.execute("""CREATE INDEX IF NOT EXISTS idx_transaction_screenings_owner
                   ON transaction_screenings(tenant_id,user_id,network,tx_key,created_at)""")
     for action in ("UPDATE", "DELETE"):
@@ -116,13 +118,13 @@ def record(response: dict, user: dict, methodology_version: str) -> str:
     record_id = str(uuid.uuid4())
     with connect() as db:
         ensure_schema(db)
-        db.execute("INSERT INTO transaction_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+        db.execute("INSERT INTO transaction_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             record_id, str(user.get("tenant_id") or "default"), str(user["id"]), response["network"],
             response["tx_hash"], tx_key(response["tx_hash"]), response["overall"]["status"],
             json.dumps(reasons), json.dumps({k: v for k, v in response["counts"].items() if v}),
             json.dumps(participants),
             int(bool(response["addresses_truncated"])), len(response["invalid_addresses"]), methodology_version,
-            snapshot, (response.get("transaction") or {}).get("source"), _now()))
+            snapshot, (response.get("transaction") or {}).get("source"), _now(), json.dumps(response["check"]) if response.get("check") else None))
     return record_id
 
 

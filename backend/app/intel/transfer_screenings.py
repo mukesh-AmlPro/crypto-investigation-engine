@@ -76,8 +76,10 @@ def ensure_schema(db) -> None:
         network TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, tx_hash TEXT, status TEXT NOT NULL,
         review_required INTEGER NOT NULL,
         reasons_json TEXT NOT NULL, screened_json TEXT NOT NULL, received_json TEXT NOT NULL, truncated INTEGER NOT NULL,
-        policy_version INTEGER, methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL
+        policy_version INTEGER, methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL, check_json TEXT
     )""")
+    if "check_json" not in {r[1] for r in db.execute("PRAGMA table_info(transfer_screenings)")}:
+        db.execute("ALTER TABLE transfer_screenings ADD COLUMN check_json TEXT")     # NULL: saved before the score was kept with the screening
     db.execute("""CREATE INDEX IF NOT EXISTS idx_transfer_screenings_owner
                   ON transfer_screenings(tenant_id,user_id,network,address_key,created_at)""")
     for action in ("UPDATE", "DELETE"):
@@ -165,6 +167,15 @@ def _policy(user: dict) -> dict:
         return policy_templates.current(db, user.get("tenant_id", "default"))
 
 
+def leading_check(results: list[dict]) -> dict | None:
+    """The score and exposure of the address that matters most: the most serious result first, then the higher score."""
+    with_check = [r for r in results if r.get("check")]
+    if not with_check:
+        return None
+    first = min(with_check, key=lambda r: (PRIORITY.get(r["status"], 4), -(r["check"]["score"] or 0)))
+    return {"address": first["address"], "one_of": len(results), **first["check"]}
+
+
 def _save(direction: str, response: dict, user: dict, methodology_version: str) -> str:
     results = response["results"]
     from app.intel.transaction_screenings import participant_evidence
@@ -175,14 +186,14 @@ def _save(direction: str, response: dict, user: dict, methodology_version: str) 
     record_id = str(uuid.uuid4())
     with connect() as db:
         ensure_schema(db)
-        db.execute("INSERT INTO transfer_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+        db.execute("INSERT INTO transfer_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             record_id, str(user.get("tenant_id") or "default"), str(user["id"]), direction, response["network"],
             response["address"], norm(response["network"], response["address"]), response.get("tx_hash"), response["overall"]["status"],
             int(response["overall"]["review_required"]),
             json.dumps(reasons),
             json.dumps(screened),
             json.dumps(response.get("received") or []), int(bool(response.get("senders_truncated"))),
-            response["overall"]["policy_version"], methodology_version, snapshot, _now()))
+            response["overall"]["policy_version"], methodology_version, snapshot, _now(), json.dumps(response["check"]) if response.get("check") else None))
     return record_id
 
 
@@ -228,8 +239,8 @@ async def screen_deposit(payload: DepositIn, user=Depends(get_current_user)):
         truncated = len(senders) > MAX_SOURCES
         results = []
         for address in senders[:MAX_SOURCES]:
-            results.append(await screening.screen_one(payload.network, address, adapter, check_exposure=True,
-                                                      include_indirect=False, tenant_id=user.get("tenant_id", "default")))
+            results.append(await screening.screen_one(payload.network, address, adapter, check_exposure=True, include_indirect=False, tenant_id=user.get("tenant_id", "default"),
+                                                      pages=2 if len(senders) == 1 else 1, with_check=True))
     except BaseException:
         finish_search(reservation, False)
         raise
@@ -246,7 +257,7 @@ async def screen_deposit(payload: DepositIn, user=Depends(get_current_user)):
                 "tx_hash": tx.get("tx_hash") or payload.tx_hash.strip(),
                 "transaction": {k: tx.get(k) for k in ("timestamp", "block", "status", "source", "source_url")},
                 "received": received, "senders_found": len(senders), "senders_truncated": truncated,
-                "invalid_senders": invalid, "results": results, "overall": overall, "scope": DEPOSIT_SCOPE, "note": NOTE,
+                "invalid_senders": invalid, "results": results, "check": leading_check(results), "overall": overall, "scope": DEPOSIT_SCOPE, "note": NOTE,
                 "travel_rule": travel_rule.reference(overall.get("policy_jurisdiction"))}
     return _finish("deposit", response, user)
 
@@ -265,7 +276,7 @@ async def screen_withdrawal(payload: WithdrawalIn, user=Depends(get_current_user
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await screening.screen_one(payload.network, address, adapter, check_exposure=True,
-                                            include_indirect=True, tenant_id=user.get("tenant_id", "default"))
+                                            include_indirect=True, tenant_id=user.get("tenant_id", "default"), pages=2, with_check=True)
     except BaseException:
         finish_search(reservation, False)
         raise
@@ -275,7 +286,7 @@ async def screen_withdrawal(payload: WithdrawalIn, user=Depends(get_current_user
     audit.record_standalone("screening.withdrawal_run", actor=user, target_type="network", target_id=payload.network,
                             details={"status": overall["status"], "review_required": overall["review_required"]})
     response = {"direction": "withdrawal", "network": payload.network, "address": address, "tx_hash": None,
-                "results": [result], "overall": overall, "scope": WITHDRAWAL_SCOPE, "note": NOTE,
+                "results": [result], "check": leading_check([result]), "overall": overall, "scope": WITHDRAWAL_SCOPE, "note": NOTE,
                 "travel_rule": travel_rule.reference(overall.get("policy_jurisdiction"))}
     return _finish("withdrawal", response, user)
 

@@ -6137,6 +6137,48 @@
               "status": "ACCEPTED",
               "evidence": "2026-12-18: backend/app/intel/screening_queue.py saves every address screening as an append-only record private to the investigator and lists one entry per address in a fixed, explained order (screening result, escalated, longest wait) with no new score; Insufficient Data ranks above No Direct Match Found. A screening that did not read transactions cannot clear an earlier finding, and a review covers only the evidence known when it was recorded, so new evidence reopens the entry. GET /api/v1/intel/screen/queue and /results; Screening queue card on the Screening page with review and screen-again actions. Tests: backend/tests/test_screening_queue.py, scripts/tests/test_screening_queue_ui.cjs. Limit: transaction screenings are not saved to the queue (2026-12-18: their participants now are, see S7.21.02) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (https://amlpro-intelligence.up.railway.app, 20:50-21:05 UTC, the owner's investigator account, real public addresses; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time): after the screening above GET /api/v1/intel/screen/queue listed the Ronin exploiter (Official Sanctions Match) above Binance 14 (High-Risk Exposure), with no-finding entries counted apart (5), the stated order (result, escalated, longest wait) and the note that it is a work list, not a score; after a review ('confirm', with rationale) was recorded the open queue held only Binance 14 and the Ronin entry moved to state 'reviewed' with its last review, reasons, data gaps ('the most recent ~50 transfers only'), waiting since and 9 screenings.",
               "next": ""
+            },
+            {
+              "id": "S7.21.14",
+              "title": "Screening result with score, exposure in percent and warnings",
+              "status": "TESTING",
+              "evidence": "2027-01-02 (owner order of the two reports, phase 1): app/intel/wallet_check.py and transaction_check.py join what already existed: the score of the wallet page (profile.assess_sample is now the one place that works it out, so both pages agree), the share of the value by kind of counterparty at today's price, incoming and outgoing apart, the known share, the name, the official list, the freeze of USDT and USDC asked from the contract, copies of known tokens, look-alike addresses, patterns with their ordinary explanation, balance, advice for the reason of the check, and what changed since the last screening. Without a price the shares go by the number of transfers and say so; without data there is no number. Transactions have their own score and their parties; deposits and withdrawals show the other side. Saved with the screening, in the CSV and JSON report as well. Page: frontend/screening-check.js. Tests: backend/tests/test_quick_report.py, scripts/tests/test_screening_check_ui.cjs. Tried on public Bitcoin and TRON wallets with the real OFAC list. Two other ideas of the owner's comparison were not taken: a second score for each direction (it would need its own check against known cases; the risky share of each direction is shown) and amounts in rupees (no exchange rate source is registered yet).",
+              "next": "Owner production check with real wallets after the merge."
+            },
+            {
+              "id": "S7.21.15",
+              "title": "Quick Screening Report (PDF)",
+              "status": "TESTING",
+              "evidence": "2027-01-02: app/intel/quick_report.py and report_design.py: two to three A4 pages for wallets, transactions, deposits and withdrawals, drawn from the saved screening alone, with embedded fonts, vector charts, page numbers and the SHA-256 of the content. Every serious finding, a list match and each gap stand in it whatever the plan is. Pages of seven real public examples were looked at one by one. A screening saved before this version has no PDF and says so.",
+              "next": "Owner production check: download one report."
+            },
+            {
+              "id": "S7.21.16",
+              "title": "Advanced Intelligence Report (PDF, at most 10 pages)",
+              "status": "NOT STARTED",
+              "evidence": "",
+              "next": "Owner order of 2027-01-02; he set the limit of 10 pages on the same day."
+            },
+            {
+              "id": "S7.21.17",
+              "title": "Rights for the two reports and upgrade from Quick to Advanced",
+              "status": "NOT STARTED",
+              "evidence": "",
+              "next": "Server-side rights that the Super Admin sets; no prices. The upgrade uses the saved screening."
+            },
+            {
+              "id": "S7.21.18",
+              "title": "Report history, comparison and verification",
+              "status": "NOT STARTED",
+              "evidence": "",
+              "next": "A public verification page needs the owner's yes."
+            },
+            {
+              "id": "S7.21.19",
+              "title": "Reports in Hindi",
+              "status": "NOT STARTED",
+              "evidence": "",
+              "next": "Needs a Devanagari font with an open licence and correct joining of letters in PDF."
             }
           ]
         },
@@ -10450,13 +10492,13 @@
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
     "updated": "2027-01-02",
-    "total_entries": 556,
+    "total_entries": 562,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 88.92,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
-    "subtasks": 343,
-    "subtask_weighted_completion_pct": 90.03,
+    "subtasks": 349,
+    "subtask_weighted_completion_pct": 88.94,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,9 +10507,9 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 144,
+      "TESTING": 146,
       "ACCEPTED": 193,
-      "NOT STARTED": 1,
+      "NOT STARTED": 5,
       "BLOCKED": 3,
       "IN PROGRESS": 2
     }

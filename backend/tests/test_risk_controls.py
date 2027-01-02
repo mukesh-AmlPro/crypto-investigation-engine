@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app import auth, operator_notice
 from app.auth import get_current_user
-from app.chains.base import now_iso
+from app.chains.base import ChainError, now_iso
 from app.db import connect
 from app.intel import kyt_decisions, org_lists, risk, sanctions, sanctions_asof, screening
 from app.intel.labels import add_label, labels_for
@@ -188,7 +188,7 @@ def test_little_room_and_unreadable_networks_are_told_once(client, monkeypatch):
 
 # ------------------------------------------------------------------ screening
 class Chain:
-    id = "ethereum"
+    id, name, symbol, family, sources, history_note = "ethereum", "Ethereum", "ETH", "EVM", [], ""
 
     def validate(self, a):
         if not a.startswith("0x"):
@@ -199,8 +199,11 @@ class Chain:
         return {"tx_hash": "0x" + "1" * 64, "from": A, "to": B, "status": "failed", "transfers": [{"from_address": A, "to_address": "0x" + "c3" * 20, "contract": B}],
                 "logs": [{"address": B, "owner": A, "spender": "0x" + "d4" * 20}]}
 
-    async def history(self, address, limit):
+    async def history(self, address, limit, cursor=None):
         return {"items": [], "complete_history": True, "next_cursor": None}
+
+    async def balance(self, address):
+        raise ChainError("TEST FIXTURE")
 
 
 def test_every_party_has_its_role_and_a_failed_transaction_says_so(client, monkeypatch):

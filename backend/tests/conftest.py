@@ -21,6 +21,16 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("AMLPRO_ADDRESS_INDEX_DIR", str(tmp_path / "address-index"))   # not the real file that a local run of the site left behind
     monkeypatch.setenv("ENVIRONMENT", "development")
+    from app.intel import wallet_check
+
+    async def no_prices(_keys):   # a screening in a test must not ask the market; tests of the percentages set their own
+        return {}
+    monkeypatch.setattr(wallet_check, "quotes", no_prices)
+    from app.intel import transaction_check
+
+    async def no_past_prices(_keys, _when):
+        return {}
+    monkeypatch.setattr(transaction_check, "historical", no_past_prices)
     monkeypatch.setenv("AMLPRO_STABLECOIN_READINGS", "off")  # monitoring cycles in tests must not read real chains
     # Older export tests run as Free users; the plan gate itself is tested in test_download_plan_gate.py.
     monkeypatch.setenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS", "1")

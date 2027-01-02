@@ -41,7 +41,7 @@ def saved(network, address, status, complete=True, days=0, user="analyst-a", ten
     rid = str(uuid.uuid4())
     with connect() as db:
         screening_queue.ensure_schema(db)
-        db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", (
+        db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL)", (
             rid, tenant, user, network, address, norm(network, address), status, int(complete),
             json.dumps([f"result:{status}"]), json.dumps([f"TEST FIXTURE reason: {status}"]), json.dumps([]),
             "test", None, ago(days)))
@@ -52,7 +52,7 @@ def transfer(direction, network, address, status, review_required, user="analyst
     tid = str(uuid.uuid4())
     with connect() as db:
         transfer_screenings.ensure_schema(db)
-        db.execute("INSERT INTO transfer_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+        db.execute("INSERT INTO transfer_screenings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", (
             tid, "default", user, direction, network, address, norm(network, address),
             "0x" + "ab" * 32 if direction == "deposit" else None, status, int(review_required),
             json.dumps(["TEST FIXTURE transfer reason"]), json.dumps([]), json.dumps([]), 0, None, "test", None, ago()))
