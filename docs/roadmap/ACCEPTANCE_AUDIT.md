@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 224 (CODE COMPLETE 1, TESTING 223), parents and subtasks.
+Audited entries: 222 (CODE COMPLETE 1, TESTING 221), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 224 |
+| Cited regression tests exist and run in hosted CI | 222 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 202 |
+| Production observation written down (owner to confirm) | 23 |
+| No production observation written down | 199 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 224 (CODE COMPLETE 1, TESTING 223), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 21 |
-| Owner production check | 153 |
-| Engineering (no owner step named) | 30 |
+| Owner production check | 152 |
+| Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
 
@@ -263,7 +263,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.12 Intelligence Commons moderation: Owner production check
 - [ ] S10.12.01 Threat intelligence poisoning and source reliability: Owner production check
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
-- [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
 ### S11 Admin control centre
@@ -357,7 +356,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S2.17 | TESTING | Historical value, complete fund-flow accounting and source provenance | Values on past days depend on one free price source (S2.15.03). | no production observation written down |
 | S3.17 | TESTING | Cross-chain and multi-asset continuity expansion | More issuer lists; bridges without a readable message ID stay a correlation. | — |
 | S3.17.02 | TESTING | Bridge message-ID verification | LayerZero v1 and other Wormhole applications stay a correlation. | — |
-| S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | no production observation written down |
+| S3.17.03 | TESTING | Cross-chain asset identity resolution | More issuer lists in the registry. | — |
 | S4.11.03 | TESTING | NFT buyer/seller transaction patterns | Sales and prices need marketplace data. | no production observation written down |
 | S4.13.04 | TESTING | EIP-712 intent decoding | Zones are named but not checked; other marketplace order shapes are not decoded. | no production observation written down |
 | S6.9.04 | TESTING | Alert suppression and exception expiry | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | no production observation written down |
@@ -366,7 +365,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.14.12 | TESTING | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.15.04 | TESTING | Data completeness | None beyond S7.15. | — |
-| S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | TESTING | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
