@@ -19,6 +19,7 @@ def isolated_storage(tmp_path, monkeypatch):
     chain_base._BREAKER.clear()
     chain_base._RESTING.clear()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
+    monkeypatch.setenv("AMLPRO_ADDRESS_INDEX_DIR", str(tmp_path / "address-index"))   # not the real file that a local run of the site left behind
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("AMLPRO_STABLECOIN_READINGS", "off")  # monitoring cycles in tests must not read real chains
     # Older export tests run as Free users; the plan gate itself is tested in test_download_plan_gate.py.
