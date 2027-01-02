@@ -304,6 +304,34 @@ def test_two_well_known_transactions_have_their_published_values():
     assert ethereum[0][5] == "31337" and RECORDED["ethereum"]["status"] == "success"
 
 
+def test_an_input_without_an_address_is_not_called_new_coin():
+    """Found with the first Bitcoin payment: coins paid to a public key have no address, and they are no mining reward."""
+    def first(vin):
+        return Bitcoin()._normalise({"txid": "ab" * 32, "status": {"confirmed": True}, "vin": vin, "vout": [{"scriptpubkey_address": OTHER, "value": 5}]}, OTHER)[0]["from_address"]
+    assert first([{"prevout": {"value": 9}}]) is None and first([{}]) is None
+    assert first([{"is_coinbase": True}]) == "coinbase"
+
+
+def test_a_tron_list_that_ended_is_not_started_again():
+    """Found with a real wallet on 2027-01-02: after the token list ended, the page after the next one read it from the start again."""
+    tron, asked = Tron(), []
+
+    async def request(method, url, params=None, **more):
+        name = "t" if url.endswith("/trc20") else "n"
+        asked.append((name, (params or {}).get("fingerprint")))
+        page = sum(1 for n, _ in asked if n == name)
+        return {"data": [], "meta": {"fingerprint": f"n{page}"} if name == "n" and page < 4 else {}}
+    tron.request = request
+    cursor, pages = None, 0
+    while pages < 9:
+        found = asyncio.run(tron.history("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", 50, cursor))
+        cursor, pages = found["next_cursor"], pages + 1
+        if not cursor:
+            break
+    assert pages == 4 and [n for n, _ in asked].count("t") == 1 and found["complete_history"] is True
+    assert found["methods"]["token"]["state"] == found["methods"]["native"]["state"] == "complete"
+
+
 # ---------------------------------------------------------------- the result of old Ethereum transactions
 @pytest.mark.parametrize("tx,receipt,expected", [
     ({"gas": "0x5208"}, {"status": "0x1"}, "success"), ({"gas": "0x5208"}, {"status": "0x0"}, "failed"), ({"gas": "0x5208"}, {}, None),

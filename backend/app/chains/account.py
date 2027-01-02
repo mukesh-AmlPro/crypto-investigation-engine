@@ -119,7 +119,7 @@ class Tron(ChainAdapter):
             raise InvalidCursor("TRON history cursor has an invalid shape")
         window = {} if until is None else {"max_timestamp": until}
         lim = min(max(limit, 1), 200)
-        items, nxt, approvals = [], {}, 0
+        items, nxt, approvals = [], {"n": False, "t": False}, 0  # a list that has ended stays ended on every later page
         src = self.source_name()
         url = f"{self.base_url}/v1/accounts/{a}/transactions"
         if state.get("n") is not False:

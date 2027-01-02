@@ -43,7 +43,7 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
     src = adapter.source_name()
     in_addrs = [a for a, _ in inputs if a]
     by_value = sorted(((a, v or 0) for a, v in inputs if a), key=lambda x: -x[1])
-    primary_in = by_value[0][0] if by_value else ("coinbase" if not inputs or all(a is None for a, _ in inputs) else None)
+    primary_in = by_value[0][0] if by_value else ("coinbase" if not inputs or all(a is None and v == 0 for a, v in inputs) else None)  # an input without an address is an old payment to a public key, no new coin
     common = dict(timestamp=timestamp, block=block, fee=fee, status=status, source=src, decimals=adapter.decimals, block_hash=block_hash)
     at = lambda *numbers: "out:" + ",".join(map(str, numbers[:20])) + ("+" if len(numbers) > 20 else "")
     items = []
