@@ -86,6 +86,108 @@ def test_non_text_license_header_is_reported_without_crashing():
     assert any("license_header must be nonempty text" in error for error in errors)
 
 
+def _tmp_repo_with_asset(tmp_path, content: bytes):
+    """Copy the real manifest inputs into a temporary repository and swap the qrcode file's bytes."""
+    import shutil
+
+    for relative in ("backend/requirements.txt", "backend/requirements.lock"):
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / relative, tmp_path / relative)
+    data = manifest()
+    for record in data["vendored_assets"]:
+        for key in ("path", "license_file"):
+            relative = record.get(key)
+            if relative:
+                (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / relative, tmp_path / relative)
+    target = tmp_path / "frontend/vendor/qrcode-generator.js"
+    original = target.read_bytes()
+    target.write_bytes(content(original) if callable(content) else content)
+    return data
+
+
+def test_every_vendored_asset_pins_the_sha256_of_its_current_bytes():
+    import hashlib
+
+    for record in manifest()["vendored_assets"]:
+        digest = hashlib.sha256((ROOT / record["path"]).read_bytes()).hexdigest()
+        assert record["sha256"] == digest, record["path"]
+
+
+def test_edited_vendored_file_fails_until_its_entry_is_recorded_again(tmp_path):
+    # One appended byte is enough: the recorded version and licence no longer describe the file.
+    data = _tmp_repo_with_asset(tmp_path, lambda original: original + b"\n")
+    errors, _, _ = inventory.validate(tmp_path, data)
+    assert any(
+        "frontend/vendor/qrcode-generator.js changed since its inventory entry was recorded" in error
+        for error in errors
+    )
+    assert errors and all("qrcode-generator.js" in error for error in errors)
+
+
+def test_missing_or_malformed_sha256_is_an_error():
+    for bad in (None, "", "ABC", "G" * 64, 123):
+        data = manifest()
+        record = next(item for item in data["vendored_assets"] if item["path"] == "frontend/navicons.js")
+        if bad is None:
+            record.pop("sha256")
+        else:
+            record["sha256"] = bad
+        errors, _, _ = inventory.validate(ROOT, data)
+        assert any("frontend/navicons.js: sha256 must be the 64-character" in error for error in errors), bad
+
+
+def test_recorded_vendored_version_needs_evidence_of_where_it_was_read():
+    data = manifest()
+    record = next(item for item in data["vendored_assets"] if item["path"] == "frontend/hero3d.bundle.js")
+    assert record["version_status"] == "RECORDED"
+    record["version_evidence"] = "  "
+    errors, _, _ = inventory.validate(ROOT, data)
+    assert any("hero3d.bundle.js: RECORDED version needs version_evidence" in error for error in errors)
+
+
+def test_three_bundles_record_the_three_js_revision_they_embed():
+    for record in manifest()["vendored_assets"]:
+        if record["path"].endswith(".bundle.js"):
+            assert record["version"] == "three.js r187"
+            assert record["version_marker"] == 'window.__THREE__="187"'
+            assert record["version_marker"].encode() in (ROOT / record["path"]).read_bytes()
+
+
+def test_version_marker_absent_from_file_is_an_error():
+    data = manifest()
+    record = next(item for item in data["vendored_assets"] if item["path"] == "frontend/hero3d.bundle.js")
+    record["version_marker"] = 'window.__THREE__="999"'
+    errors, _, _ = inventory.validate(ROOT, data)
+    assert any("version_marker 'window.__THREE__=\"999\"' is absent" in error for error in errors)
+    record["version_marker"] = ""
+    errors, _, _ = inventory.validate(ROOT, data)
+    assert any("hero3d.bundle.js: version_marker must be nonempty text" in error for error in errors)
+
+
+def test_files_without_a_stated_version_stay_unknown():
+    # Neither file names its release; the inventory must not guess one.
+    records = {item["path"]: item for item in manifest()["vendored_assets"]}
+    for path in ("frontend/vendor/qrcode-generator.js", "frontend/navicons.js"):
+        assert records[path]["version_status"] == "UNKNOWN"
+        assert "version" not in records[path]
+    _, warnings, _ = inventory.validate(ROOT, manifest())
+    assert sum("Vendored version/revision not recorded" in warning for warning in warnings) == 2
+
+
+def test_pinned_vendored_files_are_not_line_end_converted():
+    # A CRLF checkout (Windows CI) would change the bytes and the pinned digest.
+    attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+    for pattern in (
+        "frontend/vendor/qrcode-generator.js -text",
+        "frontend/*.bundle.js -text",
+        "frontend/navicons.js -text",
+        "frontend/fonts/* binary",
+        "frontend/vendor/tesseract/* -text",
+    ):
+        assert pattern in attributes, pattern
+
+
 def _pip_inspect_fixture():
     return {
         "version": "1",

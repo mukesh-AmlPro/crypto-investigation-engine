@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -315,7 +315,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Licence review by a person of the SBOM findings; review commercial SaaS, cache, redistribution and AI terms\n2026-12-30 global research follow-up (owner approved; verify existing implementation first): Exact-version software/model/data license and redistribution gates; SBOM; reject unlicensed datasets and paid dependencies.",
-          "evidence": "Partial direct-dependency and vendored-asset inventory. PR #452 exact current head `df75570827d6c47808072cb48f4d4a2c03b525af`; all six exact-head hosted workflows passed (frontend 49075889944, commercial 49075889894, security 49075889974, browser 49075889976, live 49075889918, backend 49075890007). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; status IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #452; CI and full backend/UI suites green",
+          "evidence": "Partial direct-dependency and vendored-asset inventory. PR #452 exact current head `df75570827d6c47808072cb48f4d4a2c03b525af`; all six exact-head hosted workflows passed (frontend 49075889944, commercial 49075889894, security 49075889974, browser 49075889976, live 49075889918, backend 49075890007). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; status IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #452; CI and full backend/UI suites green 2027-01-02 (vendored versions and pins): docs/third_party_inventory.json records the release each vendored file states about itself: three.js r187 in the three 3D bundles (the REVISION the bundle embeds, checked as a version marker on every run), Inter 4.001 (git-66647c0bb), JetBrains Mono 2.211 and Space Grotesk 2.000 (OpenType name table of each font file); qrcode-generator and the Lucide icons state no version and stay UNKNOWN. Every vendored entry now pins the SHA-256 of its file, and scripts/third_party_inventory.py --check (security-tests job) fails when a file changes without its entry being read and recorded again, when a RECORDED version says nowhere where it was read, or when a version marker is missing from the file; .gitattributes stops line-end conversion of the pinned files so Windows checkouts keep the same bytes. Versions come from the files themselves and are not a licence review. Tests: backend/tests/test_third_party_inventory.py (28).",
           "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM. Gate backup destinations, dataset storage, caching, display, export and retention by documented source-specific permissions. Unknown rights remain blocked; repository code licences do not grant data rights.",
           "subtasks": [
             {
@@ -10449,7 +10449,7 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2027-01-01",
+    "updated": "2027-01-02",
     "total_entries": 556,
     "parent_tasks": 213,
     "parent_weighted_completion_pct": 88.92,
