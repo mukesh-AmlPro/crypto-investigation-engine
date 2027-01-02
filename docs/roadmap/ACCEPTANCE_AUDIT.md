@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 244 (CODE COMPLETE 1, TESTING 243), parents and subtasks.
+Audited entries: 241 (CODE COMPLETE 1, TESTING 240), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 244 |
+| Cited regression tests exist and run in hosted CI | 241 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 221 |
+| No production observation written down | 218 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 244 (CODE COMPLETE 1, TESTING 243), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 26 |
-| Owner production check | 167 |
+| Real labelled data or calibration | 24 |
+| Owner production check | 166 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -205,8 +205,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.19.07 Exchange preservation packet: Owner/production: draft one packet on a real case and review the text before any manual sending; then police referral documentation (S8.19.08) and authority response tracking (S8.19.09).
 - [ ] S8.19.08 Police referral documentation: Owner/production: draft one referral document on a real case and review the text before any manual filing; then report revisions (S8.19.10).
 - [ ] S8.20.01 Authorised message importer: Check on production with a real case and its investigator.
-- [ ] S8.20.03 Media provenance metadata: Check on production with a real case and its investigator.
-- [ ] S8.20.04 Deepfake uncertainty assessment: Check on production with a real case. Sound and video are not read.
 - [ ] S8.20.05 Message evidence revision history: Check on production with a real case and its investigator.
 - [ ] S8.20.06 Message-level evidence fingerprinting: Check on production with a real case and its investigator.
 
@@ -227,7 +225,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.19.12 Investigation scope and engagement record: Owner/production: record a real engagement scope and client acknowledgement; then counsel referral tracker (S8.19.16).
 - [ ] S8.19.16 Counsel referral tracker: Owner/production: record a real counsel referral; then client intake (S8.19.01).
 - [ ] S8.20 Authorised message and screenshot evidence extraction: Production check.
-- [ ] S8.20.02 Screenshot extraction: Production check with a real screenshot. Photos of screens, Hindi, Firefox, Safari and real phones are not checked.
 
 ### S9 AMLPro Assistant and LLM engine (AMLPro Assistant and LLM Engine)
 
