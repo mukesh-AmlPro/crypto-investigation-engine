@@ -1,7 +1,7 @@
 {
  "version": 1,
  "release": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/releases/download/address-index-2027-01-01/",
- "note": "Each file is checked against the size and SHA-256 written here before it is used. A new edition is a reviewed change of this file.",
+ "note": "Each file is checked against the size and SHA-256 written here before it is used. A new edition is a reviewed change of this file. also_named: other names under which the release holds the same file.",
  "files": [
   {
    "file": "ethereum.aidx",
@@ -15,7 +15,10 @@
     "url": "https://registry.opendata.aws/aws-public-blockchain/",
     "licence": "MIT No Attribution",
     "licence_url": "https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE"
-   }
+   },
+   "also_named": [
+    "Unconfirmed.894712.crdownload"
+   ]
   }
  ]
 }

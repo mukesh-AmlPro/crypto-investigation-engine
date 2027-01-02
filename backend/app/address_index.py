@@ -283,7 +283,14 @@ def install(entry: dict, release: str) -> str:
     part = place / f"{network}.part"
     try:
         state["status"] = "loading"
-        _download(release + entry["file"], entry, part)
+        names = [entry["file"], *entry.get("also_named", [])]       # only the SHA-256 decides which file it is
+        for name in names:
+            try:
+                _download(release + name, entry, part)
+                break
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 404 or name == names[-1]:
+                    raise
         check = Index(part)
         check.file.close()
         if (check.network, check.records, check.as_of) != (network, entry["records"], entry["as_of"]):

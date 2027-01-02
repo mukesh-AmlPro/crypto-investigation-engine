@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from contextvars import ContextVar
 from decimal import Decimal
 
+log = logging.getLogger("amlpro.monitoring")
 SEVERITY_TABLE = "severity-1"     # raise it with every change of a severity; the table is pinned in test_alert_record.py
 WHY = {
     "sanctions_match": "An exact match with an official sanctions list.",
@@ -100,10 +102,14 @@ def rule_set(db, watch) -> dict:
 
 
 def stamp(db, watch, now: str) -> dict:
-    """The fields that a new alert gets."""
-    text = canonical(rule_set(db, watch))
-    version = digest(text)[:16]
-    db.execute("INSERT OR IGNORE INTO monitor_rule_versions (version, rules_json, first_used_at) VALUES (?,?,?)", (version, text, now))
+    """The fields that a new alert gets. Rules that cannot be read leave the version empty; they never stop the alert."""
+    version = None
+    try:
+        text = canonical(rule_set(db, watch))
+        version = digest(text)[:16]
+        db.execute("INSERT OR IGNORE INTO monitor_rule_versions (version, rules_json, first_used_at) VALUES (?,?,?)", (version, text, now))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("the rules of an alert could not be saved: %s", type(exc).__name__)
     seen = TRANSFER.get()
     return {"rule_version": version, "severity_table": SEVERITY_TABLE, "record_json": canonical(seen) if seen else None}
 
