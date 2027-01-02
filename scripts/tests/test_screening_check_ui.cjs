@@ -1,5 +1,5 @@
 'use strict';
-// S7.21.14: the score, the percentages and the download on the screening page. All data is TEST FIXTURE data.
+// S7.21.14: the result of a screening on the page, and its download. All data is TEST FIXTURE data.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,40 +12,45 @@ const SID = '0123abcd-0000-4000-8000-000000000001';
 function load(extra = {}) {
   const ctx = {escapeHtml: s => String(s), ...extra};
   vm.createContext(ctx);
-  for (const f of ['riskviz.js', 'screening-report.js', 'screening-check.js']) vm.runInContext(read(f), ctx);
+  for (const f of ['screening-report.js', 'screening-check.js']) vm.runInContext(read(f), ctx);
   return ctx;
 }
 
 const row = (category, level, share, usd, entities = []) => ({category, title: category, level, share_pct: share, usd, transfers: 2, transactions: ['ab'.repeat(32)], entities});
+const shared = {lead: {title: 'Lead <b>title</b>', text: 'Lead text.'}, next_step: {when: 'Before sending', title: 'Hold it', text: 'See the entry on page 2.', situation: 'flagged', escalation: 'Analyst path.'}, title: 'TRON wallet / <img src=x>', links: [{text: 'Open entry', url: 'https://example.test/1'}, {text: 'Bad', url: 'javascript:alert(1)'}],
+  figures: [{name: 'Sanctions list', value: 'No exact match', note: 'edition'}], dates: [{at: '2025-11-04T10:00:00', level: 'high', text: 'Frozen', url: null}], checked: [{name: 'Two-hop check', state: 'Not requested', done: false, detail: 'Not asked for.'}], sources: 'A source.', disclaimer: 'Triage only.', score_method: 'risk-x', purpose: 'general'};
 function check(change = {}) {
-  return {score: 82, band: 'High', headline: 'Dealt with: Mixer.', score_method: 'risk-x', disclaimer: 'Triage only.', firmness: null, minimum_rules: ['A rule.'], purpose: 'general', purpose_title: 'General check', previous: null,
+  return {...shared, score: 82, band: 'High', rating: {state: 'partial', base: 40, minimum: {points: 82, rule: 'rule of the model'}}, why: {title: 'Why the score is 82', text: 'Because.'}, firmness: null, previous: null, p2p: [{question: 'Listed?', answer: 'No match', detail: 'x', level: 'unknown'}], behaviour: [], cohort: null, findings: [],
     factors: [{factor: 'exposure', points: 12, explanation: '<b>one</b>'}], score_parts: [{factor: 'exposure', weight: 20, score: 60, contribution: 12, available: true}, {factor: 'sanctions', weight: 25, score: null, contribution: null, available: false}],
-    entity: {known: true, name: '<img src=x>', category: 'Exchange', source: 'List', classification: 'PUBLICLY REPORTED', contract_type: null, warnings: []}, sanctions: {classification: 'No match found', matches: []},
-    exposure: {basis: 'value', transfers: 3, identified_pct: 40, risky_pct: {all: 18, incoming: 30, outgoing: null}, all: [row('mixer', 'high', 18, 1800), row('unknown', 'unknown', 60, 6000), row('exchange', 'service', 0, 0.28, [{name: 'Shop'}])], incoming: [row('mixer', 'high', 30, 1800)], outgoing: [],
-      basis_note: 'Shares of the value.', note: 'No label is not clean.'},
-    findings: [{level: 'high', title: 'Dealt with: Mixer', text: '2 transfers.'}], actions: ['Ask for documents.'], checked: [{name: 'Sanctions list', done: true, detail: 'OFAC.'}, {name: 'Two steps away', done: false, detail: 'Not asked for.'}],
-    safety: {freeze: {state: 'not_frozen', text: '', coins: 'USDT'}, fake_tokens: [{asset: 'USDT', text: 'Not listed.', contract: 'T<c>'}], fake_token_count: 1, lookalikes: [], lookalike_count: 0, network_note: null, left_out: 0},
-    balance: {read: true, amount: '5', asset: 'TRX', total_usd: 1.5}, sample: {read: true, transactions: 3, from: '2026-01-01T10:00:00', to: '2026-02-01T10:00:00', complete: false}, ...change};
+    exposure: {basis: 'value', transfers: 3, all: [row('mixer', 'high', 18, 1800), row('unknown', 'unknown', 60, 6000), row('exchange', 'service', 0, 0.28, [{name: '<i>Shop</i>'}])], incoming: [row('mixer', 'high', 30, 1800)], outgoing: [row('exchange', 'service', 0, 0.28)], assets: [{asset: 'USDT', contract: 'T<c>', identity: 'unverified', received: '5', sent: '0', usd: null}],
+      words: {title: 'Direct exposure by transfer value', incoming: '30% mixer-linked', outgoing: 'under 0.01% exchange', both: 'Both directions: 40% labelled'}, basis_note: 'Shares go by value.', note: 'Unlabelled is no sign of low risk.', risky_means: 'Flagged covers: mixer.'},
+    reconciliation: {text: '3 transactions hold 3 transfers.'}, now_past: [{title: 'OFAC SDN List', now: ['No exact match.'], before: ['–'], contract: null}],
+    safety: {fake_tokens: [{asset: 'USDT', text: 'Not listed.', contract: 'T<c>'}], fake_token_count: 1, lookalikes: [], lookalike_count: 0, network_note: null}, ...change};
 }
 
-test('the result shows the score, both directions, the name, the freeze and every part with its share', () => {
+test('the result shows the score with its completeness, one next step, both directions and what was checked', () => {
   const html = load().screeningCheck.html({address: 'T1', screening_id: SID, check: check()});
-  assert.match(html, /aria-label="Risk score 82 of 100, High"/);
-  assert.match(html, /18%<\/b> of the value · in 30% · out —/);
-  assert.match(html, /40%<\/b> of the value/);
-  assert.match(html, /Not frozen now<\/b> · USDT/);
-  assert.match(html, /2026-01-01 10:00 UTC to 2026-02-01 10:00 UTC \(newest only\)/);
+  assert.match(html, /aria-label="Model score 82 of 100, High \/ Partial data"/);
+  assert.match(html, /Base 40, minimum 82/);
+  assert.match(html, /Before sending \/ Hold it/);
+  assert.match(html, /See the entry below\./);                                  // the page has no page 2
+  assert.match(html, /30% mixer-linked/);
   assert.match(html, /under 0\.01%/);                                           // 28 cents of thousands is not "0%"
+  assert.match(html, /no price/);
+  assert.match(html, /sck-t-not-requested">Not requested/);
   assert.match(html, /Copies of known tokens \(1\)/);
-  assert.match(html, /they do not say that the same share of a new payment is risky/);
-  assert.ok(!html.includes('<img') && !html.includes('<b>one</b>') && !html.includes('T<c>'));
+  assert.match(html, /04 Nov 2025/);
+  assert.ok(html.indexOf('Download PDF report') < html.indexOf('MODEL SCORE'), 'the download stands beside the result');
+  assert.ok(!html.includes('<img') && !html.includes('<b>one</b>') && !html.includes('T<c>') && !html.includes('<i>Shop') && !html.includes('href="javascript'));
 });
 
-test('without a score the ring has no value and no colour of a good result', () => {
-  const ui = load().screeningCheck, c = check({score: null, band: 'Insufficient data', headline: 'Too little is known.'});
-  assert.match(ui.ring(c), /sck-none/);
-  assert.match(ui.ring(c), /No risk score: too little is known/);
-  assert.doesNotMatch(ui.ring(c), /sck-part/);
+test('without a score there is a dash and no colour of a good result', () => {
+  const ui = load().screeningCheck, c = check({score: null, band: 'Insufficient data', rating: {state: 'insufficient', base: null, minimum: null}});
+  const html = ui.html({address: 'x', screening_id: SID, check: c});
+  assert.match(html, /sck-verdict sck-none/);
+  assert.match(html, /No score: too little is known/);
+  assert.match(html, /Insufficient data/);
+  assert.doesNotMatch(html, /<u style|sck-low/);
   assert.match(ui.chip(c), /No score/);
   assert.equal(ui.chip(null), '');
   assert.equal(ui.html({address: 'x'}), '');
@@ -53,18 +58,20 @@ test('without a score the ring has no value and no colour of a good result', () 
 
 test('nothing measured is not shown as zero percent', () => {
   const c = check();
-  c.exposure = {...c.exposure, transfers: 0, identified_pct: null, risky_pct: {all: null, incoming: null, outgoing: null}, all: [], incoming: [], basis_note: 'No transfer with another address was read.'};
+  c.exposure = {...c.exposure, transfers: 0, all: [], incoming: [], outgoing: [], words: {title: 'Direct exposure', incoming: 'none reviewed', outgoing: 'none reviewed', both: 'No transfer with another address was available.'}};
   const html = load().screeningCheck.html({address: 'x', screening_id: SID, check: c});
-  assert.doesNotMatch(html, /Risky exposure|Counterparties known|<h3>Exposure/);
-  assert.match(html, /No transfer with another address was read/);
+  assert.doesNotMatch(html, /Exposure figures|sck-dir|>0%/);
+  assert.match(html, /No transfer with another address was available/);
 });
 
-test('a transaction shows its parties and a failed one moved nothing', () => {
-  const html = load({addrLink: (n, a) => `[${n}:${a}]`}).screeningCheck.transaction({...check(), transaction: {executed: false, time: null, fee: null}, total_usd: null, party_count: 1, parties: [{address: 'A', roles: ['sender'], name: null, category: 'Mixer', level: 'high', sanctions: 'No match found'}],
-    transfers: [{from: 'A', to: null, asset: 'BTC', amount: null, usd: null}]}, SID, 'bitcoin');
-  assert.match(html, /Failed: nothing moved/);
+test('a transaction keeps the payment date apart from the day of the screening', () => {
+  const c = {...shared, score: 95, band: 'Critical', rating: {state: 'complete', base: 95, minimum: null}, unknowns: ['Not traced.'], parties: [{address: 'A', roles: ['sender'], name: null, category: 'Mixer', level: 'high', then: ['USDT freeze came later'], now: ['USDT frozen']}],
+    transfers: [{from: 'A', to: null, asset: 'BTC', amount: null, usd: null}], signals: [{points: 95, title: 'Sanctioned party', text: 'x', source: 'y', effect: 'Decides the score'}]};
+  const html = load({addrLink: (n, a) => `[${n}:${a}]`}).screeningCheck.transaction(c, SID, 'bitcoin', 'ab');
+  assert.match(html, /On the payment date<\/th><th>At screening/);
   assert.match(html, /\[bitcoin:A\]/);
   assert.match(html, /unknown BTC/);
+  assert.match(html, /Decides the score/);
   assert.match(html, /data-kind="transaction"/);
 });
 
@@ -74,7 +81,7 @@ test('the buttons fetch the saved report and show the answer of the server', asy
   const ctx = load({downloadGet: async (url, name) => { calls.push([url, name]); if (fail) throw new Error('Downloads are part of the Pro plan.'); }});
   const button = {dataset: {sck: 'pdf', kind: 'deposit', id: SID}, disabled: false, parentElement: {querySelector: () => say}};
   await ctx.screeningCheck.save(button);
-  assert.deepEqual(calls[0], [`/api/v1/intel/screen/report/deposit/${SID}?format=pdf`, 'amlpro-kyt-deposit-0123abcd.pdf']);
+  assert.deepEqual(calls[0], [`/api/v1/intel/screen/report/deposit/${SID}?format=pdf`, 'amlpro-deposit-0123abcd.pdf']);
   assert.match(say.textContent, /audit log/);
   fail = true;
   await ctx.screeningCheck.save(button);
@@ -83,4 +90,39 @@ test('the buttons fetch the saved report and show the answer of the server', asy
   await ctx.screeningCheck.save({...button, dataset: {...button.dataset, id: '../x'}});
   assert.equal(calls.length, 2);
   assert.match(ctx.screeningCheck.html({address: 'x', check: check()}), /could not be saved, so there is no report/);
+});
+
+// ------------------------------------------------------------------ the public page that checks a report
+function verifyPage(answers, hash = '') {
+  const el = {}, on = {}, asked = [];
+  const ctx = {TextDecoder, Uint8Array, crypto: globalThis.crypto, location: {hash}, window: {addEventListener() {}}, document: {getElementById: id => el[id] = el[id] || {style: {}, value: '', files: [], addEventListener: (k, f) => { on[id] = f; }}},
+    fetch: async (url, o) => { asked.push([url, o]); const a = answers[url.split('/').slice(4, 5)[0]] || {status: 404, body: {detail: 'No record.'}}; return {ok: a.status === 200, json: async () => a.body}; }};
+  vm.createContext(ctx); vm.runInContext(read('verify-report.js'), ctx);
+  return {el, on, asked};
+}
+const settle = () => new Promise(r => setTimeout(r, 30));
+const known = {status: 200, body: {product: 'Quick Screening Report', report_id: 'QSR-0123456789AB', issued_at: '2027-01-03T10:00:00+00:00', signature_valid: true, newer_version: true, note: 'It is no statement about the findings.'}};
+
+test('the code of a report opens its check, and a wrong number is not sent', async () => {
+  const page = verifyPage({'issued-report': known}, '#QSR-0123456789AB');
+  await settle();
+  assert.equal(page.asked.at(-1)[0], '/api/v1/public/issued-report/QSR-0123456789AB');
+  assert.match(page.el.vNumberMsg.textContent, /issued the Quick Screening Report QSR-0123456789AB on 2027-01-03 10:00 UTC.*signature is valid.*newer version/s);
+  page.el.vNumber.value = '../admin'; const before = page.asked.length; page.on.vForm({preventDefault() {}}); await settle();
+  assert.equal(page.asked.length, before);
+  assert.match(page.el.vNumberMsg.className, /err/);
+});
+
+test('of a PDF only the fingerprint is sent, and a changed file is not genuine', async () => {
+  const page = verifyPage({'report-keys': {status: 200, body: {keys: [], note: 'none'}}, 'issued-file': known});
+  page.el.vFile.files = [{name: 'r.pdf', type: 'application/pdf', size: 3, arrayBuffer: async () => new TextEncoder().encode('abc').buffer}];
+  await page.on.vFile(); await settle();
+  const [url, options] = page.asked.at(-1);
+  assert.equal(url, '/api/v1/public/issued-file/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(options.body, undefined);
+  assert.match(page.el.vMsg.textContent, /Genuine and unchanged/);
+  const other = verifyPage({});
+  other.el.vFile.files = page.el.vFile.files; await other.on.vFile(); await settle();
+  assert.match(other.el.vMsg.className, /err/);
+  assert.equal(other.el.vMsg.textContent, 'No record.');
 });

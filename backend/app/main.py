@@ -202,6 +202,7 @@ from app.db_intelligence import router as db_intel_router
 from app.central_intel_routes import admin as central_admin_router, shared as central_shared_router
 from app.copilot_plan import router as copilot_router, compare_router as compare_wallets_router
 from app.report_compare import router as report_compare_router
+from app.intel.issued_reports import public_router as issued_reports_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_alert_rules import router as case_alert_rules_router
@@ -501,6 +502,7 @@ app.include_router(central_shared_router)
 app.include_router(copilot_router)
 app.include_router(compare_wallets_router)
 app.include_router(report_signing_router)
+app.include_router(issued_reports_router)
 app.include_router(report_compare_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)

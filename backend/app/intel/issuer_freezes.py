@@ -189,6 +189,14 @@ def day(ms: int | None) -> str | None:
     return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%d") if ms else None
 
 
+def moment(ms: int | None) -> str | None:
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat() if ms else None
+
+
+def issuer(network: str, token: str) -> str:
+    return _ISSUERS.get((network, token), "the issuer")
+
+
 def newest(db, network: str = NETWORK, token: str = TOKEN) -> int:
     ensure_schema(db)
     return db.execute("SELECT MAX(MAX(frozen_at, COALESCE(released_at,0), COALESCE(destroyed_at,0))) FROM issuer_freezes WHERE network=? AND token=?",

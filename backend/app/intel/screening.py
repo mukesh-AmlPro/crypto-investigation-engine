@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import json
 import logging
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -57,19 +58,23 @@ NOTE = ("No direct match does not mean low risk. Screening covers only the sanct
         "AMLPro, and the transactions retrieved from the network's public source.")
 
 
+Purpose = Literal["general", "sending", "receiving", "p2p_buy", "p2p_sell", "received", "own_wallet", "exchange_deposit", "scam", "investigation"]      # next_step.PURPOSES
+
+
 class ScreenIn(BaseModel):
     model_config = {"extra": "forbid"}
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     addresses: list[str] = Field(min_length=1, max_length=25)
     check_exposure: bool = True
     include_indirect: bool = False
-    purpose: Literal["general", "before_sending", "before_receiving", "received", "own_wallet"] = "general"
+    purpose: Purpose = "general"
 
 
 class ScreenTransactionIn(BaseModel):
     model_config = {"extra": "forbid"}
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     tx_hash: str = Field(min_length=8, max_length=160)
+    purpose: Purpose = "general"
 
 
 def _label_view(l: dict) -> dict:
@@ -176,7 +181,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                 if only := [x for x in t["exposures"] if x["exposure"] == "Connection only"]:
                     gaps.append(f"{len(only)} flagged address(es) within two hops are connected to this one, but no possible chain of payments runs between them, so they "
                                 f"are not counted as exposure: {', '.join(x['address'] for x in only[:5])}{' and more' if len(only) > 5 else ''}.")
-                trace_state = "read"
+                trace_state = "limit" if t["summary"]["truncated"] else "read"
                 if t["summary"]["truncated"]:
                     gaps.append("Indirect exposure trace reached its address limit.")
             except ChainError as exc:
@@ -249,7 +254,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     check = None
     if with_check:
         check = await _check(network, address, adapter, page=page, read=bool(history_ok), own_labels=own_labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, sanc=sanc,
-                             dataset=dataset_version, stale=dataset_stale, traced=traced, trace_state=trace_state, purpose=purpose, live=pages > 1)
+                             dataset=dataset_version, stale=dataset_stale, traced=traced, trace_state=trace_state, live=pages > 1, asked=check_exposure, purpose=purpose)
     decided_on = {"network": network, "address": address, "method": METHODOLOGY, "sanctions_list": (dataset_version or {}).get("version_id") or (dataset_version or {}).get("id"),
                   "labels": sorted((str(l.get("id")), str(l.get("last_reviewed") or "")) for l in own_labels if l.get("id")),
                   "organisation_list": [org_entry["list"], org_entry["created_at"]] if org_entry else None, "rules": hashlib.sha256(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:16] if rules else None,
@@ -299,26 +304,28 @@ async def _freeze(network: str, address: str, adapter) -> dict | None:
 
 
 async def _check(network: str, address: str, adapter, *, page: dict, read: bool, own_labels: list, cp_labels: dict, cp_screens: dict, tiers: dict, sanc: dict, dataset: dict | None, stale: bool,
-                 traced: dict | None, trace_state: str | None, purpose: str, live: bool) -> dict | None:
+                 traced: dict | None, trace_state: str | None, live: bool, asked: bool, purpose: str) -> dict | None:
     """The score and the percentages. Whatever goes wrong here must not take the screening result away."""
-    from app.intel import profile, risk, wallet_check
+    from app.intel import issuer_freezes, profile, risk, wallet_check
     try:
         labels = [l for l in own_labels if (l.get("review_status") or "approved") == "approved"]
         summary, real = profile._wallet_sample(page.get("items") or [])
         omitted = summary["volume_exclusions"]
         whole = page.get("complete_history") is True and not page.get("next_cursor")
-        traced = risk.summarize_trace_exposure(traced)
+        hops_seen, traced = (traced or {}).get("summary"), risk.summarize_trace_exposure(traced)
         _, seen, score = profile.assess_sample(
             network=network, address=address, family=adapter.family, real=real, summary=summary, coverage={"complete_history": whole}, own_labels=labels, cp_labels=cp_labels, cp_screens=cp_screens,
             screen={**sanc, "dataset_available": dataset is not None}, stale=stale, complete=whole and not (omitted["invalid_amount"] or omitted["missing_identity"]), trace_exposure=traced)
         frozen = await _freeze(network, address, adapter) if live else None
+        with connect() as db:
+            events = next(iter(issuer_freezes.lookup(db, network, [address]).values()), [])
         prices = await wallet_check.quotes(list(dict.fromkeys(wallet_check.price_keys(network, adapter.symbol, real) + wallet_check.balance_keys(network, adapter.symbol, page.get("balance"))))[:80])
         times = sorted(t["timestamp"] for t in real if t.get("timestamp"))
         return wallet_check.build(
-            network=network, address=address, symbol=adapter.symbol, score=score, real=real, labels=labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, prices=prices, indirect=trace_state, sanc=sanc, behaviour=seen, balance=page.get("balance"), trace_exposure=traced, items=page.get("items") or [], freeze=frozen,
-            family=adapter.family, network_name=adapter.name, purpose=purpose,
-            sanctions_list={"available": dataset is not None, "stale": stale, "published": wallet_check.iso_day((dataset or {}).get("publish_date")), "version": (dataset or {}).get("id"), "source": (dataset or {}).get("source"), "retrieved_at": (dataset or {}).get("retrieved_at")},
-            sample={"read": read, "transfers": len(real), "complete": whole, "from": times[0] if times else None, "to": times[-1] if times else None, "transactions": summary.get("transaction_count_in_sample"),
+            network=network, address=address, symbol=adapter.symbol, score=score, real=real, labels=labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, prices=prices, indirect=trace_state, sanc=sanc, behaviour=seen, balance=page.get("balance"), trace_exposure=traced, hops_seen=hops_seen, items=page.get("items") or [],
+            freeze=frozen, freeze_events=events, freeze_asked=live, family=adapter.family, network_name=adapter.name, purpose=purpose, dataset=dataset, stale=stale, screened_at=now_iso(),
+            sample={"read": read, "asked": asked, "transfers": len(real), "complete": whole, "from": times[0] if times else None, "to": times[-1] if times else None, "transactions": summary.get("transaction_count_in_sample"), "rows": summary["transfers_in_sample"],
+                    "left_out": {"noise": summary["suspected_spam_in_sample"], "unsettled": omitted["unsettled"], "unreadable": omitted["invalid_amount"] + omitted["missing_identity"]},
                     "source": page.get("source"), "retrieved_at": page.get("retrieved_at"), "stopped": bool(page.get("stopped"))})
     except Exception:  # noqa: BLE001
         logger.exception("the score of a screening could not be worked out")
@@ -389,12 +396,12 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}
 
 
-async def _transaction_check(network: str, adapter, tx: dict, roles: dict, executed: bool | None, user: dict, truncated: bool) -> dict | None:
+async def _transaction_check(network: str, adapter, tx: dict, roles: dict, executed: bool | None, user: dict, truncated: bool, purpose: str) -> dict | None:
     """The transaction score and its facts. A failure here must not take the screening result away."""
     from app.intel import transaction_check
     try:
         return await transaction_check.build(network, adapter.symbol, {**tx, "tx_hash": tx.get("tx_hash") or ""}, roles={a: sorted(r, key=ROLE_ORDER.index) for a, r in roles.items()}, executed=executed,
-                                             tenant_id=user.get("tenant_id", "default"), parties_truncated=truncated)
+                                             tenant_id=user.get("tenant_id", "default"), parties_truncated=truncated, purpose=purpose, screened_at=now_iso())
     except Exception:  # noqa: BLE001
         logger.exception("the score of a transaction screening could not be worked out")
         return None
@@ -512,7 +519,7 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             "overall": transaction_screenings.overall(results, addresses_truncated, transfers_unknown(tx),
                                                      documented_incidents.find(payload.network, payload.tx_hash)),
             "scope": transaction_screenings.SCOPE,
-            "check": await _transaction_check(payload.network, adapter, tx, roles, False if failed else True if str(tx.get("status") or "").lower() in ("success", "confirmed", "ok") else None, user, addresses_truncated),
+            "check": await _transaction_check(payload.network, adapter, tx, roles, False if failed else True if str(tx.get("status") or "").lower() in ("success", "confirmed", "ok") else None, user, addresses_truncated, payload.purpose),
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }
     except BaseException:

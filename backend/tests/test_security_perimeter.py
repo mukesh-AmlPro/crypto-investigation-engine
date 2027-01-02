@@ -61,6 +61,8 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports", "POST /api/v1/public/attribution-corrections", "GET /api/v1/public/status", "GET /api/v1/public/victim-guidance", "GET /api/v1/public/report-keys", "GET /api/v1/public/quality", "GET /api/v1/public/plans", "GET /api/v1/public/guides", "GET /api/v1/public/guides/{slug}", "POST /api/v1/public/report-verify", "GET /api/v1/public/evidence-submissions", "POST /api/v1/public/evidence-submissions",
     # S8.19.14 report authenticity checker: stateless, recomputes a posted export's hash; stores nothing (5 MB cap).
     "POST /api/v1/public/report-verify-document",
+    # S7.21.18: was a report with this number, or this exact file, issued by AMLPro? Answers with the product and the day, never with the subject or the result.
+    "GET /api/v1/public/issued-report/{report_id}", "GET /api/v1/public/issued-file/{sha256}",
     # Report page totals: two counts of accepted contributions, no report content or contact details.
     "GET /api/v1/public/scam-reports/stats", "GET /api/v1/public/scam-reports/totals", "POST /api/v1/public/scam-reports/corrections",
     # Pages built from the bundled public lists (S13.2.01, S10.15.03): counts and fixed warning signs. A posted text is not stored.

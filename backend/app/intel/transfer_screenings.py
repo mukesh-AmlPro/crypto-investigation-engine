@@ -240,7 +240,7 @@ async def screen_deposit(payload: DepositIn, user=Depends(get_current_user)):
         results = []
         for address in senders[:MAX_SOURCES]:
             results.append(await screening.screen_one(payload.network, address, adapter, check_exposure=True, include_indirect=False, tenant_id=user.get("tenant_id", "default"),
-                                                      pages=2 if len(senders) == 1 else 1, with_check=True))
+                                                      pages=2 if len(senders) == 1 else 1, with_check=True, purpose="received"))
     except BaseException:
         finish_search(reservation, False)
         raise
@@ -276,7 +276,7 @@ async def screen_withdrawal(payload: WithdrawalIn, user=Depends(get_current_user
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await screening.screen_one(payload.network, address, adapter, check_exposure=True,
-                                            include_indirect=True, tenant_id=user.get("tenant_id", "default"), pages=2, with_check=True)
+                                            include_indirect=True, tenant_id=user.get("tenant_id", "default"), pages=2, with_check=True, purpose="sending")
     except BaseException:
         finish_search(reservation, False)
         raise

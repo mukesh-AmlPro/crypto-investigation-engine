@@ -7,10 +7,10 @@ complete in the JSON report.
 import functools
 import html
 import io
-import math
 from pathlib import Path
 
-from reportlab.graphics.shapes import Circle, Drawing, Path as Shape, Rect, String, Wedge
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing, Path as Shape, Rect, String
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -19,7 +19,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-from reportlab.platypus import BaseDocTemplate, CondPageBreak, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import BaseDocTemplate, CondPageBreak, Flowable, Frame, HRFlowable, KeepTogether, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
 FONTS = Path(__file__).resolve().parents[1] / "fonts"
 REGULAR, SEMI, BOLD, MONO = "Inter", "Inter-SemiBold", "Inter-Bold", "JetBrainsMono"
@@ -27,9 +27,12 @@ NAVY, NAVY2, BLUE, TEAL = HexColor("#0B1F3A"), HexColor("#15365B"), HexColor("#2
 TEXT, MUTED, SURFACE, BORDER = HexColor("#172033"), HexColor("#526174"), HexColor("#F4F7FA"), HexColor("#DCE3EC")
 BANDS = {"Low": HexColor("#15803D"), "Medium": HexColor("#B7791F"), "High": HexColor("#C2410C"), "Critical": HexColor("#B91C1C")}
 NO_BAND = HexColor("#64748B")
-LEVELS = {"high": HexColor("#B91C1C"), "medium": HexColor("#B7791F"), "service": HexColor("#2563EB"), "named": HexColor("#0F766E"), "contract": HexColor("#7B8CA3"), "unknown": HexColor("#C3CCD8")}
-LEVEL_WORDS = {"high": "High risk", "medium": "Attention", "service": "Service", "named": "Named", "contract": "Contract", "unknown": "No label"}
-MARGIN, TOP, BOTTOM = 18 * mm, 27 * mm, 20 * mm
+ON_DARK = {"Low": HexColor("#86EFAC"), "Medium": HexColor("#FCD34D"), "High": HexColor("#FDBA74"), "Critical": HexColor("#FCA5A5")}      # the same four on navy
+TINTS = {"match": (HexColor("#FDF0F0"), HexColor("#B91C1C")), "frozen": (HexColor("#FDF0F0"), HexColor("#B91C1C")), "flagged": (HexColor("#FEF4E6"), HexColor("#92500B")), "missing": (HexColor("#F1F4F8"), HexColor("#3D4B5F")),
+         "failed": (HexColor("#F1F4F8"), HexColor("#3D4B5F")), "pending": (HexColor("#F1F4F8"), HexColor("#3D4B5F")), "service": (HexColor("#FEF4E6"), HexColor("#92500B")), "clear": (HexColor("#EDF6F5"), HexColor("#0F5F59"))}
+STATES = {"Completed": TEAL, "Partial": HexColor("#92500B"), "Failed": HexColor("#B91C1C"), "Skipped": HexColor("#526174"), "Not requested": HexColor("#526174"), "Not available": HexColor("#526174")}
+LEVELS = {"high": HexColor("#B91C1C"), "medium": HexColor("#B7791F"), "service": HexColor("#2563EB"), "named": HexColor("#0F766E"), "contract": HexColor("#7B8CA3"), "unknown": HexColor("#AEBBCB")}
+MARGIN, TOP, BOTTOM = 18 * mm, 24 * mm, 19 * mm
 WIDTH = A4[0] - 2 * MARGIN
 
 
@@ -58,18 +61,19 @@ def styles() -> dict:
     return {"title": _style("title", 20, 25, BOLD, NAVY), "h1": _style("h1", 14, 18, BOLD, NAVY, spaceBefore=4, spaceAfter=7, keepWithNext=1), "h2": _style("h2", 10.5, 14, SEMI, NAVY2, spaceBefore=6, spaceAfter=4, keepWithNext=1),
             "body": _style("body", 9.5, 14), "strong": _style("strong", 9.5, 14, SEMI), "lead": _style("lead", 11.5, 16.5), "small": _style("small", 8.2, 11.6, color=MUTED), "label": _style("label", 8.2, 11.6, color=MUTED),
             "cell": _style("cell", 8.6, 12), "cellstrong": _style("cellstrong", 8.6, 12, SEMI), "cellright": _style("cellright", 8.6, 12, alignment=TA_RIGHT), "head": _style("head", 8, 11, SEMI, MUTED), "headright": _style("headright", 8, 11, SEMI, MUTED, alignment=TA_RIGHT),
-            "mono": _style("mono", 8.4, 12, MONO, wordWrap="CJK"), "monosmall": _style("monosmall", 7.4, 10.4, MONO, wordWrap="CJK"), "figure": _style("figure", 17, 21, BOLD, NAVY)}
+            "mono": _style("mono", 8.4, 12, MONO, wordWrap="CJK"), "monosmall": _style("monosmall", 7.4, 10.4, MONO, wordWrap="CJK"), "figure": _style("figure", 13.5, 17, BOLD, NAVY), "subject": _style("subject", 21, 26, BOLD, NAVY), "kicker": _style("kicker", 8.6, 12, SEMI, MUTED), "h3": _style("h3", 11.5, 15, BOLD, NAVY, spaceAfter=4, keepWithNext=1), "right": _style("right", 8.8, 12, SEMI, MUTED, alignment=TA_RIGHT),
+            "side": _style("side", 9.6, 13, SEMI, NAVY), "boxhead": _style("boxhead", 12, 15.5, BOLD, white), "boxtext": _style("boxtext", 9.4, 14, REGULAR, HexColor("#DCE5F2")), "boxlabel": _style("boxlabel", 7.8, 10, SEMI, HexColor("#A9BBD3")), "note": _style("note", 9, 13.2, color=MUTED), "link": _style("link", 8.8, 12, SEMI, BLUE)}
 
 
 def p(text, style="body", bold=False) -> Paragraph:
     """A paragraph of plain text. Nothing in it is read as markup, whatever a source put there."""
-    safe = html.escape(plain(text), quote=False)
+    safe = html.escape(plain(text), quote=False).replace("  ", "\u00a0 ")            # two spaces beside a slash are meant; a paragraph would join them
     return Paragraph(f"<b>{safe}</b>" if bold else safe, styles()[style])
 
 
 def rich(parts: list[tuple[str, str]], style="body") -> Paragraph:
-    """A paragraph of several pieces: (text, kind) with kind "", "b", "mono" or "muted"."""
-    tags = {"": "{}", "b": "<b>{}</b>", "mono": f'<font name="{MONO}">{{}}</font>', "muted": '<font color="#526174">{}</font>'}
+    """A paragraph of several pieces: (text, kind) with kind "", "b", "mono", "muted" or "accent"."""
+    tags = {"": "{}", "b": "<b>{}</b>", "mono": f'<font name="{MONO}">{{}}</font>', "muted": '<font color="#526174">{}</font>', "accent": '<font color="#2563EB">{}</font>'}
     return Paragraph("".join(tags[kind].format(html.escape(plain(text), quote=False)) for text, kind in parts), styles()[style])
 
 
@@ -90,124 +94,221 @@ class _Pages(Canvas):
             self.__dict__.update(state)
             self.setFont(REGULAR, 7.6)
             self.setFillColor(MUTED)
-            self.drawRightString(A4[0] - MARGIN, 11 * mm, f"Page {self._pageNumber} of {len(self._kept)}")
+            self.drawRightString(A4[0] - MARGIN, 10 * mm, f"Page {self._pageNumber} of {len(self._kept)}")
             super().showPage()
         super().save()
 
 
-def mark(canvas, x: float, y: float, size: float = 8.5 * mm, ink=NAVY) -> None:
+def mark(canvas, x: float, y: float, size: float = 8.5 * mm, tile=NAVY, ink=white) -> None:
     """The AMLPro mark: the letter A in a tile, drawn and not placed as a picture."""
-    canvas.setFillColor(ink)
+    canvas.setFillColor(tile)
     canvas.roundRect(x, y, size, size, size * 0.24, stroke=0, fill=1)
-    canvas.setFillColor(white)
+    canvas.setFillColor(ink)
     canvas.setFont(BOLD, size * 0.62)
     canvas.drawCentredString(x + size / 2, y + size * 0.28, "A")
 
 
-def document(story: list, *, title: str, reference: str, made_at: str, confidentiality: str, cover=None) -> bytes:
-    """A4 pages with the running header and footer. ``cover``: draws the first page instead of the header."""
+def document(story: list, *, product: str, subject: str, reference: str, made_at: str, confidentiality: str, accent) -> bytes:
+    """White A4 pages. ``accent``: the colour of the rating, as a thin rule at the top edge of every page."""
     _glyphs()
     buf = io.BytesIO()
-    doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=TOP, bottomMargin=BOTTOM, title=plain(f"{title} {reference}"), author="AMLPro", subject=plain(title), creator="AMLPro")
+    doc = BaseDocTemplate(buf, pagesize=A4, title=plain(f"AMLPro {product} {reference}"), author="AMLPro", subject=plain(product), creator="AMLPro", invariant=1)
 
-    def frame(canvas, _doc):
+    def page(canvas, _doc):
         canvas.saveState()
-        if cover and canvas.getPageNumber() == 1:
-            cover(canvas)
+        top, right = A4[1] - 16.5 * mm, A4[0] - MARGIN
+        canvas.setFillColor(accent)
+        canvas.rect(0, A4[1] - 2 * mm, A4[0], 2 * mm, stroke=0, fill=1)
+        mark(canvas, MARGIN, top, 7.4 * mm)
+        canvas.setFillColor(NAVY)
+        canvas.setFont(BOLD, 13)
+        canvas.drawString(MARGIN + 10 * mm, top + 2.1 * mm, "AMLPro")
+        canvas.setFont(SEMI, 8)
+        canvas.setFillColor(MUTED)
+        if canvas.getPageNumber() == 1:
+            canvas.drawRightString(right, top + 2.3 * mm, plain(product).upper())
         else:
-            top = A4[1] - 18 * mm
-            mark(canvas, MARGIN, top, 7.5 * mm)
-            canvas.setFillColor(NAVY)
-            canvas.setFont(BOLD, 11)
-            canvas.drawString(MARGIN + 10 * mm, top + 2.4 * mm, "AMLPro")
-            canvas.setFont(SEMI, 8.6)
-            canvas.drawRightString(A4[0] - MARGIN, top + 4 * mm, plain(title))
-            canvas.setFont(MONO, 7.4)
-            canvas.setFillColor(MUTED)
-            canvas.drawRightString(A4[0] - MARGIN, top + 0.4 * mm, plain(reference))
+            short = plain(subject)
+            canvas.drawRightString(right, top + 4 * mm, plain(product).upper())
+            canvas.setFont(MONO, 7.2)
+            canvas.drawRightString(right, top + 0.4 * mm, short if len(short) <= 70 else short[:34] + "…" + short[-30:])
         canvas.setStrokeColor(BORDER)
-        canvas.setLineWidth(0.6)
-        if not (cover and canvas.getPageNumber() == 1):
-            canvas.line(MARGIN, A4[1] - 21 * mm, A4[0] - MARGIN, A4[1] - 21 * mm)
-        canvas.line(MARGIN, 15.5 * mm, A4[0] - MARGIN, 15.5 * mm)
+        canvas.setLineWidth(0.8)
+        canvas.line(MARGIN, A4[1] - 19.5 * mm, right, A4[1] - 19.5 * mm)
+        canvas.line(MARGIN, 14.5 * mm, right, 14.5 * mm)
         canvas.setFillColor(MUTED)
         canvas.setFont(REGULAR, 7.6)
-        canvas.drawString(MARGIN, 11 * mm, plain(f"{confidentiality}. Made {made_at}."))
+        canvas.drawString(MARGIN, 10 * mm, plain(f"{reference}  ·  Issued {made_at}  ·  {confidentiality}"))
         canvas.restoreState()
-    frames = [Frame(MARGIN, BOTTOM, WIDTH, A4[1] - TOP - BOTTOM, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)]
-    doc.addPageTemplates([PageTemplate(id="page", frames=frames, onPage=frame)])
+    doc.addPageTemplates([PageTemplate(id="page", frames=[Frame(MARGIN, BOTTOM, WIDTH, A4[1] - TOP - BOTTOM, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=page)])
     doc.build(story, canvasmaker=_Pages)
     return buf.getvalue()
 
 
+def qr(text: str, size: float = 25 * mm) -> Drawing:
+    """A code that opens the public check of this report. It holds the address of the check and the report number, nothing about the subject."""
+    code = QrCodeWidget(text, barLevel="M", barFillColor=NAVY, barBorder=0)
+    x0, y0, x1, y1 = code.getBounds()
+    d = Drawing(size, size, transform=[size / (x1 - x0), 0, 0, size / (y1 - y0), 0, 0])
+    d.add(code)
+    return d
+
+
+def heading(title: str, note: str | None = None) -> Table | Paragraph:
+    """A section title, with a remark at the right edge where one belongs to it."""
+    return p(title, "h1") if note is None else grid([[p(title, "h1"), p(note, "right")]], [WIDTH * 0.62, WIDTH * 0.38], ("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("TOPPADDING", (0, 0), (0, 0), 4), ("BOTTOMPADDING", (0, 0), (0, 0), 7), ("BOTTOMPADDING", (1, 0), (1, 0), 9.5))
+
+
+def rule(before: float = 9, after: float = 9) -> HRFlowable:
+    return HRFlowable(width="100%", thickness=0.8, color=BORDER, spaceBefore=before, spaceAfter=after)
+
+
+class Rounded(Flowable):
+    """Content on a surface with round corners."""
+
+    def __init__(self, content: Table, fill, pad: float = 14, radius: float = 9, width: float = WIDTH):
+        super().__init__()
+        self.content, self.fill, self.pad, self.radius, self.width = content, fill, pad, radius, width
+
+    def wrap(self, *_):
+        self.inner = self.content.wrap(self.width - 2 * self.pad, 10000)[1]
+        self.height = self.inner + 2 * self.pad
+        return self.width, self.height
+
+    def draw(self):
+        self.canv.setFillColor(self.fill)
+        self.canv.roundRect(0, 0, self.width, self.height, self.radius, stroke=0, fill=1)
+        self.content.drawOn(self.canv, self.pad, self.pad)
+
+
+def verdict(score: float | None, band: str, state: str, minimum: str | None, title: str, text: str) -> Rounded:
+    """The box that must be read first: the number, its word, how complete it is, and the one thing that matters most."""
+    colour, left = ON_DARK.get(band, HexColor("#CBD5E1")), 47 * mm
+    number = Paragraph(f'<font name="{BOLD}" size="34" color="#FFFFFF">{"–" if score is None else format(score, "g")}</font><font name="{REGULAR}" size="12" color="#A9BBD3">\u00a0 / 100</font>', _style("number", 34, 39))
+    words = Paragraph(f'<font color="{colour.hexval().replace("0x", "#")}">{html.escape(state)}</font>', _style("state", 10, 13, BOLD))
+    side = [p("MODEL SCORE", "boxlabel"), number, words, *([Spacer(1, 2), p(minimum, "boxlabel")] if minimum else []), Spacer(1, 6), scale(score, left - 8 * mm)]
+    body = Table([[side, [p(title, "boxhead"), Spacer(1, 5), p(text, "boxtext")]]], colWidths=[left, WIDTH - left - 32], style=TableStyle([*PLAIN, ("LINEAFTER", (0, 0), (0, 0), 0.8, HexColor("#41587A")), ("LEFTPADDING", (1, 0), (1, 0), 16), ("TOPPADDING", (1, 0), (1, 0), 1)]))
+    return Rounded(body, NAVY, 16)
+
+
+def advice(situation: str, band: str, when: str, title: str, text: str) -> Rounded:
+    """The one next step, in the colour of its situation."""
+    tint, ink = TINTS["match" if situation == "flagged" and band in ("High", "Critical") else situation]
+    head = Paragraph(f'<font color="{ink.hexval().replace("0x", "#")}">{html.escape(plain(when))}\u00a0 /\u00a0 {html.escape(plain(title))}</font>', _style("adv", 10.2, 14, SEMI))
+    return Rounded(grid([[head], [p(text, "body")]], [WIDTH - 28], ("TOPPADDING", (0, 1), (0, 1), 3)), tint, 13)
+
+
+def state_word(state: str) -> Paragraph:
+    ink = STATES.get(state, MUTED).hexval().replace("0x", "#")
+    return Paragraph(f'<font color="{ink}">{html.escape(plain(state))}</font>', _style("st", 8.6, 12, SEMI))
+
+
+def link(text: str, url: str) -> Paragraph:
+    """Only https addresses become links; anything else is printed as it is."""
+    safe = html.escape(plain(text), quote=False)
+    return Paragraph(f'<a href="{html.escape(url, quote=True)}" color="#2563EB">{safe}</a>' if str(url).startswith("https://") else safe, styles()["link"])
+
+
+def timeline(events: list[dict], day) -> Table:
+    """Dates in their order on one line, each with what happened. The dot is coloured; the words carry the meaning."""
+    class Line(Flowable):
+        def __init__(self, level, first, last):
+            super().__init__()
+            self.level, self.first, self.last, self.width, self.height = level, first, last, 12, 15
+
+        def wrap(self, *_):
+            return self.width, self.height
+
+        def draw(self):
+            self.canv.setStrokeColor(BORDER)
+            self.canv.setLineWidth(1.2)
+            if not self.first:
+                self.canv.line(6, 9, 6, 19)
+            if not self.last:
+                self.canv.line(6, 9, 6, -6)
+            self.canv.setFillColor(LEVELS[self.level])
+            self.canv.circle(6, 9, 3.6, stroke=0, fill=1)
+    rows = [[Line(e["level"], i == 0, i == len(events) - 1), p(day(e["at"]), "cellstrong"), link(e["text"], e["url"]) if e.get("url") else p(e["text"], "cell")] for i, e in enumerate(events)]
+    return grid(rows, [8 * mm, 27 * mm, WIDTH - 35 * mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 5))
+
+
+def flow(left: tuple, right: tuple, amount: str) -> Drawing:
+    """One payment: who sent, who received, what moved. What was not traced stands there as an empty, dashed box."""
+    h, w, end, d = 64, 150, 62, Drawing(WIDTH, 64)
+    gap = (WIDTH - 2 * w - 2 * end) / 3
+
+    def box(x, width, head, lines, level, dashed=False):
+        d.add(Rect(x, 8, width, h - 16, rx=5, ry=5, fillColor=white if dashed else SURFACE, strokeColor=BORDER if dashed else LEVELS[level], strokeWidth=1, strokeDashArray=[3, 2] if dashed else None))
+        d.add(String(x + width / 2, h - 22, head, textAnchor="middle", fontName=SEMI, fontSize=7.4, fillColor=MUTED))
+        for i, (line, font, size) in enumerate(lines):
+            d.add(String(x + width / 2, h - 34 - i * 11, plain(line), textAnchor="middle", fontName=font, fontSize=size, fillColor=MUTED if dashed else TEXT))
+
+    def arrow(x, width, text=None, dashed=False):
+        ink = BORDER if dashed else NAVY2
+        d.add(Shape(points=[x + 3, h / 2, x + width - 8, h / 2], operators=[0, 1], strokeColor=ink, strokeWidth=1.3, strokeDashArray=[3, 2] if dashed else None, fillColor=None))
+        d.add(Shape(points=[x + width - 9, h / 2 + 3.6, x + width - 2, h / 2, x + width - 9, h / 2 - 3.6], operators=[0, 1, 1, 3], fillColor=ink, strokeColor=None))
+        if text:
+            d.add(String(x + width / 2 - 2, h / 2 + 6, plain(text), textAnchor="middle", fontName=SEMI, fontSize=7.6, fillColor=NAVY))
+    short = lambda a: a if len(a) <= 20 else f"{a[:9]}…{a[-7:]}"  # noqa: E731
+    box(0, end, "Before", [("not traced", REGULAR, 7.4)], "unknown", True)
+    arrow(end, gap * 0.55, dashed=True)
+    x = end + gap * 0.55
+    wide = WIDTH - 2 * (x + w)
+    box(x, w, "Sender", [(short(left[0]), MONO, 7.6), (left[1][:30], SEMI, 7.6)], left[2])
+    arrow(x + w, wide, amount)
+    box(x + w + wide, w, "Receiver", [(short(right[0]), MONO, 7.6), (right[1][:30], SEMI, 7.6)], right[2])
+    arrow(x + 2 * w + wide, gap * 0.55, dashed=True)
+    box(WIDTH - end, end, "After", [("not traced", REGULAR, 7.4)], "unknown", True)
+    return d
+
+
 # ------------------------------------------------------------------ charts
-def gauge(score: float | None, band: str, width: float = 52 * mm) -> Drawing:
-    """A half circle from 0 to 100 with the four bands as thin marks. Without a score the arc stays grey and the word says why."""
-    r, h = width / 2, width / 2 + 9 * mm
-    d, cx, cy, colour = Drawing(width, h), width / 2, 9 * mm, BANDS.get(band, NO_BAND)
-    d.add(Wedge(cx, cy, r, 0, 180, radius1=r * 0.76, fillColor=BORDER, strokeColor=None))
-    if score:
-        d.add(Wedge(cx, cy, r, 180 - 180 * min(100, score) / 100, 180, radius1=r * 0.76, fillColor=colour, strokeColor=None))
-    for limit in (25, 60, 90):                                            # where Medium, High and Critical begin
-        a = math.radians(180 - 1.8 * limit)
-        d.add(Shape(points=[cx + r * 0.72 * math.cos(a), cy + r * 0.72 * math.sin(a), cx + r * 1.0 * math.cos(a), cy + r * 1.0 * math.sin(a)], operators=[0, 1], strokeColor=white, strokeWidth=1.4, fillColor=None))
-    d.add(String(cx, cy + r * 0.16, "–" if score is None else f"{score:g}", textAnchor="middle", fontName=BOLD, fontSize=r * 0.42, fillColor=colour if score is not None else NO_BAND))
-    d.add(String(cx, cy - 2, "no score" if score is None else "of 100", textAnchor="middle", fontName=REGULAR, fontSize=8, fillColor=MUTED))
-    d.add(String(0, cy - 9, "0", fontName=REGULAR, fontSize=7, fillColor=MUTED))
-    d.add(String(width, cy - 9, "100", textAnchor="end", fontName=REGULAR, fontSize=7, fillColor=MUTED))
+def chip(text: str, colour, size: float = 8.6) -> Drawing:
+    """A word on its colour. The word alone carries the meaning."""
+    _glyphs()
+    w = pdfmetrics.stringWidth(text, BOLD, size) + 14
+    d = Drawing(w, size + 7)
+    d.add(Rect(0, 0, w, size + 7, rx=3, ry=3, fillColor=colour, strokeColor=None))
+    d.add(String(7, 4.4, text, fontName=BOLD, fontSize=size, fillColor=white))
     return d
 
 
-def donut(rows: list[dict], size: float = 46 * mm) -> Drawing:
-    """Parts of one whole. Each part carries the number of its row in the table beside it, so the colour is not needed to read it."""
-    d, c, r, at = Drawing(size, size), size / 2, size / 2, 90.0
-    whole = sum(x["share_pct"] or 0 for x in rows)
-    if not whole:
-        d.add(Circle(c, c, r * 0.8, fillColor=None, strokeColor=BORDER, strokeWidth=r * 0.38))
-        return d
-    marks = []
-    for i, x in enumerate(rows, 1):
-        turn = 360 * (x["share_pct"] or 0) / whole
-        if turn <= 0:
-            continue
-        colour = LEVELS[x["level"]]
-        if turn >= 359.99:
-            d.add(Wedge(c, c, r, 0, 360, radius1=r * 0.58, fillColor=colour, strokeColor=None))
-        else:
-            d.add(Wedge(c, c, r, at - turn, at, radius1=r * 0.58, fillColor=colour, strokeColor=white, strokeWidth=1.2))
-        if turn >= 14:
-            a = math.radians(at - turn / 2)
-            marks.append((c + r * 0.79 * math.cos(a), c + r * 0.79 * math.sin(a) - 3, str(i), NAVY if x["level"] == "unknown" else white))
-        at -= turn
-    for x, y, text, ink in marks:
-        d.add(String(x, y, text, textAnchor="middle", fontName=SEMI, fontSize=8.5, fillColor=ink))
+def scale(score: float | None, width: float) -> Drawing:
+    """Where the number stands between 0 and 100: the four bands and a mark, on navy."""
+    d, names = Drawing(width, 20), (("Low", 0, 25), ("Medium", 25, 60), ("High", 60, 90), ("Critical", 90, 100))
+    for name, start, end in names:
+        x, w = width * start / 100, width * (end - start) / 100
+        here = score is not None and (start <= score < end or (end == 100 and score >= 90))
+        d.add(Rect(x, 8, w - 1.2, 4, fillColor=ON_DARK[name] if here else HexColor("#33496B"), strokeColor=None))
+        d.add(String(x, 0.5, str(start), fontName=REGULAR, fontSize=6.2, fillColor=HexColor("#A9BBD3")))
+    if score is not None:
+        x = width * min(score, 99.4) / 100
+        d.add(Shape(points=[x - 3, 19, x + 3, 19, x, 13.5], operators=[0, 1, 1, 3], fillColor=white, strokeColor=None))
     return d
 
 
-def bar(rows: list[dict], width: float = WIDTH, height: float = 15) -> Drawing:
-    """One bar of parts that add up to all of it; a part that is wide enough carries its percentage."""
+def bar(rows: list[dict], width: float = WIDTH, height: float = 11) -> Drawing:
+    """One bar of parts that add up to all of it. The shares stand in words above it, so a part too thin to see is still named."""
     d, x = Drawing(width, height), 0.0
     d.add(Rect(0, 0, width, height, fillColor=SURFACE, strokeColor=BORDER, strokeWidth=0.5))
     for r in rows:
         w = width * (r["share_pct"] or 0) / 100
         if w <= 0:
             continue
-        w = min(max(w, 1.2), width - x)
-        d.add(Rect(x, 0, w, height, fillColor=LEVELS[r["level"]], strokeColor=white, strokeWidth=0.8))
-        if w > 30:
-            d.add(String(x + w / 2, height / 2 - 2.8, percent(r["share_pct"]), textAnchor="middle", fontName=SEMI, fontSize=7.8, fillColor=NAVY if r["level"] == "unknown" else white))
+        w = min(max(w, 0.9), width - x)
+        d.add(Rect(x, 0, w, height, fillColor=LEVELS[r["level"]], strokeColor=white if w > 3 else None, strokeWidth=0.8))
         x += w
     return d
 
 
-def measure(share: float | None, colour=BLUE, width: float = 30 * mm, height: float = 5) -> Drawing:
-    """A thin bar behind one figure. An unknown figure has no bar at all."""
-    d = Drawing(width, height)
-    if share is not None:
-        d.add(Rect(0, 0, width, height, rx=2, ry=2, fillColor=BORDER, strokeColor=None))
-        if share > 0:
-            d.add(Rect(0, 0, max(2, width * min(share, 100) / 100), height, rx=2, ry=2, fillColor=colour, strokeColor=None))
-    return d
+def side(title: str, rows: list[dict], words: str) -> Table:
+    return grid([[grid([[p(title, "side"), p(words, "right")]], [WIDTH * 0.34, WIDTH * 0.66])], [bar(rows)]], [WIDTH], ("TOPPADDING", (0, 1), (0, 1), 5))
+
+
+def legend(rows: list[dict], titles: dict) -> Table:
+    levels = [x for x in LEVELS if any(r["level"] == x for r in rows)]
+    cells = [c for x in levels for c in (dot(x), p(titles[x], "label"))]
+    return Table([cells], colWidths=[w for x in levels for w in (4.2 * mm, pdfmetrics.stringWidth(titles[x], REGULAR, 8.2) + 15)], hAlign="LEFT", style=TableStyle(PLAIN))
 
 
 def dot(level: str) -> Drawing:
@@ -217,10 +318,6 @@ def dot(level: str) -> Drawing:
 
 
 # ------------------------------------------------------------------ figures and tables
-def percent(value: float | None) -> str:
-    return "no price" if value is None else "0%" if value == 0 else "< 0.01%" if value < 0.01 else f"{value:.2f}".rstrip("0").rstrip(".") + "%"
-
-
 def usd(value: float | None) -> str:
     return "–" if value is None else f"${value:,.2f}" if abs(value) < 1000 else f"${value:,.0f}"
 
@@ -229,18 +326,12 @@ def count(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def moment(value: str | None) -> str:
-    """ISO time as people write it, always in UTC."""
-    text = str(value or "")
-    return f"{text[:10]} {text[11:16]} UTC" if len(text) >= 16 and text[10] in "T " else text or "not known"
-
-
 PLAIN = [("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "TOP")]
 
 
 def grid(rows: list[list], widths: list[float], *more) -> Table:
     """Places things beside each other without lines."""
-    return Table(rows, colWidths=widths, style=TableStyle([*PLAIN, *more]))
+    return Table(rows, colWidths=widths, hAlign="LEFT", style=TableStyle([*PLAIN, *more]))
 
 
 def table(head: list[str], rows: list[list], widths: list[float], right: tuple = ()) -> Table:
@@ -280,32 +371,11 @@ def contributions(rows: list[tuple], width: float = WIDTH, name: float = 54 * mm
     return d
 
 
-def panel(content: list, width: float = WIDTH, pad: float = 9, accent=None) -> Table:
-    """A quiet surface for the part that must be seen first. ``accent``: a rule in this colour on its left side."""
-    return Table([[content]], colWidths=[width], style=TableStyle([("BACKGROUND", (0, 0), (-1, -1), SURFACE), ("LEFTPADDING", (0, 0), (-1, -1), pad + (3 if accent else 0)), ("RIGHTPADDING", (0, 0), (-1, -1), pad), ("TOPPADDING", (0, 0), (-1, -1), pad),
-                                                                   ("BOTTOMPADDING", (0, 0), (-1, -1), pad), *([("LINEBEFORE", (0, 0), (0, -1), 3, accent)] if accent else [])]))
-
-
 def figures(items: list[tuple], width: float = WIDTH) -> Table:
-    """Figures in a row: (name, value, note, drawing or None). Each says what it is a share of."""
-    w, s = width / len(items), styles()
-    cells = [[p(name, "label"), p(value, "figure"), *([d, Spacer(1, 3)] if d is not None else []), p(note, "small")] for name, value, note, d in items]
-    return Table([cells], colWidths=[w] * len(items), style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9), ("LEFTPADDING", (0, 0), (0, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 2),
-                                                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 4), ("LINEBEFORE", (1, 0), (-1, -1), 0.6, BORDER)])) if s else None
-
-
-def parts_table(rows: list[dict], width: float, basis: str, numbered: bool = False, names: bool = True) -> Table:
-    """The rows of an exposure: what kind of counterparty, its share, the value and how many transfers."""
-    n = 7 * mm if numbered else 0
-    wide = [n, 5 * mm, width - n - 5 * mm - 58 * mm, 19 * mm, 23 * mm, 16 * mm] if numbered else [5 * mm, width - 5 * mm - 58 * mm, 19 * mm, 23 * mm, 16 * mm]
-    head = (["#"] if numbered else []) + ["", "Kind of counterparty", "Share", "Value", "Transfers"]
-    body = [([str(i)] if numbered else []) + [dot(r["level"]), [p(r["title"], "cellstrong"), *([p(", ".join(x["name"] for x in r["entities"]), "small")] if names and r["entities"] else [])], "< 0.01%" if r["share_pct"] == 0 and (r["usd"] or 0) > 0 else percent(r["share_pct"]), usd(r["usd"]), str(r["transfers"])] for i, r in enumerate(rows, 1)]
-    k = 1 if numbered else 0
-    return table(head, body, wide, right=(2 + k, 3 + k, 4 + k))
-
-
-def bullets(items: list, style="body") -> list:
-    return [grid([[p("•", style), i if not isinstance(i, str) else p(i, style)]], [5 * mm, WIDTH - 5 * mm], ("BOTTOMPADDING", (0, 0), (-1, -1), 3)) for i in items]
+    """Figures in a row: (name, value, note). Each says what it is a share of or where it comes from."""
+    w = width / len(items)
+    return Table([[[p(name.upper(), "head"), p(value, "figure"), p(note, "small")] for name, value, note in items]], colWidths=[w] * len(items), style=TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("LEFTPADDING", (0, 0), (0, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 2), ("LINEBEFORE", (1, 0), (-1, -1), 0.8, BORDER)]))
 
 
 def block(*flowables) -> KeepTogether:
@@ -313,5 +383,5 @@ def block(*flowables) -> KeepTogether:
     return KeepTogether(list(flowables))
 
 
-__all__ = ["BANDS", "BLUE", "CondPageBreak", "LEVELS", "LEVEL_WORDS", "MUTED", "NAVY", "NO_BAND", "Spacer", "TEAL", "WIDTH", "bar", "block", "bullets", "contributions", "count", "document", "donut", "facts", "facts2", "figures", "gauge", "grid", "mark", "measure", "mm", "moment", "p", "panel", "parts_table",
-           "percent", "plain", "rich", "styles", "table", "usd"]
+__all__ = ["BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
+           "p", "plain", "qr", "rich", "rule", "side", "state_word", "styles", "table", "timeline", "usd", "verdict"]

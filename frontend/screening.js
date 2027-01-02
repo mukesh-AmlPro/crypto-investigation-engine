@@ -327,7 +327,7 @@
     $('scTxResult').innerHTML = '<p class="hint">Retrieving transaction and screening participants…</p>';
     try {
       const d = await api('/api/v1/intel/screen/transaction', {
-        method: 'POST', body: JSON.stringify({network, tx_hash: txHash})
+        method: 'POST', body: JSON.stringify({network, tx_hash: txHash, purpose: $('scTxPurpose')?.value || 'general'})
       });
       lastTx = d; $('scTxCsv').classList.remove('hidden');
       const counts = Object.entries(d.counts).filter(([, n]) => n)
@@ -349,7 +349,7 @@
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
         '<p class="hint">' + e(d.note) + '</p>';
       if (d.overall) $('scTxResult').insertAdjacentHTML('afterbegin', overallHtml(d));
-      if (d.check && globalThis.screeningCheck) $('scTxResult').insertAdjacentHTML('afterbegin', globalThis.screeningCheck.transaction(d.check, d.saved && d.saved.id, network));
+      if (d.check && globalThis.screeningCheck) $('scTxResult').insertAdjacentHTML('afterbegin', globalThis.screeningCheck.transaction(d.check, d.saved && d.saved.id, network, d.tx_hash));
       if (d.saved && d.saved.status !== 'saved') {
         $('scTxResult').insertAdjacentHTML('afterbegin', '<div class="message error">' +
           e(d.saved.warning || 'This screening could not be saved to your screening history.') + '</div>');

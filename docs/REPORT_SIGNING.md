@@ -31,3 +31,11 @@ with it no longer verify. Record the date and reason in the audit notes and tell
 ## What a signature means
 It proves the report id, content SHA-256 and generation time were signed by the holder of the key. It does not make
 findings correct: risk scores and attributions remain investigative leads.
+
+## Screening reports: number, versions and the public check (S7.21.18)
+
+- A screening report has a number such as `QSR-0123456789AB`, taken from the random id of its screening. The same content keeps its number, its time and its file byte for byte. When the content changes, for example through a later analyst review, the report gets `-V2` and so on. Earlier versions stay valid; the public check says that a newer one exists.
+- The signature is the one described above. In addition the SHA-256 of every file that was handed out is kept (`issued_reports`), so a PDF or CSV can be checked without its JSON export.
+- `GET /api/v1/public/issued-report/{number}` and `GET /api/v1/public/issued-file/{sha256}` are public. They answer with the product, the number, the day of issue, the content hash, whether the signature is valid and whether a newer version exists. They never name the address, the result, the customer or the workspace.
+- The code in the PDF holds the address of `/verify-report` and the number, nothing else. The page sends the fingerprint of a PDF or CSV, never the file.
+- A content hash is a fingerprint and no signature. A report that was made on a server without a signing key says "Not signed on this server".

@@ -153,6 +153,7 @@ safebrowsing.googleapis.com
 sanctionslist.fcdo.gov.uk
 sanctionslist.ofac.treas.gov
 sanctionslistservice.ofac.treas.gov
+sanctionssearch.ofac.treas.gov
 scroll-rpc.publicnode.com
 scroll.blockscout.com
 search.gleif.org

@@ -249,7 +249,7 @@ def verify_document(document) -> dict:
     if not isinstance(document.get("report_id"), str) or not isinstance(stated, str) or len(stated) != 64 or not set(stated) <= _HEX64:
         raise HTTPException(status_code=422, detail="This is not an AMLPro report export: report_id or content_sha256 is missing")
     recomputed = recompute_content_hash(document)
-    result = {"report_id": document["report_id"][:100], "document_type": "evidence_manifest" if document.get("type") == "evidence_manifest" else "case_report",
+    result = {"report_id": document["report_id"][:100], "document_type": "evidence_manifest" if document.get("type") == "evidence_manifest" else "screening_report" if str(document.get("report_version") or "").startswith("kyt-report-") else "case_report",
               "stated_content_sha256": stated, "recomputed_content_sha256": recomputed, "content_matches": recomputed == stated,
               "signature": None}
     sig = document.get("signature")

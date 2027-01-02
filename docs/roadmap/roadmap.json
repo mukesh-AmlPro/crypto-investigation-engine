@@ -6142,22 +6142,22 @@
               "id": "S7.21.14",
               "title": "Screening result with score, exposure in percent and warnings",
               "status": "TESTING",
-              "evidence": "2027-01-02 (owner order of the two reports, phase 1): app/intel/wallet_check.py and transaction_check.py join what already existed: the score of the wallet page (profile.assess_sample is now the one place that works it out, so both pages agree), the share of the value by kind of counterparty at today's price, incoming and outgoing apart, the known share, the name, the official list, the freeze of USDT and USDC asked from the contract, copies of known tokens, look-alike addresses, patterns with their ordinary explanation, balance, advice for the reason of the check, and what changed since the last screening. Without a price the shares go by the number of transfers and say so; without data there is no number. Transactions have their own score and their parties; deposits and withdrawals show the other side. Saved with the screening, in the CSV and JSON report as well. Page: frontend/screening-check.js. Tests: backend/tests/test_quick_report.py, scripts/tests/test_screening_check_ui.cjs. Tried on public Bitcoin and TRON wallets with the real OFAC list. Two other ideas of the owner's comparison were not taken: a second score for each direction (it would need its own check against known cases; the risky share of each direction is shown) and amounts in rupees (no exchange rate source is registered yet).",
-              "next": "Owner production check with real wallets after the merge."
+              "evidence": "2027-01-03 (owner orders of 2027-01-02 and the release brief of 2027-01-03): app/intel/wallet_check.py, transaction_check.py and check_words.py join what already existed: the score of the wallet page (profile.assess_sample is the one place that works it out, so both pages agree), the share of the value by kind of counterparty, incoming and outgoing apart, the official list with edition, receipt and whether anybody can say that it was the newest, the freeze of USDT and USDC with its event and its present state apart, per-asset amounts with the identity of the contract, and a reconciliation from transactions to priced transfers. The main statement, the reason for the number (sum of the parts, minimum rule, final score), the dates, the figures and the table of now and before are saved once and printed alike on the page, in the PDF and in the data files. One next step per purpose (app/intel/next_step.py: ten purposes, six situations; no promise of safety, recovery or a bank's decision), a table for person-to-person trades without a score of its own, and a line for analysts. Skipped, partial, failed and not requested checks say so. A transaction keeps the payment date apart from the screening: archived list editions (app/intel/listing_dates.py) and freeze events decide what is said about that day, otherwise it is not established. Prevalence of a pattern is given only for the networks where it was measured, with size, day and rule version. Page: frontend/screening-check.js. Tests: backend/tests/test_quick_report.py, test_report_fixtures.py (the three cases of the brief rebuilt with synthetic data, because the original snapshots are private), scripts/tests/test_screening_check_ui.cjs. Not taken from the owner's comparison: a second score for each direction and amounts in rupees (no exchange rate source is registered).",
+              "next": "Owner production check with real wallets after the merge. Five new readers must still say within 15 seconds what was flagged, the main limit and the next step: pending."
             },
             {
               "id": "S7.21.15",
               "title": "Quick Screening Report (PDF)",
               "status": "TESTING",
-              "evidence": "2027-01-02: app/intel/quick_report.py and report_design.py: two to three A4 pages for wallets, transactions, deposits and withdrawals, drawn from the saved screening alone, with embedded fonts, vector charts, page numbers and the SHA-256 of the content. Every serious finding, a list match and each gap stand in it whatever the plan is. Pages of seven real public examples were looked at one by one. A screening saved before this version has no PDF and says so.",
+              "evidence": "2027-01-03: app/intel/quick_report.py and report_design.py after the owner's design reference: white A4, the score in a navy field with its band and completeness, one next step, four figures, one bar per direction with the shares in words, the reason for the score, links to the official records. Page 2 holds the figures, the reconciliation and the table of now and before; page 3 the patterns, the model, the coverage, the limits and the check of the report. Two to three pages; four when the table for a trade is printed. Embedded fonts, vector charts, selectable text, no advice beyond the one step, no finding left out because of a plan. Every page of real public examples (an exchange wallet, a listed wallet, a payment, a deposit) was looked at. English only (owner, 2027-01-03). A screening saved before this version has no PDF and says so.",
               "next": "Owner production check: download one report."
             },
             {
               "id": "S7.21.16",
-              "title": "Advanced Intelligence Report (PDF, at most 10 pages)",
-              "status": "NOT STARTED",
+              "title": "Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix)",
+              "status": "IN PROGRESS",
               "evidence": "",
-              "next": "Owner order of 2027-01-02; he set the limit of 10 pages on the same day."
+              "next": "Owner orders of 2027-01-02 and 2027-01-03. Built from the saved snapshot of the same screening: dashboard, profile, score, exposure by direction, asset and entity, flow and path diagrams, timeline, sanctions then and now, patterns with their transactions, entity evidence, narrative by fixed rules, evidence package for a victim, exports (transactions, counterparties, GraphML). Ten samples to draw and look at."
             },
             {
               "id": "S7.21.17",
@@ -6169,16 +6169,16 @@
             {
               "id": "S7.21.18",
               "title": "Report history, comparison and verification",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "A public verification page needs the owner's yes."
+              "status": "IN PROGRESS",
+              "evidence": "2027-01-03: each report has a number, a signature (Ed25519, as the case reports) and a fingerprint of every file (app/intel/issued_reports.py). The same content keeps its number and its file byte for byte; changed content gets a version, and the earlier one stays valid and says that a newer one exists. /verify-report checks by number (also from the code in the PDF), by file (the browser sends only the fingerprint) or by the signed JSON export. The answer names the product and the day, never the address, the result or the customer. Tests: test_quick_report.py, test_security_perimeter.py, test_screening_check_ui.cjs.",
+              "next": "History of a report and comparison of two screenings on the page."
             },
             {
               "id": "S7.21.19",
               "title": "Reports in Hindi",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Needs a Devanagari font with an open licence and correct joining of letters in PDF."
+              "status": "BLOCKED",
+              "evidence": "2027-01-03: the owner decided that reports are in English only.",
+              "next": "Only on a new order of the owner."
             }
           ]
         },
@@ -10498,7 +10498,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 349,
-    "subtask_weighted_completion_pct": 88.94,
+    "subtask_weighted_completion_pct": 89.11,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10509,9 +10509,9 @@
     "subtask_status_counts": {
       "TESTING": 146,
       "ACCEPTED": 193,
-      "NOT STARTED": 5,
-      "BLOCKED": 3,
-      "IN PROGRESS": 2
+      "IN PROGRESS": 4,
+      "NOT STARTED": 2,
+      "BLOCKED": 4
     }
   }
 }

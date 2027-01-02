@@ -1,34 +1,39 @@
-"""The short answer of a screening: one score, the exposure in percent by kind of counterparty, and whose address it is if that is known (S7.21.14).
+"""The answer of a wallet screening: one score, what it rests on, the exposure in percent by kind of counterparty, and one next step (S7.21.14).
 
 Nothing is scored anew. The number is the risk score of the wallet page (app/intel/risk.py), worked out from the transfers that this screening read.
 The percentages add up every settled transfer that was read by what is known about the other side. They go by value when a market price is known
 (today's price, for every asset the same way), otherwise by the number of transfers, and the answer says which of the two.
-Two rules hold for every reader of it: "no label" is a part of its own and is never called clean, and a score that rests on too little is no score.
+Rules for every reader of it: "unlabelled" is a part of its own and is never called clean; a score that rests on too little is no score; what was skipped,
+failed or cut short says so; a transfer without a price is named and never counted as zero; and what is true now stands apart from what happened before.
 """
 import asyncio
 import logging
 import re
 import time
+from datetime import date
 from decimal import Decimal, localcontext
 
 from app import address_index
 from app.chains.base import ChainError
-from app.intel import exposure_breakdown, usd_value
+from app.intel import check_words, exposure_breakdown, listing_dates, next_step, usd_value
 from app.intel.behaviour import _transaction_hashes
+from app.intel.check_words import DONE, FAILED, LEVELS, NOT_ASKED, NOT_HERE, PARTIAL, SKIPPED, count, day, moment, percent
 from app.intel.poisoning import _identity
 from app.intel.risk import FREEZE, HIGH_RISK_CATEGORIES, SERVICE_CATEGORIES
 
 log = logging.getLogger(__name__)
-METHODOLOGY = "wallet-check-1"
+METHODOLOGY = "wallet-check-2"
 PRICE_SECONDS, PRICE_TTL = 8, 300
 MIN_PRICE_CONFIDENCE = 0.7                # a thinly traded token must not decide a percentage
 MAX_TRANSACTIONS, MAX_ENTITIES, MAX_FACTORS, MAX_TOKENS = 5, 5, 4, 30
-TITLES = {"sanctioned": "Sanctioned", "ransomware": "Ransomware", "darknet": "Darknet market", "mixer": "Mixer", "scam": "Scam", "hack": "Stolen funds", "law-enforcement-seizure": "Seized by law enforcement",
-          "issuer-freeze": "Frozen by Tether or Circle", "gambling": "Gambling", "exchange": "Exchange", "bridge": "Bridge", "defi": "DeFi", "custodian": "Custodian", "other-labelled": "Other named addresses",
-          "contract": "Smart contract, owner not known", "unknown": "No label"}
-LEVELS = ("high", "medium", "service", "named", "contract", "unknown")
-LEVEL_TITLES = {"high": "High risk", "medium": "Needs attention", "service": "Known services", "named": "Other named addresses", "contract": "Contracts without a known owner", "unknown": "No label"}
-NO_LABEL = "No label means that nobody has told AMLPro who that is. It does not mean clean."
+TITLES = {"sanctioned": "Sanctioned", "ransomware": "Ransomware", "darknet": "Darknet market", "mixer": "Mixing service", "scam": "Scam", "hack": "Stolen funds", "law-enforcement-seizure": "Seized by an authority", "issuer-freeze": "Frozen by the issuer",
+          "gambling": "Gambling", "exchange": "Exchange", "bridge": "Bridge", "defi": "DeFi", "custodian": "Custodian", "merchant": "Merchant", "other-labelled": "Other labelled address", "contract": "Contract without a label", "unknown": "Unlabelled"}
+# The same as a caption beside a percentage: "59.54% freeze-linked". A link to a kind of address, not a statement about this wallet.
+LINKS = {"sanctioned": "sanctions-linked", "ransomware": "ransomware-linked", "darknet": "darknet-linked", "mixer": "mixer-linked", "scam": "scam-linked", "hack": "linked to stolen funds", "law-enforcement-seizure": "linked to seized funds",
+         "issuer-freeze": "freeze-linked", "exchange": "exchange", "other-labelled": "other labels", "contract": "contracts without a label", "unknown": "unlabelled"}
+LEVEL_TITLES = {"high": "Flagged", "medium": "Elevated", "service": "Known service", "named": "Other label", "contract": "Contract, no label", "unknown": "Unlabelled"}
+NO_LABEL = "Unlabelled means that no source names the counterparty. It is no sign of low risk."
+EDITION_DAYS = 7                          # an older edition may still be the newest one; the answer then says that this is not confirmed
 _prices: dict[str, tuple[float, dict | None]] = {}
 
 
@@ -41,7 +46,11 @@ def level_of(category: str) -> str:
 
 
 def title_of(category: str) -> str:
-    return TITLES.get(category) or ("Your list: " + category.removeprefix("workspace-").replace("-", " ") if category.startswith("workspace-") else category.replace("-", " "))
+    return TITLES.get(category) or ("Your own list: " + category.removeprefix("workspace-").replace("-", " ") if category.startswith("workspace-") else category.replace("-", " "))
+
+
+def link_of(category: str) -> str:
+    return LINKS.get(category) or ("on your own list" if category.startswith("workspace-") else title_of(category))
 
 
 async def quotes(keys: list[str]) -> dict:
@@ -72,10 +81,6 @@ def _category(network: str, cp: str, labels: list, sanction: str | None, tier: d
     return "contract" if cat == "unknown" and address_index.short(network, cp) else cat
 
 
-def _count(n: int, word: str) -> str:
-    return f"{n} {word}{'' if n == 1 else 's'}"
-
-
 def _share(part, whole) -> float | None:
     return round(float(100 * part / whole), 2) if whole else None
 
@@ -91,39 +96,65 @@ def _rows(moves: list[dict], weight: str) -> list[dict]:
     whole = sum((m[weight] or 0 for m in moves), Decimal(0))
     kinds: dict[str, dict] = {}
     for m in moves:
-        k = kinds.setdefault(m["category"], {"sum": Decimal(0), "usd": Decimal(0), "transfers": 0, "without_price": 0, "transactions": [], "names": {}})
+        k = kinds.setdefault(m["category"], {"sum": Decimal(0), "usd": Decimal(0), "transfers": 0, "without_price": 0, "transactions": [], "names": {}, "others": set(), "times": []})
         k["sum"] += m[weight] or 0
         k["usd"] += m["usd"] or 0
         k["transfers"] += 1
         k["without_price"] += m["usd"] is None
+        k["others"].add(m["other"])
+        k["times"] += [m["time"]] if m["time"] else []
         if m["tx"] and m["tx"] not in k["transactions"] and len(k["transactions"]) < MAX_TRANSACTIONS:
             k["transactions"].append(m["tx"])
         if m["name"]:
             named = k["names"].setdefault(m["name"], [Decimal(0), 0])
             named[0] += m[weight] or 0
             named[1] += 1
-    rows = [{"category": c, "title": title_of(c), "level": level_of(c), "share_pct": _share(k["sum"], whole), "usd": float(round(k["usd"], 2)) if k["without_price"] < k["transfers"] else None,
+    rows = [{"category": c, "title": title_of(c), "link": link_of(c), "level": level_of(c), "counterparties": len(k["others"]), "first": min(k["times"], default=None), "last": max(k["times"], default=None), "share_pct": _share(k["sum"], whole), "usd": float(round(k["usd"], 2)) if k["without_price"] < k["transfers"] else None,
              "transfers": k["transfers"], "without_price": k["without_price"], "transactions": k["transactions"],
              "entities": [{"name": n, "share_pct": _share(v, whole), "transfers": t} for n, (v, t) in sorted(k["names"].items(), key=lambda x: (-x[1][0], -x[1][1], x[0]))[:MAX_ENTITIES]]}
             for c, k in kinds.items()]
     return sorted(rows, key=lambda r: (LEVELS.index(r["level"]), -(r["share_pct"] or 0), r["title"]))
 
 
+def _amount(value) -> Decimal | None:
+    try:
+        number = Decimal(str(value))
+    except ArithmeticError:
+        return None
+    return number if number.is_finite() else None
+
+
+def _assets(network: str, moves: list[dict]) -> list[dict]:
+    """What moved per asset, in its own units. Two contracts with the same name are two assets, and only the issuer's contract is called that."""
+    from app.intel.poisoning import _listed_contracts
+    kinds: dict[tuple, dict] = {}
+    for m in moves:
+        k = kinds.setdefault((m["asset"], _identity(str(m["contract"] or ""))), {"asset": m["asset"][:40], "contract": m["contract"], "in": Decimal(0), "out": Decimal(0), "transfers": 0, "priced": 0, "usd": Decimal(0)})
+        k[m["direction"]] += m["amount"] or 0
+        k["transfers"] += 1
+        k["priced"] += m["usd"] is not None
+        k["usd"] += m["usd"] or 0
+    listed = _listed_contracts()
+    return [{"asset": k["asset"], "contract": k["contract"], "identity": "native" if not k["contract"] else "issuer" if _identity(str(k["contract"])) in listed.get((network, k["asset"].upper()), ()) else "unverified", "received": f"{k['in']:f}", "sent": f"{k['out']:f}",
+             "transfers": k["transfers"], "without_price": k["transfers"] - k["priced"], "usd": float(round(k["usd"], 2)) if k["priced"] else None} for k in sorted(kinds.values(), key=lambda k: (-k["usd"], -k["transfers"], k["asset"]))][:25]
+
+
 def exposure(network: str, symbol: str, address: str, real: list[dict], cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, now: int | None = None) -> dict:
     """Every transfer once, by the kind of its other side. ``prices``: latest quotes by coin (usd_value.coin_key)."""
     with localcontext() as ctx:
         ctx.prec = 120
-        own, moves = _identity(address), []
+        own, moves, alone = _identity(address), [], 0
         valued = usd_value.apply_prices(network, {"transfers": real}, prices, symbol, now=now or int(time.time()))["rows"] if prices else [{}] * len(real)
         for t, v in zip(real, valued):
             cp = t.get("from_address") if t.get("direction") == "in" else t.get("to_address")
-            if not cp or _identity(str(cp)) == own:
+            if not cp or cp == "coinbase" or _identity(str(cp)) == own:
+                alone += 1
                 continue
             labels = cp_labels.get(cp) or []
             usable = v.get("usd_value") is not None and (v.get("confidence") is None or v["confidence"] >= MIN_PRICE_CONFIDENCE)
             moves.append({"direction": t["direction"], "category": _category(network, cp, labels, (cp_screens.get(cp) or {}).get("classification"), (tiers or {}).get(cp)),
-                          "usd": Decimal(str(v["usd_value"])) if usable else None, "count": Decimal(1), "tx": t.get("tx_hash"),
-                          "name": _name(labels, cp_screens.get(cp))})
+                          "usd": Decimal(str(v["usd_value"])) if usable else None, "count": Decimal(1), "tx": t.get("tx_hash"), "other": cp, "time": t.get("timestamp"),
+                          "asset": str(t.get("asset") or symbol), "contract": t.get("contract"), "amount": _amount(t.get("amount")), "name": _name(labels, cp_screens.get(cp))})
         priced = [m for m in moves if m["usd"] is not None]
         by_value = sum((m["usd"] for m in priced), Decimal(0)) > 0
         weight = "usd" if by_value else "count"
@@ -131,12 +162,12 @@ def exposure(network: str, symbol: str, address: str, real: list[dict], cp_label
         levels = [{"level": x, "title": LEVEL_TITLES[x], "share_pct": round(sum(r["share_pct"] or 0 for r in sides["all"] if r["level"] == x), 2), "transfers": sum(r["transfers"] for r in sides["all"] if r["level"] == x)} for x in LEVELS]
         named = [r for r in sides["all"] if r["level"] not in ("unknown", "contract")]
         return {"basis": "value" if by_value else "transfers", "transfers": len(moves), "without_price": len(moves) - len(priced) if by_value else None,
-                "total_usd": float(round(sum((m["usd"] for m in priced), Decimal(0)), 2)) if by_value else None, **sides, "levels": [x for x in levels if x["transfers"]],
+                "total_usd": float(round(sum((m["usd"] for m in priced), Decimal(0)), 2)) if by_value else None, **sides, "levels": [x for x in levels if x["transfers"]], "alone": alone, "assets": _assets(network, moves), "priced": len(priced), "counterparties": len({m["other"] for m in moves}),
                 "identified_pct": round(sum(r["share_pct"] or 0 for r in named), 2) if moves else None,
                 "risky_pct": {k: round(sum(r["share_pct"] or 0 for r in sides[k] if r["level"] in ("high", "medium")), 2) if sides[k] else None for k in sides},
-                "risky_means": "Risky means: " + ", ".join(TITLES[c][0].lower() + TITLES[c][1:] for c in TITLES if c in HIGH_RISK_CATEGORIES) + ", and the addresses on your own lists.",
-                "basis_note": ("Shares of the value that moved, at today's market prices (DefiLlama)." + (f" {_count(len(moves) - len(priced), 'transfer')} of assets without a usable price {'is' if len(moves) - len(priced) == 1 else 'are'} listed without a share." if len(priced) < len(moves) else "")
-                               if by_value else "Shares of the number of transfers, because no market price was available.") if moves else "No transfer with another address was read.",
+                "risky_means": "Flagged covers: " + ", ".join(TITLES[c][0].lower() + TITLES[c][1:] for c in TITLES if c in HIGH_RISK_CATEGORIES) + ", and addresses on your own lists.",
+                "basis_note": ("Shares go by transferred value at the market prices of the screening time (DefiLlama)." + (f" {count(len(moves) - len(priced), 'transfer')} without a reliable price {'is' if len(moves) - len(priced) == 1 else 'are'} listed and not in the shares." if len(priced) < len(moves) else "")
+                               if by_value else "Shares go by the number of transfers, because no market price was available.") if moves else "No transfer with another address was available, so there is no exposure to show.",
                 "note": NO_LABEL}
 
 
@@ -146,35 +177,42 @@ def entity(network: str, address: str, labels: list[dict]) -> dict:
     rank = lambda l: strength.index(l["classification"]) if l.get("classification") in strength else len(strength)  # noqa: E731
     named = sorted((l for l in labels if l.get("category") != FREEZE and (l.get("entity") or l.get("label"))), key=rank)
     best, code = named[0] if named else None, address_index.short(network, address)
-    warnings = [{"category": l["category"], "title": title_of(l["category"]), "label": str(l.get("label") or "")[:200], "classification": l.get("classification"), "source": l.get("source")} for l in sorted(labels, key=rank) if l.get("category") in HIGH_RISK_CATEGORIES]
+    warnings = [{"category": l["category"], "level": level_of(l["category"]), "title": title_of(l["category"]), "label": str(l.get("label") or "")[:200], "classification": l.get("classification"), "source": l.get("source")} for l in sorted(labels, key=rank) if l.get("category") in HIGH_RISK_CATEGORIES]
     return {"known": best is not None, "name": str(best.get("entity") or best.get("label")).removeprefix("OFAC SDN: ")[:120] if best else None, "category": title_of(str(best["category"]).lower()) if best and best.get("category") else None,
             "classification": best.get("classification") if best else None, "source": best.get("source") if best else None, "contract_type": code["title"] if code else None, "warnings": warnings[:5],
-            "text": None if best else "No source names this address."}
+            "text": None if best else "No label"}
 
 
 FREEZE_COINS = {"tron": "USDT", "ethereum": "USDT and USDC"}
 
 
-def safety(network: str, address: str, items: list[dict], freeze: dict | None, family: str) -> dict:
+def freeze_part(network: str, live: dict | None, events: list[dict], read_at: str | None, asked: bool = True) -> dict:
+    """What the issuer's contract says now, apart from what its events say about the past. Neither stands in for the other."""
+    from app.intel import issuer_freezes
+    coins = FREEZE_COINS.get(network)
+    if not coins:
+        return {"state": "not_applicable", "coins": None, "tokens": [], "read_at": None, "text": "No issuer contract can be read on this network."}
+    past = {r["token"]: r for r in events}
+    now = {c["token"]: c for c in (live or {}).get("checks") or [{"token": t, "issuer": issuer_freezes.issuer(network, t), "contract": None, "frozen": None} for t in coins.split(" and ")]}
+    tokens = [{"token": t, "issuer": c["issuer"], "contract": c["contract"], "now": {True: "frozen", False: "not_frozen"}.get(c["frozen"], "unknown"),
+               "frozen_on": issuer_freezes.moment((e := past.get(t) or {}).get("frozen_at")), "frozen_tx": e.get("frozen_tx"), "frozen_url": issuer_freezes.TX_PAGES[network] + e["frozen_tx"] if e.get("frozen_tx") else None,
+               "released_on": issuer_freezes.moment(e.get("released_at")), "destroyed_on": issuer_freezes.moment(e.get("destroyed_at"))} for t, c in now.items()]
+    frozen, silent = [t["token"] for t in tokens if t["now"] == "frozen"], [t["token"] for t in tokens if t["now"] == "unknown"]
+    state = "frozen" if frozen else "unknown" if silent else "not_frozen"
+    text = (f"{' and '.join(frozen)} {'is' if len(frozen) == 1 else 'are'} frozen at this address by the issuer." if frozen else
+            ("Not requested for this screening." if not asked else f"The {' and '.join(silent)} contract did not answer.") if silent else f"The {coins} contract{'s' if ' and ' in coins else ''} reported no freeze.")
+    return {"state": state, "coins": coins, "tokens": tokens, "read_at": read_at if live else None, "text": text, "asked": asked}
+
+
+def safety(network: str, items: list[dict], freeze: dict, family: str) -> dict:
     """What can cost money beside the score: a freeze by the issuer, copies of known tokens, and addresses made to be mistaken for a real one."""
     from app.intel.poisoning import is_noise
     from app.intel.recipient_check import token_safety
-    coins = FREEZE_COINS.get(network)
-    if not coins:
-        state, text = "not_applicable", "The freeze of a coin can be read on TRON and Ethereum only."
-    elif not freeze:
-        state, text = "unknown", "Whether the issuer froze this address was not read."
-    elif freeze["frozen"]:
-        state, text = "frozen", f"{' and '.join(freeze['frozen_tokens'])} on this address is frozen by the issuer and cannot be moved."
-    elif freeze["unknown_tokens"]:
-        state, text = "unknown", f"The contract of {' and '.join(freeze['unknown_tokens'])} gave no answer."
-    else:
-        state, text = "not_frozen", f"{coins} on this address is not frozen at the moment."
     fake = token_safety(network, items)["warnings"]
     alike = sorted({str(t.get("to_address") if t.get("direction") == "out" else t.get("from_address")) for t in items if "lookalike_address" in (t.get("flags") or [])})
-    return {"freeze": {"state": state, "text": text, "coins": coins}, "left_out": sum(is_noise(t) for t in items),
+    return {"freeze": freeze, "left_out": sum(is_noise(t) for t in items),
             "fake_tokens": [{"asset": str(w["asset"])[:40], "contract": w["contract"], "text": w["text"], "transfers": w["transfers"]} for w in fake[:5]], "fake_token_count": len(fake), "lookalikes": alike[:5], "lookalike_count": len(alike),
-            "network_note": "The same address exists on every network of this family. This result is about one network only." if family == "EVM" else None}
+            "network_note": "The same address can be used on every EVM network. This result covers one network only." if family == "EVM" else None}
 
 
 def iso_day(value: str | None) -> str | None:
@@ -183,124 +221,120 @@ def iso_day(value: str | None) -> str | None:
     return f"{parts[2]}-{parts[0]}-{parts[1]}" if len(parts) == 3 and all(p.isdigit() for p in parts) and len(parts[2]) == 4 else value or None
 
 
-def _checked(sanctions_list: dict, sample: dict, labels: int, indirect: str | None) -> list[dict]:
-    read = f"{sample['transfers']} transfer{'' if sample['transfers'] == 1 else 's'}"
-    return [{"name": "Sanctions list", "done": bool(sanctions_list.get("available")) and not sanctions_list.get("stale"),
-             "detail": "No list was loaded." if not sanctions_list.get("available") else f"OFAC list of {sanctions_list.get('published') or str(sanctions_list.get('retrieved_at') or '')[:10]}" + (", out of date." if sanctions_list.get("stale") else ".")},
-            {"name": "Labels", "done": True, "detail": f"{labels} label{'' if labels == 1 else 's'} on this address."},
-            {"name": "Transfers", "done": sample["read"], "detail": "The transfers were not read." if not sample["read"] else f"{read}, the whole history." if sample["complete"] else f"The newest {read}. " + ("The source then stopped answering, so more can be read later." if sample.get("stopped") else "Older ones are not covered.")},
-            {"name": "Two steps away", "done": indirect == "read", "detail": {"read": "Paths of two steps were followed.", "failed": "The paths could not be read.", "not_needed": "Not followed, because a direct finding already decides."}.get(indirect, "Not asked for. Tick indirect exposure to include it.")}]
+def list_part(dataset: dict | None, stale: bool, screened_at: str) -> dict:
+    """Which edition was used, when it was received, and whether anybody can say that it was the newest. A fresh download does not prove that."""
+    d = dataset or {}
+    out = {"available": dataset is not None, "stale": stale, "published": iso_day(d.get("publish_date")), "version": d.get("id"), "source": d.get("source"), "retrieved_at": d.get("retrieved_at"), "age_days": None}
+    if dataset is None:
+        return {**out, "freshness": "none", "text": "No edition of the list was available."}
+    if stale:
+        return {**out, "freshness": "stale", "text": f"AMLPro last received the list on {day(out['retrieved_at'])}. It is out of date, so an absent match proves nothing."}
+    try:
+        out["age_days"] = (date.fromisoformat(screened_at[:10]) - date.fromisoformat(out["published"])).days
+    except (TypeError, ValueError):
+        return {**out, "freshness": "undated", "text": "The edition states no readable date, so its age is not known."}
+    if out["age_days"] > EDITION_DAYS:
+        return {**out, "freshness": "unconfirmed", "text": f"It was {out['age_days']} days old at screening; that no newer one existed is not confirmed."}
+    return {**out, "freshness": "recent", "text": f"It was {count(out['age_days'], 'day')} old at screening."}
 
 
-def headline(score: dict, parts: dict) -> str:
-    """The result in one sentence. A low number on a wallet whose counterparties nobody has labelled says so beside it."""
-    if score["score"] is None:
-        return "Too little is known for a score. That is not a low risk."
-    known = parts["identified_pct"]
-    if score["band"] != "Low":
-        return f"{score['band']} risk on what was read. The parts of the score stand below."
-    if known is None:
-        return "Nothing was found against this address, and no transfer with another address was read."
-    unit = "value" if parts["basis"] == "value" else "transfers"
-    return "Nothing serious was found in what was read." + (f" But {round(100 - known, 1):g}% of the {unit} is with addresses whose owner is not known." if known < 90 else "")
+def _row(name: str, state: str, detail: str) -> dict:
+    return {"name": name, "state": state, "done": state in (DONE, PARTIAL), "detail": detail}
+
+
+def list_row(listed: dict) -> dict:
+    if not listed["available"]:
+        return _row("Sanctions list", NOT_HERE, listed["text"])
+    note = {"recent": "", "unconfirmed": " That it was the newest one is not confirmed.", "stale": " It is out of date.", "undated": " It states no date."}[listed["freshness"]]
+    return _row("Sanctions list", PARTIAL if listed["stale"] else DONE, f"OFAC SDN List, edition {day(listed['published'])}.{note}")
+
+
+def _checked(listed: dict, sample: dict, labels: int, hops: dict, freeze: dict) -> list[dict]:
+    """What the result covers. Nothing that was skipped, cut short or failed may look finished."""
+    tx, n = count(sample.get("transactions") or 0, "transaction"), count(sample["transfers"], "transfer")
+    history = (_row("Transaction history", FAILED, "The transactions could not be read.") if sample.get("asked", True) else _row("Transaction history", NOT_ASKED, "Transactions were not requested.")) if not sample["read"] else \
+        _row("Transaction history", DONE, f"{tx} with {n}: the full history.") if sample["complete"] else _row("Transaction history", PARTIAL, f"Latest {tx} with {n}. " + ("Then the source stopped answering." if sample.get("stopped") else "Earlier activity is outside this check."))
+    issuer = _row("Issuer freeze", {"frozen": DONE, "not_frozen": DONE, "unknown": FAILED if freeze.get("asked") else NOT_ASKED, "not_applicable": NOT_HERE}[freeze["state"]], freeze["text"] + (f" Read at {moment(freeze['read_at'])}." if freeze["read_at"] else ""))
+    return [list_row(listed), issuer, _row("Labels", DONE, f"{count(labels, 'label')} on this address; counterparties compared with AMLPro's labels."), history, _row("Two-hop check", hops["state"], hops["text"])]
+
+
+def hops_part(state: str | None, found: int, seen: dict | None) -> dict:
+    """The check beyond the direct counterparties. One that met its limit is partial, never "nothing found"."""
+    n = (seen or {}).get("addresses")
+    where = f" {n} addresses were seen." if n else ""
+    flagged = f"{count(found, 'flagged address').replace('addresss', 'addresses')} within two hops." if found else "No flagged address within two hops."
+    return {"read": {"state": DONE, "note": f"{found} flagged", "text": flagged + where}, "limit": {"state": PARTIAL, "note": "address limit reached", "text": f"Stopped at its address limit; paths beyond it were not reviewed.{where}" + (f" {flagged}" if found else "")},
+            "not_needed": {"state": SKIPPED, "note": "direct finding decides", "text": "Skipped, because a direct finding already decides the rating."}, "failed": {"state": FAILED, "note": "source did not answer", "text": "The paths could not be read."}}.get(
+                state, {"state": NOT_ASKED, "note": "direct transfers only", "text": "Not requested for this screening."})
+
+
+MINIMUM_RULES = (("Confirmed sanctions match", "sanctions match"), ("Direct transfer with a sanctioned", "direct transfer with a sanctioned address"), ("Own label Frozen by", "freeze by the issuer"), ("Own label", "risk label on the address itself"), ("Possible sanctions match", "possible sanctions match"),
+                 ("Direct transfer with a high-risk", "direct transfer with a flagged address"), ("Many high-risk", "many flagged counterparties"))
+
+
+def rating(score: dict, checked: list[dict]) -> dict:
+    """How the number came about: the sum of the parts, the minimum that a rule set, and whether the data behind it was complete."""
+    base = (score.get("sensitivity") or {}).get("weighted_average")
+    rule = (score["overrides"] or [None])[-1]                                                     # the last rule that raised the score is the one that holds
+    minimum = {"points": score["score"], "rule": next((name for start, name in MINIMUM_RULES if rule.startswith(start)), "rule of the model")} if rule and score["score"] is not None and base is not None and base < score["score"] else None
+    return {"state": "insufficient" if score["score"] is None else "partial" if any(c["state"] in (PARTIAL, FAILED) and c["name"] != "Sanctions list" for c in checked) else "complete", "base": base if base is not None else score["score"], "minimum": minimum}
 
 
 def sanctions_part(sanc: dict, listed: dict) -> dict:
     """The address's own result on the official lists. A match of a counterparty is exposure and stands there, never here."""
-    matches = [{"result": title, "name": m.get("entity_name"), "list": m.get("source"), "programs": m.get("programs") or [], "currency": m.get("currency_code"), "url": m.get("source_url"), "listed_networks": m.get("listed_networks") or []}
-               for kind, title in (("confirmed", "Exact match"), ("potential", "Possible match"), ("historical", "Listed in the past")) for m in sanc.get(kind) or []]
+    matches = [{"result": title, "name": m.get("entity_name"), "list": m.get("source"), "programs": m.get("programs") or [], "currency": m.get("currency_code"), "url": m.get("source_url"), "listed_networks": m.get("listed_networks") or [],
+                **entry_of(m)} for kind, title in (("confirmed", "Exact match"), ("potential", "Possible match"), ("historical", "Listed in the past")) for m in sanc.get(kind) or []]
     return {"classification": sanc["classification"] if listed.get("available") else "Insufficient data", "matches": matches[:10], "list": listed}
 
 
-def findings(check: dict) -> list[dict]:
-    """What a reader must know first, the most serious on top. Built from the parts of this check by fixed rules; no text is written by a model."""
-    out, x, named = [], check["exposure"], check["entity"]
-    for m in check["sanctions"]["matches"]:
-        programs = f" under {', '.join(m['programs'])}" if m["programs"] else ""
-        out.append({"level": "high", "title": {"Exact match": "On an official sanctions list", "Possible match": "Possible sanctions match", "Listed in the past": "Was on a sanctions list"}[m["result"]], "text": f"{m['list']} names this address as {m['name'] or 'an entry without a name'}{programs}."})
-    told = any(m["result"] == "Exact match" for m in check["sanctions"]["matches"])            # the label made from the same list would say it twice
-    out += [{"level": level_of(w["category"]), "title": w["title"], "text": f"{w['label']}. Source: {w['source']}" + (f", {str(w['classification']).lower()}." if w["classification"] else ".")} for w in named["warnings"] if not (told and w["category"] == "sanctioned")]
-    for r in x["all"]:
-        if r["level"] in ("high", "medium"):
-            share = "with no usable price" if r["share_pct"] is None else f"{r['share_pct']:g}% of the {'value' if x['basis'] == 'value' else 'transfers'}"
-            out.append({"level": r["level"], "title": f"Dealt with: {r['title']}", "text": f"{r['transfers']} transfer{'' if r['transfers'] == 1 else 's'}, {share}" + (f", about ${r['usd']:,.0f}" if r["usd"] else "") + "."})
-    if check["safety"]["freeze"]["state"] == "frozen" and not any(w["category"] == FREEZE for w in named["warnings"]):
-        out.append({"level": "high", "title": "Frozen by the issuer", "text": check["safety"]["freeze"]["text"]})
-    if check["safety"]["fake_token_count"]:
-        out.append({"level": "medium", "title": "Copies of known tokens", "text": f"{_count(check['safety']['fake_token_count'], 'token')} in this wallet {'carries' if check['safety']['fake_token_count'] == 1 else 'carry'} the name of a known coin, but a contract that its issuer does not list. They are worth nothing until proven otherwise."})
-    if check["safety"]["lookalike_count"]:
-        out.append({"level": "medium", "title": "Look-alike addresses", "text": f"{_count(check['safety']['lookalike_count'], 'address').replace('addresss', 'addresses')} in the history {'copies' if check['safety']['lookalike_count'] == 1 else 'copy'} the first and last letters of a real counterparty. Never copy an address from the history."})
-    if check["indirect"]:
-        out.append({"level": "high", "title": "Flagged addresses two steps away", "text": f"{len(check['indirect'])} flagged address{'' if len(check['indirect']) == 1 else 'es'} can be reached through another wallet. That is a lead, and no dealing with them."})
-    out += [{"level": "medium", "title": b["title"], "text": b["observed"]} for b in check["behaviour"]]
-    return sorted(out, key=lambda f: LEVELS.index(f["level"]))
+def entry_of(match: dict) -> dict:
+    """The official record of this party, and since when an archive of the list holds the address."""
+    uid = str(match.get("entity_uid") or "")
+    ofac = "OFAC" in str(match.get("source") or "")
+    return {"uid": uid or None, "entry_url": f"https://sanctionssearch.ofac.treas.gov/Details.aspx?id={uid}" if ofac and uid.isdigit() else None, "since": listing_dates.entry(str(match.get("address") or "")) if ofac else None}
 
 
-PURPOSES = {"general": "General check", "before_sending": "Before sending", "before_receiving": "Before receiving", "received": "Money already received", "own_wallet": "My own wallet"}
-
-
-def _for_purpose(check: dict) -> list[str]:
-    """What matters for the reason of this check. It stands before the general advice and changes no figure."""
-    serious = check["band"] in ("Critical", "High") or check["safety"]["freeze"]["state"] == "frozen"
-    network = check["network_name"]
-    return {"before_sending": (["Do not send yet."] if serious else []) + ["Compare the whole address with the one you were given, not only its first and last letters.", f"Make sure that the other side uses {network}. Money sent on another network can be lost."],
-            "before_receiving": (["Hand nothing over before this is cleared."] if serious else []) + ["This result is about the past of the wallet. Screen the transaction as well when the money has arrived."],
-            "received": (["Leave the money where it is until this is cleared, and keep all messages with the other side."] if serious else []) + ["Keep this report with the transaction hash. An exchange or bank can ask for it later."],
-            "own_wallet": ["Exchanges see the same history. Keep proof of where the larger amounts came from."]}.get(check["purpose"], [])
-
-
-def actions(check: dict) -> list[str]:
-    """What to do next. Advice for a review, never a verdict about the money or its owner."""
-    return [*_for_purpose(check), *_general_actions(check)][:5]
-
-
-def _general_actions(check: dict) -> list[str]:
-    band, x = check["band"], check["exposure"]
-    nameless = lambda side: sum(r["share_pct"] or 0 for r in x[side] if r["level"] in ("unknown", "contract"))  # noqa: E731
-    unknown = max(nameless("incoming"), nameless("outgoing")) > 50
-    if any(m["result"] == "Exact match" for m in check["sanctions"]["matches"]):
-        return ["Hold the transfer and give it to compliance before anything is sent or released.", "Compare the official list entry with the party you deal with.", "Record the decision and who made it."]
-    if band == "Insufficient data":
-        return ["Screen again when the missing data is there. The list of checks says what was not done.", "Until then, treat the address as not checked."]
-    if band in ("Critical", "High"):
-        return ["Give this result to compliance before the transfer.", "Ask for documents that show where the funds come from.", "Open a case and keep this report with it."]
-    if band == "Medium":
-        return ["Ask the other side about the findings above and about the source of the funds.", "Check the named transactions in the explorer.", "Watch the address for new activity."]
-    return (["Ask who stands behind the addresses without a label when the amount matters to you."] if unknown else []) + ["Screen again before the next larger transfer. A result is true for the moment it was made.", "Keep this report with your records."]
-
-
-# What a pattern means, in words for a reader who does not know the rule: (what was seen, why it matters, what else it can be).
+# What a pattern means: (title, what was observed, why it matters, what else can explain it).
 PATTERNS = {
-    "rapid_movement": ("Money came in and at least 90% of it left again within an hour, {n} times.", "Passing money on at once is typical for a stop on the way.", "Payment services, traders and bots do the same."),
-    "splitting": ("Money went to five or more receivers at once, or within an hour after it came in, {n} times.", "Splitting can hide the size of a payment.", "Payrolls, airdrops and payouts of an exchange look the same."),
-    "consolidation": ("Five or more senders paid in within a day before the money left, {n} times.", "Collecting from many senders is seen with fraud and with mule wallets.", "Shops, donation addresses and exchanges collect in the same way."),
-    "peel_chain_like": ("{n} payments split off a small part and moved the large rest on.", "A long row of these can blur a trail.", "An ordinary Bitcoin payment with change looks like this too."),
-    "dormant_activation": ("The wallet was silent for at least 180 days and then moved again, {n} times.", "An old wallet that wakes up can have a new holder.", "People who save for years do this."),
-    "unusual_frequency": ("Up to {n} transfers within 24 hours.", "So many transfers point to a service or a program behind the wallet.", "Every busy shop or trading bot reaches this."),
-    "repeated_counterparty": ("{n} counterparties with five or more transfers each.", "Steady dealings show a relationship.", "It can be a supplier, an exchange account or the same person's second wallet."),
-    "high_volume": ("{n} transfers were at least ten times larger than usual for this wallet.", "A sudden large amount does not fit the habit.", "A sale, a loan or a move to another wallet does this."),
-    "possible_layering": ("Money was passed on fast and split in the same period.", "Together, these two are a known sign of layering.", "A busy payment service does both."),
+    "rapid_movement": ("Funds forwarded quickly", lambda n: f"At least 90% of an incoming amount left within 60 minutes, {count(n, 'time')}.", "Typical of wallets that only pass funds on.", "Payment services, traders and trading programs do the same."),
+    "splitting": ("Funds sent to many recipients", lambda n: f"Five or more recipients at once or within 60 minutes of a receipt, {count(n, 'time')}.", "Splitting can hide the size of a payment.", "Payroll, airdrops and exchange payouts look the same."),
+    "consolidation": ("Funds collected from many senders", lambda n: f"Five or more senders within 24 hours before a payment out, {count(n, 'time')}.", "Also seen with fraud proceeds and mule wallets.", "Merchants, donation addresses and exchanges collect this way."),
+    "peel_chain_like": ("Small amounts peeled off", lambda n: f"{count(n, 'payment')} split off a small amount and moved the large rest on.", "Long chains of this kind blur a trail.", "An ordinary Bitcoin payment with change looks the same."),
+    "dormant_activation": ("Active again after a long pause", lambda n: f"Activity resumed after at least 180 quiet days, {count(n, 'time')}.", "A wallet that wakes up can have changed hands.", "Long-term holders show the same pattern."),
+    "unusual_frequency": ("Many transfers in a short time", lambda n: f"Peak of {count(n, 'transfer')} within 24 hours.", "Points to a service or a program.", "Busy merchants and trading programs reach this level."),
+    "repeated_counterparty": ("Recurring counterparties", lambda n: f"{n} {'counterparty' if n == 1 else 'counterparties'} with five or more transfers.", "Shows an established relation.", "A supplier, an exchange account or a second own wallet."),
+    "high_volume": ("Amounts far above the usual", lambda n: f"{count(n, 'transfer')} above ten times the median of this wallet.", "An amount outside the usual range needs a reason.", "A sale, a loan or a move to another wallet."),
+    "possible_layering": ("Possible layering", lambda n: "Quick forwarding and many recipients in the same period.", "Together these are a known layering sign.", "A busy payment service shows both."),
 }
 
 
-def _behaviour(found: dict | None) -> list[dict]:
-    """The patterns that were seen, in plain words, with the transactions that show them and the share of ordinary wallets that show them too."""
+def cohort(found: dict | None, network: str) -> dict | None:
+    """The wallets that the patterns were measured on. Another network gets no percentage: what was not measured there is not claimed."""
+    from app.intel import behaviour
+    if not found or network not in behaviour.ORDINARY:
+        return None
+    return {"wallets": 100, "network": behaviour.NETWORK_NAME[network], "measured": "2026-12-25", "rules": found.get("methodology_version"), "report": "docs/benchmarks/behaviour" + ("" if network == "bitcoin" else f"_{network}") + ".json"}
+
+
+def _behaviour(found: dict | None, network: str, when: dict) -> list[dict]:
+    """The observed patterns with the transactions that show them and the share of ordinary wallets that show them too."""
     out = []
     for i in (found or {}).get("indicators") or []:
         if not i["triggered"]:
             continue
-        seen, why, other = PATTERNS.get(i["id"], (str(i["calculation"]), "", ""))
-        n = sum(int(x) for x in re.findall(r"\d+", str(i["calculation"]).split(" with ")[0].split(" in ")[0])[:2]) if "{n}" in seen else 0
-        text = seen.format(n=n)
-        out.append({"id": i["id"], "title": i["title"], "observed": text.replace(", 1 times.", ", once.").replace("1 counterparties with five or more transfers each", "1 counterparty with five or more transfers").replace("1 transfers were at least ten times larger", "1 transfer was at least ten times larger").replace("1 payments split", "1 payment split"),
-                    "why": why, "other_reasons": other, "rule": str(i["rule"])[:400], "transactions": _transaction_hashes(i["evidence"])[:5], "ordinary_percent": (found.get("ordinary_percent") or {}).get(i["id"])})
+        title, seen, why, other = PATTERNS.get(i["id"], (i["title"], lambda _n, text=str(i["calculation"]): text, "", ""))
+        n = sum(int(x) for x in re.findall(r"\d+", str(i["calculation"]).split(" with ")[0].split(" in ")[0])[:2])
+        shown = _transaction_hashes(i["evidence"])
+        times = sorted(when[h] for h in shown if when.get(h))
+        out.append({"id": i["id"], "title": title, "observed": seen(n), "why": why, "other_reasons": other, "rule": str(i["rule"])[:400], "transactions": shown[:5],
+                    "first": times[0] if times else None, "last": times[-1] if times else None, "ordinary_percent": (found.get("ordinary_percent") or {}).get(i["id"]) if cohort(found, network) else None})
     return out[:9]
 
 
 def _explained(text: str, found: dict | None) -> str:
     """The reason of a factor without the names that the program uses for the patterns."""
     for i in (found or {}).get("indicators") or []:
-        text = text.replace(i["id"], i["title"].lower())
+        text = text.replace(i["id"], (PATTERNS[i["id"]][0] if i["id"] in PATTERNS else i["title"]).lower())
     return text
 
 
@@ -331,29 +365,44 @@ def _indirect(traced: dict | None) -> list[dict]:
              "most_pct": max((v["value_weight_pct"] for v in f["value_by_asset"] if v.get("value_weight_pct") is not None), default=None)} for f in (traced or {}).get("findings") or []][:10]
 
 
-def build(*, network: str, address: str, symbol: str, score: dict, real: list, labels: list, cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, sanc: dict, sanctions_list: dict, sample: dict,
-          indirect: str | None, behaviour: dict | None = None, balance: dict | None = None, trace_exposure: dict | None = None, items: list | None = None, freeze: dict | None = None, family: str = "",
-          network_name: str = "", purpose: str = "general") -> dict:
+def reconcile(sample: dict, x: dict) -> dict:
+    """From the transactions that were read to the transfers in the percentages, so that two different counts explain each other."""
+    left = sample.get("left_out") or {}
+    rows = sample.get("rows", sample["transfers"])
+    return {"transactions": sample.get("transactions"), "rows": rows, "no_value_or_copied_name": left.get("noise", 0), "not_settled": left.get("unsettled", 0), "not_readable": left.get("unreadable", 0), "no_other_address": rows - sum(left.values()) - x["transfers"],
+            "analysed": x["transfers"], "priced": x["priced"], "without_price": x["transfers"] - x["priced"],
+            "unpriced_assets": [{"asset": a["asset"], "transfers": a["without_price"], "received": a["received"], "sent": a["sent"]} for a in x["assets"] if a["without_price"]][:5]}
+
+
+def build(*, network: str, address: str, symbol: str, score: dict, real: list, labels: list, cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, sanc: dict, dataset: dict | None, stale: bool, sample: dict,
+          indirect: str | None, screened_at: str, behaviour: dict | None = None, balance: dict | None = None, trace_exposure: dict | None = None, hops_seen: dict | None = None, items: list | None = None, freeze: dict | None = None,
+          freeze_events: list | None = None, freeze_asked: bool = True, family: str = "", network_name: str = "", purpose: str = "general") -> dict:
     factors = sorted((f for f in score["factors"] if f["available"] and f.get("contribution")), key=lambda f: -f["contribution"])[:MAX_FACTORS]
-    parts = exposure(network, symbol, address, real, cp_labels, cp_screens, tiers, prices)
+    parts, listed = exposure(network, symbol, address, real, cp_labels, cp_screens, tiers, prices), list_part(dataset, stale, screened_at)
     service = any(l.get("category") in SERVICE_CATEGORIES and l.get("classification") in ("OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED") for l in labels)
-    check = {"methodology": METHODOLOGY, "score": score["score"], "band": score["band"], "headline": headline(score, parts), "score_method": score["methodology_version"], "inputs_sha256": score.get("inputs_sha256"),
+    held, further = freeze_part(network, freeze, freeze_events or [], screened_at, freeze_asked), _indirect(trace_exposure)
+    hops = hops_part(indirect, len(further), hops_seen)
+    checked = _checked(listed, sample, len(labels), hops, held)
+    check = {"methodology": METHODOLOGY, "purpose": purpose, "purpose_title": next_step.PURPOSES[purpose], "score": score["score"], "band": score["band"], "rating": rating(score, checked), "score_method": score["methodology_version"], "inputs_sha256": score.get("inputs_sha256"),
              "factors": [{"factor": f["factor"], "points": round(f["contribution"], 1), "explanation": _explained(f["explanation"], behaviour)} for f in factors], "minimum_rules": score["overrides"],
-             "firmness": (score.get("sensitivity") or {}).get("text"), "disclaimer": score["disclaimer"], "entity": entity(network, address, labels), "sanctions": sanctions_part(sanc, sanctions_list),
-             "exposure": parts, "indirect": _indirect(trace_exposure), "indirect_state": indirect or "not_asked", "behaviour": [] if service else _behaviour(behaviour), "balance": balance_part(network, symbol, balance, prices),
-             "checked": _checked(sanctions_list, sample, len(labels), indirect), "sample": sample, "network_name": network_name or network, "purpose": purpose, "purpose_title": PURPOSES[purpose],
-             "safety": safety(network, address, items or [], freeze, family), "score_parts": [{k: f.get(k) for k in ("factor", "weight", "score", "contribution", "available")} for f in score["factors"]]}
-    state = check["safety"]["freeze"]
-    if state["coins"]:
-        check["checked"].insert(1, {"name": "Freeze of the coins", "done": state["state"] in ("frozen", "not_frozen"), "detail": state["text"]})
+             "firmness": (score.get("sensitivity") or {}).get("text"), "disclaimer": score["disclaimer"], "entity": entity(network, address, labels), "own_service": service, "sanctions": sanctions_part(sanc, listed),
+             "exposure": parts, "reconciliation": reconcile(sample, parts), "indirect": further, "indirect_state": indirect or "not_asked", "hops": hops, "behaviour": [] if service else _behaviour(behaviour, network, {t["tx_hash"]: str(t["timestamp"]) for t in real if t.get("tx_hash") and t.get("timestamp")}), "behaviour_read": bool(behaviour) and sample["read"], "cohort": cohort(behaviour, network),
+             "balance": balance_part(network, symbol, balance, prices), "checked": checked, "sample": sample, "network_name": network_name or network,
+             "safety": safety(network, items or [], held, family), "score_parts": [{k: f.get(k) for k in ("factor", "weight", "score", "contribution", "available")} for f in score["factors"]]}
     exact = next((m for m in check["sanctions"]["matches"] if m["result"] == "Exact match" and m["name"]), None)
     if exact and not check["entity"]["known"]:
         check["entity"].update(known=True, name=exact["name"], category=TITLES["sanctioned"], classification="OFFICIALLY CONFIRMED", source=exact["list"], text=None)
-    found = findings(check)
-    if score["score"] is not None and score["band"] != "Low" and found:
-        check["headline"] = found[0]["text"] if found[0]["text"].startswith(" ".join(found[0]["title"].split()[:2])) else f"{found[0]['title']}. {found[0]['text']}"
-    shown = max(5, sum(f["level"] == "high" for f in found))                                   # a serious finding is never behind "more"
-    return {**check, "findings": found, "main_findings": min(shown, len(found)), "actions": actions(check)}
+    check["findings"] = check_words.findings(check)
+    check["main_findings"] = min(max(5, sum(f["level"] == "high" for f in check["findings"])), len(check["findings"]))      # a serious finding is never behind "more"
+    check["lead"], check["why"], check["dates"] = check_words.lead(check), check_words.why(check), check_words.dates(check, screened_at)
+    check["headline"] = f"{check['lead']['title']}. {check['lead']['text']}"
+    situation, facts = check_words.situation_of(check)
+    check["next_step"] = next_step.wallet(situation, purpose, **facts)
+    check["p2p"] = check_words.p2p(check, network, items or [], {a for a, xs in cp_labels.items() if any(l.get("category") in SERVICE_CATEGORIES for l in xs)})
+    parts["words"], check["reconciliation"]["text"], check["title"], check["figures"], check["now_past"] = check_words.sides(parts), check_words.reconciled(check), check_words.title(check), check_words.figures(check), check_words.now_and_past(check)
+    check["links"] = check_words.links(check["sanctions"]["matches"], [{"text": f"Open the {t['token']} freeze transaction", "url": t["frozen_url"]} for t in held["tokens"]])
+    check["sources"] = check_words.sources(check, "values at screening-time prices (DefiLlama)" if parts["basis"] == "value" else None)
+    return check
 
 
 def price_keys(network: str, symbol: str, real: list[dict]) -> list[str]:

@@ -8,6 +8,8 @@
   scripts/build_crypto_complaints.py.
 * sec_company_cases.tsv.gz: US SEC litigation releases that name a company (US government data), built by scripts/build_sec_cases.py.
 * company_names.json: legal names behind a few brands, each with the source that states the link.
+* ofac_address_dates.json: since when an archive of OFAC's list holds each address (MIT, 0xB10C), built by scripts/build_ofac_address_dates.py and read by
+  app/intel/listing_dates.py.
 * source_register.json: which off-chain sources may be used, on what terms, and which may not.
 """
 from __future__ import annotations
