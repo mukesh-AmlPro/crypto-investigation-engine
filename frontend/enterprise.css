@@ -220,6 +220,10 @@ a.ds-kpi{color:inherit;text-decoration:none}a.ds-kpi:hover{border-color:var(--go
 .dash-kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto}
 .dash-col{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px;display:grid;gap:8px;align-content:start;min-height:160px}
 .dash-col-head{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
+/* The case board keeps one height with no, few or many cases (S12.20: nothing below it jumps when the cases arrive); each column scrolls */
+.dash-case-area{height:440px;display:flex;flex-direction:column;min-height:0}.dash-case-area>#caseBoardOut{flex:1;min-height:0;display:flex;flex-direction:column}
+.dash-case-area .dash-kanban{flex:1;min-height:0}.dash-case-area .dash-col{min-height:0;overflow-y:auto}.dash-case-area .dash-col-head{position:sticky;top:-10px;z-index:1;background:var(--panel2);margin:-10px -10px 0;padding:12px 14px 6px}
+.dash-case-area>.ds-empty{flex:1;display:grid;place-items:center}#dash-cases.dash-wait>.ds-kpis>div{min-height:85px}   /* case tiles have no note line */
 .dash-card{all:unset;box-sizing:border-box;display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel);cursor:pointer;font-size:13px;width:100%}
 .dash-card:hover,.dash-card:focus-visible{border-color:var(--gold-line,var(--accent));outline:none;box-shadow:0 0 0 2px var(--gold-soft,#fff4ec)}
 .dash-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}

@@ -172,7 +172,7 @@
     const bar = `<div class="formrow" id="caseBoardBar" role="search" aria-label="Filter the case board" style="margin-bottom:12px"><input class="field" id="cbText" value="${e(caseFilter.text)}" placeholder="Filter by title, reference or address" aria-label="Filter by title, reference or address" style="flex:1;min-width:200px">` +
       `<select class="field" id="cbPriority" aria-label="Priority"><option value="">Any priority</option>${['critical', 'high', 'medium', 'low'].map(p => `<option value="${p}"${p === caseFilter.priority ? ' selected' : ''}>${cap(p)}</option>`).join('')}</select>` +
       `<label class="hint"><input type="checkbox" id="cbMine"${caseFilter.mine ? ' checked' : ''}> Assigned to me</label><button class="btn" type="button" data-dash-new>New case</button></div>`;
-    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', (d && rows.length ? bar : '') + board, '', '<span class="hint">Select a case to open it</span>')}`;
+    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', `<div class="dash-case-area">${(d && rows.length ? bar : '') + board}</div>`, '', '<span class="hint">Select a case to open it</span>')}`;
   };
   document.addEventListener('input', ev => {
     if (!ev.target.closest?.('#caseBoardBar')) return;
@@ -233,13 +233,16 @@
   };
 
   const last = {}, FORM_FIRST = ['overview', 'screen', 'safe', 'osint'];
+  // Where the height of the figures does not depend on the data, the place has the same parts: the case board has a fixed height and its
+  // columns scroll, so the case form below stands where it will stay, however many cases arrive (hosted CI measured a jump of 0.21 before).
+  const WAIT = {cases: panel('Case board', '<div class="dash-case-area"><div class="ds-empty">Loading dashboard…</div></div>', '', '<span class="hint">Select a case to open it</span>')};
   // The place of the figures stands from the start, about as high as they will be.
   function place(page) {
     const sec = document.querySelector(`.page[data-page="${page}"]`), there = sec && sec.querySelector(':scope > .dash');
     if (!sec || there) return there;
     // Where the page starts with a form, the form stays first: people come to check an address, not to read figures.
     const form = FORM_FIRST.includes(page) ? sec.querySelector(':scope > [data-form-result]') || sec.querySelector(':scope > .card') : null;
-    (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash dash-wait${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite" aria-busy="true"><div class="ds-kpis" aria-hidden="true">${'<div></div>'.repeat(4)}</div><div class="card"><div class="ds-empty">Loading dashboard…</div></div></div>`);
+    (form || sec).insertAdjacentHTML(form ? 'afterend' : 'afterbegin', `<div class="dash dash-wait${form ? ' mt' : ''}" id="dash-${page}" aria-live="polite" aria-busy="true"><div class="ds-kpis" aria-hidden="true">${'<div></div>'.repeat(4)}</div>${WAIT[page] || '<div class="card"><div class="ds-empty">Loading dashboard…</div></div>'}</div>`);
     return sec.querySelector(':scope > .dash');
   }
   async function render(page) {
