@@ -88,14 +88,23 @@
     async coverage() {
       const d = await api(`${B}/coverage`);
       const audit = d.label_audit;
+      // The recount groups by network and address before assigning layers.
+      // Subtract nested subsets only. Adding layer totals would count overlaps twice.
+      const counts = Object.values(d.by_network || {});
+      const valid = v => Number.isSafeInteger(v) && v >= 0;
+      const total = counts.length && counts.every(valid) ? counts.reduce((a, b) => a + b, 0) : null;
+      const gap = (all, subset) => valid(all) && valid(subset) && all >= subset ? all - subset : null;
       const details = audit ? '<h3>Shared labels and overlap</h3>' +
         tbl(['Measure', 'Count'], [
           ['Approved shared label records in effect', n(audit.shared_label_records)],
           ['Distinct network and address pairs with a shared label', n(audit.labelled_addresses)],
           ['Pairs with an official or independently verified label', n(audit.verified_label_addresses)],
           ['Verified pairs with a recorded source and reference', n(audit.referenced_verified_addresses)],
+          ['Pairs without an approved shared label', n(gap(total, audit.labelled_addresses))],
+          ['Labelled pairs without a verified label', n(gap(audit.labelled_addresses, audit.verified_label_addresses))],
+          ['Verified pairs without a recorded reference', n(gap(audit.verified_label_addresses, audit.referenced_verified_addresses))],
           ['Pairs present in more than one layer', n(audit.multi_layer_addresses)]]) +
-        '<p class="hint">Each pair counts once per measure. These figures overlap. A reference records the basis for a label. Check reuse rights separately.</p>' :
+        '<p class="hint">Each pair counts once per measure. These figures overlap. A reference records the basis for a label. A verified label alone cannot establish wallet ownership. A missing label does not imply low risk. Check reuse rights separately.</p>' :
         '<p class="hint">Shared label counts are unavailable for this snapshot. Choose Recount now on Overview to refresh them.</p>';
       return details + '<h3>Coverage by network</h3>' +
         '<p class="hint">' + (d.snapshot_at ? 'Recounted ' + e(d.snapshot_at) + '. ' : 'No recount yet. ') +
