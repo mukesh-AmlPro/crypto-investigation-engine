@@ -16,12 +16,13 @@ import time
 from app.chains import replaced
 from app.chains.base import ChainError, RateLimited, RepeatedRows, now_iso, read_lists, same_movement
 from app.chains.registry import get_adapter
+from app import address_index
 from app.db import connect
 from app.intel import completeness, history_window, received_check, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.forensic_report import _time
 from app.intel.labels import labels_for, norm
-from app.intel.path_confidence import POOLED
+from app.intel.path_confidence import shared_funds
 from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.trace_start import MAX_WALLETS, AssetFilter
@@ -297,7 +298,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             return False
         if a not in pooled:
             with connect() as db:
-                pooled[a] = any(x.get("category") in POOLED for x in labels_for(db, network, [a], tenant_id).get(a, []))
+                pooled[a] = bool(shared_funds({"labels": labels_for(db, network, [a], tenant_id).get(a, []), "code": address_index.short(network, a)}))
         return pooled[a]
 
     def read_ahead(first: str) -> None:
@@ -486,6 +487,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     exposures = []
     for a, n in nodes.items():
         n["labels"] = labels.get(a, [])
+        if code := address_index.short(network, a):
+            n["code"] = code
         s = screens[a]["classification"]
         n["sanctions"] = s
         risky = s in ("Confirmed sanctions address match", "Potential match") or any(
@@ -547,7 +550,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Edges show value movement only; they do not establish ownership or control.",
             *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
                "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),
-            *([f"The trace ends at {len(ended)} labelled service wallet(s), such as an exchange, a mixer or a bridge. They hold the money of many people, "
+            *([f"The trace ends at {len(ended)} shared service(s), such as an exchange, a mixer, a bridge or a trading pool. They hold the money of many people, "
                "so what leaves them is not followed. Choose \"Follow through services\" to do it anyway."] if (ended := [n for n in nodes.values() if n.get("stopped_at_service")]) else []),
             *([f"{reconciliation['time_order_records']} transfer(s) were left out because they "
                + ("left a wallet before the first known arrival of the traced money" if direction == "forward" else

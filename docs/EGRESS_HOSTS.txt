@@ -130,6 +130,7 @@ polygonscan.com
 public-node.rsk.co
 publicnode.com
 rdap.org
+release-assets.githubusercontent.com
 rootstock.blockscout.com
 rpc-gel.inkonchain.com
 rpc.fuse.io

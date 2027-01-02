@@ -40,6 +40,21 @@ function stopReasons(p) {
   if (p.duplicates_removed) parts.push(`${p.duplicates_removed} repeated transfer(s) removed`);
   return parts.join('; ') || '—';
 }
+// What the code of this address is, from the index of open blockchain data, with a button that compares it with the code there now.
+function contractTypeHtml(t) {
+  if (!t) return '';
+  const same = t.same_program ? `${Number(t.same_program).toLocaleString('en-IN')} address${t.same_program === 1 ? ' runs' : 'es run'} exactly this program.` : 'No common program: fewer than three addresses run it.';
+  return `<div class="ind" id="wContractType"><b>Contract type: ${esc(t.title || t.kind.replace(/-/g, ' '))}</b><br>${esc(t.meaning)}${t.runs ? ` It runs the code of ${addrLink(t.network, t.runs)}${t.runs_meaning ? ': ' + esc(t.runs_meaning) : '.'}` : ''} ${esc(same)}` +
+    `<br><span class="hint">${esc(t.basis)} · <a class="link" href="${esc(t.source.url)}" target="_blank" rel="noopener">${esc(t.source.name)}</a> · as of ${esc(t.as_of)} · ${esc(t.source.licence)}. ${esc(t.limits)}</span><br>` +
+    `<button class="btn secondary sm mt" type="button" data-codecheck="${esc(t.address)}" data-net="${esc(t.network)}">Compare with the live code</button> <span class="hint" role="status"></span></div>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest && ev.target.closest('[data-codecheck]'); if (!b) return;
+  const out = b.nextElementSibling; b.disabled = true; out.textContent = 'Reading the code…';
+  try { const r = await api(`/api/v1/intel/central/${encodeURIComponent(b.dataset.net)}/${encodeURIComponent(b.dataset.codecheck)}/code`); out.textContent = (r.live || {}).text || r.note; }
+  catch (err) { out.textContent = err.message; }
+  b.disabled = false;
+});
 function addrLink(net, a, label) { return a ? `<button type="button" class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</button>` : '—'; }
 function txLink(net, h) { return h ? `<button type="button" class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</button>` : '—'; }
 function table(headers, rows) {
@@ -511,7 +526,7 @@ function renderWallet(p) {
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
       '<span style="overflow-wrap:anywhere">' + esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')) + '</span>' +
       (c.amounts_omitted ? '<small class="hint"> Missing asset identity for ' + esc(c.amounts_omitted) + ' transfer(s).</small>' : ''),
-      `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
+      `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || (c.code ? '' : '—')) + ' ' + codeBadge(c.code),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
     '<div id="wDossier" class="mt" aria-live="polite"></div>' + (globalThis.walletTimeHtml ? globalThis.walletTimeHtml(p) : '');
@@ -574,6 +589,7 @@ function renderWallet(p) {
   $('wLabels').innerHTML = window.AMLProLabelEvidence
     ? window.AMLProLabelEvidence.render(p.labels)
     : (p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>');
+  $('wLabels').insertAdjacentHTML('afterbegin', contractTypeHtml(p.contract_type));
   const freshness = p.data_freshness || {};
   const retrievalRows = (freshness.source_retrievals || []).map(x => [
     esc(x.data_kind || '—'),
@@ -938,7 +954,7 @@ async function investigateTx(network, hash) {
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     if (typeof smartTxFor === 'function') smartTxFor(network, t.tx_hash);
-    $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
+    $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || (p.code ? '' : '—')) + ' ' + codeBadge(p.code)]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
@@ -1285,7 +1301,7 @@ function mergeTrace(t, parentAddr) {
   G.network = t.network; G.trace = t;
   t.nodes.forEach(n => { const ex = G.nodes.get(n.address);
     if (!ex) G.nodes.set(n.address, {...n, parent: n.address === t.seed ? (parentAddr ?? null) : (parentAddr || t.seed), hop: parentAddr ? (G.nodes.get(parentAddr)?.hop || 0) + n.hop : n.hop});
-    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged, expanded: n.expanded,
+    else Object.assign(ex, {labels: n.labels, code: n.code, sanctions: n.sanctions, flagged: n.flagged, expanded: n.expanded,
       history_coverage: n.history_coverage, history_complete: n.history_complete, source: n.source,
       source_url: n.source_url, retrieved_at: n.retrieved_at, returned_transfers: n.returned_transfers,
       next_page_available: n.next_page_available, coverage_note: n.coverage_note, error: n.error}); });
@@ -1552,7 +1568,7 @@ function selectNode(a) {
   const n = G.nodes.get(a); G.selected = a; const p = $('nodePanel'); p.classList.remove('hidden');
   const inE = G.edges.filter(e => e.to === a).length, outE = G.edges.filter(e => e.from === a).length;
   p.innerHTML = `<b class="mono">${esc(a)}</b><p>Hop ${n.hop} · in ${inE} / out ${outE}${n.history_complete === false ? ' · partial history' : ''}</p>
-    <p><span class="${sancClass(n.sanctions)}">${esc(n.sanctions || '—')}</span></p>${(n.labels || []).map(l => `<div class="ind">${esc(l.label)}<br><span class="hint">${esc(l.classification)} · ${esc(l.source)}</span></div>`).join('')}
+    <p><span class="${sancClass(n.sanctions)}">${esc(n.sanctions || '—')}</span> ${codeBadge(n.code)}</p>${n.code ? `<p class="hint">${esc(n.code.meaning)}</p>` : ''}${(n.labels || []).map(l => `<div class="ind">${esc(l.label)}<br><span class="hint">${esc(l.classification)} · ${esc(l.source)}</span></div>`).join('')}
     ${n.error ? `<div class="message error">${esc(n.error)}</div>` : ''}
     <div class="formrow mt"><button class="btn secondary" data-gact="expand">Expand</button><button class="btn secondary" data-gact="collapse">Collapse</button><button class="btn secondary" data-gact="path">Path from seed</button><button class="btn secondary" data-gact="clear">Clear highlight</button><button class="btn secondary" data-investigate="${esc(a)}" data-net="${esc(G.network)}">Investigate wallet</button><button class="btn secondary" data-gact="watch">Watch</button><button class="btn secondary" data-gact="close">Close</button></div>`;
 }

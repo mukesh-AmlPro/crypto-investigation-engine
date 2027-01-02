@@ -3,8 +3,9 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from app import central_intel as ci, count_cache
+from app import address_index, central_intel as ci, count_cache
 from app.auth import get_current_user, require_roles
+from app.chains.base import ChainError
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
@@ -33,6 +34,27 @@ def central_lookup(network: str = Path(..., max_length=40), address: str = Path(
         raise HTTPException(status_code=422, detail=str(exc))
     with connect() as db:
         return ci.lookup(db, network, address, user.get("tenant_id", "default"))
+
+
+@shared.get("/{network}/{address}/code")
+async def contract_type(network: str = Path(..., max_length=40), address: str = Path(..., min_length=2, max_length=130), user=Depends(get_current_user)):
+    """The contract type of one address from the index, compared with the code that is there now."""
+    from app.chains.registry import get_adapter
+    if network not in ORDER:
+        raise HTTPException(status_code=422, detail="Unsupported network")
+    try:
+        address = validate(network, address)
+    except InvalidAddress as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    found = address_index.find(network, address)
+    if found is None:
+        covered = network in address_index.load()
+        return {"found": None, "covered": covered, "note": address_index.SWEPT if covered else "No index of contract types is loaded for this network, so nothing can be said about the type here."}
+    try:
+        code = await get_adapter(network).rpc("eth_getCode", [address, "latest"], cache=False)
+    except (ChainError, AttributeError):
+        code = None
+    return {"found": found, "covered": True, "live": address_index.same_program(found, code if isinstance(code, str) else None), "note": found["limits"]}
 
 
 @shared.post("/summaries/{network}")
@@ -186,6 +208,19 @@ def coverage(user=SA):
             "by_network": (snap or {}).get("by_network", {}), "supported_networks": len(ORDER), "label_audit": audit}
 
 
+@admin.get("/tiers")
+def tiers(user=SA):
+    """What is known about the addresses, tier by tier, from the last recount, and which targets the volume can hold."""
+    from app import storage_plan
+    with connect() as db:
+        snap = ci.latest(db)
+    found = (snap or {}).get("tiers")
+    stored = ((snap or {}).get("consolidated_unique_addresses") or 0) - ((found or {}).get("code_index") or {}).get("addresses", 0)   # the index takes no room in the database
+    return {"snapshot_at": (snap or {}).get("computed_at"), "tiers": found, "recount_needed": snap is not None and found is None,
+            "index": address_index.status(),
+            "storage": count_cache.cached("central:storage_plan", 3600, lambda: storage_plan.plan(max(0, stored)))}
+
+
 @admin.get("/sources")
 def sources(user=SA):
     def build():
@@ -209,6 +244,8 @@ def sources(user=SA):
                 rec = (mbal, None)
             elif name == "BitcoinHeist observations":
                 rec = (obs, obs)
+            elif name == "AWS Public Blockchain Data":
+                rec = (address_index.status()["addresses"],) * 2
             elif name == "SolRPDS study":
                 rec = (open_lists.solana_meta()["tokens"],) * 2
             else:

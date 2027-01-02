@@ -3,7 +3,7 @@
 Every address where a trace ends gets one reason, so an investigator can tell a real end (funds reached a service
 or are still sitting there) from an artificial one (hop limit, budget, missing history). Reasons, in order:
 risk endpoint, mint or burn address, mixer, bridge (continue on the destination chain), service such as an exchange (request records
-from the service), history unavailable, hop limit, trace budget, funds not moved on within the history read
+from the service), trading pool or vault by its code, history unavailable, hop limit, trace budget, funds not moved on within the history read
 (partial or complete history said separately). This explains the trace; it never says where funds finally are.
 """
 SERVICE = {"exchange", "custodian", "defi", "merchant", "gambling"}
@@ -13,6 +13,7 @@ ACTION = {
     "mixer": "Funds entered a mixer. AMLPro does not trace through mixers; look for outputs by timing and amount only with care.",
     "bridge": "Funds were bridged. Continue on the destination chain with the bridge's message or deposit identifier.",
     "service": "Funds reached a service. Its internal ledger is off chain: send a preservation or information request.",
+    "trading_pool": "This contract pools the money of many people (read from its code). Open the same transaction to see what came out, and trace from the wallet that received it.",
     "history_unavailable": "AMLPro could not read this address's history. Retry later or check another source.",
     "hop_limit": "The trace stopped at its hop limit. Trace again from this address to go further.",
     "budget": "The trace ran out of its address or page budget before reaching this address. Trace again from here.",
@@ -43,6 +44,8 @@ def classify(trace: dict) -> dict:
             code = "bridge"
         elif cats & SERVICE:
             code = "service"
+        elif (n.get("code") or {}).get("shared_funds"):
+            code = "trading_pool"
         elif a in errors:
             code = "history_unavailable"
         elif not n.get("expanded"):

@@ -79,6 +79,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('stepUpCancel').addEventListener('click',()=>closeStepUp(false));
 });
 function msg(el,text,type=''){el.textContent=text;el.className='message'+(type?' '+type:'');el.classList.remove('hidden');}
+// The type of a contract, read from its code (address index). It never names an owner.
+function codeBadge(c){return c&&c.title ? `<span class="badge code-type" title="${escapeHtml([c.meaning,c.shared_funds?'The money of many people is pooled here ('+c.shared_funds+').':'',c.sweeps?'What arrives here is passed on to a fixed parent wallet.':'','Read from the code. Source: '+(c.source||'')+', as of '+(c.as_of||'')+'.'].filter(Boolean).join(' '))}">${escapeHtml(c.title)}</span>` : '';}
 function short(v){return v ? String(v).length>20 ? String(v).slice(0,10)+'…'+String(v).slice(-7) : String(v) : '—';}
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

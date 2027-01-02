@@ -272,6 +272,8 @@ async def lifespan(_app):
     if not os.getenv("PYTEST_CURRENT_TEST"):
         from app.intel.mbal import resume_on_startup
         resume_on_startup()
+        from app import address_index, central_intel
+        address_index.start(central_intel.index_ready)
     yield
     for t in (task, pending_task, event_task, health_task, sanctions_task, backup_task, domain_task):
         if t:
