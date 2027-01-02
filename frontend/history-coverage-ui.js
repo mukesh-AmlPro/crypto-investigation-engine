@@ -64,7 +64,7 @@
   function renderLists(lists) {
     if (!lists || typeof lists !== 'object') return '';
     return '<div class="tablewrap"><table><thead><tr><th>List</th><th>What was read</th><th>Rows</th><th>Oldest</th><th>Newest</th></tr></thead><tbody>' + Object.keys(LISTS).filter(k => lists[k]).map(k => {
-      const l = lists[k], time = v => v ? new Date(v).toLocaleString() : '—';
+      const l = lists[k], time = v => !v ? '—' : typeof amlproTime !== 'undefined' && amlproTime ? amlproTime.format(v) : new Date(v).toLocaleString();
       return '<tr><td>' + LISTS[k] + '</td><td>' + escape(STATES[l.state] || STATES.unknown) + (l.from_block ? ', back to block ' + escape(l.from_block) : '') + '</td><td>' + escape(l.rows) + '</td><td>' + escape(time(l.oldest)) + '</td><td>' + escape(time(l.newest)) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }

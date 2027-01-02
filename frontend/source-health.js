@@ -21,7 +21,8 @@
   function checkedAt(value) {
     if (!value) return 'Not checked';
     const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? 'Timestamp unavailable' : parsed.toLocaleString();
+    if (Number.isNaN(parsed.getTime())) return 'Timestamp unavailable';
+    return typeof amlproTime !== 'undefined' && amlproTime ? amlproTime.format(value) : parsed.toLocaleString();
   }
   function serverAge(value) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 'Age unavailable';

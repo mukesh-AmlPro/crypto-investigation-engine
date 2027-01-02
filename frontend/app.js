@@ -106,7 +106,7 @@ function download(name,content,type,exportKind='general_investigation_export',it
 }
 // Authentication bootstraps the workspace after a valid session is confirmed.
 let selectedCaseId=null;
-function caseDate(v){try{return new Date(v).toLocaleString();}catch{return v||'—';}}
+function caseDate(v){if(typeof amlproTime!=='undefined'&&amlproTime)return amlproTime.format(v);try{return new Date(v).toLocaleString();}catch{return v||'—';}}
 async function refreshCases(){
  try{const data=await api('/api/v1/cases?limit=100');const rows=data.items||[];
  $('caseRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(x.id)+'</td><td>'+escapeHtml(x.title)+'<br><span class="muted">'+escapeHtml(short(x.subject_address))+' · '+escapeHtml(x.network)+'</span></td><td>'+escapeHtml(x.priority)+'</td><td>'+escapeHtml(x.status)+'</td><td>'+escapeHtml(x.assigned_to||'—')+'</td><td>'+escapeHtml(caseDate(x.updated_at))+'</td><td><button class="btn secondary" type="button" data-case-id="'+escapeHtml(x.id)+'">Open</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">No cases yet. Create the first investigation case above.</td></tr>';
