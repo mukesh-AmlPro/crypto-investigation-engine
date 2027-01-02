@@ -117,14 +117,15 @@ async def balance_volume(network: str = NET, address: str = Path(..., min_length
 
 
 @router.get("/balance-volume-compare")
-def balance_volume_compare(first: str = Query(min_length=4, max_length=80), second: str = Query(min_length=4, max_length=80),
+async def balance_volume_compare(first: str = Query(min_length=4, max_length=80), second: str = Query(min_length=4, max_length=80),
                            user=Depends(get_current_user)):
-    """Change per asset between two of the caller's saved balance snapshots. No provider is called."""
+    """Change per asset between two of the caller's saved balance snapshots. Only the blocks of the two snapshots are asked for again."""
     items = [workspace.get_investigation(i, user) for i in (first, second)]
     try:
-        return wallet_snapshot.compare(*items)
+        result = wallet_snapshot.compare(*items)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    return await wallet_snapshot.confirm(get_adapter(result["network"]), result)
 
 
 @router.get("/tx-search/{network}/{address}")

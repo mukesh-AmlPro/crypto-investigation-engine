@@ -129,7 +129,7 @@ async def exposure(network: str, address: str, adapter=None) -> dict:
     notes = [f"Not read just now, so unknown: {', '.join(unread)}."] if unread else []
     if isinstance(eigen, ChainError):
         notes.append(f"EigenLayer deposits are unknown: {plain(str(eigen), 150)}.")
-    return {"network": network, "address": address, "block": number, "block_time": ts_iso(header["time"]) if header else None, "holdings": [h for h in held if isinstance(h, dict)],
+    return {"network": network, "address": address, "block": number, "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "holdings": [h for h in held if isinstance(h, dict)],
             "looked_for": [{"symbol": v[0], "protocol": v[1], "address": k} for k, v in TOKENS.items()], "not_read": unread, "eigenlayer": None if isinstance(eigen, ChainError) else eigen,
             "notes": notes + list(NOTES), "source": adapter.source_name(), "retrieved_at": now_iso()}
 

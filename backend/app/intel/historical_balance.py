@@ -94,8 +94,9 @@ async def read(network: str, address: str, block: int | None = None, day: date |
         unit = await about_token(adapter, token.lower())
         wanted.append(("named by you", token.lower(), unit["decimals"], unit["symbol"] or "unnamed token"))
     rows = [await one(*w) for w in wanted]  # one after the other: the free nodes with old states are few
-    return {"network": network, "address": address, "block": block, "block_time": ts_iso(header["time"]) if header else None, "asked_day": day.isoformat() if day else None, "latest_block": latest, "balances": rows,
+    reading = {"network": network, "address": address, "block": block, "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "asked_day": day.isoformat() if day else None, "latest_block": latest, "balances": rows,
             "unread": sum(r["state"] == "not readable" for r in rows), "notes": list(NOTES), "source": ", ".join(node.names) or adapter.source_name(), "retrieved_at": now_iso()}
+    return {**reading, "reading_sha256": governance.reading_sha256(reading)}
 
 
 @router.get("/historical-balance/{network}/{address}")

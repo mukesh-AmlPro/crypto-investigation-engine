@@ -143,4 +143,7 @@ async def transaction(network: str = NETWORK, tx_hash: str = TXHASH):
 
 @router.get("/{network}/block/{height}")
 async def block_summary(network: str = NETWORK, height: int = Path(ge=0, le=2**53 - 1)):
-    return await _call(_adapter(network).block(height))
+    from app.intel.chain_check import block_state
+    adapter = _adapter(network)
+    block = await _call(adapter.block(height))
+    return {**block, **await block_state(adapter, block)}

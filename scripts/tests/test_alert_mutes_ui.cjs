@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = read('monitoring.js');
 const esc = value => String(value).replaceAll('<', '&lt;');
 const ctx = {e: esc, fmtTime: value => 'T' + value, sevClass: () => '', addrLink: () => '', assigneeSelect: () => '',
-  flaggedSummary: () => '', behaviourExplanation: () => '', confirmationSummary: () => '', alertTransaction: () => ''};
+  flaggedSummary: () => '', behaviourExplanation: () => '', confirmationSummary: () => '', chainCheckHtml: () => '', alertTransaction: () => ''};
 vm.runInNewContext(source.slice(source.indexOf('function escalationBadge'), source.indexOf('}', source.indexOf('Create case</button>`) +'))) + '}', ctx);
 vm.runInNewContext(source.slice(source.indexOf('function muteFormHtml'), source.indexOf('async function loadMutes')), ctx);
 

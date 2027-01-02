@@ -206,6 +206,7 @@ function fcEvidenceGaps(t) {
   if (!t.retrieved_at || !Number.isFinite(Date.parse(t.retrieved_at))) gaps.push('missing or invalid retrieval time');
   if (!t.asset || t.amount == null || !String(t.amount).trim()) gaps.push('missing asset or amount');
   if (/^(failed|reverted|pending|unverified)$/i.test(t.status)) gaps.push('transaction status: ' + t.status);
+  if (t.chain_check) gaps.push(globalThis.chainCheck ? globalThis.chainCheck.say(t.chain_check) : 'transaction is no longer in the block in which it was read');
   return gaps;
 }
 function fcEdges() {
@@ -1170,7 +1171,10 @@ function fcLoadObject(g, imported = false) {
   if (active.length && $('fcFilterRow').classList.contains('hidden')) $('fcFiltersBtn').click();
   setTimeout(() => { fcRender(); if (!fcApplySavedView(g.view)) fcFit(); if (active.length) notify('Filters saved with this canvas are on: ' + active.join(', ')); }, 30);
 }
-function openCanvasFromInvestigation(i) { fcLoadObject(i.graph); FC.invId = i.id; }
+function openCanvasFromInvestigation(i) {
+  fcLoadObject(i.graph); FC.invId = i.id;
+  globalThis.chainCheck?.mark([...FC.tx.values()], FC.net).then(r => { if (r.changed && FC.invId === i.id) fcRender(); }).catch(() => notify('Whether the newest transfers of this canvas are still on the chain could not be checked.', 'error'));
+}
 function openCanvasFromTrace(network, seed, edges) {
   FC.sel = FC.selEdge = null;
   fcToggleDrawer(false);

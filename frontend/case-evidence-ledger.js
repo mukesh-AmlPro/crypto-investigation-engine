@@ -89,6 +89,24 @@
       rows + '</tbody></table></div>';
   }
 
+  // Transactions in the evidence, asked again on the chain when the investigator wants it (S2.10).
+  const TX = /^(0x)?[0-9a-f]{64}$|^[1-9A-HJ-NP-Za-km-z]{80,90}$/i;
+  function offerChainCheck(panel, data, caseId) {
+    const network = data.case?.network || data.network, rows = (data.evidence || []).filter(i => i && TX.test(String(i.reference || '').trim()));
+    if (!network || !rows.length || !globalThis.chainCheck) return;
+    panel.insertAdjacentHTML('beforeend', '<p><button type="button" class="btn secondary" data-chain-check>Are these transactions still on the chain?</button> <span class="hint">Asks the network\'s source for ' + rows.length + ' transaction(s). Uses no search.</span></p><div data-chain-out aria-live="polite"></div>');
+    const button = panel.querySelector('[data-chain-check]'), out = panel.querySelector('[data-chain-out]');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const found = await globalThis.chainCheck.check(rows.map(i => ({network, tx_hash: String(i.reference).trim()})), network, true);
+        if (typeof selectedCaseId !== 'undefined' && selectedCaseId !== caseId) return;
+        out.innerHTML = '<div class="tablewrap"><table><thead><tr><th>Transaction</th><th>Now</th><th>Detail</th></tr></thead><tbody>' + [...found.results.values()].map(r => '<tr><td class="mono">' + esc(r.tx_hash) + '</td><td>' +
+          esc(globalThis.chainCheck.WORD[r.state] || r.state) + (r.block != null ? ', block ' + esc(r.block) : '') + '</td><td>' + esc(r.detail) + '</td></tr>').join('') + '</tbody></table></div>' + (found.left ? '<p class="hint">' + found.left + ' more were not asked.</p>' : '');
+      } catch (err) { out.innerHTML = '<div class="message error">' + esc(err.message) + '</div>'; } finally { button.disabled = false; }
+    });
+  }
+
   async function load(caseId) {
     const panel = document.getElementById('caseEvidenceLedger');
     if (!panel || !caseId) return;
@@ -97,6 +115,7 @@
       const data = await api('/api/v1/cases/' + encodeURIComponent(caseId));
       if (typeof selectedCaseId !== 'undefined' && selectedCaseId !== caseId) return;
       panel.innerHTML = renderLedger(data);
+      offerChainCheck(panel, data, caseId);
     } catch (_) {
       if (typeof selectedCaseId !== 'undefined' && selectedCaseId !== caseId) return;
       panel.innerHTML = '<div class="message error">Evidence provenance could not be loaded. Existing case evidence and vault controls remain available above.</div>';

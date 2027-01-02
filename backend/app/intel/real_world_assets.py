@@ -97,7 +97,7 @@ async def read(network: str, wallet: str | None = None, adapter=None) -> dict:
     if all(r["supply"] is None and r["controls"] is None for r in rows):
         raise SourceUnavailable("No token could be read, so everything is unknown")
     header = await governance._header(adapter, number)
-    return {"network": network, "wallet": wallet, "block": number, "block_time": ts_iso(header["time"]) if header else None, "assets": rows, "powers": {**POWERS, "allow": "Only approved holders", "seize": "Destroy tokens"},
+    return {"network": network, "wallet": wallet, "block": number, "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "assets": rows, "powers": {**POWERS, "allow": "Only approved holders", "seize": "Destroy tokens"},
             "notes": list(NOTES), "source": adapter.source_name(), "retrieved_at": now_iso()}
 
 

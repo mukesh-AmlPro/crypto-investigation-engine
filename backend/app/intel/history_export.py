@@ -61,7 +61,8 @@ EXPLORER_TX.update(EVM_EXPLORER_TX)
 EXPLORER_TX.update({"sui": "https://suiscan.xyz/mainnet/tx/{}", "aptos": "https://explorer.aptoslabs.com/txn/{}?network=mainnet"})
 
 FIELDS = ["network", "wallet_address", "tx_hash", "timestamp", "sender", "receiver", "direction", "asset",
-          "token_contract", "amount", "usd_value", "fee", "status", "block", "explorer_url", "data_source"]
+          "token_contract", "amount", "usd_value", "fee", "status", "block", "explorer_url", "data_source",
+          "raw_amount", "decimals", "position", "block_hash"]  # so that a row can be found again on the chain and its amount worked out again
 
 
 class HistoryRequest(BaseModel):
@@ -227,6 +228,7 @@ def to_row(network: str, wallet: str, t: dict) -> dict:
         "sender": t.get("from_address"), "receiver": t.get("to_address"), "direction": t.get("direction"),
         "asset": t.get("asset"), "token_contract": t.get("contract"), "amount": t.get("amount"), "usd_value": None,
         "fee": t.get("fee"), "status": t.get("status"), "block": t.get("block"),
+        **{k: t.get(k) for k in ("raw_amount", "decimals", "position", "block_hash")},
         "explorer_url": template.format(t["tx_hash"]) if template and t.get("tx_hash") else None,
         "data_source": t.get("source"),
     }

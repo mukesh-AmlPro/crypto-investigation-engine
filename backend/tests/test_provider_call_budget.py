@@ -94,7 +94,7 @@ def test_api_request_reports_usage_and_fails_closed(provider, monkeypatch):
     calls = provider(lambda r: httpx.Response(200, json=BLOCK))
     client = TestClient(app)
     ok = client.get("/api/v1/chains/bitcoin/block/8")
-    assert ok.status_code == 200 and ok.headers["X-AMLPro-Provider-Calls"] == f"1/{base.DEFAULT_PROVIDER_CALL_BUDGET}"
+    assert ok.status_code == 200 and ok.headers["X-AMLPro-Provider-Calls"] == f"3/{base.DEFAULT_PROVIDER_CALL_BUDGET}"  # the block, the newest block and the one before
 
     base.CACHE.items.clear()
     monkeypatch.setattr(base, "provider_call_budget_limit", lambda: 0 or 1)
@@ -102,7 +102,7 @@ def test_api_request_reports_usage_and_fails_closed(provider, monkeypatch):
         base.ProviderBudgetExceeded("limit reached")))
     refused = client.get("/api/v1/chains/bitcoin/block/8")
     assert refused.status_code == 503
-    assert len(calls) == 1  # the refused request sent nothing
+    assert len(calls) == 3  # the refused request sent nothing
 
 
 def test_budget_limit_setting_is_bounded(monkeypatch):

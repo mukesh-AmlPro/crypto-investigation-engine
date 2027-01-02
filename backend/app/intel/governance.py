@@ -8,6 +8,8 @@ the voting window was read and the sums agree with the contract's own count, whe
 Watch target "governance": the first check is a silent baseline, then each new proposal is one alert that names the points to check.
 """
 import asyncio
+import hashlib
+import json
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -201,7 +203,13 @@ async def _header(adapter, block: int) -> dict | None:
         stamp, l1 = _number(data["timestamp"]), _number(data["l1BlockNumber"]) if data.get("l1BlockNumber") else None
     except (ChainError, AttributeError, KeyError, TypeError):
         return None
-    return {"block": block, "time": stamp, "l1": l1} if stamp else None
+    return {"block": block, "time": stamp, "l1": l1, "hash": data.get("hash")} if stamp else None
+
+
+def reading_sha256(reading: dict) -> str:
+    """A fingerprint of a state reading: the same block gives the same one on another day (S4.14). When and from whom it was read is left out."""
+    kept = {k: v for k, v in reading.items() if k not in ("retrieved_at", "source", "latest_block", "notes", "asked_day")}
+    return hashlib.sha256(json.dumps(kept, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
 def _unit(start: int, header: dict | None) -> str | None:

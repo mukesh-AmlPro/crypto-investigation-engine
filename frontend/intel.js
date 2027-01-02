@@ -1601,6 +1601,9 @@ function loadGraph(network, graph) {
   G.network = network; G.nodes = new Map(graph.nodes.map(n => [n.address, n])); G.edges = graph.edges; G.direction = graph.direction || 'forward';
   G.seed = (graph.nodes.find(n => n.role === 'seed') || graph.nodes[0]).address; G.highlight = new Set();
   location.hash = '#graph'; setTimeout(() => { renderGraph(true); renderTraceTables({network, seed: G.seed, direction: G.direction, exposures: [], summary: {addresses: G.nodes.size, transfers: G.edges.length, expanded: '-', truncated: '-', sanctions_dataset: true}, errors: [], limitations: ['Loaded from a saved investigation snapshot.'], generated_at: null}); }, 50);
+  globalThis.chainCheck?.mark(G.edges, network).then(r => { if (r.changed && G.edges === graph.edges) { renderGraph(false);
+    msg($('traceMessage'), 'Not where they were read any more: ' + G.edges.filter(x => x.chain_check).map(x => short(x.tx_hash) + ' (' + globalThis.chainCheck.say(x.chain_check) + ')').join(', ') + '.', 'error'); } })
+    .catch(() => notify('Whether the newest transfers of this trace are still on the chain could not be checked.', 'error'));
 }
 
 // ------------------------------------------------------------------ cross-chain
