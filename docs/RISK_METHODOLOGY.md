@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.6-issuer-freeze)
+# Risk Methodology (risk-0.7-path-minimum)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -7,7 +7,7 @@
 | Factor | Weight | How it is scored (0–100) |
 |---|---:|---|
 | Sanctions / confirmed illicit exposure | 25% | Confirmed match 100, potential match 70, historical (delisted) 40, none 0 |
-| Direct / indirect fund exposure | 20% | Direct sanctioned counterparty 100; direct high-risk-labelled counterparty 60; explicit trace findings use the highest supported base signal multiplied by sampled terminal transfer value divided by sampled seed outflow for the same asset. Indirect scores require numeric comparable amounts. |
+| Direct / indirect fund exposure | 20% | Direct sanctioned counterparty 100; direct high-risk-labelled counterparty 60; explicit trace findings use the highest supported base signal multiplied by the most that can have gone the whole way (see risk-0.7 below) divided by sampled seed outflow for the same asset. Indirect scores require numeric comparable amounts. |
 | Transaction behaviour | 15% | 20 per triggered behavioural indicator (+30 for possible layering), max 100; needs ≥5 dated transfers |
 | Address attribution | 15% | Highest label category risk × classification reliability |
 | Source reliability | 10% | 0 if complete history; 30 if ≥50 transfers sampled; 60 otherwise (uncertainty) |
@@ -152,3 +152,10 @@ of the issuer, often after a request of an authority, it is no court finding, an
 - It dealt with a frozen wallet → 30 of 100 in the exposure factor, no minimum. In the measurement of the same day 68 of 240 wallets that were frozen later had done so before, and 1 of 240 ordinary ones.
 - One transaction with a frozen wallet → 30 (Medium).
 - Screening: a frozen wallet is "High-Risk Exposure" with the reason in words, not "Verified Illicit Attribution"; dealing with one is "Suspicious / Under Review".
+
+## Indirect exposure bounded by its path (2027-01-02, risk-0.6 → risk-0.7)
+Before, the share was the amount of the last step: when a wallet on the way sent its own large sum to a flagged address, the whole sum counted for someone who had paid it very little. Now each step counts only the
+transfers that fit between the first possible arrival and the last possible departure, and the smallest step is the share. So the factor can only become lower than before, never higher.
+- A flagged wallet that is connected without a possible chain of payments (both only dealt with the same third wallet, or one transfer leaves before the one before it arrived) is listed as "Connection only". It is no exposure and gets no score.
+- The same rule applies to address screening with two hops (screening-0.2). The connection is named among the data gaps.
+- Direct exposure, labels, sanctions and every minimum are unchanged. This is a rule of time and amounts, not a measurement against real cases.

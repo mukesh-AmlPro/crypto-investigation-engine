@@ -73,6 +73,7 @@ def explain_transaction(transaction: dict, *, max_transfers: int = 50) -> dict:
             "tx_hash": transfer.get("tx_hash") or tx_hash, "transfer_index": index,
             "from_address": transfer.get("from_address"), "to_address": transfer.get("to_address"),
             "amount": transfer.get("amount"), "asset": transfer.get("asset"),
+            **{k: transfer[k] for k in ("contract", "raw_amount", "decimals", "position", "block_hash") if transfer.get(k) is not None},
             "source": transfer.get("source") or source, "retrieved_at": retrieved_at,
         })
         result["findings"].append({

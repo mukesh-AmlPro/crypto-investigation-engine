@@ -49,5 +49,12 @@
       `<p class="hint">${esc(f.note)}</p>`;
   }
   function show(trace) { const box = document.getElementById('gRange'); if (box) box.innerHTML = html(trace.fund_flow, trace.network); }
-  globalThis.fundRange = {html, show};
+  // The same figures for one wallet, next to the path that leads to it. Which rule gives which amount, and why a rule gives none.
+  function forWallet(trace, address) {
+    const f = trace.fund_flow, rows = f?.available ? f.assets.flatMap(a => [...(a.passed || []), ...(a.destinations || [])].filter(r => r.address === address).map(r => ({...r, asset: a.asset}))) : [];
+    if (!rows.length) return `<p class="hint">No amount per accounting rule for this wallet${f && !f.available ? `: ${esc(f.reason)}` : f ? ', because no traced money was followed to it' : ' in a saved trace'}.</p>`;
+    return table(['Asset', 'What', 'At least', ...Object.values(RULES), 'At most'], rows.map(r => [esc(r.asset), r.kind === 'kept' ? 'Kept at the end' : 'Reached it', esc(r.at_least),
+      ...Object.keys(RULES).map(k => r.rules[k] == null ? 'Cannot be given' : esc(r.rules[k])), esc(r.at_most)])) + '<p class="hint">Each rule is a way to count, not what happened. The wallet’s own row in “How much of the money can have arrived” lists the transactions.</p>';
+  }
+  globalThis.fundRange = {html, show, forWallet};
 })();

@@ -8,7 +8,7 @@ from app.roles import SUPER_ADMIN
 from app.chains import capability_contracts, health
 from app.chains.base import ChainError
 from app.chains.registry import ALL_NETWORKS, ORDER, UnknownNetwork, all_networks, describe, get_adapter
-from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, validate
+from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, same_transaction, tx_hash_ok, validate
 
 router = APIRouter(prefix="/chains", tags=["Multi-chain investigation"])
 
@@ -133,9 +133,17 @@ async def address_history(network: str = NETWORK, address: str = ADDRESS,
 
 @router.get("/{network}/tx/{tx_hash}")
 async def transaction(network: str = NETWORK, tx_hash: str = TXHASH):
-    return await _call(_adapter(network).transaction(tx_hash))
+    if not tx_hash_ok(network, tx_hash):
+        raise HTTPException(status_code=422, detail="This is not a transaction hash for the selected network")
+    found = await _call(_adapter(network).transaction(tx_hash))
+    if not same_transaction(tx_hash, found.get("tx_hash")):
+        raise HTTPException(status_code=502, detail="The source answered with another transaction, so its answer is not shown. Try again later.")
+    return found
 
 
 @router.get("/{network}/block/{height}")
 async def block_summary(network: str = NETWORK, height: int = Path(ge=0, le=2**53 - 1)):
-    return await _call(_adapter(network).block(height))
+    from app.intel.chain_check import block_state
+    adapter = _adapter(network)
+    block = await _call(adapter.block(height))
+    return {**block, **await block_state(adapter, block)}

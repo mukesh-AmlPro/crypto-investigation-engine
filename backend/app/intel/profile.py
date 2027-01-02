@@ -6,10 +6,10 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains import replaced
-from app.chains.base import CACHE, ChainError, NotSupported, address_key, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, RepeatedRows, address_key, now_iso, read_lists
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, timing, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
+from app.intel import balance_reconciliation, dna, timing, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
 from app.intel.fund_models import _instrument
 from app.intel.poisoning import _identity, is_noise, is_unsettled
 from app.intel.labels import labels_for
@@ -34,7 +34,7 @@ async def collect_history(adapter, address: str, pages: int, start: str | None =
     sources = set()
     source_retrievals = []
     seen_cursors = set()
-    partial_note, read = None, []
+    partial_note, read, fees, repeats, repeated = None, [], [], RepeatedRows(), 0
     for _ in range(pages):
         try:
             page = await asyncio.wait_for(adapter.history(address, 50, cursor), timeout=max(0.001, deadline - time.monotonic()))
@@ -49,7 +49,10 @@ async def collect_history(adapter, address: str, pages: int, start: str | None =
             break
         fetched += 1
         read.append(page)
-        items.extend(page["items"])
+        fees.append(page.get("fees_paid"))
+        fresh = repeats.page(page["items"])  # a page can start with rows of the page before, when new transfers arrived in between
+        repeated += len(page["items"]) - len(fresh)
+        items += fresh
         sources.add(page.get("source"))
         retrieval = {key: page[key] for key in ("source", "source_url", "retrieved_at", "from_cache") if page.get(key)}
         retrieval["data_kind"] = "history"
@@ -77,7 +80,16 @@ async def collect_history(adapter, address: str, pages: int, start: str | None =
         complete = False
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
                    "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
-                   "source_retrievals": source_retrievals, "replaced_blocks": moved}
+                   "source_retrievals": source_retrievals, "replaced_blocks": moved, "repeated_rows": repeated, "fees_paid": _fee_sum(fees), "lists": read_lists(read, items)}
+
+
+def _fee_sum(pages: list) -> dict | None:
+    """The fees of the transactions this address sent, where every page lists them: the sum in base units, and whether each one was a whole number."""
+    if not pages or any(not isinstance(page, list) for page in pages):
+        return None
+    values = [str(fee) for page in pages for _, fee in page]
+    exact = all(v.isdigit() for v in values)
+    return {"raw": str(sum(map(int, values))) if exact else None, "transactions": len(values), "exact": exact}
 
 
 def _asset_names(volumes: dict) -> dict:
@@ -115,7 +127,7 @@ def _summarise(items: list) -> tuple[dict, list]:
     dated = sorted([t for t in items if t.get("timestamp")], key=lambda t: t["timestamp"])
     volumes = defaultdict(lambda: {"incoming": Decimal(0), "outgoing": Decimal(0), "in_count": 0, "out_count": 0, "contract": None})
     excluded = {"unsettled": 0, "invalid_amount": 0, "missing_identity": 0}
-    cps, movements = {}, []
+    cps, movements, unreadable = {}, [], Counter()
     for t in items:
         d = t.get("direction")
         if is_noise(t):
@@ -128,6 +140,8 @@ def _summarise(items: list) -> tuple[dict, list]:
         amount = sample_amount(t.get("amount"))
         if amount is None or amount <= 0:
             excluded["invalid_amount"] += 1
+            if t.get("amount") is None:
+                unreadable[str(t.get("asset") or "").strip() or "unnamed", t.get("contract")] += 1
             continue
         contract, token_id = _instrument(t)
         asset = str(t.get("asset") or "").strip()
@@ -177,8 +191,9 @@ def _summarise(items: list) -> tuple[dict, list]:
         "last_seen_in_sample": dated[-1]["timestamp"] if dated else None,
         "volume_exclusions": excluded,
         "volumes": [{"asset": a, "contract": v["contract"], "incoming": str(v["incoming"]), "outgoing": str(v["outgoing"]),
-                     "in_count": v["in_count"], "out_count": v["out_count"], **({"token_id": tid} if tid else {})}
+                     "net": format(v["incoming"] - v["outgoing"], "f"), "in_count": v["in_count"], "out_count": v["out_count"], **({"token_id": tid} if tid else {})}
                     for (a, _, tid), v in volumes.items()],
+        "unknown_amounts": [{"asset": a, "contract": c, "transfers": n} for (a, c), n in unreadable.most_common(50)],  # in no total above
         "counterparties": cp_list,
     }, eligible
 
@@ -248,6 +263,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     coverage["transfers"] = len(items)
     result.update(summary)
     result["coverage"] = coverage
+    result["balance_check"] = balance_reconciliation.compare(adapter, items, result["balance"] or {}, coverage)
     result["transfers"] = items[:300]
     with connect() as db:
         own_labels = labels_for(db, network, [a], tenant_id).get(a, [])
@@ -285,7 +301,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if cp_addrs and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    beh = behaviour.analyse(real, a, adapter.family, network)
+    beh = behaviour.analyse(real, a, adapter.family, network, complete=coverage.get("complete_history"))
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}

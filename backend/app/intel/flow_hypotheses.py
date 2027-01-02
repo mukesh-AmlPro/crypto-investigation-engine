@@ -36,6 +36,7 @@ MAX_PASSED = 4          # opened wallets (the target, flagged ones) that also ge
 MAX_TRANSFERS = 20000   # of one asset, so that a trace never waits long for this
 MAX_LISTED = 10
 START, OTHER, FEE, NOWHERE, REST = "start", "other", "fees", "no_address", "rest"
+METHODOLOGY = "fund-range-1.0"  # change it with every change of the rules, so a saved figure names the rules that made it
 NOTE = ("Each rule is an accounting convention applied to the same transfers. None of them is what happened, and none shows who owns the money or a wallet. "
         "The range covers the transfers that were read: money that moved on in unread transfers, or from wallets where the calculation ends, is not followed.")
 
@@ -145,7 +146,7 @@ class _Ledger:
             for r in found:
                 if r.get("direction") not in ("in", "out") or not self._usable(r, (r["from_address"], r["to_address"])):
                     continue
-                identity = tuple(r.get(k) for k in ("tx_hash", "from_address", "to_address", "amount", "kind", "transfer_index"))
+                identity = tuple(r.get(k) for k in ("tx_hash", "from_address", "to_address", "amount", "kind"))
                 count[identity] += 1
                 entry = seen.setdefault((identity, count[identity]), [r, set()])
                 entry[1].add(wallet)
@@ -552,7 +553,7 @@ def build(trace: dict, histories: dict, family: str) -> dict:
     flagged = [n["address"] for n in trace["nodes"] if n.get("flagged")]
     labelled = [n["address"] for n in trace["nodes"] if n.get("labels")]
     first = list(dict.fromkeys([*([trace["target"]] if trace.get("target") else []), *flagged, *labelled]))
-    out = {"available": True, "assets": [], "assets_not_calculated": max(0, len(counts) - MAX_ASSETS), "note": NOTE}
+    out = {"available": True, "methodology": METHODOLOGY, "assets": [], "assets_not_calculated": max(0, len(counts) - MAX_ASSETS), "note": NOTE}
     for asset in sorted(counts, key=lambda k: (-counts[k], k))[:MAX_ASSETS]:
         entry = {"asset": asset[0], "contract": asset[1] or None}
         out["assets"].append(entry)

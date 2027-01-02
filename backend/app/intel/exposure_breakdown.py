@@ -8,20 +8,23 @@ period covered and how much of the value is unknown. Exchange or other service c
 the risk score; it is shown as its own category only. Direct (1-hop) only; indirect exposure needs a trace.
 """
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, localcontext
 
 from app.intel.poisoning import _identity
 from app.intel.risk import HIGH_RISK_CATEGORIES, SERVICE_CATEGORIES
 
-METHODOLOGY = "exposure-breakdown-2 (2026-12-18)"
+METHODOLOGY = "exposure-breakdown-3 (2027-01-02)"
+MAX_TRANSACTIONS = 20  # hashes listed for one share; "transfers" holds the full number
 WINDOWS_DAYS = (30, 90, 365)
 SANCTION_HITS = ("Confirmed sanctions address match", "Potential match")
 
 
 def _amt(v):
     try:
-        return max(float(v), 0.0)
-    except (TypeError, ValueError):
-        return 0.0
+        amount = Decimal(str(v))
+    except InvalidOperation:
+        return Decimal(0)
+    return amount if amount.is_finite() and amount > 0 else Decimal(0)
 
 
 def category(labels: list[dict], sanction: str | None) -> str:
@@ -38,8 +41,22 @@ def category(labels: list[dict], sanction: str | None) -> str:
 
 def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None = None,
               now: datetime | None = None) -> dict:
+    with localcontext() as context:
+        context.prec = 120  # sums of token amounts keep every digit; the default of 28 would round them
+        return _breakdown(items, address, cp_labels, cp_screens, tiers, now)
+
+
+def _breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None, now: datetime | None) -> dict:
     own = _identity(address)
     out = {"source_of_funds": {}, "use_of_funds": {}}
+    # Anyone can name a token USDT. Where several contracts use one symbol, each gets its own row with its contract (S2.16.03).
+    contracts: dict[str, set] = {}
+    for t in items:
+        contracts.setdefault(str(t.get("asset") or "?"), set()).add(_identity(str(t.get("contract") or "")))
+
+    def asset_name(t: dict) -> str:
+        symbol, contract = str(t.get("asset") or "?"), _identity(str(t.get("contract") or ""))
+        return symbol if len(contracts[symbol]) == 1 or not contract else f"{symbol} ({contract[:8]}…{contract[-4:]})"
     times, tagged = [], []
     for t in items:
         d = t.get("direction")
@@ -51,35 +68,37 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
         cat = category(cp_labels.get(cp, []), (cp_screens.get(cp) or {}).get("classification"))
         if tiers and cp in tiers and cat in ("service", "other-labelled", "unknown"):  # S7.16.04: workspace tiers only raise
             cat = f"workspace-{tiers[cp]['tier']}"
-        side = out["source_of_funds" if d == "in" else "use_of_funds"].setdefault(str(t.get("asset") or "?"), {"total": 0.0, "transfers": 0, "by_category": {}})
+        side = out["source_of_funds" if d == "in" else "use_of_funds"].setdefault(asset_name(t), {"total": Decimal(0), "transfers": 0, "contract": t.get("contract") or None, "by_category": {}})
         v = _amt(t.get("amount"))
         side["total"] += v
         side["transfers"] += 1
-        c = side["by_category"].setdefault(cat, {"value": 0.0, "transfers": 0})
+        c = side["by_category"].setdefault(cat, {"value": Decimal(0), "transfers": 0, "transactions": []})
         c["value"] += v
         c["transfers"] += 1
+        if t.get("tx_hash") and t["tx_hash"] not in c["transactions"] and len(c["transactions"]) < MAX_TRANSACTIONS:
+            c["transactions"].append(t["tx_hash"])
         # S7.22.07: within a category, which named entity (for example which exchange) the value went to or came from.
         ents = cp_labels.get(cp, [])
         name = next((str(l.get("entity") or l.get("label")) for l in ents if (l.get("entity") or l.get("label"))), None)
         if name:
-            e = c.setdefault("by_entity", {}).setdefault(name[:80], {"value": 0.0, "transfers": 0})
+            e = c.setdefault("by_entity", {}).setdefault(name[:80], {"value": Decimal(0), "transfers": 0})
             e["value"] += v
             e["transfers"] += 1
         if t.get("timestamp"):
             times.append(str(t["timestamp"]))
-        tagged.append((t, d, cat, v))
+        tagged.append((t, d, cat, v, asset_name(t)))
     for side in out.values():
         for asset, s in side.items():
             tot = s["total"]
             for c in s["by_category"].values():
-                c["share_pct"] = round(100 * c["value"] / tot, 2) if tot else None
+                c["share_pct"] = float(round(100 * c["value"] / tot, 2)) if tot else None
                 for e in (c.get("by_entity") or {}).values():
-                    e["share_pct"] = round(100 * e["value"] / tot, 2) if tot else None
-                    e["value"] = round(e["value"], 8)
+                    e["share_pct"] = float(round(100 * e["value"] / tot, 2)) if tot else None
+                    e["value"] = float(round(e["value"], 8))
                 if "by_entity" in c:
                     c["by_entity"] = dict(sorted(c["by_entity"].items(), key=lambda kv: -kv[1]["value"])[:10])
-                c["value"] = round(c["value"], 8)
-            s["total"] = round(tot, 8)
+                c["value_exact"], c["value"] = format(c["value"], "f"), float(round(c["value"], 8))
+            s["total_exact"], s["total"] = format(tot, "f"), float(round(tot, 8))
             s["denominator"] = f"all sampled {'incoming' if side is out['source_of_funds'] else 'outgoing'} {asset} value with a counterparty"
             s["unknown_share_pct"] = s["by_category"].get("unknown", {}).get("share_pct", 0.0 if tot else None)
     return {"methodology": METHODOLOGY, "hops": 1, "period": [min(times), max(times)] if times else None, **out,
@@ -139,11 +158,11 @@ def windows(tagged: list, now: datetime | None = None) -> list[dict]:
     for days in WINDOWS_DAYS:
         since = now - timedelta(days=days)
         agg: dict = {}
-        for t, d, cat, v in tagged:
+        for t, d, cat, v, name in tagged:
             ts = _ts(t.get("timestamp"))
             if ts is None or ts < since:
                 continue
-            a = agg.setdefault(("in" if d == "in" else "out", str(t.get("asset") or "?")), {"total": 0.0, "risky": 0.0, "unknown": 0.0, "transfers": 0})
+            a = agg.setdefault(("in" if d == "in" else "out", name), {"total": Decimal(0), "risky": Decimal(0), "unknown": Decimal(0), "transfers": 0})
             a["total"] += v
             a["transfers"] += 1
             if cat == "sanctioned" or cat in HIGH_RISK_CATEGORIES:
@@ -151,8 +170,8 @@ def windows(tagged: list, now: datetime | None = None) -> list[dict]:
             elif cat == "unknown":
                 a["unknown"] += v
         res.append({"days": days, "since": since.isoformat(), "undated_transfers_excluded": undated,
-                    "by_direction_asset": [{"direction": k[0], "asset": k[1], "transfers": a["transfers"], "total": round(a["total"], 8),
-                                            "sanctioned_or_high_risk_pct": round(100 * a["risky"] / a["total"], 2) if a["total"] else None,
-                                            "unknown_pct": round(100 * a["unknown"] / a["total"], 2) if a["total"] else None}
+                    "by_direction_asset": [{"direction": k[0], "asset": k[1], "transfers": a["transfers"], "total": float(round(a["total"], 8)),
+                                            "sanctioned_or_high_risk_pct": float(round(100 * a["risky"] / a["total"], 2)) if a["total"] else None,
+                                            "unknown_pct": float(round(100 * a["unknown"] / a["total"], 2)) if a["total"] else None}
                                            for k, a in sorted(agg.items())]})
     return res

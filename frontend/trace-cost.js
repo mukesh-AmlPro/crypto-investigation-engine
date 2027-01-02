@@ -22,7 +22,7 @@
       const mine = ++ticket;
       if (!signedInUser || !$('trNetwork').value || !form.offsetParent) return;
       const filtered = ['trAsset', 'trMin', 'trFrom', 'trTo'].some(id => $(id).value.trim());
-      const q = new URLSearchParams({network: $('trNetwork').value, direction: $('trDir').value, max_hops: $('trHops').value, max_addresses: $('trMax').value, filtered});
+      const q = new URLSearchParams({network: $('trNetwork').value, direction: $('trDir').value, max_hops: $('trHops').value, max_addresses: $('trMax').value, filtered, target: Boolean($('trTarget').value.trim())});
       let html;
       try { html = globalThis.traceCostHtml(await api('/api/v1/intel/trace-cost?' + q)); }
       catch (err) { html = `The limits could not be loaded. ${e(err.message)}`; }

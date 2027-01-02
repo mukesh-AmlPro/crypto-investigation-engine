@@ -77,3 +77,6 @@ EVM_EXPLORER_TX = {
     "manta-pacific": "https://pacific-explorer.manta.network/tx/{}", "boba": "https://bobascan.com/tx/{}",
     "shape": "https://shapescan.xyz/tx/{}",
 }
+
+# Networks where gas used x gas price is the whole fee. Elsewhere a fee for the parent chain, or one paid in tokens, would look like a gap.
+WHOLE_FEE_NETWORKS = {"ethereum", "avalanche-c"}

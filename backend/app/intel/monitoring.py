@@ -32,10 +32,10 @@ from pydantic import BaseModel, Field, field_validator
 
 from app import audit
 from app.auth import get_current_user
-from app.chains.base import ChainError, now_iso, one_form_text
+from app.chains.base import ChainError, RepeatedRows, now_iso, one_form_text
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import alert_escalation, alert_mutes, custom_rules, customer_limits, finality, flagged_inflow, sanctions
+from app.intel import alert_escalation, alert_mutes, chain_check, custom_rules, customer_limits, finality, flagged_inflow, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
@@ -181,7 +181,7 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
     successful check, or the provider reports no further page. Bounded by catchup_pages(); when the bound or a
     provider error stops the walk first, the result says so (`gap`) instead of silently dropping transfers.
     """
-    items, cursor, pages, gap, reason = [], None, 0, False, None
+    items, cursor, pages, gap, reason, repeats = [], None, 0, False, None, RepeatedRows()
     requested_cursors = set()
     while True:
         try:
@@ -193,7 +193,7 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
             break
         pages += 1
         batch = page.get("items", []) or []
-        items.extend(batch)
+        items += repeats.page(batch)
         cursor = page.get("next_cursor")
         if baseline:
             break
@@ -451,6 +451,8 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
         else:
             details["alert_delay_seconds"] = round(measured_delay, 3)
             details["alert_delay_basis"] = "observed transfer timestamp to AMLPro alert insertion"
+    if CHECK_LIMIT.get() and alert_type != "coverage_gap":  # that alert is the gap itself
+        details.setdefault("check_limit", CHECK_LIMIT.get())
     mute = alert_mutes.active(db, watch["id"], alert_type, severity)
     if mute:
         details["muted"] = mute
@@ -541,7 +543,18 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
 
 # ------------------------------------------------------------------ the check
 
+CHECK_LIMIT: ContextVar[str | None] = ContextVar("amlpro_monitor_check_limit", default=None)  # said in every alert of a check that could not read everything
+
+
 async def check_watch(watch_id: str) -> dict:
+    token = CHECK_LIMIT.set(None)
+    try:
+        return await _check_watch(watch_id)
+    finally:
+        CHECK_LIMIT.reset(token)
+
+
+async def _check_watch(watch_id: str) -> dict:
     with connect() as db:
         ensure_schema(db)
         watch = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
@@ -558,6 +571,8 @@ async def check_watch(watch_id: str) -> dict:
         error = None
     except ChainError as exc:
         page, error = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc)
+    if page["gap"]:
+        CHECK_LIMIT.set("This check could not read every transfer since the one before, so others may be missing" + (f": {page['gap_reason']}" if page["gap_reason"] else "."))
     raised = 0
     suppressed_noise_alerts = 0
     suppressed_noise_records = []
@@ -609,14 +624,18 @@ async def check_watch(watch_id: str) -> dict:
         from app.intel import monitor_behaviour as behaviour
         previous_activity = behaviour.note_activity(db, watch_id, items)
         watch_started = _parse_time(watch["created_at"])
+        this_check: set[str] = set()
         for t, cp in zip(items, cps):
             key = _tx_key(t)
-            if _already_seen(t, seen):
-                continue
-            if not page["gap"]:
-                claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
-                if claimed.rowcount != 1:
+            # A transaction can pay the same address twice. The second payment has the key of the first one, and a limit may fit only the second.
+            if key not in this_check:
+                if _already_seen(t, seen):
                     continue
+                if not page["gap"]:
+                    claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+                    if claimed.rowcount != 1:
+                        continue
+                this_check.add(key)
             # Partial results may raise alerts, but they must not become the next coverage boundary.
             seen.add(key)
             is_new_cp = bool(cp) and cp not in known and not is_burn(watch["network"], cp)
@@ -727,7 +746,7 @@ async def check_watch(watch_id: str) -> dict:
                 )
         if not baseline and behaviour_events:
             raised += behaviour.analyse(db, watch, behaviour_events, previous_activity,
-                                        lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")))
+                                        lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")), gap=bool(page.get("gap")))
             loop_pairs = behaviour.loops_to_check(db, watch, behaviour_events)
         checked_at = now_iso()
         if page.get("gap") and not baseline:
@@ -760,10 +779,15 @@ async def check_watch(watch_id: str) -> dict:
     pending = await _pending_alerts(watch, rules) if rules.get("alert_pending") and not baseline else None
     if pending:
         raised += pending["alerts"]
+    try:
+        rechecked = await chain_check.recheck_alerts(watch)
+    except Exception as exc:  # this only adds to alerts that exist; the check itself is done
+        log.warning("alert transactions of %s could not be checked again: %s", watch_id, type(exc).__name__)
+        rechecked = None
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
             "suppressed_noise_alerts": suppressed_noise_alerts,
             "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap")),
-            **({"pending": pending} if pending else {}), **({"loops": loops} if loops else {})}
+            **({"alerts_rechecked": rechecked} if rechecked and rechecked["checked"] else {}), **({"pending": pending} if pending else {}), **({"loops": loops} if loops else {})}
 
 
 async def _pending_alerts(watch, rules: dict) -> dict:

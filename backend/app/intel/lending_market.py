@@ -136,7 +136,7 @@ async def read(network: str, asset: str, tenant_id: str = "default", adapter=Non
     unread = [{"market": m["label"], "reason": plain(str(g), 150)} for m, g in zip(markets, got) if isinstance(g, ChainError)]
     if len(unread) == len(markets):
         raise SourceUnavailable("No lending market could be read")
-    return {"network": network, "asset": asset, "symbol": unit["symbol"], "block": number, "block_time": ts_iso(header["time"]) if header else None, "markets": [g for g in got if isinstance(g, dict)], "markets_read": len(markets) - len(unread), "not_read": unread,
+    return {"network": network, "asset": asset, "symbol": unit["symbol"], "block": number, "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "markets": [g for g in got if isinstance(g, dict)], "markets_read": len(markets) - len(unread), "not_read": unread,
             "notes": list(NOTES), "source": adapter.source_name(), "retrieved_at": now_iso()}
 
 

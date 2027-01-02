@@ -293,8 +293,14 @@ def note_activity(db, watch_id: str, items: list[dict]) -> str | None:
     return previous
 
 
-def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str | None, threshold, now=None) -> int:
-    """events: (transfer, info) pairs for new, non-noise transfers of this check. Returns alerts raised."""
+def _unread_since(db, watch_id: str, since: datetime) -> bool:
+    """Is there a check of this watch, later than this time, that could not read everything and has not been read again?"""
+    return any((stamp := _stamp(r[0])) and stamp >= since for r in db.execute(
+        "SELECT created_at FROM monitor_alerts WHERE watch_id=? AND alert_type='coverage_gap' AND status!='resolved'", (watch_id,)))
+
+
+def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str | None, threshold, now=None, gap: bool = False) -> int:
+    """events: (transfer, info) pairs for new, non-noise transfers of this check. gap: this check did not read everything. Returns alerts raised."""
     from app.intel.monitoring import _raise_alert
     ensure_schema(db)
     raised = 0
@@ -306,7 +312,8 @@ def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str |
     if dated and previous:
         first_at, first, info = dated[0]
         idle = first_at - previous
-        if idle >= timedelta(days=dormant_days()):
+        # Transfers that were missed look like a quiet time, so nothing is claimed while a gap is open (S6.14.02).
+        if idle >= timedelta(days=dormant_days()) and not gap and not _unread_since(db, watch["id"], previous):
             raised += _raise_alert(db, watch, "dormant_reactivated",
                                    f"Wallet active again after {idle.days} days between observed transfers",
                                    {**info, "idle_days": idle.days, "minimum_idle_days": dormant_days(), "previous_activity": previous_activity, "note": NOTE},

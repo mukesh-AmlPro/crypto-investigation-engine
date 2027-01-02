@@ -45,7 +45,8 @@ HISTORY = {
              ("risk-0.3", "2026-12-12", "Behaviour is not scored for confirmed service wallets, after five false positives among ten real addresses"),
              ("risk-0.4", "2026-12-12", "Indirect exposure weighted by amount, when the investigator asks for a trace"),
              ("risk-0.5", "2026-12-25", "Behaviour sets no minimum score any more: it did not tell sanctioned from ordinary wallets (decision of the owner)"),
-             ("risk-0.6", "2026-12-25", "A wallet that Tether or Circle froze is at least High; having dealt with one raises the score a little and sets no minimum (decision of the owner)")],
+             ("risk-0.6", "2026-12-25", "A wallet that Tether or Circle froze is at least High; having dealt with one raises the score a little and sets no minimum (decision of the owner)"),
+             ("risk-0.7", "2027-01-02", "Indirect exposure counts at most what can have gone the whole way, by time and amount; wallets that are only connected are not counted")],
     "ATRM": [("tx-risk-0.5", "2026-12-24", "Documented attack transactions, reviewed incident reports and labels of the parties added to sanctions screening"),
              ("tx-risk-0.6", "2026-12-25", "A payment with a wallet that Tether or Circle froze is at least Medium (30)")],
 }

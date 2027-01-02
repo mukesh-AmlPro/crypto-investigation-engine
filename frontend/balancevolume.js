@@ -44,7 +44,9 @@
   }
 
   function compareHtml(d) {
-    return `<p class="hint">From ${e(when(d.first.taken_at))} to ${e(when(d.second.taken_at))}.</p>` +
+    const side = (s, word) => s.check ? `<p class="${s.check.state === 'INVALID' ? 'message error' : 'hint'}">${word} snapshot${s.block != null ? ', block ' + e(s.block) : ''}: ${e(s.check.detail)}</p>` : '';
+    return (d.invalid ? '<div class="message error"><b>Do not use this comparison.</b> A block of one snapshot was replaced by the network.</div>' : '') + side(d.first, 'Older') + side(d.second, 'Newer') +
+      `<p class="hint">From ${e(when(d.first.taken_at))} to ${e(when(d.second.taken_at))}.</p>` +
       table(['Asset', 'Before', 'After', 'Change'], d.rows.map(r => [name(r), e(r.before ?? 'unknown'), e(r.after ?? 'unknown'), e(r.change ?? 'unknown')])) +
       `<p class="hint">${e(d.note)}</p>`;
   }

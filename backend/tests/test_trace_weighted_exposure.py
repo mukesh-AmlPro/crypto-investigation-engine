@@ -30,7 +30,7 @@ def test_trace_exposure_is_value_weighted_per_asset_with_evidence():
     finding = summary["findings"][0]
     assert finding["hop"] == 2
     assert finding["value_by_asset"] == [{
-        "asset": "BTC", "amount": "8", "seed_outgoing_sample": "10",
+        "asset": "BTC", "amount": "8", "seed_outgoing_sample": "10", "at_most_from_seed": "8",
         "value_weight_pct": 80.0, "weighted_score": 80.0, "tx_hashes": ["indirect-tx"],
         "seed_tx_hashes": ["seed-tx"], "path_tx_hashes": ["seed-tx", "indirect-tx"], "time_order_checked": False,
     }]
@@ -213,3 +213,29 @@ def test_the_largest_supported_value_is_among_the_ten_displayed_risk_findings():
     assert summary["value_weighted_score"] == 90
     assert summary["findings"][0]["address"] == "other-11"
     assert summary["findings"][0]["value_by_asset"][0]["path_tx_hashes"] == ["seed-tx", "tx-11"]
+
+
+def test_a_wallet_on_the_way_does_not_lend_its_own_money_to_the_exposure():
+    """R02-03: the middle wallet sent 500 of its own money; only the 1 that came from the start wallet can be part of it."""
+    t = trace_fixture()
+    t["edges"] = [{"from": "seed", "to": "middle", "asset": "BTC", "amount": "1", "tx_hash": "a", "timestamp": "2026-01-02T00:00:00Z"},
+                  {"from": "seed", "to": "elsewhere", "asset": "BTC", "amount": "99", "tx_hash": "b", "timestamp": "2026-01-02T00:00:00Z"},
+                  {"from": "middle", "to": "indirect", "asset": "BTC", "amount": "500", "tx_hash": "c", "timestamp": "2026-01-03T00:00:00Z"}]
+    value = risk.summarize_trace_exposure(t)["findings"][0]["value_by_asset"][0]
+    assert (value["amount"], value["at_most_from_seed"], value["value_weight_pct"], value["weighted_score"]) == ("500", "1", 1.0, 1.0)
+
+
+def test_only_payments_that_can_follow_each_other_count_towards_the_most():
+    t = trace_fixture()
+    row = {"asset": "BTC", "from": "seed", "to": "middle"}
+    t["edges"] = [{**row, "amount": "4", "tx_hash": "a", "timestamp": "2026-01-02T00:00:00Z"}, {**row, "amount": "6", "tx_hash": "late", "timestamp": "2026-01-09T00:00:00Z"},
+                  {"from": "middle", "to": "indirect", "asset": "BTC", "amount": "10", "tx_hash": "c", "timestamp": "2026-01-03T00:00:00Z"}]
+    assert risk.summarize_trace_exposure(t)["findings"][0]["value_by_asset"][0]["at_most_from_seed"] == "4"
+
+
+def test_a_connection_without_a_chain_of_payments_is_no_exposure():
+    t = trace_fixture()
+    t["exposures"][0].update(exposure="Connection only", connection_note="why")
+    out = risk.summarize_trace_exposure(t)
+    assert out["findings"] == [] and out["value_weighted_score"] is None and out["connections_not_counted"] == [{"address": "indirect", "reason": "why"}]
+    assert "1 flagged wallet(s) are connected" in out["note"]

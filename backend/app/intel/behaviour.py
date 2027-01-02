@@ -6,9 +6,10 @@ patterns; they never classify activity as criminal.
 """
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from statistics import median
 
+from app.chains.base import rounded
 from app.intel.burn_addresses import is_nobody
 
 LIMITATION = ("Computed only over the retrieved transaction sample; patterns can have legitimate explanations "
@@ -50,6 +51,33 @@ def _ind(id_, title, triggered, rule, calculation, period, evidence, limitations
     return {"id": id_, "title": title, "triggered": triggered, "rule": rule, "calculation": calculation,
             "time_period": period, "evidence": evidence[:20], "evidence_truncated": len(evidence) > 20,
             "limitations": limitations}
+
+
+def velocity(rows: list[dict], hours: int = 24) -> list[dict]:
+    """The busiest window of each asset and direction: how many transfers and how much within ``hours``. Facts only, no limit is judged.
+    rows: dated, in time order, each transfer once (see RepeatedRows)."""
+    groups = defaultdict(list)
+    for t in rows:
+        if (amount := _amt(t.get("amount"))) is not None and amount > 0:
+            groups[t["asset"], t.get("contract"), t["direction"]].append((_dt(t["timestamp"]), amount, t["tx_hash"]))
+    out, span = [], timedelta(hours=hours)
+    with localcontext() as context:
+        context.prec = 120
+        for (asset, contract, direction), found in groups.items():
+            whole = sum((a for _, a, _ in found), Decimal(0))
+            start, total, best = 0, Decimal(0), None
+            for end, (when, amount, _) in enumerate(found):
+                total += amount
+                while found[start][0] < when - span:
+                    total -= found[start][1]
+                    start += 1
+                if best is None or total > best[0]:
+                    best = (total, start, end)
+            total, start, end = best
+            out.append({"asset": asset, "contract": contract, "direction": direction, "window_hours": hours, "transfers": end - start + 1, "amount": format(total, "f"),
+                        "from": found[start][0].isoformat(), "to": found[end][0].isoformat(), "share_of_read_percent": str(rounded(total * 100 / whole, 1)),
+                        "transaction_hashes": list(dict.fromkeys(h for _, _, h in found[start:end + 1]))[:20]})
+    return sorted(out, key=lambda r: (-r["transfers"], r["asset"] or "", r["direction"]))[:20]
 
 
 _TRANSACTION_REF_KEYS = {
@@ -106,7 +134,8 @@ def _findings(indicators: list[dict]) -> list[dict]:
     return findings
 
 
-def analyse(transfers: list[dict], address: str, family: str = "", network: str = "") -> dict:
+def analyse(transfers: list[dict], address: str, family: str = "", network: str = "", complete: bool | None = None) -> dict:
+    """complete: was the whole history read? Without that, a missing gap says nothing about a quiet time (S7.15.08)."""
     shares, shares_note, shares_from = ordinary(network)
     if family and family != "UTXO":  # the rule reads change outputs, which account-based networks do not have
         shares = {rule: share for rule, share in shares.items() if rule != "peel_chain_like"}
@@ -185,7 +214,11 @@ def analyse(transfers: list[dict], address: str, family: str = "", network: str 
             gaps.append({"dormant_from": a["timestamp"], "reactivated_at": b["timestamp"], "days": (tb - ta).days,
                          "prior_activity_tx": a.get("tx_hash"), "reactivation_tx": b.get("tx_hash")})
     indicators.append(_ind("dormant_activation", "Dormant wallet re-activated", bool(gaps),
-                           "A gap of >=180 days between consecutive transfers in the sample.", f"{len(gaps)} dormancy gaps", period, gaps))
+                           "A gap of >=180 days between consecutive transfers in the sample.",
+                           f"{len(gaps)} dormancy gaps" if gaps or (complete is True and len(rows) > 1) else
+                           "unknown: fewer than two dated transfers" if len(rows) < 2 else "unknown: only a part of the history was read", period, gaps))
+    if not gaps and not (complete is True and len(rows) > 1):
+        indicators[-1]["unknown"] = True
 
     # 6 Unusual frequency: >=20 transfers within any 24h window.
     peak, peak_start, peak_start_index = 0, None, 0
@@ -244,4 +277,4 @@ def analyse(transfers: list[dict], address: str, family: str = "", network: str 
     triggered = [i for i in indicators if i["triggered"]]
     findings = _findings(indicators)
     return {"sample_transfers": len(rows), "period": period, "indicators": indicators, "triggered_count": len(triggered),
-            "triggered": [i["id"] for i in triggered], "findings": findings, "ordinary_percent": shares, "ordinary_note": shares_note, "ordinary_network": shares_from, "methodology_version": "behaviour-0.2"}
+            "triggered": [i["id"] for i in triggered], "findings": findings, "velocity": velocity(rows), "ordinary_percent": shares, "ordinary_note": shares_note, "ordinary_network": shares_from, "methodology_version": "behaviour-0.2"}

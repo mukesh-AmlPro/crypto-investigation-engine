@@ -82,6 +82,8 @@
         ['Block hash', block.block_hash], ['Previous block hash', block.previous_hash ?? 'Unavailable'],
         ['Time', block.timestamp ? fmtTime(block.timestamp) : 'Unavailable'],
         ['Transactions', block.transaction_count ?? 'Unavailable'],
+        ['Confirmations', block.confirmations == null ? 'Unknown' : `${block.confirmations} (newest block ${block.latest_block})`],
+        ['State', block.chain_state?.text || 'Unknown'],
       ];
       const hashes = block.transaction_hashes || [];
       const transactions = hashes.length

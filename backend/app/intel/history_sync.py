@@ -27,6 +27,7 @@ from app.entitlements import finish as finish_search, reserve as reserve_search
 router = APIRouter(prefix="/intel/history-sync", tags=["Data quality"])
 MAX_ITEMS = 2000
 MAX_NEW_PAGES = 5
+YOUNG = timedelta(hours=3)  # rows that were at most this old when they were read may sit in a block that was replaced since; they are read again
 
 
 def retention_days() -> int:
@@ -44,7 +45,16 @@ def ensure_schema(db) -> None:
 
 def _key(t: dict) -> tuple:
     return (str(t.get("tx_hash") or "").lower(), t.get("kind") or "native", str(t.get("contract") or "").lower(),
-            t.get("direction"), str(t.get("amount")))
+            t.get("direction"), str(t.get("amount")), t.get("position"))
+
+
+def _was_young(t: dict, read_at: datetime) -> bool:
+    """Could the block of this stored row still be replaced when it was read? A row without a usable time counts as young."""
+    try:
+        stamp = datetime.fromisoformat(str(t.get("timestamp")).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    return (stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)) > read_at - YOUNG
 
 
 async def sync(network: str, address: str, now: datetime | None = None) -> dict:
@@ -57,6 +67,9 @@ async def sync(network: str, address: str, now: datetime | None = None) -> dict:
     stored, complete, oldest_cursor, mode = [], False, None, "full"
     if row and datetime.fromisoformat(row["synced_at"]) >= now - timedelta(days=retention_days()):
         stored, complete, oldest_cursor, mode = json.loads(row["items_json"]), bool(row["complete"]), row["oldest_cursor"], "incremental"
+    young = [t for t in stored if _was_young(t, datetime.fromisoformat(row["synced_at"]))] if stored else []
+    young_keys = {_key(t) for t in young}
+    stored = [t for t in stored if _key(t) not in young_keys]
     known = {_key(t) for t in stored}
     new_items, cursor, pages, reached_known = [], None, 0, False
     while pages < (MAX_NEW_PAGES if mode == "incremental" else 1):
@@ -68,11 +81,13 @@ async def sync(network: str, address: str, now: datetime | None = None) -> dict:
                 break
             new_items.append(t)
         cursor = page.get("next_cursor")
-        if mode == "full":
+        if mode == "full" or mode == "incremental" and not stored:  # nothing older is kept, so this page decides how far the copy reaches
             complete, oldest_cursor = not cursor, cursor
         if reached_known or not cursor:
             break
     gap = mode == "incremental" and not reached_known and bool(cursor)
+    read_again = {_key(t) for t in new_items}
+    vanished = [] if gap else [t for t in young if _key(t) not in read_again]
     if gap:  # the newest pages never met the stored copy: do not join across a hole
         merged, complete, oldest_cursor, mode = new_items, False, cursor, "replaced_after_gap"
     else:
@@ -87,10 +102,13 @@ async def sync(network: str, address: str, now: datetime | None = None) -> dict:
                       complete=excluded.complete, oldest_cursor=excluded.oldest_cursor, synced_at=excluded.synced_at""",
                    (network, address, json.dumps(merged), int(complete), oldest_cursor, now.isoformat()))
     return {"network": network, "address": address, "mode": mode, "pages_fetched": pages,
-            "new_transfers": len(new_items), "reused_transfers": len(merged) - min(len(new_items), len(merged)),
+            "new_transfers": sum(_key(t) not in young_keys for t in new_items), "reused_transfers": len(merged) - min(len(new_items), len(merged)),
             "stored_transfers": len(merged), "history_complete": complete, "items": merged,
+            "read_again": len(young), "no_longer_listed": [{k: t.get(k) for k in ("tx_hash", "block", "asset", "amount", "direction", "timestamp")} for t in vanished[:50]],
+            "no_longer_listed_count": len(vanished),
             "note": "Newest pages are read until a transfer already held is reached; older transfers come from the copy "
-                    f"AMLPro read within the last {retention_days()} day(s). A gap replaces the copy instead of joining it."}
+                    f"AMLPro read within the last {retention_days()} day(s). A gap replaces the copy instead of joining it. "
+                    "Rows that were under three hours old when they were read are read again, because their block could still be replaced; one that is not listed any more is named."}
 
 
 @router.get("/{network}/{address}")

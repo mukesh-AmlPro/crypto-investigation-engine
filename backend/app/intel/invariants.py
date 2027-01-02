@@ -117,8 +117,9 @@ async def check(network: str, address: str, adapter=None) -> dict:
         raise SourceUnavailable("The contract could not be read, so no rule was checked")
     header = await governance._header(adapter, number)
     notes = [f"Whether the contract is one of these forms could not be read: {', '.join(unknown)}. Their rules are unknown."] if unknown else []
-    return {"network": network, "address": address, "block": number, "block_time": ts_iso(header["time"]) if header else None, "rules": rules, "forms_not_read": unknown,
+    reading = {"network": network, "address": address, "block": number, "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "rules": rules, "forms_not_read": unknown,
             "results": {r: sum(x["result"] == r for x in rules) for r in (HOLDS, BROKEN, UNREAD)}, "notes": notes + list(NOTES), "source": adapter.source_name(), "retrieved_at": now_iso()}
+    return {**reading, "reading_sha256": governance.reading_sha256(reading)}
 
 
 @router.get("/{network}/invariants/{address}")

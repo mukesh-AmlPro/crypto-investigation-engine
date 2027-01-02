@@ -351,7 +351,7 @@ async def read(network: str, tx_hash: str, tenant_id: str = "default", adapter=N
             r["asked"]["deadline"] = ts_iso(r["asked"]["deadline"]) if 0 < r["asked"]["deadline"] < 1 << 33 else "no usual date"
     with connect() as db:
         labels = labels_for(db, network, list({a for r in rows for a in (r["user"], r["filler"]) if a}), tenant_id)
-    return {"network": network, "tx_hash": tx_hash, "block": _number(receipt.get("blockNumber")), "block_time": ts_iso(header["time"]) if header else None, "status": "carried out" if receipt.get("status") == "0x1" else "failed: nothing moved but the fee",
+    return {"network": network, "tx_hash": tx_hash, "block": _number(receipt.get("blockNumber")), "block_time": ts_iso(header["time"]) if header else None, "block_hash": header.get("hash") if header else None, "status": "carried out" if receipt.get("status") == "0x1" else "failed: nothing moved but the fee",
             "orders": rows, "orders_total": total, "labels": {a: [x["label"] for x in xs][:2] for a, xs in labels.items() if xs}, "notes": list(NOTES), "source": adapter.source_name(), "retrieved_at": now_iso()}
 
 

@@ -12,6 +12,7 @@ from decimal import Decimal, localcontext
 
 from app.chains.base import ChainError, now_iso
 from app.intel import usd_value
+from app.intel.chain_check import header, still_valid
 from app.intel.poisoning import ADVERT, FLAGS, _fake_symbol, _unlisted_contract
 from app.intel.profile import balance_and_history, sample_amount as _amount, summarise
 
@@ -175,6 +176,7 @@ async def build(adapter, address: str, pages: int = 2) -> dict:
         assets, spam = holdings(adapter, balance) if ok else ([], [])
         value = await value_now(adapter, assets)
         history = volume(adapter, items, coverage, address)
+    stands = await header(adapter, balance.get("block")) if ok else None
     assets.sort(key=lambda r: (r["contract"] is not None, r["usd_value"] is None, -float(r["usd_value"] or 0), r["asset"]))
     covers = reads_tokens(adapter)
     token_note = balance.get("token_balances_note")
@@ -194,7 +196,7 @@ async def build(adapter, address: str, pages: int = 2) -> dict:
     return {"kind": KIND, "network": adapter.id, "network_name": adapter.name, "address": address, "generated_at": now_iso(),
             "balance": {"available": ok, "error": balance.get("error"), "source": balance.get("source"),
                         "retrieved_at": balance.get("retrieved_at"), "unconfirmed_delta": balance.get("unconfirmed_delta"),
-                        "note": balance.get("note")},
+                        "note": balance.get("note"), "block": balance.get("block"), "block_hash": stands and stands["block_hash"]},
             "assets": assets[:MAX_ROWS], "assets_omitted": max(0, len(assets) - MAX_ROWS),
             "spam": spam[:MAX_ROWS], "spam_omitted": max(0, len(spam) - MAX_ROWS),
             "tokens_complete": tokens_complete, "token_note": token_note,
@@ -242,6 +244,14 @@ def compare(first: dict, second: dict) -> dict:
                         "before": None if before is None else _plain(before), "after": None if after is None else _plain(after),
                         "change": None if change is None else ("+" if change > 0 else "") + _plain(change)})
     return {"network": old.get("network"), "address": old.get("address"),
-            "first": {"id": old_item.get("id"), "taken_at": old.get("generated_at")},
-            "second": {"id": new_item.get("id"), "taken_at": new.get("generated_at")}, "rows": out,
+            "first": {"id": old_item.get("id"), "taken_at": old.get("generated_at"), "block": old["balance"].get("block"), "block_hash": old["balance"].get("block_hash")},
+            "second": {"id": new_item.get("id"), "taken_at": new.get("generated_at"), "block": new["balance"].get("block"), "block_hash": new["balance"].get("block_hash")}, "rows": out,
             "note": "Change in the amount held, per asset. Unknown means one snapshot could not read it. Suspected spam tokens are not compared."}
+
+
+async def confirm(adapter, result: dict) -> dict:
+    """Ask whether the blocks of both snapshots still stand. A snapshot of a replaced block is no reading of the chain, so the changes are then marked."""
+    for side in ("first", "second"):
+        result[side]["check"] = await still_valid(adapter, result[side]["block"], result[side]["block_hash"])
+    result["invalid"] = any(result[side]["check"]["state"] == "INVALID" for side in ("first", "second"))
+    return result

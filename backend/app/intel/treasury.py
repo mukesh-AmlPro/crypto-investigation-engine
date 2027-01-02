@@ -34,7 +34,8 @@ from app.intel.contract_control import topic
 from app.intel.contract_forensics import _word_address
 from app.intel.kyt_report import _cell, digest
 from app.intel.poisoning import _listed_contracts, is_noise
-from app.intel.received_check import MARGIN_SECONDS, NATIVE_LOGS, NATIVE_NETWORKS, _Node
+from app.chains.evm_config import WHOLE_FEE_NETWORKS
+from app.intel.received_check import MARGIN_SECONDS, NATIVE_LOGS, _Node
 from app.intel.trace import MAX_HISTORY_PAGES_PER_ADDRESS, _collect_history_pages
 from app.intel.wallet_snapshot import BALANCE_SECONDS, PRECISION, _amount, _plain, holdings, reads_tokens, spam_reason, value_now, volume
 
@@ -382,7 +383,7 @@ async def _asset(nodes, adapter, read: dict, end: int, no_opening: str | None, c
                out_count=sum(e["kind"] == "out" for e in entries), rows_outside=len(rows) - len(used))
     if any(_amount(t.get("amount")) is None for t in used):
         return {**out, "reason": "a row has no readable amount"}, entries
-    if fees and adapter.id not in NATIVE_NETWORKS:
+    if fees and adapter.id not in WHOLE_FEE_NETWORKS:
         return {**out, "reason": "on this network the fees in the history are not the whole cost"}, entries
     decimals = 18 if coin else (await adapter._token_meta(contract))[1]
     if decimals is None or not 0 <= decimals <= 36:

@@ -56,6 +56,7 @@ from app.intel.designation_notices import router as designation_notices_router, 
 from app.intel.alert_latency import router as alert_latency_router
 from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
+from app.intel.chain_check import router as chain_check_router
 from app.intel.history_sync import router as history_sync_router
 from app.intel.watch_targets import router as watch_targets_router
 from app.intel.smart_account import router as smart_account_router
@@ -318,6 +319,7 @@ app.include_router(source_history_router, prefix=settings.API_PREFIX, dependenci
 app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_sync_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(chain_check_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(label_impact_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)

@@ -1,6 +1,6 @@
 name: AMLPro Live Network Smoke Checks
 
-# Reads live public blockchains once a week, and by hand before a release that changes the code it exercises (private repository: limited minutes).
+# Reads live public blockchains once a week, and by hand before a release that changes the code it exercises (limited minutes while the repository is private).
 on:
   workflow_dispatch:
     inputs:

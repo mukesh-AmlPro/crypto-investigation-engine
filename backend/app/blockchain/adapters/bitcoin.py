@@ -206,11 +206,13 @@ class BitcoinAdapter(BlockchainAdapter):
                 "script_type": script.get("type") if isinstance(script, dict) else None,
             })
 
-        fee = None
+        fee, data_errors = None, []
         if inputs and all_input_values_available and len(input_values) == len(inputs):
             calculated_fee = sum(input_values, Decimal("0")) - sum(output_values, Decimal("0"))
             if calculated_fee >= 0:
                 fee = calculated_fee
+            else:  # more coins out than in cannot be: say that the record is wrong, not only that there is no fee
+                data_errors.append(f"The outputs are worth {-calculated_fee} BTC more than the inputs, so this record of the node is wrong.")
 
         block_hash = raw.get("blockhash")
         block_height = None
@@ -235,6 +237,7 @@ class BitcoinAdapter(BlockchainAdapter):
             "status": "confirmed" if isinstance(confirmations, int) and confirmations > 0 else "unconfirmed",
             "confirmations": confirmations,
             "fee": fee,
+            "data_errors": data_errors,
             "inputs": inputs,
             "outputs": outputs,
             "size": raw.get("size"),

@@ -19,36 +19,54 @@ def _form(address: str) -> str | None:
     return "taproot" if address.startswith("bc1p") else {"1": "legacy", "3": "script"}.get(address[:1])
 
 
+def fee_check(reported, inputs: list, outputs: list, *, coinbase: bool = False, all_listed: bool = True) -> dict:
+    """The fee from the coins that went in and out, compared with the fee the source gives (S2.17). Whole base units only."""
+    values = [v for _, v in [*inputs, *outputs]]
+    if coinbase or not inputs or not outputs or not all_listed or not all(type(v) is int and v >= 0 for v in values):
+        return {"state": "not_checked", "computed": None, "detail": "A new-coin transaction pays no fee." if coinbase else
+                "The source did not list every input and output with its value, so the fee could not be calculated here."}
+    computed = sum(v for _, v in inputs) - sum(v for _, v in outputs)
+    if computed < 0:
+        return {"state": "impossible", "computed": str(computed), "detail": "The listed outputs are worth more than the inputs. That cannot be: the record of the source is wrong."}
+    try:
+        same = reported in (None, "") or int(reported) == computed
+    except (TypeError, ValueError):
+        same = False
+    return {"state": "matches" if same else "different", "computed": str(computed),
+            "detail": "Inputs less outputs give this fee." if same else f"Inputs less outputs give {computed} base units, and the source says {reported}."}
+
+
 def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: list, address: str | None,
-                   *, timestamp=None, block=None, fee=None, status=None, asset=None) -> list:
+                   *, timestamp=None, block=None, fee=None, status=None, asset=None, block_hash=None, fee_state=None) -> list:
     """inputs/outputs: lists of (address|None, raw_value). Values are in base units."""
     asset = asset or adapter.symbol
     src = adapter.source_name()
     in_addrs = [a for a, _ in inputs if a]
     by_value = sorted(((a, v or 0) for a, v in inputs if a), key=lambda x: -x[1])
-    primary_in = by_value[0][0] if by_value else ("coinbase" if not inputs or all(a is None for a, _ in inputs) else None)
-    common = dict(timestamp=timestamp, block=block, fee=fee, status=status, source=src)
+    primary_in = by_value[0][0] if by_value else ("coinbase" if not inputs or all(a is None and v == 0 for a, v in inputs) else None)  # an input without an address is an old payment to a public key, no new coin
+    common = dict(timestamp=timestamp, block=block, fee=fee, status=status, source=src, decimals=adapter.decimals, block_hash=block_hash)
+    at = lambda *numbers: "out:" + ",".join(map(str, numbers[:20])) + ("+" if len(numbers) > 20 else "")
     items = []
     if address and address in in_addrs:
-        external = [(a, v) for a, v in outputs if a != address]
+        external = [(n, a, v) for n, (a, v) in enumerate(outputs) if a != address]
         if not external:
             items.append(transfer(adapter.id, tx_hash, from_address=address, to_address=address,
-                                  amount=scaled(sum(v or 0 for _, v in outputs), adapter.decimals),
+                                  raw=sum(v or 0 for _, v in outputs), position=at(*range(len(outputs))),
                                   asset=asset, address=address, **common))
-        for a, v in external:
+        for n, a, v in external:
             items.append(transfer(adapter.id, tx_hash, from_address=address, to_address=a,
-                                  amount=scaled(v, adapter.decimals), asset=asset, address=address, **common))
+                                  raw=v, position=at(n), asset=asset, address=address, **common))
     elif address:
         received = sum(v or 0 for a, v in outputs if a == address)
         if received:
             item = transfer(adapter.id, tx_hash, from_address=primary_in, to_address=address,
-                            amount=scaled(received, adapter.decimals), asset=asset, address=address, **common)
+                            raw=received, position=at(*(n for n, (a, _) in enumerate(outputs) if a == address)), asset=asset, address=address, **common)
             item["input_addresses"] = sorted(set(in_addrs))[:25]
             items.append(item)
     else:
-        for a, v in outputs:
+        for n, (a, v) in enumerate(outputs):
             item = transfer(adapter.id, tx_hash, from_address=primary_in, to_address=a,
-                            amount=scaled(v, adapter.decimals), asset=asset, **common)
+                            raw=v, position=at(n), asset=asset, **common)
             item["input_addresses"] = sorted(set(in_addrs))[:25]
             items.append(item)
     # Retain bounded full input set on sender and receiver rows alike.
@@ -69,6 +87,8 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
                 same = [a for a, _ in outputs if forms == {_form(a)}]
                 if len(same) == 1 and None not in forms:
                     signals["same_form_output"] = same[0]
+    if fee_state in ("different", "impossible"):
+        signals["data_quality"] = ["fee_" + fee_state]
     for item in items:
         item.update(signals)
         item["input_addresses"] = sorted(set(in_addrs))[:25]
@@ -82,6 +102,7 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
 
 class EsploraAdapter(ChainAdapter):
     family = "UTXO"
+    history_lists = {"native": True, "token": None, "internal": None}
     decimals = 8
     capabilities = (*ChainAdapter.capabilities, "block")
     history_note = ("Esplora returns 25 transactions per page (newest first); use next_cursor for older pages. "
@@ -109,20 +130,24 @@ class EsploraAdapter(ChainAdapter):
         chain, mem = data.get("chain_stats", {}), data.get("mempool_stats", {})
         confirmed = chain.get("funded_txo_sum", 0) - chain.get("spent_txo_sum", 0)
         pending = mem.get("funded_txo_sum", 0) - mem.get("spent_txo_sum", 0)
-        return self.balance_result(a, scaled(confirmed, 8), url=url, extra={
+        return self.balance_result(a, raw=confirmed, url=url, extra={
             "unconfirmed_delta": scaled(pending, 8),
             "transaction_count": chain.get("tx_count", 0) + mem.get("tx_count", 0),
             "total_received": scaled(chain.get("funded_txo_sum", 0), 8),
             "total_sent": scaled(chain.get("spent_txo_sum", 0), 8),
         })
 
-    def _normalise(self, tx, address):
-        status = tx.get("status", {})
+    @staticmethod
+    def _coins(tx) -> tuple[list, list, dict]:
         inputs = [((vin.get("prevout") or {}).get("scriptpubkey_address"), (vin.get("prevout") or {}).get("value"))
                   for vin in tx.get("vin", []) if not vin.get("is_coinbase")]
         outputs = [(o.get("scriptpubkey_address"), o.get("value")) for o in tx.get("vout", [])]
+        return inputs, outputs, fee_check(tx.get("fee"), inputs, outputs, coinbase=any(v.get("is_coinbase") for v in tx.get("vin", [])))
+
+    def _normalise(self, tx, address):
+        status, (inputs, outputs, checked) = tx.get("status", {}), self._coins(tx)
         return utxo_transfers(self, tx["txid"], inputs, outputs, address,
-                              timestamp=ts_iso(status.get("block_time")), block=status.get("block_height"),
+                              timestamp=ts_iso(status.get("block_time")), block=status.get("block_height"), block_hash=status.get("block_hash"), fee_state=checked["state"],
                               fee=scaled(tx.get("fee"), 8), status="confirmed" if status.get("confirmed") else "pending")
 
     async def history(self, address, limit=50, cursor=None):
@@ -159,7 +184,7 @@ class EsploraAdapter(ChainAdapter):
         return self.tx_result(tx["txid"], timestamp=ts_iso(status.get("block_time")), block=status.get("block_height"),
                               status="confirmed" if status.get("confirmed") else "pending",
                               fee=scaled(tx.get("fee"), 8), transfers=self._normalise(tx, None), url=url,
-                              extra={"inputs": [{"address": (v.get("prevout") or {}).get("scriptpubkey_address"),
+                              extra={"fee_check": self._coins(tx)[2], "inputs": [{"address": (v.get("prevout") or {}).get("scriptpubkey_address"),
                                                  "amount": scaled((v.get("prevout") or {}).get("value"), 8),
                                                  "coinbase": bool(v.get("is_coinbase"))} for v in tx.get("vin", [])],
                                      "outputs": [{"address": o.get("scriptpubkey_address"),
@@ -278,6 +303,7 @@ class Dogecoin(ChainAdapter):
     id, name, symbol, decimals, family = "dogecoin", "Dogecoin", "DOGE", 8, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_DOGECOIN_URL", "https://api.blockcypher.com/v1/doge/main"
     api_key_env = "AMLPRO_BLOCKCYPHER_TOKEN"
+    history_lists = {"native": True, "token": None, "internal": None}
     history_note = "BlockCypher returns up to 50 transactions per page. " + UTXO_NOTE
     min_interval, min_interval_with_key = 0.4, 0.1
     sources = [{"name": "BlockCypher", "url": "https://api.blockcypher.com/v1/doge/main", "type": "public explorer API",
@@ -298,7 +324,7 @@ class Dogecoin(ChainAdapter):
         a = self.validate(address)
         url = f"{self.base_url}/addrs/{a}/balance"
         d = await self.request("GET", url, params=self._p())
-        return self.balance_result(a, scaled(d.get("final_balance", d.get("balance")), 8), url=url, extra={
+        return self.balance_result(a, raw=d.get("final_balance", d.get("balance")), url=url, extra={
             "transaction_count": d.get("final_n_tx", d.get("n_tx")),
             "total_received": scaled(d.get("total_received"), 8), "total_sent": scaled(d.get("total_sent"), 8)})
 
@@ -307,7 +333,7 @@ class Dogecoin(ChainAdapter):
                   if i.get("prev_hash")]
         outputs = [((o.get("addresses") or [None])[0], o.get("value")) for o in tx.get("outputs", [])]
         return utxo_transfers(self, tx["hash"], inputs, outputs, address,
-                              timestamp=ts_iso(tx.get("confirmed") or tx.get("received")),
+                              timestamp=ts_iso(tx.get("confirmed") or tx.get("received")), block_hash=tx.get("block_hash"),
                               block=tx.get("block_height") if tx.get("block_height", -1) >= 0 else None,
                               fee=scaled(tx.get("fees"), 8),
                               status="confirmed" if tx.get("confirmations", 0) > 0 else "pending")
@@ -339,6 +365,7 @@ class BitcoinCash(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin-cash", "Bitcoin Cash", "BCH", 8, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_BITCOIN_CASH_URL", "https://api.blockchair.com/bitcoin-cash"
     api_key_env = "AMLPRO_BLOCKCHAIR_KEY"
+    history_lists = {"native": True, "token": None, "internal": None}
     history_note = "Blockchair or Blockbook: recent transactions (newest first), details fetched in batches of 10. " + UTXO_NOTE
     min_interval, min_interval_with_key = 2.0, 0.2
     sources = [{"name": "Blockchair", "url": "https://api.blockchair.com/bitcoin-cash", "type": "public explorer API",
@@ -416,7 +443,7 @@ class BitcoinCash(ChainAdapter):
         outputs = [(self._norm(x), v) for x, v in outputs]
         height = tx.get("blockHeight")
         return utxo_transfers(self, tx["txid"], inputs, outputs, address, timestamp=ts_iso(tx.get("blockTime")),
-                              block=height if height and height > 0 else None, fee=scaled(tx.get("fees"), 8),
+                              block=height if height and height > 0 else None, block_hash=tx.get("blockHash"), fee=scaled(tx.get("fees"), 8),
                               status="confirmed" if (tx.get("confirmations") or 0) > 0 else "pending")
 
     async def _bb_address(self, address, page=1, size=25):
@@ -430,13 +457,13 @@ class BitcoinCash(ChainAdapter):
         async def bc():
             url, entry = await self._dashboard(a, 1)
             info = entry.get("address", {})
-            return self.balance_result(a, scaled(info.get("balance"), 8), url=url, extra={
+            return self.balance_result(a, raw=info.get("balance"), url=url, extra={
                 "transaction_count": info.get("transaction_count"),
                 "total_received": scaled(info.get("received"), 8), "total_sent": scaled(info.get("spent"), 8)})
 
         async def bb():
             url, d = await self._bb_address(a, 1, 1)
-            r = self.balance_result(a, scaled(d.get("balance"), 8), url=url, extra={
+            r = self.balance_result(a, raw=d.get("balance"), url=url, extra={
                 "transaction_count": d.get("txs"), "total_received": scaled(d.get("totalReceived"), 8),
                 "total_sent": scaled(d.get("totalSent"), 8)})
             r["source"] = "Blockbook"
@@ -493,6 +520,7 @@ class Cardano(ChainAdapter):
     id, name, symbol, decimals, family = "cardano", "Cardano", "ADA", 6, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_CARDANO_URL", "https://api.koios.rest/api/v1"
     api_key_env = "AMLPRO_KOIOS_TOKEN"
+    history_lists = {"native": True, "token": False, "internal": None}
     history_note = "Koios returns transaction hashes for the address; details fetched in batches. " + UTXO_NOTE
     sources = [{"name": "Koios", "url": "https://api.koios.rest/api/v1", "type": "community-run open API",
                 "terms": "https://koios.rest", "notes": "Free public tier (rate limited); optional bearer token AMLPRO_KOIOS_TOKEN."}]
@@ -520,14 +548,14 @@ class Cardano(ChainAdapter):
                 tokens[(asset.get("policy_id"), asset.get("asset_name"), asset.get("decimals") or 0)] += int(asset.get("quantity", 0))
         token_list = [{"asset": bytes.fromhex(n or "").decode(errors="replace") or p[:12], "contract": f"{p}.{n}",
                        "balance": scaled(q, dec)} for (p, n, dec), q in tokens.items()]
-        return self.balance_result(a, scaled(info.get("balance"), 6), tokens=token_list, url=url,
+        return self.balance_result(a, raw=info.get("balance"), tokens=token_list, url=url,
                                    extra={"stake_address": info.get("stake_address")})
 
     def _normalise(self, tx, address):
         inputs = [(i.get("payment_addr", {}).get("bech32"), int(i.get("value", 0))) for i in tx.get("inputs", [])]
         outputs = [(o.get("payment_addr", {}).get("bech32"), int(o.get("value", 0))) for o in tx.get("outputs", [])]
         return utxo_transfers(self, tx["tx_hash"], inputs, outputs, address, timestamp=ts_iso(tx.get("tx_timestamp")),
-                              block=tx.get("block_height"), fee=scaled(tx.get("fee"), 6), status="confirmed")
+                              block=tx.get("block_height"), block_hash=tx.get("block_hash"), fee=scaled(tx.get("fee"), 6), status="confirmed")
 
     async def history(self, address, limit=25, cursor=None):
         a = self.validate(address)

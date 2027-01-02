@@ -227,15 +227,6 @@ def token_decimals(*candidates: Any) -> int | None:
     return None
 
 
-def token_transfer_quality(item: dict, raw: Any, decimals: int | None) -> dict:
-    """Mark a token row whose amount could not be scaled: amount stays empty and the raw base units are kept."""
-    if decimals is None and raw not in (None, ""):
-        item["amount"] = None
-        item["raw_amount"] = str(raw)
-        item["data_quality"] = ["decimals_unknown"]
-    return item
-
-
 _EVM_ADDRESS = re.compile(r"(?<![0-9a-zA-Z])0[xX][0-9a-fA-F]{40}(?![0-9a-zA-Z])")
 
 
@@ -270,11 +261,19 @@ def rounded(value, places: int):
         return value.quantize(Decimal(1).scaleb(-places))
 
 
+NORMALISER = 2  # raised when the same source answer would give another row; 1 had no raw amount, position or block hash
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
-             amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
+             amount: str | None = None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,
-             kind: str = "native", source: str = "", address: str | None = None) -> dict:
-    """One normalised value movement. ``direction`` is relative to ``address``."""
+             kind: str = "native", source: str = "", address: str | None = None,
+             raw: Any = None, decimals: int | None = None, position: str | None = None, block_hash: str | None = None) -> dict:
+    """One normalised value movement. ``direction`` is relative to ``address``.
+
+    raw and decimals: the whole number of the ledger and its decimal places; the amount is computed from them, and stays empty when the
+    decimals are unknown. position: which event of the transaction this is, in a form that every source of a network shares ("log:12",
+    "call:0_1", "out:3", "ix:2.1"); empty when the source does not say it."""
     from_address, to_address, contract = one_form(from_address), one_form(to_address), one_form(contract)
     direction = None
     if address:
@@ -282,12 +281,61 @@ def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address
         direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
         if str(status or "").lower() in FAILED_STATUSES:
             direction = "failed"  # listed, but nothing moved: sums, counterparties and traces only use "in" and "out"
-    return {
+    item = {
         "network": network, "tx_hash": tx_hash, "timestamp": timestamp, "block": block,
         "from_address": from_address, "to_address": to_address, "amount": amount,
         "asset": asset, "contract": contract, "kind": kind, "fee": fee, "status": status,
-        "direction": direction, "source": source,
+        "direction": direction, "source": source, "adapter_version": NORMALISER,
+        **({"position": position} if position else {}), **({"block_hash": block_hash} if block_hash else {}),
     }
+    if raw not in (None, ""):
+        item["raw_amount"], item["decimals"] = str(raw), decimals
+        if amount is None:
+            item["amount"] = None if decimals is None else scaled(raw, decimals)
+        if item["amount"] is None:
+            item["data_quality"] = ["decimals_unknown" if decimals is None else "amount_unreadable"]
+    return item
+
+
+def same_movement(item: dict) -> tuple:
+    """What two rows of one transfer have in common, whichever source or address history they come from. The position is left out, because
+    not every source gives it: see RepeatedRows."""
+    return (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"), item.get("contract"), item.get("amount"),
+            item.get("raw_amount") if item.get("amount") is None else None, item.get("kind"), item.get("token_id"), item.get("token_standard"),
+            item.get("block"))  # the same transfer in another block is not a repeat: see replaced.py
+
+
+class RepeatedRows:
+    """Tells a row that was read twice from two equal transfers of one transaction (S2.12). Equal rows are two transfers when their positions
+    differ, or when one page lists both without a position. Between pages a row without a position counts as a repeat.
+
+    Some explorers list the payment of a transaction again among its internal calls. An ordinary account makes no internal calls, so the same
+    coin, amount, sender and receiver in both lists of one transaction is one payment (S7.15)."""
+
+    def __init__(self):
+        self.pages: dict[tuple, set] = {}
+        self.coin: dict[tuple, str] = {}  # native payments and internal calls read so far, and which of the two lists they came from
+
+    def page(self, rows: list[dict]) -> list[dict]:
+        """The rows of the next page that were not read before."""
+        new, here = [], []
+        for item in rows:
+            if not item.get("tx_hash"):  # nothing to compare it by
+                new.append(item)
+                continue
+            if item.get("kind") in ("native", "internal"):
+                payment = (item["tx_hash"], item.get("from_address"), item.get("to_address"), item.get("amount"))
+                if self.coin.setdefault(payment, item["kind"]) != item["kind"]:
+                    continue
+            key, place = same_movement(item), item.get("position")
+            before = self.pages.get(key)
+            if before is not None and (place is None or None in before or place in before) or place is not None and (key, place) in here:
+                continue
+            here.append((key, place))
+            new.append(item)
+        for key, place in here:
+            self.pages.setdefault(key, set()).add(place)
+        return new
 
 
 class _TTLCache:
@@ -404,6 +452,30 @@ def _breaker_record(host: str, ok: bool) -> None:
         _limit_event(host, "circuit_open")
 
 
+LIST_OF = {"native": "native", "internal": "internal", "token": "token", "nft": "token", "multi_token": "token"}
+
+
+def list_states(listed: dict, complete: Any, next_cursor: Any) -> dict:
+    """The state of each list of a history page when the source reads them as one. listed: see ChainAdapter.history_lists."""
+    state = "partial" if next_cursor or complete is False else "complete" if complete is True else "unknown"
+    return {name: {"state": state if value is True else "unsupported" if value is False else "absent", "from_block": None} for name, value in listed.items()}
+
+
+def read_lists(pages: list[dict], items: list[dict]) -> dict:
+    """What was read of the native, token and internal transfers (S2.16): complete, partial, unsupported (this source does not list them), absent
+    (this network has none of its own) or unknown, with the oldest and newest row of each."""
+    out = {}
+    for name in ("native", "token", "internal"):
+        seen = [p["methods"][name] for p in pages if isinstance(p.get("methods"), dict) and name in p["methods"]]
+        last = seen[-1] if seen and len(seen) == len(pages) else {"state": "unknown", "from_block": None}
+        if any(s["state"] == "unknown" for s in seen):  # one page whose list did not arrive leaves a hole that later pages do not fill
+            last = {"state": "unknown", "from_block": None}
+        rows = [t for t in items if LIST_OF.get(t.get("kind") or "native") == name]
+        times = sorted(t["timestamp"] for t in rows if t.get("timestamp"))
+        out[name] = {**last, "rows": len(rows), "oldest": times[0] if times else None, "newest": times[-1] if times else None}
+    return out
+
+
 def history_coverage_confidence(complete_history: Any, next_cursor: Any) -> dict:
     """Describe page-level history coverage from provider metadata without claiming full-chain completeness."""
     cursor_present = isinstance(next_cursor, str) and bool(next_cursor.strip())
@@ -453,6 +525,8 @@ class ChainAdapter:
     family = ""
     capabilities: tuple = ("validate", "balance", "history", "transaction")
     history_note = ""
+    # True: this source lists them. False: they exist, and this source does not list them. None: the network has none of its own.
+    history_lists = {"native": True, "token": True, "internal": None}
     sources: list[dict] = []
     env_url = ""
     default_url = ""
@@ -602,18 +676,23 @@ class ChainAdapter:
                 "source": self.source_name(), "retrieved_at": now_iso(),
                 "coverage_note": "Provider-observed block summary. Finality and individual transactions are not verified here."}
 
-    def balance_result(self, address: str, amount: str | None, *, tokens: list | None = None,
+    def balance_result(self, address: str, amount: str | None = None, *, raw: Any = None, block: Any = None, tokens: list | None = None,
                        url: str | None = None, extra: dict | None = None) -> dict:
-        return {"network": self.id, "address": address, "asset": self.symbol, "balance": amount,
+        """raw: the whole number of the ledger; the amount is computed from it. block: the height the source read it at, when it says so."""
+        height = int(block) if block is not None and re.fullmatch(r"\d{1,18}", str(block)) else None
+        return {"network": self.id, "address": address, "asset": self.symbol, "balance": scaled(raw, self.decimals) if raw is not None else amount,
+                "raw_balance": str(raw) if raw is not None else None, "decimals": self.decimals, "block": height,
+                "block_note": None if height is not None else "The source does not say at which block the balance was read; the time of reading is given.",
                 "tokens": tokens or [], **(extra or {}), **self.provenance(url)}
 
     def history_result(self, address: str, items: list, *, next_cursor: str | None = None,
-                       complete: bool | None = None, url: str | None = None, note: str = "") -> dict:
+                       complete: bool | None = None, url: str | None = None, note: str = "", methods: dict | None = None) -> dict:
         from app.intel.poisoning import annotate  # local: keeps chains importable without intel
         flagged = annotate(address, items)
         coverage_confidence = history_coverage_confidence(complete, next_cursor)
         return {"network": self.id, "address": address, "items": items, "count": len(items),
                 "next_cursor": next_cursor, "complete_history": complete, "coverage_confidence": coverage_confidence,
+                "methods": methods or list_states(self.history_lists, complete, next_cursor),
                 "flagged_spam": flagged, "coverage_note": note or self.history_note, **self.provenance(url)}
 
     def tx_result(self, tx_hash: str, *, timestamp=None, block=None, status=None, fee=None,

@@ -26,6 +26,9 @@ def _amount(value) -> Decimal:
     return amount
 
 
+METHODOLOGY = "fund-models-1.1"  # change it with every change of the rules below, so a saved figure names the rules that made it
+
+
 def _format_units(units: int, places: int) -> str:
     digits = str(units).zfill(places + 1)
     return (digits[:-places] + "." + digits[-places:]).rstrip("0").rstrip(".")
@@ -126,7 +129,15 @@ def attribute(items: list[dict], address: str, tx_hash: str, asset: str) -> dict
         total = sum(result.values()) or 1
         models[name] = [{"source": s, "amount": _format_units(v, places), "share_pct": float(round(Decimal(100 * v) / total, 2))}
                         for s, v in sorted(result.items(), key=lambda kv: -kv[1])]
-    return {"tx_hash": tx_hash, "asset": asset.upper(), "amount": target.get("amount"), "timestamp": target.get("timestamp"),
+    # Any contact at all: who had paid in before this transfer. It is a yes or no and says nothing about how much of the money is theirs.
+    contact: dict[str, int] = {}
+    for t, units_in in zip(rows, units):
+        source = str(t.get("from_address") or "?")
+        if t.get("direction") == "in" and units_in and _identity(source) != own:
+            contact[source] = contact.get(source, 0) + units_in
+    return {"methodology": METHODOLOGY, "any_contact": [{"source": s, "received_before": _format_units(v, places)} for s, v in sorted(contact.items(), key=lambda kv: -kv[1])],
+            "any_contact_note": "These senders had paid in before this transfer. That is contact only; it does not say that any part of this transfer is their money.",
+            "tx_hash": tx_hash, "asset": asset.upper(), "amount": target.get("amount"), "timestamp": target.get("timestamp"),
             "models": models, "contract": target.get("contract"), "token_id": target.get("token_id"),
             "note": "Accounting conventions over the history read, not facts about ownership. Each model's parts add up to the "
                     "outgoing amount. Only matching contract and token identifiers are included. Missing identifiers limit attribution. Funds not explained by received transfers are shown as not covered. Rows without status are included. Pro-rata rounding uses cumulative shares in history order."}

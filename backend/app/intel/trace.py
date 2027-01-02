@@ -14,15 +14,17 @@ from functools import lru_cache
 import time
 
 from app.chains import replaced
-from app.chains.base import ChainError, RateLimited, now_iso
+from app.chains.base import ChainError, RateLimited, RepeatedRows, now_iso, read_lists, same_movement
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, history_window, received_check, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.forensic_report import _time
 from app.intel.labels import labels_for, norm
+from app.intel.path_confidence import POOLED
 from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
+from app.intel.trace_start import MAX_WALLETS, AssetFilter
 
 
 def _d(v):
@@ -55,13 +57,9 @@ def _one_identity(network: str, item: dict) -> dict:
 
 
 def _movement_identity(item: dict) -> tuple:
-    """Identify an observed movement without collapsing distinct same-tx transfers."""
-    return (
-        item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
-        item.get("contract"), item.get("amount"), item.get("raw_amount"), item.get("kind"),
-        *(item.get(field) for field in ("outpoint", "output_index", "vout", "log_index", "event_index", "transfer_index",
-                                        "transfer_id", "event_id", "token_id", "token_standard")),
-    )
+    """One movement as both of its address histories show it. Equal ones of a transaction are counted, because the two histories can come
+    from sources of which only one names the position."""
+    return same_movement(item)[:-1]
 
 
 MAX_HISTORY_PAGES_PER_ADDRESS = 5
@@ -82,7 +80,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
     pages, items, errors, truncation_reasons = [], [], [], []
     requests = 0
     complete_history = None
-    seen_items, duplicates_removed = set(), 0
+    repeats, duplicates_removed = RepeatedRows(), 0
     non_object_records = 0
     reads, fees = [], []
 
@@ -149,24 +147,17 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
             "provider_requests": page.get("provider_requests"),
             "provider_endpoints": page.get("provider_endpoints"),
             "replaced_blocks": page.get("replaced_blocks"),
+            "methods": page.get("methods"),
         })
         reads.append(page.get("read_from"))
         fees += page.get("fees_paid") or []
-        page_keys = set()
-        for item in page_items:
-            if not isinstance(item, dict):
-                non_object_records += 1
-                continue
-            # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
-            # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
-            # and count them so the overlap is visible.
-            key = (*_movement_identity(item), item.get("block"))  # the same transfer in another block is not a repeat: see replaced.py
-            if key in seen_items:
-                duplicates_removed += 1
-                continue
-            page_keys.add(key)
-            items.append(item)
-        seen_items |= page_keys
+        # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later page. Repeats are dropped and
+        # counted, so the overlap is visible; two equal transfers of one transaction are kept (RepeatedRows).
+        rows = [item for item in page_items if isinstance(item, dict)]
+        non_object_records += len(page_items) - len(rows)
+        fresh = repeats.page(rows)
+        duplicates_removed += len(rows) - len(fresh)
+        items += fresh
         complete_history = page.get("complete_history")
         if page.get("history_coverage") == "bounded":
             truncation_reasons.append("provider_record_limit")
@@ -218,14 +209,19 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
 async def trace(network: str, seed: str, *, direction: str = "forward", max_hops: int = 2, max_addresses: int = 25,
                 asset: str | None = None, min_amount: str | None = None, date_from: str | None = None,
                 date_to: str | None = None, exclude: list[str] | None = None, target: str | None = None,
-                tenant_id: str = "default", hypotheses: bool = False) -> dict:
-    """hypotheses: also work out how much of the traced money can have reached each destination (S3.13.01)."""
+                tenant_id: str = "default", hypotheses: bool = False, through_services: bool = False, kept: dict | None = None) -> dict:
+    """hypotheses: also work out how much of the traced money can have reached each destination (S3.13.01).
+    kept: histories of an earlier part of the same trace; they are used instead of being read again, and the new ones are added (T07-03).
+    through_services: follow money through labelled exchanges, mixers, bridges and other shared wallets too. They pool the money of many people,
+    so what leaves them is not the traced money; a one-way trace ends there unless this is asked for (S3.15.02)."""
     if direction not in ("forward", "backward", "both"):
         raise ValueError("direction must be forward, backward or both")
     max_hops = max(1, min(max_hops, 5))
     max_addresses = max(1, min(max_addresses, 60))
     adapter = get_adapter(network)
     seed = norm(network, adapter.validate(seed))
+    wanted_asset = AssetFilter(network, getattr(adapter, "symbol", ""), asset)
+    kept = {} if kept is None else kept
     target = norm(network, adapter.validate(target)) if target else None
     minimum = _d(min_amount) if min_amount else None
     if date_to and len(date_to) == 10:  # a bare date means the whole day
@@ -249,6 +245,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "date_filtered_records": 0,
         "endpoint_filtered_records": 0,
         "time_order_records": 0,
+        "target_side_records": 0,
         "cross_history_duplicates_suppressed": 0,
         "movement_records_included": 0,
         "included_records_missing_transaction_hash": 0,
@@ -286,63 +283,33 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                     (still if _out_of_order(direction, kept[0], timed) else waiting).append(kept)
                 if still:
                     held[other] = still
-    expanded = 0
+    expanded = opened_now = 0
     truncated = False
     page_budget = {"remaining": MAX_HISTORY_PAGES_PER_TRACE}
     deadline = time.monotonic() + TRACE_TIME_BUDGET_SECONDS
     reading: dict[str, asyncio.Task] = {}
     window = await history_window.start(adapter, date_to)
 
+    pooled: dict[str, bool] = {}
+
+    def is_end(a: str, hop: int) -> bool:
+        if direction == "both" or through_services or hop == 0:
+            return False
+        if a not in pooled:
+            with connect() as db:
+                pooled[a] = any(x.get("category") in POOLED for x in labels_for(db, network, [a], tenant_id).get(a, []))
+        return pooled[a]
+
     def read_ahead(first: str) -> None:
         """Read the next wallets of the queue at the same time. They are used in queue order, so the result is the same as one by one."""
-        ahead = [a for a, h in queue if h < max_hops][: max(0, min(PARALLEL_HISTORIES - 1, max_addresses - expanded))]
+        ahead = [a for a, h in queue if h < max_hops and not is_end(a, h)][: max(0, min(PARALLEL_HISTORIES - 1, max_addresses - opened_now))]
         for a in [first, *(x for x in ahead if x != first)]:
-            if a not in reading and (a == first or page_budget["remaining"] >= MAX_HISTORY_PAGES_PER_ADDRESS * (
+            if a not in kept and a not in reading and (a == first or page_budget["remaining"] >= MAX_HISTORY_PAGES_PER_ADDRESS * (
                     1 + sum(not t.done() for t in reading.values()))):
                 reading[a] = asyncio.create_task(_collect_history_pages(
                     adapter, a, page_budget=page_budget, deadline=deadline, address_seconds=ADDRESS_TIME_BUDGET_SECONDS if max_hops > 1 else None, start=window["cursor"]))
 
-    while queue:
-        address, hop = queue.popleft()
-        if hop >= max_hops:
-            continue
-        if expanded >= max_addresses:
-            truncated = True
-            break
-        expanded += 1
-        nodes[address]["expanded"] = True
-        read_ahead(address)
-        try:
-            collected = await reading.pop(address)
-        except BaseException:
-            for task in reading.values():
-                task.cancel()
-            raise
-        if hypotheses:
-            histories[address] = collected
-        page_meta = {
-            "address": address,
-            "source": collected["source"],
-            "source_url": collected["source_url"],
-            "retrieved_at": collected["retrieved_at"],
-            "returned_transfers": len(collected["items"]),
-            "raw_records_returned": collected["raw_records_returned"],
-            "non_object_records": collected["non_object_records"],
-            "complete_history": collected["complete_history"],
-            "next_page_available": collected["next_page_available"],
-            "coverage_note": collected["coverage_note"],
-            "page_count": len(collected["pages"]),
-            "requests": collected["requests"],
-            "truncation_reasons": collected["truncation_reasons"],
-            "duplicates_removed": collected["duplicates_removed"],
-            "replaced_blocks": collected["replaced_blocks"],
-            "pages": collected["pages"],
-        }
-        history_pages.append(page_meta)
-        reconciliation["provider_records_returned"] += collected["raw_records_returned"]
-        reconciliation["non_object_records_skipped"] += collected["non_object_records"]
-        reconciliation["overlapping_page_duplicates_removed"] += collected["duplicates_removed"]
-        reconciliation["replaced_block_records"] += collected["replaced_blocks"]["across_pages"]
+    def describe(address: str, collected: dict, page_meta: dict) -> None:
         for error in collected["errors"]:
             errors.append({"address": address, **error})
         if collected["errors"]:
@@ -370,9 +337,46 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["coverage_note"] = page_meta["coverage_note"]
         if len(received_reads) < received_check.MAX_WALLETS and (read := received_check.digest(address, collected, history_window.end_of(date_to) if window["cursor"] else None)):
             received_reads.append(read)
+
+    def take(address: str, hop: int, collected: dict, target_side: bool = False) -> None:
+        """Use one wallet's history. target_side: the history of the target, in which only the transfers from wallets already reached count."""
+        if hypotheses and not target_side:
+            histories[address] = collected
+        page_meta = {
+            "address": address,
+            "source": collected["source"],
+            "source_url": collected["source_url"],
+            "retrieved_at": collected["retrieved_at"],
+            "returned_transfers": len(collected["items"]),
+            "raw_records_returned": collected["raw_records_returned"],
+            "non_object_records": collected["non_object_records"],
+            "complete_history": collected["complete_history"],
+            "next_page_available": collected["next_page_available"],
+            "coverage_note": collected["coverage_note"],
+            "page_count": len(collected["pages"]),
+            "requests": collected["requests"],
+            "truncation_reasons": collected["truncation_reasons"],
+            "duplicates_removed": collected["duplicates_removed"],
+            "replaced_blocks": collected["replaced_blocks"],
+            "lists": read_lists(collected["pages"], collected["items"]),
+            "pages": collected["pages"],
+        }
+        if not target_side:
+            history_pages.append(page_meta)
+        reconciliation["provider_records_returned"] += collected["raw_records_returned"]
+        reconciliation["non_object_records_skipped"] += collected["non_object_records"]
+        reconciliation["overlapping_page_duplicates_removed"] += collected["duplicates_removed"]
+        reconciliation["replaced_block_records"] += collected["replaced_blocks"]["across_pages"]
+        if target_side:
+            target_history.update(page_meta, errors=collected["errors"])
+        else:
+            describe(address, collected, page_meta)
         # Preserve repeated same-page movements when the provider supplies separate rows,
         # while suppressing the same movement fetched again through another address.
         movement_occurrences = {}
+        wanted = {"forward": "out", "backward": "in"}.get(direction)
+        if target_side:
+            wanted = "in" if wanted == "out" else "out"
         for t in collected["items"]:
             t = _one_identity(network, t)
             d = t.get("direction")
@@ -382,15 +386,15 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             if d not in ("in", "out"):
                 reconciliation["malformed_direction_records"] += 1
                 continue
-            if direction == "forward" and d != "out" or direction == "backward" and d != "in":
+            if wanted and d != wanted:
                 reconciliation["direction_filtered_records"] += 1
                 continue
             # Fake tokens and zero-value rows are written into a wallet's history by strangers. Following them fills a trace with
             # wallets that never dealt with the seed, so they are counted and left out, unless this very asset was asked for.
-            if is_noise(t) and not asset:
+            if is_noise(t) and not wanted_asset.by_contract:
                 reconciliation["suspected_spam_records"] += 1
                 continue
-            if asset and t.get("asset") != asset and (t.get("contract") or "") != asset:
+            if not wanted_asset.keeps(t, network):
                 reconciliation["asset_filtered_records"] += 1
                 continue
             amount = _d(t.get("amount"))
@@ -405,6 +409,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             if not other or other == "coinbase" or other in excluded:
                 reconciliation["endpoint_filtered_records"] += 1
                 continue
+            sender, receiver, step = (other, address, nodes.get(other, {}).get("hop", max_hops) + 1) if target_side else (address, other, hop + 1)
+            if target_side and (step > max_hops or is_burn(network, other) or is_end(other, step - 1)):
+                reconciliation["target_side_records"] += 1
+                continue
             movement_identity = _movement_identity(t)
             occurrence = movement_occurrences.get(movement_identity, 0)
             movement_occurrences[movement_identity] = occurrence + 1
@@ -414,19 +422,50 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                 continue
             seen_edges.add(key)
             edge = {"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t.get("tx_hash"), "asset": t.get("asset"),
-                          "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
-                          "direction": "forward" if d == "out" else "backward",
+                          "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": step,
+                          "direction": "forward" if (d == "out") != target_side else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
                           **{k: t[k] for k in ("flags", replaced.FIELD) if t.get(k)},
-                          **{k: t[k] for k in ("token_id", "token_standard") if t.get(k) is not None},
+                          **{k: t[k] for k in ("token_id", "token_standard", "position", "block_hash", "raw_amount", "decimals") if t.get(k) is not None},
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
                           "retrieved_at": page_meta["retrieved_at"]}
-            if direction != "both" and _out_of_order(direction, edge, bounds.get(address)):
-                held.setdefault(address, []).append((edge, address, other))
+            if direction != "both" and _out_of_order(direction, edge, bounds.get(sender)):
+                held.setdefault(sender, []).append((edge, sender, receiver))
             else:
-                include(edge, address, other)
-    if queue:
-        truncated = True
+                include(edge, sender, receiver)
+
+    target_history: dict = {}
+    target_read = asyncio.create_task(_collect_history_pages(
+        adapter, target, page_budget={"remaining": MAX_HISTORY_PAGES_PER_ADDRESS}, deadline=deadline, address_seconds=ADDRESS_TIME_BUDGET_SECONDS,
+        start=window["cursor"])) if target and target != seed and direction != "both" else None
+
+    while queue:
+        address, hop = queue.popleft()
+        if hop >= max_hops:
+            continue
+        if is_end(address, hop):
+            nodes[address]["stopped_at_service"] = True
+            continue
+        if address not in kept and (opened_now >= max_addresses or expanded >= MAX_WALLETS):
+            truncated = True
+            continue  # wallets that an earlier part of this trace opened can come later in the queue
+        expanded += 1
+        opened_now += address not in kept
+        nodes[address]["expanded"] = True
+        read_ahead(address)
+        try:
+            collected = kept[address] if address in kept else await reading.pop(address)
+            if address == seed:
+                wanted_asset.settle(collected["items"], network)
+        except BaseException:
+            for task in [*reading.values(), *([target_read] if target_read else [])]:
+                task.cancel()
+            raise
+        kept[address] = collected
+        take(address, hop, collected)
+    # A target that was not found from the start side, or whose payments can sit on unread pages of a busy sender, is also read from its own side.
+    if target_read:
+        take(target, max_hops, await target_read, target_side=True)
     reconciliation["time_order_records"] = sum(len(rows) for rows in held.values())
     reconciled = sum(value for key, value in reconciliation.items()
                      if key not in {"provider_records_returned", "included_records_missing_transaction_hash"})
@@ -459,7 +498,6 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         elif s == "Historical exposure" and a != seed:
             exposures.append({"address": a, "hop": n["hop"], "exposure": "Historical exposure", "sanctions": s,
                               "labels": [], "path": _path(parent, a)})
-    path_to_target = _path(parent, target) if target and target in nodes else None
     complete_pages = sum(1 for p in history_pages if p["complete_history"] is True
                          and not p["next_page_available"] and not p["truncation_reasons"]
                          and not any(e["address"] == p["address"] for e in errors))
@@ -478,7 +516,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     coverage = {
         "status": "ERROR" if errors and successful_requests == 0 else
                   "PARTIAL" if errors or truncated or partial_pages or unknown_pages else "COMPLETE",
-        "history_requests": sum(p["requests"] for p in history_pages),
+        "history_requests": sum(p["requests"] for p in history_pages) + target_history.get("requests", 0),
         "successful_history_requests": successful_requests,
         "complete_histories": complete_pages,
         "partial_histories": partial_pages,
@@ -492,10 +530,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     }
     result = {
         "network": network, "seed": seed, "direction": direction, "max_hops": max_hops, "generated_at": now_iso(),
-        "filters": {"asset": asset, "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded)},
+        "filters": {"asset": asset, "asset_contracts": wanted_asset.describe(), "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded), "through_services": through_services},
         "nodes": list(nodes.values()), "edges": edges, "exposures": exposures,
-        "target": target, "path_to_target": path_to_target,
-        "target_found": bool(path_to_target),
+        "target": target, "target_history": target_history or None,
         "summary": {"addresses": len(nodes), "transfers": len(edges), "expanded": expanded, "truncated": truncated,
                     "flagged_addresses": sum(1 for n in nodes.values() if n["flagged"]), "sanctions_dataset": dataset,
                     "coverage_status": coverage["status"], "history_requests": coverage["history_requests"],
@@ -510,6 +547,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Edges show value movement only; they do not establish ownership or control.",
             *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
                "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),
+            *([f"The trace ends at {len(ended)} labelled service wallet(s), such as an exchange, a mixer or a bridge. They hold the money of many people, "
+               "so what leaves them is not followed. Choose \"Follow through services\" to do it anyway."] if (ended := [n for n in nodes.values() if n.get("stopped_at_service")]) else []),
             *([f"{reconciliation['time_order_records']} transfer(s) were left out because they "
                + ("left a wallet before the first known arrival of the traced money" if direction == "forward" else
                   "reached a wallet after the last known payment that is traced back")
@@ -517,6 +556,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
     }
+    from app.intel import path_search
+    path_search.apply(result, {target: _path(parent, target)} if target and target in nodes else {}, max_hops)
     result["completeness"] = completeness.check(result, adapter.family)
     from app.intel.destinations import summarise
     result["destinations"] = summarise(result)

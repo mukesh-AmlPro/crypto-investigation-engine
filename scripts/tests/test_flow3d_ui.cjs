@@ -56,8 +56,9 @@ test('CSV export lists visible transfers in time order, neutralises formulas and
   const csv = ctx.fcTransfersCsv('ab'.repeat(32));
   const lines = csv.trim().split('\r\n');
   assert.match(lines[0], /sha256:(ab){32}/);
-  assert.equal(lines[2], 'network,tx_hash,from_address,to_address,asset,amount,timestamp,source,retrieved_at');
-  same(lines.slice(3).map(l => l.split(',')[1]), ['0x01', '0x02', '0x03']);
+  assert.match(lines[2], /^# Coverage: \d+ address histories opened, \d+ of them not read to the beginning/);
+  assert.equal(lines[3], 'network,tx_hash,from_address,to_address,asset,amount,timestamp,source,retrieved_at,token_contract,status');
+  same(lines.slice(4).map(l => l.split(',')[1]), ['0x01', '0x02', '0x03']);
   assert.ok(!csv.includes('0x09'), 'transfers to hidden addresses are left out');
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
   assert.equal(ctx.fcCsvCell('-1'), "'-1");

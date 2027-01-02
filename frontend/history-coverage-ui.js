@@ -58,6 +58,17 @@
       '</section>';
   }
 
+  // Native coins, tokens and payments made inside contracts come from different lists, and each can be cut on its own (S2.16).
+  const STATES = {complete: 'Read to its beginning', partial: 'Only a part was read', unsupported: 'Exists, but this source does not list it', absent: 'This network has none of its own', unknown: 'Unknown: the list did not arrive or says nothing'};
+  const LISTS = {native: 'The network’s own coin', token: 'Tokens and NFTs', internal: 'Coins moved inside contract calls'};
+  function renderLists(lists) {
+    if (!lists || typeof lists !== 'object') return '';
+    return '<div class="tablewrap"><table><thead><tr><th>List</th><th>What was read</th><th>Rows</th><th>Oldest</th><th>Newest</th></tr></thead><tbody>' + Object.keys(LISTS).filter(k => lists[k]).map(k => {
+      const l = lists[k], time = v => v ? new Date(v).toLocaleString() : '—';
+      return '<tr><td>' + LISTS[k] + '</td><td>' + escape(STATES[l.state] || STATES.unknown) + (l.from_block ? ', back to block ' + escape(l.from_block) : '') + '</td><td>' + escape(l.rows) + '</td><td>' + escape(time(l.oldest)) + '</td><td>' + escape(time(l.newest)) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+
   function attach(container, coverage) {
     if (!container || typeof container.insertAdjacentHTML !== 'function') return;
     const previous = typeof container.querySelector === 'function' && container.querySelector('#wPageCoverage');
@@ -69,5 +80,5 @@
     attach(container, response && response.coverage_confidence);
   }
 
-  root.AMLProHistoryCoverage = { render, attach, attachPage };
+  root.AMLProHistoryCoverage = { render, renderLists, attach, attachPage };
 })(globalThis);

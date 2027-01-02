@@ -42,7 +42,7 @@ def test_a_busy_wallet_still_shows_its_first_tokens_and_stablecoins_from_the_nod
             {"items": [item("USDC", usdc, "7000000")], "next_page_params": {"id": 2}}
 
     async def rpc(self, method, params, cache=True):
-        if method == "eth_getBalance":
+        if method in ("eth_getBalance", "eth_blockNumber"):
             return "0x0"
         return {usdt: hex(3000000), usdc: hex(7000000)}[params[0]["to"].lower()]
 
@@ -58,7 +58,7 @@ def test_a_busy_wallet_still_shows_its_first_tokens_and_stablecoins_from_the_nod
 
 def _node(monkeypatch, request, raw):
     async def rpc(self, method, params, cache=True):
-        if method == "eth_getBalance":
+        if method in ("eth_getBalance", "eth_blockNumber"):
             return "0x0"
         value = raw.get(params[0]["to"].lower(), "0x0")
         if value is None:

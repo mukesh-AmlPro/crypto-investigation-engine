@@ -20,7 +20,7 @@ class Chain:
         self.calls += 1
         i = int(cursor or 0)
         chunk = self.rows[i:i + self.size]
-        items = [{"tx_hash": h, "kind": "native", "direction": "in", "amount": "1", "timestamp": "t"} for h in chunk]
+        items = [{"tx_hash": h, "kind": "native", "direction": "in", "amount": "1", "timestamp": "2026-01-01T00:00:00+00:00"} for h in chunk]
         nxt = str(i + self.size) if i + self.size < len(self.rows) else None
         return {"items": items, "next_cursor": nxt}
 

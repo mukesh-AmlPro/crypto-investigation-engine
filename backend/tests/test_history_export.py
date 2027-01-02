@@ -101,13 +101,20 @@ def test_address_limit_per_request():
     assert r.status_code == 422 and r.json()["detail"]["code"] == "too_many_addresses"
 
 
+def read(text: str):
+    """The comment lines at the top of a wallet CSV, and its rows."""
+    lines = text.splitlines(keepends=True)
+    return [x.strip() for x in lines if x.startswith("# ")], list(csv.DictReader(io.StringIO("".join(x for x in lines if not x.startswith("# ")))))
+
+
 def test_csv_export_fields_filters_and_provenance():
     as_user(INVESTIGATOR)
     r = TestClient(app).post("/api/v1/intel/history/export",
                              json=body([GOOD[0]], direction="out", date_from="2026-02-01", date_to="2026-12-31"))
     assert r.status_code == 200, r.text
     assert r.headers["content-type"].startswith("text/csv")
-    rows = list(csv.DictReader(io.StringIO(r.text)))
+    notes, rows = read(r.text)
+    assert notes[1] == "# Filters: 2026-02-01 to 2026-12-31; direction out; assets all." and len(notes) == 3 and GOOD[0] in notes[2]
     assert list(rows[0].keys()) == history_export.FIELDS
     # Pages 2 and 3 only (date filter), outgoing only (direction filter).
     assert {row["tx_hash"] for row in rows} == {f"{GOOD[0]}-tx1-1", f"{GOOD[0]}-tx2-1"}
@@ -148,7 +155,8 @@ def test_partial_history_is_flagged(monkeypatch):
     r = TestClient(app).post("/api/v1/intel/history/export", json=body([GOOD[0]]))
     assert r.status_code == 200
     assert r.headers["X-AMLPro-Partial"] == "true"
-    assert len(list(csv.DictReader(io.StringIO(r.text)))) == 4
+    notes, rows = read(r.text)
+    assert len(rows) == 4 and "NOT COMPLETE: partial" in notes[2]  # said in the file itself, not only in a header of the download (S2.16)
 
 
 def test_large_history_respects_page_cap():

@@ -58,7 +58,7 @@ def test_address_screening_becomes_case_evidence_with_source_time_and_limits():
     assert item["label"] == "Address screening: Official Sanctions Match"
     assert item["reference"] == f"bitcoin:{SANCTIONED} · screening {rid}"
     assert "Result: Official Sanctions Match." in item["description"]
-    assert item["source"].startswith("AMLPro screening (methodology screening-0.1; OFAC list snapshot ")
+    assert item["source"].startswith("AMLPro screening (methodology screening-0.2; OFAC list snapshot ")
     assert "not proof" in item["limitations"] and item["verification_status"] == "unverified"
     with connect() as db:
         screened_at = db.execute("SELECT created_at FROM screening_results WHERE id=?", (rid,)).fetchone()[0]

@@ -38,12 +38,14 @@ function fcCsvCell(v) {
 }
 
 function fcTransfersCsv(digest) {
-  const head = ['network', 'tx_hash', 'from_address', 'to_address', 'asset', 'amount', 'timestamp', 'source', 'retrieved_at'];
+  const head = ['network', 'tx_hash', 'from_address', 'to_address', 'asset', 'amount', 'timestamp', 'source', 'retrieved_at', 'token_contract', 'status'];
+  const opened = [...(FC.cache || new Map()).values()], partial = opened.filter(c => c.next_cursor).length;
   const rows = fcVisibleTx().filter(t => FC.visible && FC.visible.has(tFrom(t)) && FC.visible.has(tTo(t)))
-    .map(t => [tNet(t), t.tx_hash, t.from_address, t.to_address, t.asset, t.amount, t.timestamp, t.source || 'unknown', t.retrieved_at || ''])
+    .map(t => [tNet(t), t.tx_hash, t.from_address, t.to_address, t.asset, t.amount, t.timestamp, t.source || 'unknown', t.retrieved_at || '', t.contract || '', t.status || ''])
     .sort((a, b) => (a[6] || '').localeCompare(b[6] || '') || String(a[1]).localeCompare(String(b[1])));
   return ['# AMLPro fund-flow transfers as shown on the canvas (filters applied). Evidence digest sha256:' + digest,
     '# Fund movement does not establish ownership or control. Imported records require independent verification.',
+    `# Coverage: ${opened.length} address histories opened, ${partial} of them not read to the beginning${partial ? ', so older transfers can be missing' : ''}.`,
     head.join(','), ...rows.map(r => r.map(fcCsvCell).join(','))].join('\r\n') + '\r\n';
 }
 

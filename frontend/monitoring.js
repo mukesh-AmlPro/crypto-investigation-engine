@@ -52,6 +52,13 @@
     }
   }
 
+  // Asked again when the block could no longer be replaced (S6.13.01). The alert stays as it was raised.
+  function chainCheckHtml(c) {
+    if (!c) return '';
+    const text = {GONE: 'This transaction is no longer on the chain. The network replaced its block, so the transfer did not take place.', WAITING: 'This transaction is in no block any more and waits again. The transfer has not taken place yet.',
+      MOVED: `The network replaced the block. This transaction is now in block ${e(c.block)}.`, SAME: 'Checked again later: the transaction is still in the same block.'}[c.state];
+    return text ? `<p class="${c.state === 'SAME' ? 'hint' : ''}">${c.state === 'SAME' ? '' : '<span class="badge b-bad">Changed</span> '}${text} <span class="hint">${e(fmtTime(c.checked_at))}</span></p>` : '';
+  }
   function confirmationSummary(details) {
     const observation = details && typeof details === 'object' ? details.confirmation : null;
     if (!observation || typeof observation !== 'object') return '';
@@ -192,7 +199,7 @@
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${a.details?.check_limit ? `<p class="hint"><strong>Incomplete check:</strong> ${e(a.details.check_limit)}</p>` : ''}${chainCheckHtml(a.details?.chain_check)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
