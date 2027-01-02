@@ -235,15 +235,21 @@ function formatTraceSampleValue(v) {
   return amount + ' terminal-transfer sample / ' + denominator + weight + (detail ? ' · ' + detail : '');
 }
 // S7.16: direct exposure percentages, one category per transfer, per direction and asset
-function exposureBreakdownHtml(b) {
+function exposureBreakdownHtml(b, network) {
   if (!b) return '';
+  const transfersHtml = s => {
+    const named = Object.entries(s.by_category).filter(([c, v]) => c !== 'unknown' && (v.transactions || []).length);
+    if (!network || !named.length) return '';
+    return '<details><summary class="hint">Transfers behind these shares</summary>' + named.map(([c, v]) => `<p class="hint"><b>${esc(c)}</b>: ${v.transactions.map(h => txLink(network, h)).join(', ')}` +
+      `${v.transfers > v.transactions.length ? ` and others (${esc(v.transfers)} transfers in all)` : ''}</p>`).join('') + '</details>';
+  };
   const rows = [];
   for (const [side, label] of [['source_of_funds', 'Source (in)'], ['use_of_funds', 'Use (out)']]) {
     for (const [asset, s] of Object.entries(b[side] || {})) {
       const cats = Object.entries(s.by_category).sort((x, y) => y[1].value - x[1].value)
         .map(([c, v]) => `${esc(c)} ${v.share_pct === null ? '—' : esc(v.share_pct) + '%'}` +
           (v.by_entity ? ' <span class="hint">(' + Object.entries(v.by_entity).slice(0, 3).map(([n, x]) => `${esc(n)} ${esc(x.share_pct)}%`).join(', ') + ')</span>' : '')).join(' · ');
-      rows.push([esc(label), esc(asset), esc(s.total) + ` <span class="hint">(${esc(s.transfers)} transfers)</span>`, cats]);
+      rows.push([esc(label), esc(asset), esc(s.total) + ` <span class="hint">(${esc(s.transfers)} transfers)</span>`, cats + transfersHtml(s)]);
     }
   }
   if (!rows.length) return '';
@@ -414,7 +420,7 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) + recipientCheckHtml() + fundModelsHtml() +
+    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown, p.network) + workspaceTierHtml(p.workspace_risk_tier) + recipientCheckHtml() + fundModelsHtml() +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
@@ -433,7 +439,9 @@ function renderWallet(p) {
       output.innerHTML = `<p class="hint">${esc(r.amount)} ${esc(r.asset)} sent ${esc(fmtTime(r.timestamp))}</p>` + identity +
         table(['Model', 'Source', 'Amount', 'Share'], Object.entries(r.models).flatMap(([m, parts]) => parts.map((x, i) => [i ? '' : esc(NAME[m] || m),
           x.source.startsWith('not covered') ? `<i>${esc(x.source)}</i>` : addrLink(p.network, x.source), esc(x.amount), esc(x.share_pct) + '%']))) +
-        `<p class="hint">${esc(r.note)}</p>`; }
+        `<p class="hint">${esc(r.note)}</p>` + ((r.any_contact || []).length ? `<details><summary class="hint">Any contact: ${r.any_contact.length} sender${r.any_contact.length === 1 ? '' : 's'} had paid in before</summary>` +
+          table(['Sender', 'Received before'], r.any_contact.slice(0, 50).map(x => [addrLink(p.network, x.source), esc(x.received_before) + ' ' + esc(r.asset)])) +
+          `<p class="hint">${esc(r.any_contact_note)}</p></details>` : '') + (r.methodology ? `<p class="hint">Rules: ${esc(r.methodology)}</p>` : ''); }
     catch (err) { notify(err.message, 'error'); }
     finally { b.disabled = false; }
   });
@@ -510,7 +518,7 @@ function renderWallet(p) {
   // Behaviour
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} seen`; $('wBehBadge').className = 'badge';
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` + (b.ordinary_note ? `<p class="hint">${esc(b.ordinary_note)}</p>` : '') +
-    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${b.ordinary_percent?.[i.id] != null ? `<p><b>How common:</b> also seen on ${esc(b.ordinary_percent[i.id])} of 100 ordinary active ${esc(b.ordinary_network)} wallets.</p>` : ''}${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : i.unknown ? '? ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${b.ordinary_percent?.[i.id] != null ? `<p><b>How common:</b> also seen on ${esc(b.ordinary_percent[i.id])} of 100 ordinary active ${esc(b.ordinary_network)} wallets.</p>` : ''}${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
   // S7.15: behavioural profile (context, not a score)
   const dp = p.behaviour_profile;
   if (dp && !dp.status) $('wBehaviour').insertAdjacentHTML('afterbegin', `<p class="hint"><b>Profile:</b> ${esc(dp.counterparties)} counterparties ` +
@@ -860,6 +868,13 @@ function renderTransactionAssistant(assistant) {
       '<p class="hint">No transaction explanation is available because the provider response did not contain sufficient network and transaction evidence.</p>') +
     (assistant?.data_gaps || []).map(gap => `<p class="hint">Data limitation: ${esc(gap)}</p>`).join('');
 }
+// The plain fields of the record, so it can be compared with an explorer line by line (S4.1).
+function txFieldsHtml(d) {
+  if (!d) return '';
+  const rows = [['Nonce', d.nonce], ['Transaction type', d.type], ['Position in block', d.position], ['Gas limit', d.gas_limit], ['Gas used', d.gas_used], ['Input data', d.input_bytes == null ? null : d.input_bytes + ' bytes'],
+    ['Event logs', d.log_count], ['Block hash', d.block_hash]];
+  return '<details style="grid-column:1/-1"><summary class="hint">Technical fields</summary><div class="kv">' + rows.map(([k, v]) => `<div><small>${esc(k)}</small><b style="overflow-wrap:anywhere">${esc(v ?? 'not given by the source')}</b></div>`).join('') + '</div></details>';
+}
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   if (typeof txReplaceClear === 'function') txReplaceClear();
@@ -893,6 +908,7 @@ async function investigateTx(network, hash) {
       ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],
       ['Source', t.source]];
     $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
+      (t.attempted_transfer ? `<div style="grid-column:1/-1"><small>Attempted, not moved</small><b>${esc(t.attempted_transfer.amount)} ${esc(t.attempted_transfer.asset)} to ${addrLink(network, t.attempted_transfer.to_address)}. The transaction failed, so nothing arrived.</b></div>` : '') + txFieldsHtml(t.details) +
       (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
     $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type', 'Token standard / ID'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind), esc(nftIdentityLabel(x))])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
@@ -1276,7 +1292,7 @@ $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();
   const body = {network: $('trNetwork').value, seed: $('trSeed').value.trim(), direction: $('trDir').value, max_hops: Number($('trHops').value),
     max_addresses: Number($('trMax').value), asset: $('trAsset').value.trim() || null, min_amount: $('trMin').value.trim() || null,
-    date_from: $('trFrom').value || null, date_to: $('trTo').value ? $('trTo').value + 'T23:59:59' : null, target: $('trTarget').value.trim() || null};
+    date_from: $('trFrom').value || null, date_to: $('trTo').value ? $('trTo').value + 'T23:59:59' : null, target: $('trTarget').value.trim() || null, through_services: Boolean($('trThrough')?.checked)};
   $('trGo').disabled = true; msg($('traceMessage'), 'Tracing… each hop queries the source, this can take up to a minute.', '');
   try {
     const t = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)});

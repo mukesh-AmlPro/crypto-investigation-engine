@@ -21,6 +21,7 @@ from app.intel import completeness, history_window, received_check, sanctions
 from app.intel.burn_addresses import is_burn
 from app.intel.forensic_report import _time
 from app.intel.labels import labels_for, norm
+from app.intel.path_confidence import POOLED
 from app.intel.poisoning import is_noise
 from app.intel.risk import HIGH_RISK_CATEGORIES
 
@@ -218,8 +219,10 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
 async def trace(network: str, seed: str, *, direction: str = "forward", max_hops: int = 2, max_addresses: int = 25,
                 asset: str | None = None, min_amount: str | None = None, date_from: str | None = None,
                 date_to: str | None = None, exclude: list[str] | None = None, target: str | None = None,
-                tenant_id: str = "default", hypotheses: bool = False) -> dict:
-    """hypotheses: also work out how much of the traced money can have reached each destination (S3.13.01)."""
+                tenant_id: str = "default", hypotheses: bool = False, through_services: bool = False) -> dict:
+    """hypotheses: also work out how much of the traced money can have reached each destination (S3.13.01).
+    through_services: follow money through labelled exchanges, mixers, bridges and other shared wallets too. They pool the money of many people,
+    so what leaves them is not the traced money; a one-way trace ends there unless this is asked for (S3.15.02)."""
     if direction not in ("forward", "backward", "both"):
         raise ValueError("direction must be forward, backward or both")
     max_hops = max(1, min(max_hops, 5))
@@ -293,9 +296,19 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     reading: dict[str, asyncio.Task] = {}
     window = await history_window.start(adapter, date_to)
 
+    pooled: dict[str, bool] = {}
+
+    def is_end(a: str, hop: int) -> bool:
+        if direction == "both" or through_services or hop == 0:
+            return False
+        if a not in pooled:
+            with connect() as db:
+                pooled[a] = any(x.get("category") in POOLED for x in labels_for(db, network, [a], tenant_id).get(a, []))
+        return pooled[a]
+
     def read_ahead(first: str) -> None:
         """Read the next wallets of the queue at the same time. They are used in queue order, so the result is the same as one by one."""
-        ahead = [a for a, h in queue if h < max_hops][: max(0, min(PARALLEL_HISTORIES - 1, max_addresses - expanded))]
+        ahead = [a for a, h in queue if h < max_hops and not is_end(a, h)][: max(0, min(PARALLEL_HISTORIES - 1, max_addresses - expanded))]
         for a in [first, *(x for x in ahead if x != first)]:
             if a not in reading and (a == first or page_budget["remaining"] >= MAX_HISTORY_PAGES_PER_ADDRESS * (
                     1 + sum(not t.done() for t in reading.values()))):
@@ -305,6 +318,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     while queue:
         address, hop = queue.popleft()
         if hop >= max_hops:
+            continue
+        if is_end(address, hop):
+            nodes[address]["stopped_at_service"] = True
             continue
         if expanded >= max_addresses:
             truncated = True
@@ -492,7 +508,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     }
     result = {
         "network": network, "seed": seed, "direction": direction, "max_hops": max_hops, "generated_at": now_iso(),
-        "filters": {"asset": asset, "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded)},
+        "filters": {"asset": asset, "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded), "through_services": through_services},
         "nodes": list(nodes.values()), "edges": edges, "exposures": exposures,
         "target": target, "path_to_target": path_to_target,
         "target_found": bool(path_to_target),
@@ -510,6 +526,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Edges show value movement only; they do not establish ownership or control.",
             *([f"{reconciliation['suspected_spam_records']} suspected spam record(s) (fake token, zero value or dust) were left "
                "out. They are listed on the wallet page; name an asset to include its records."] if reconciliation["suspected_spam_records"] else []),
+            *([f"The trace ends at {len(ended)} labelled service wallet(s), such as an exchange, a mixer or a bridge. They hold the money of many people, "
+               "so what leaves them is not followed. Choose \"Follow through services\" to do it anyway."] if (ended := [n for n in nodes.values() if n.get("stopped_at_service")]) else []),
             *([f"{reconciliation['time_order_records']} transfer(s) were left out because they "
                + ("left a wallet before the first known arrival of the traced money" if direction == "forward" else
                   "reached a wallet after the last known payment that is traced back")

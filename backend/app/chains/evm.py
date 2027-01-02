@@ -217,6 +217,21 @@ TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
 
 
+def _whole(value) -> int | None:
+    try:
+        return None if value in (None, "") else int(value, 16) if isinstance(value, str) and value.startswith("0x") else int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _details(tx: dict, receipt: dict, logs) -> dict:
+    """The plain fields of a transaction record, so it can be compared with an explorer line by line (S4.1). None: the node did not say."""
+    data = tx.get("input") if isinstance(tx.get("input"), str) else None
+    return {"nonce": _whole(tx.get("nonce")), "type": _whole(tx.get("type")), "position": _whole(tx.get("transactionIndex")), "gas_limit": _whole(tx.get("gas")),
+            "gas_used": _whole(receipt.get("gasUsed")), "input_bytes": None if data is None else max(0, len(data) // 2 - 1),
+            "block_hash": receipt.get("blockHash") or tx.get("blockHash"), "log_count": len(logs) if receipt and isinstance(logs, list) else None}
+
+
 def l1_data_fee(receipt: dict) -> int | None:
     """Networks built on the OP stack charge a second fee for writing the transaction to the main chain. It is not part of gasUsed x price;
     the receipt names it. None when the receipt has no such field."""
@@ -610,10 +625,14 @@ class EVMChain(ChainAdapter):
         common = dict(timestamp=tx.get("timestamp"), block=int(block_no) if block_no is not None else None,
                       status=status, source="Blockscout")
         sender, receiver = (tx.get("from") or {}).get("hash"), (tx.get("to") or {}).get("hash")
-        transfers = []
+        transfers, attempted = [], None
         if int(tx.get("value") or 0):
-            transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver,
-                                      amount=scaled(int(tx["value"]), 18), asset=self.symbol, fee=fee, **common))
+            amount = scaled(int(tx["value"]), 18)
+            if status == "failed":
+                attempted = {"from_address": sender, "to_address": receiver, "amount": amount, "asset": self.symbol}
+            else:
+                transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver or (tx.get("created_contract") or {}).get("hash"),
+                                          amount=amount, asset=self.symbol, fee=fee, **common))
         rows, truncated = tx.get("token_transfers") or [], False
         if tx.get("token_transfers_overflow"):  # the transaction record holds only its first ten; the rest are on their own pages
             rows, truncated = await self._blockscout_token_transfers(url, key, rows)
@@ -643,7 +662,10 @@ class EVMChain(ChainAdapter):
         raw_input = tx.get("raw_input") or "0x"
         result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=status, fee=fee,
                                 transfers=transfers, url=url,
-                                extra={"from": sender, "to": receiver, "contract_interaction": raw_input != "0x",
+                                extra={"from": sender, "to": receiver, "attempted_transfer": attempted,
+                                       "details": {"nonce": tx.get("nonce"), "type": tx.get("type"), "position": tx.get("position"), "gas_limit": _whole(tx.get("gas_limit")),
+                                                   "gas_used": _whole(tx.get("gas_used")), "input_bytes": max(0, len(raw_input) // 2 - 1), "block_hash": tx.get("block_hash"), "log_count": None},
+                                       "contract_interaction": raw_input != "0x",
                                        "method_id": raw_input[:10] if raw_input != "0x" else None,
                                        "contract_created": (tx.get("created_contract") or {}).get("hash")})
         result["source"] = "Blockscout"
@@ -693,10 +715,14 @@ class EVMChain(ChainAdapter):
         if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
             fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16) + (l1_data_fee(receipt) or 0), 18)
         common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name())
-        transfers = []
+        transfers, attempted = [], None
         if int(tx.get("value", "0x0"), 16):
-            transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
-                                      amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
+            amount = scaled(int(tx["value"], 16), 18)
+            if status == "failed":  # a failed transaction moves nothing; what it tried to send is named apart (S4.1)
+                attempted = {"from_address": tx.get("from"), "to_address": tx.get("to"), "amount": amount, "asset": self.symbol}
+            else:
+                transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to") or receipt.get("contractAddress"),
+                                          amount=amount, asset=self.symbol, fee=fee, **common))
         logs = receipt.get("logs") or []
         wraps = []  # wrapped coins are created and destroyed with their own events, which explorers show as transfers from or to 0x0
         bridge = decode_hyperlane_message_logs(logs if status == "success" else [])
@@ -743,7 +769,8 @@ class EVMChain(ChainAdapter):
                                           asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={**({"unmined": evm_tx_fields(tx)} if block_no is None else {}),
-                                                       "from": tx.get("from"), "to": tx.get("to"),
+                                                       "from": tx.get("from"), "to": tx.get("to"), "attempted_transfer": attempted,
+                                                       "details": _details(tx, receipt, logs),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress"), "wrap_events": wraps,

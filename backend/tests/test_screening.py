@@ -15,6 +15,10 @@ from app.main import app
 SANCTIONED, SCAMMER, REPORTED, CLEAN, PEER, BROKEN = "tb1-sanctioned", "tb1-scammer", "tb1-reported", "tb1-clean", "tb1-peer", "tb1-broken"
 
 
+UNAVAILABLE = "0f" * 32  # the source does not answer for this one
+ANOTHER = "1e" * 32  # the source answers with a different transaction
+REFUSED = "bad0" * 16  # a transaction id of the right form that the source refuses
+
 class Fake(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin", "Bitcoin", "BTC", 8, "UTXO"
     sources = [{"name": "TEST FIXTURE", "url": "test://", "type": "test", "notes": "test"}]
@@ -33,11 +37,11 @@ class Fake(ChainAdapter):
                                              for h, f, t, a in rows], complete=True)
 
     async def transaction(self, tx_hash):
-        if tx_hash == "unavailable-transaction":
+        if tx_hash == UNAVAILABLE:
             raise ChainError("TEST FIXTURE provider outage")
-        if tx_hash == "malformed-transaction":
+        if tx_hash == REFUSED:
             raise ValueError("TEST FIXTURE invalid transaction hash")
-        return self.tx_result(tx_hash, transfers=[
+        return self.tx_result("2d" * 32 if tx_hash == ANOTHER else tx_hash, transfers=[
             transfer("bitcoin", tx_hash, from_address=CLEAN, to_address=SANCTIONED,
                      amount="1", asset="BTC", source="TEST FIXTURE"),
             transfer("bitcoin", tx_hash, from_address=SCAMMER, to_address=REPORTED,
@@ -225,7 +229,7 @@ def test_address_screening_charges_each_unique_wallet_and_releases_provider_fail
 
 def test_transaction_screening_releases_quota_when_provider_fails():
     response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
-        "network": "bitcoin", "tx_hash": "unavailable-transaction"
+        "network": "bitcoin", "tx_hash": UNAVAILABLE
     })
     assert response.status_code == 502
     with connect() as db:
@@ -272,7 +276,7 @@ def test_address_screening_batch_rolls_back_reservations_when_quota_is_insuffici
 
 def test_transaction_screening_releases_quota_for_invalid_hash():
     response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
-        "network": "bitcoin", "tx_hash": "malformed-transaction"
+        "network": "bitcoin", "tx_hash": REFUSED
     })
     assert response.status_code == 422
     with connect() as db:
@@ -295,7 +299,7 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
             )
 
     monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: TopLevelOnlyAdapter())
-    response = TestClient(app).get("/api/v1/intel/tx/bitcoin/test-transaction-hash-002")
+    response = TestClient(app).get("/api/v1/intel/tx/bitcoin/" + "a2" * 32)
     assert response.status_code == 200, response.text
     payload = response.json()
     assert {item["address"] for item in payload["parties"]} == {CLEAN, SANCTIONED}
@@ -303,7 +307,7 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
     assert payload["risk"]["band"] == "Critical"
     assert [item["address"] for item in payload["risk"]["flagged_parties"]] == [SANCTIONED]
     assert payload["assistant"]["status"] == "ok"
-    assert payload["assistant"]["evidence"][0]["tx_hash"] == "test-transaction-hash-002"
+    assert payload["assistant"]["evidence"][0]["tx_hash"] == "a2" * 32
     assert payload["assistant"]["evidence"][0]["source"] == "TEST FIXTURE"
     assert payload["assistant"]["findings"][0]["evidence_ids"] == ["E1"]
     with connect() as db:
@@ -316,7 +320,7 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
 def test_transaction_investigation_releases_quota_when_provider_fails(monkeypatch):
     monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
     response = TestClient(app).get(
-        "/api/v1/intel/tx/bitcoin/unavailable-transaction"
+        "/api/v1/intel/tx/bitcoin/" + UNAVAILABLE
     )
     assert response.status_code == 502
     with connect() as db:
@@ -326,10 +330,23 @@ def test_transaction_investigation_releases_quota_when_provider_fails(monkeypatc
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
 
 
+def test_an_answer_for_another_transaction_is_refused_and_costs_nothing(monkeypatch):
+    """S2.7: both routes compare the id of the answer with the id that was asked for."""
+    from app.chains import routes as chain_routes
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
+    monkeypatch.setattr(chain_routes, "get_adapter", lambda network: Fake())
+    for url in ("/api/v1/intel/tx/bitcoin/", "/api/v1/chains/bitcoin/tx/"):
+        response = TestClient(app).get(url + ANOTHER)
+        assert response.status_code == 502 and "another transaction" in response.text, url
+    assert TestClient(app).get("/api/v1/chains/bitcoin/tx/nonsense-nonsense-nonsense").status_code == 422
+    with connect() as db:
+        assert {r["status"] for r in db.execute("SELECT status FROM search_usage WHERE user_id='admin-1'")} == {"released"}
+
+
 def test_transaction_investigation_releases_quota_for_invalid_hash(monkeypatch):
     monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
     response = TestClient(app).get(
-        "/api/v1/intel/tx/bitcoin/malformed-transaction"
+        "/api/v1/intel/tx/bitcoin/" + REFUSED
     )
     assert response.status_code == 422
     with connect() as db:
@@ -451,7 +468,7 @@ def test_source_and_use_of_funds_by_category_only_when_transactions_were_read(mo
     assert source["total"] == 4.0 and source["transfers"] == 2
     assert source["by_category"]["scam"]["share_pct"] == 75.0 and source["by_category"]["unknown"]["share_pct"] == 25.0
     assert source["unknown_share_pct"] == 25.0
-    assert use["by_category"] == {"sanctioned": {"value": 2.0, "transfers": 1, "share_pct": 100.0}}
+    assert use["by_category"] == {"sanctioned": {"value": 2.0, "value_exact": "2", "transfers": 1, "transactions": ["a3"], "share_pct": 100.0}}
     assert flows["exchange_reduces_risk"] is False and "not clean" in flows["note"]
     # The breakdown explains the result; it does not change the status rule.
     assert result["status"] == "High-Risk Exposure"

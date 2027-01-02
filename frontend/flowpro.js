@@ -55,6 +55,7 @@ function fcPathType(steps, target) {
   const tnode = FC.nodes.get(target), verified = (tnode.labels || []).filter(l => FCP_VERIFIED.has(l.classification));
   let type;
   if (directed && steps.length === 1) type = 'Direct transfer';
+  else if (directed && !fcOrderPossible(steps)) return {type: 'Impossible order: a later step happened before the money arrived', directed: false, verified};
   else if (directed) type = 'Indirect exposure (directed flow)';
   else if (steps.length === 2 && steps[0].forward !== steps[1].forward) type = 'Shared counterparty';
   else type = 'Inferred relationship (direction changes)';
@@ -75,10 +76,25 @@ function fcFindPaths(fromId, toId, maxHops = 6, limit = 40) {
     if (steps.length >= maxHops) continue;
     for (const s of out.get(at) || []) if (!seen.has(s.to)) stack.push([s.to, steps.concat([{from: at, ...s}]), new Set(seen).add(s.to)]);
   }
-  return paths.map(steps => {
+  const more = stack.length > 0 || paths.length > limit;  // a limit ended the search, so there can be routes that are not listed
+  const ranked = paths.map(steps => {
     const info = fcPathType(steps, toId), minTx = Math.min(...steps.map(s => s.edge.txs.length));
     return {steps, ...info, hops: steps.length, minTx, score: [info.directed ? 0 : 1, steps.length, -minTx]};
   }).sort((a, b) => a.score[0] - b.score[0] || a.score[1] - b.score[1] || a.score[2] - b.score[2]).slice(0, limit);
+  ranked.more = more;
+  return ranked;
+}
+// Can the transfers of these steps follow one another in time? The earliest fitting transfer of each step is taken. A step with an undated transfer stays possible.
+function fcOrderPossible(steps) {
+  let at = -Infinity;
+  for (const s of steps) {
+    const times = s.edge.txs.map(t => Date.parse(t.timestamp || ''));
+    if (times.some(x => !Number.isFinite(x))) continue;
+    const next = Math.min(...times.filter(x => x >= at));
+    if (!Number.isFinite(next)) return false;
+    at = next;
+  }
+  return true;
 }
 
 function fcRankPaths(targetId) {
@@ -88,7 +104,7 @@ function fcRankPaths(targetId) {
   const p = $('fcPanel'); p.classList.remove('hidden');
   FC.rankedPaths = paths;
   const t = FC.nodes.get(targetId);
-  p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">Paths: root → ${escapeHtml(fcTitle(t))}</h2><small>${paths.length} path(s) on the canvas within ${maxHops} hops, using the current filters</small></div><button class="btn secondary" data-fc="close">✕</button></div>` +
+  p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">Paths: root → ${escapeHtml(fcTitle(t))}</h2><small>${paths.length} path(s) on the canvas within ${maxHops} hops, using the current filters${paths.more ? '. More routes exist than are listed: the search stopped at its limit, so use filters or fewer hops' : ''}</small></div><button class="btn secondary" data-fc="close">✕</button></div>` +
     (paths.length ? paths.map((r, i) => `<div class="card" style="padding:10px;margin-bottom:8px"><div class="sectionhead"><b>#${i + 1} · ${escapeHtml(r.type)}</b><button class="btn secondary" type="button" data-fcpath="${i}">Highlight</button></div>` +
       `<p class="hint">${r.hops} hop(s) · weakest step has ${r.minTx} transfer(s)${r.verified.length ? ' · target has verified attribution: ' + escapeHtml(r.verified.map(l => l.label + ' (' + l.classification + ')').join(', ')) : ''}</p>` +
       r.steps.map(s => { const a = FC.nodes.get(s.from), b = FC.nodes.get(s.to), txs = s.edge.txs.slice(0, 3);

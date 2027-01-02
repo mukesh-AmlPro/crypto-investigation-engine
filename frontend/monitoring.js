@@ -192,7 +192,7 @@
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${behaviourExplanation(a)}${a.details?.check_limit ? `<p class="hint"><strong>Incomplete check:</strong> ${e(a.details.check_limit)}</p>` : ''}${confirmationSummary(a.details)}<details><summary class="hint">History and details</summary>${lifecycle(a)}<pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), alertTransaction(a),
       e(a.status) + escalationBadge(a) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),

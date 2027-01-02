@@ -38,7 +38,7 @@ def check(trace: dict, family: str = "") -> dict:
                          [seed], "Run a forward (outgoing) trace from the seed wallet.", "important"))
 
     checked.append("unresolved_intermediate")
-    stuck = [n["address"] for n in nodes if not n.get("expanded") and n.get("hop", 0) < max_hops]
+    stuck = [n["address"] for n in nodes if not n.get("expanded") and n.get("hop", 0) < max_hops and not n.get("stopped_at_service")]
     errored = [n["address"] for n in nodes if n.get("error")]
     if stuck or errored:
         gaps.append(_gap("unresolved_intermediate", "Intermediate wallets not examined",

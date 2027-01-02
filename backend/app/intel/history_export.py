@@ -278,8 +278,23 @@ def _meta(req: HistoryRequest, adapter, wallets: list[dict], duplicates: list[st
 
 # ------------------------------------------------------------------ file builders
 
-def build_csv(wallets: list[dict]) -> bytes:
+def coverage_lines(meta: dict, wallets: list[dict]) -> list[str]:
+    """What the file holds and what it does not, as comment lines in the file itself, because a header of the download is lost when it is passed on."""
+    def one(text) -> str:
+        return " ".join(str(text or "").split())
+    lines = [f"# AMLPro wallet history. Network: {one(meta['network_name'])}. Extracted {one(meta['extracted_at'])} UTC.",
+             f"# Filters: {meta['date_range']['from'] or 'start'} to {meta['date_range']['to'] or 'latest retrieved'}; direction {one(meta['direction'])}; assets {one(', '.join(meta['assets'])) or 'all'}."]
+    for w in wallets:
+        whole = w["status"] not in ("partial", "error") and not w.get("more_available")
+        lines.append(f"# Coverage of {one(w['address'])}: {'the full history that the source lists' if whole else 'NOT COMPLETE: ' + one(w['status'])}; {w['transfers_exported']} of {w['transfers_retrieved']} retrieved transfers are in this file."
+                     + (f" {one(' | '.join(w['limitations']))}" if w.get("limitations") else ""))
+    return lines
+
+
+def build_csv(wallets: list[dict], meta: dict | None = None) -> bytes:
     out = io.StringIO()
+    for line in coverage_lines(meta, wallets) if meta else []:
+        out.write(line + "\r\n")
     w = csv.DictWriter(out, fieldnames=FIELDS, extrasaction="ignore")
     w.writeheader()
     for wallet in wallets:
@@ -432,7 +447,7 @@ async def export(req: ExportRequest, user=Depends(download_user)):
                 "errors": [{"address": w["address"], "error": w["history_error"]} for w in wallets]})
         meta = _meta(req, adapter, wallets, duplicates, user)
         if req.format == "csv":
-            body, media = build_csv(wallets), "text/csv"
+            body, media = build_csv(wallets, meta), "text/csv"
         elif req.format == "xlsx":
             body, media = build_xlsx(meta, wallets), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         else:

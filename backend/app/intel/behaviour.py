@@ -106,7 +106,8 @@ def _findings(indicators: list[dict]) -> list[dict]:
     return findings
 
 
-def analyse(transfers: list[dict], address: str, family: str = "", network: str = "") -> dict:
+def analyse(transfers: list[dict], address: str, family: str = "", network: str = "", complete: bool | None = None) -> dict:
+    """complete: was the whole history read? Without that, a missing gap says nothing about a quiet time (S7.15.08)."""
     shares, shares_note, shares_from = ordinary(network)
     if family and family != "UTXO":  # the rule reads change outputs, which account-based networks do not have
         shares = {rule: share for rule, share in shares.items() if rule != "peel_chain_like"}
@@ -185,7 +186,11 @@ def analyse(transfers: list[dict], address: str, family: str = "", network: str 
             gaps.append({"dormant_from": a["timestamp"], "reactivated_at": b["timestamp"], "days": (tb - ta).days,
                          "prior_activity_tx": a.get("tx_hash"), "reactivation_tx": b.get("tx_hash")})
     indicators.append(_ind("dormant_activation", "Dormant wallet re-activated", bool(gaps),
-                           "A gap of >=180 days between consecutive transfers in the sample.", f"{len(gaps)} dormancy gaps", period, gaps))
+                           "A gap of >=180 days between consecutive transfers in the sample.",
+                           f"{len(gaps)} dormancy gaps" if gaps or (complete is True and len(rows) > 1) else
+                           "unknown: fewer than two dated transfers" if len(rows) < 2 else "unknown: only a part of the history was read", period, gaps))
+    if not gaps and not (complete is True and len(rows) > 1):
+        indicators[-1]["unknown"] = True
 
     # 6 Unusual frequency: >=20 transfers within any 24h window.
     peak, peak_start, peak_start_index = 0, None, 0

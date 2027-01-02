@@ -435,3 +435,35 @@ def detect(address: str) -> list[str]:
         except Exception:
             continue
     return matches
+
+
+# ------------------------------------------------------------------ transaction ids (S2.7)
+_HEX_ID = re.compile(r"(?:0x)?[0-9a-fA-F]{64}")
+_BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+_TX_SHAPES = {"solana": re.compile(f"[{_BASE58}]{{64,90}}"), "sui": re.compile(f"[{_BASE58}]{{40,46}}"),
+              **{n: re.compile(r"[0-9a-fA-F]{64}") for n in ("bitcoin", "litecoin", "bitcoin-cash", "dogecoin", "cardano", "tron", "xrp-ledger", "stellar", "cosmos")}}
+
+
+def tx_hash_ok(network: str, tx_hash: str) -> bool:
+    """Has this text the form of a transaction id of the network? Asked before any provider is."""
+    from app.chains.registry import describe
+    text = str(tx_hash or "").strip()
+    if network in _TX_SHAPES:
+        return bool(_TX_SHAPES[network].fullmatch(text.removeprefix("0x") if network == "tron" else text))
+    try:
+        family = (describe(network) or {}).get("family")
+    except Exception:
+        family = None
+    if family == "EVM":
+        return bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", text))
+    # TON, NEAR, Algorand, Aptos: several forms are in use (base64, base32, a version number), so only the characters and the length.
+    return bool(re.fullmatch(r"[A-Za-z0-9+/=_.@:-]{1,130}" if network == "aptos" else r"[A-Za-z0-9+/=_.@:-]{20,130}", text))
+
+
+def same_transaction(asked: str, answered) -> bool:
+    """False only when both ids have the same form and differ. Some networks name one transaction in two ways, and that is no mistake."""
+    a, b = str(asked or "").strip(), str(answered or "").strip()
+    if _HEX_ID.fullmatch(a) and _HEX_ID.fullmatch(b):
+        return a.lower().removeprefix("0x") == b.lower().removeprefix("0x")
+    base58 = re.compile(f"[{_BASE58}]{{64,90}}")
+    return a == b or not (base58.fullmatch(a) and base58.fullmatch(b))

@@ -14,7 +14,7 @@ from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains.base import ChainError, current_provider_call_budget, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
-from app.chains.validation import InvalidAddress
+from app.chains.validation import InvalidAddress, same_transaction, tx_hash_ok
 from app.db import connect
 from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
@@ -432,15 +432,7 @@ def issuer_freeze_status(user=Depends(get_current_user)):
 
 def tx_hash_format_ok(network: str, tx_hash: str) -> bool:
     """Shape check before any provider call (a malformed hash used to reach the RPC and come back as a 502)."""
-    from app.chains.registry import describe
-    try:
-        family = (describe(network) or {}).get("family")
-    except Exception:
-        family = None
-    if family == "EVM":
-        return bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash))
-    # Other families use hex, base58, base32, base64 or "shard@time" ids (Hedera): check only charset and length.
-    return bool(re.fullmatch(r"[A-Za-z0-9+/=_.@:-]{20,130}", tx_hash))
+    return tx_hash_ok(network, tx_hash)
 
 
 @router.get("/tx/{network}/{tx_hash}")
@@ -452,6 +444,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     reservation = reserve_search(user, "transaction_searches")
     try:
         tx = await _guard(get_adapter(network).transaction(tx_hash))
+        if not same_transaction(tx_hash, tx.get("tx_hash")):
+            raise HTTPException(status_code=502, detail="The source answered with another transaction, so its answer is not shown. Try again later.")
     except Exception:
         finish_search(reservation, False)
         raise
@@ -598,6 +592,7 @@ class TraceIn(BaseModel):
     date_to: str | None = Field(default=None, max_length=40)
     exclude: list[str] = Field(default_factory=list, max_length=50)
     target: str | None = Field(default=None, max_length=130)
+    through_services: bool = False
 
 
 @router.post("/trace")
@@ -608,7 +603,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     try:
         result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
                                         max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
-                                        date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
+                                        date_from=payload.date_from, date_to=payload.date_to, through_services=payload.through_services, exclude=payload.exclude,
                                         target=payload.target, tenant_id=user.get("tenant_id", "default"), hypotheses=True))
     except Exception:
         finish_search(reservation, False)

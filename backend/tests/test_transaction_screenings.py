@@ -133,7 +133,7 @@ def test_saved_records_are_append_only():
 
 
 def test_failed_lookup_is_not_saved():
-    r = client.post("/api/v1/intel/screen/transaction", json={"network": "bitcoin", "tx_hash": "unavailable-transaction"})
+    r = client.post("/api/v1/intel/screen/transaction", json={"network": "bitcoin", "tx_hash": "0f" * 32})
     assert r.status_code == 502
     assert history()["items"] == []
 

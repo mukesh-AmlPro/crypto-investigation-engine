@@ -14,11 +14,12 @@ function canvas(infos = {}, options = {}) {
   const FC = {net: 'eth', nodes: new Map(), tx: new Map(), cache: new Map(), expanded: new Map()};
   const code = cut(flow, 'const FC_BAD_CATEGORIES', 'const FC_COLOURS') + cut(flow, 'const fcNum', '// ------------------------------------------------------------------ state') +
     cut(flow, 'function fcAddTransfers', '// EVM addresses are') + cut(flow, 'function fcTransfer(', 'function fcEvidenceGaps') +
-    cut(flow, '// Which counterparties an expansion adds', 'async function fcExpand(');
-  const make = new Function('FC', 'fcInfo', 'fcOptFilter', 'fcEnsureNode', 'escapeHtml', 'short', 'fcAddr', code + '; return {fcRankCounterparties, fcExpansionPlan, fcApplyExpansion, fcExpansionHtml};');
+    cut(flow, 'function fcRiskOk(', 'function fcVisibleTx(') + cut(flow, '// Which counterparties an expansion adds', 'async function fcExpand(');
+  const show = {fcAsset: {value: ''}, fcMin: {value: ''}, fcFrom: {value: ''}, fcTo: {value: ''}, fcRisk: {value: ''}, ...options.show};
+  const make = new Function('FC', 'fcInfo', 'fcOptFilter', 'fcEnsureNode', 'escapeHtml', 'short', 'fcAddr', '$', code + '; return {fcRankCounterparties, fcExpansionPlan, fcApplyExpansion, fcExpansionHtml};');
   const ensure = (net, address) => { const id = net + '|' + address; if (!FC.nodes.has(id)) FC.nodes.set(id, {id, net, address, ...infos[address]}); return FC.nodes.get(id); };
   ensure('eth', W);
-  return {FC, ...make(FC, (net, a) => infos[a] || {}, options.filter || (l => l), ensure, escapeHtml, a => a, a => a)};
+  return {FC, ...make(FC, (net, a) => infos[a] || {}, options.filter || (l => l), ensure, escapeHtml, a => a, a => a, id => show[id])};
 }
 let hash = 0;
 const out = (to, amount, asset = 'USDT', extra = {}) => ({from_address: W, to_address: to, amount: String(amount), asset, contract: '0x' + asset, tx_hash: 'h' + hash++, ...extra});
@@ -70,6 +71,20 @@ test('expansion is limited, counts everything left out, and the next step contin
   html = c.fcExpansionHtml(n, {...d, next_cursor: null});
   assert.match(html, /7 destinations added last, 0 left out/); assert.ok(!html.includes('data-fcnext'));
   assert.equal(c.FC.tx.size, 10);
+});
+
+test('expansion picks only addresses that pass the Show filters, adds all their transfers, and counts the rest (T07-02)', () => {
+  const at = day => ({timestamp: `2026-01-${day}T10:00:00Z`});
+  const d = {transfers: [out('0xbig', 900, 'USDT', at('01')), out('0xmid', 50, 'USDT', at('20')), out('0xmid', 3, 'ETH', at('02')), out('0xeth', 9, 'ETH', at('21')), out('0xscam', 1, 'USDT', at('22'))], next_cursor: null};
+  const c = canvas(INFO, {show: {fcAsset: {value: 'USDT'}, fcFrom: {value: '2026-01-15'}}}), n = c.FC.nodes.get('eth|' + W);
+  const plan = c.fcExpansionPlan(n, d, 'out');
+  assert.deepEqual(plan.next.map(r => r.address), ['0xscam', '0xmid']); assert.equal(plan.hidden, 2); assert.equal(plan.filtered, 0);
+  assert.match(plan.next[1].why, /by USDT total \(50\)/);
+  assert.equal(c.fcApplyExpansion(n.id, d, 'out', 5).added, 3, 'the ETH transfer of a picked address is there when the filter is cleared');
+  const html = c.fcExpansionHtml(n, d);
+  assert.match(html, /No other destinations pass the Show filters\. 2 more do not pass the Show filters/); assert.ok(!html.includes('are on the canvas'));
+  const risky = canvas(INFO, {show: {fcRisk: {value: 'flagged'}}});
+  assert.deepEqual(risky.fcExpansionPlan(risky.FC.nodes.get('eth|' + W), d, 'out').next.map(r => r.address), ['0xscam'], 'labels of addresses not drawn yet count');
 });
 
 function filters() {

@@ -35,6 +35,15 @@ test('sankey uses one asset at a time and links to graph nodes', () => {
   assert.doesNotMatch(html, /<img/);
 });
 
+test('a fake token with a known symbol is never added to the real one', () => {
+  const real = '0xdAC17F958D2ee523a2206206994597C13D831ec7', fake = '0x' + '9'.repeat(40);
+  const list = [{...txs[2], contract: real}, {...txs[2], contract: real.toLowerCase(), amount: '100'}, {...txs[2], contract: fake, amount: '5000000'}];
+  const tv = load(list, nodes, 'eth|S'), html = tv.views.sankey(list);
+  assert.equal(tv.TV.asset, 'USDT (0xdac17f…1ec7)');
+  assert.match(html, /Out: 1000 USDT \(0xdac17f…1ec7\) to 1 receiver/);
+  assert.match(tv.views.strip(list), /1000 USDT \(0xdac17f…1ec7\) · 5000000 USDT \(0x999999…9999\)/);
+});
+
 test('strip, counterparties, timeline and evidence come from canvas transfers', () => {
   const tv = load(txs, nodes, 'eth|S');
   const strip = tv.views.strip(txs);

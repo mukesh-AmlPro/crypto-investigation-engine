@@ -451,6 +451,8 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
         else:
             details["alert_delay_seconds"] = round(measured_delay, 3)
             details["alert_delay_basis"] = "observed transfer timestamp to AMLPro alert insertion"
+    if CHECK_LIMIT.get() and alert_type != "coverage_gap":  # that alert is the gap itself
+        details.setdefault("check_limit", CHECK_LIMIT.get())
     mute = alert_mutes.active(db, watch["id"], alert_type, severity)
     if mute:
         details["muted"] = mute
@@ -541,7 +543,18 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
 
 # ------------------------------------------------------------------ the check
 
+CHECK_LIMIT: ContextVar[str | None] = ContextVar("amlpro_monitor_check_limit", default=None)  # said in every alert of a check that could not read everything
+
+
 async def check_watch(watch_id: str) -> dict:
+    token = CHECK_LIMIT.set(None)
+    try:
+        return await _check_watch(watch_id)
+    finally:
+        CHECK_LIMIT.reset(token)
+
+
+async def _check_watch(watch_id: str) -> dict:
     with connect() as db:
         ensure_schema(db)
         watch = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
@@ -558,6 +571,8 @@ async def check_watch(watch_id: str) -> dict:
         error = None
     except ChainError as exc:
         page, error = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc)
+    if page["gap"]:
+        CHECK_LIMIT.set("This check could not read every transfer since the one before, so others may be missing" + (f": {page['gap_reason']}" if page["gap_reason"] else "."))
     raised = 0
     suppressed_noise_alerts = 0
     suppressed_noise_records = []
@@ -727,7 +742,7 @@ async def check_watch(watch_id: str) -> dict:
                 )
         if not baseline and behaviour_events:
             raised += behaviour.analyse(db, watch, behaviour_events, previous_activity,
-                                        lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")))
+                                        lambda t: _d((customer_limits.amount_line(limits, t) or {}).get("value")), gap=bool(page.get("gap")))
             loop_pairs = behaviour.loops_to_check(db, watch, behaviour_events)
         checked_at = now_iso()
         if page.get("gap") and not baseline:

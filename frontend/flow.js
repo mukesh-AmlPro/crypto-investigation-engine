@@ -135,20 +135,25 @@ async function fcLoad(id, more) {
 }
 
 // ------------------------------------------------------------------ filters & edges
-function fcRiskOk(t, risk) {
+function fcRiskOk(t, risk, nodeOf = id => FC.nodes.get(id)) {
   if (!risk) return true;
-  const ends = [FC.nodes.get(tFrom(t)), FC.nodes.get(tTo(t))].filter(Boolean);
+  const ends = [nodeOf(tFrom(t)), nodeOf(tTo(t))].filter(Boolean);
   if (risk === 'flagged') return ends.some(n => ['bad', 'risk'].includes(fcNodeClass(n)));
   if (risk === 'labelled') return ends.some(n => fcNodeClass(n) !== '' || fcIsBridge(n));
   return true;
 }
-function fcVisibleTx() {
+// The Show filters as one test, for what is drawn and for what an expansion may pick.
+function fcShowFilter(nodeOf) {
   const asset = $('fcAsset').value, min = parseFloat($('fcMin').value), from = $('fcFrom').value, to = $('fcTo').value;
   const netF = $('fcNetFilter') ? $('fcNetFilter').value : '', risk = $('fcRisk') ? $('fcRisk').value : '';
   const noZero = $('fcNoZero') ? $('fcNoZero').checked : false;
-  return [...FC.tx.values()].filter(t => (!asset || t.asset === asset) && (isNaN(min) || fcNum(t.amount) >= min) && (!noZero || fcNum(t.amount) > 0) &&
+  return t => (!asset || t.asset === asset) && (isNaN(min) || fcNum(t.amount) >= min) && (!noZero || fcNum(t.amount) > 0) &&
     (!from || (t.timestamp || '') >= from) && (!to || (t.timestamp || '').slice(0, 10) <= to) && (!netF || tNet(t) === netF) &&
-    !FC.hidden.has(tFrom(t)) && !FC.hidden.has(tTo(t)) && fcRiskOk(t, risk));
+    fcRiskOk(t, risk, nodeOf);
+}
+function fcVisibleTx() {
+  const pass = fcShowFilter();
+  return [...FC.tx.values()].filter(t => !FC.hidden.has(tFrom(t)) && !FC.hidden.has(tTo(t)) && pass(t));
 }
 // Collapsed branches: addresses that can only be reached from the root through a collapsed address are hidden.
 function fcComputeHidden() {
@@ -795,12 +800,15 @@ function fcRankCounterparties(transfers, address, dir, info) {
   }
   return [...rows.values()].sort((x, y) => x.tier - y.tier || x.late - y.late || (x.place === y.place ? 0 : x.place - y.place) || y.busy - x.busy || y.txs.length - x.txs.length || x.address.localeCompare(y.address));
 }
-// The candidates of one direction that are not on the canvas yet, after the Analyze options.
+// The candidates of one direction that are not on the canvas yet, after the Analyze options and the Show filters.
+// The filters decide who is picked; every transfer of a picked address is added, so that clearing a filter shows them all.
 function fcExpansionPlan(n, d, dir) {
   const info = a => fcInfo(n.net, a), on = new Set();
   FC.tx.forEach(t => { if (tNet(t) === n.net && (dir === 'in' ? t.to_address : t.from_address) === n.address) on.add(dir === 'in' ? t.from_address : t.to_address); });
-  const all = fcRankCounterparties(d.transfers, n.address, dir, info), pool = fcRankCounterparties(fcOptFilter(d.transfers), n.address, dir, info), kept = new Set(pool.map(r => r.address));
-  return {next: pool.filter(r => !on.has(r.address)), filtered: all.filter(r => !kept.has(r.address) && !on.has(r.address)).length};
+  const pass = fcShowFilter(id => FC.nodes.get(id) || info(id.slice(n.net.length + 1))), allowed = fcOptFilter(d.transfers);
+  const rank = list => fcRankCounterparties(list, n.address, dir, info).filter(r => !on.has(r.address));
+  const all = rank(d.transfers), pool = new Map(rank(allowed).map(r => [r.address, r])), next = rank(allowed.filter(t => pass({...t, net: n.net})));
+  return {next: next.map(r => ({...r, txs: pool.get(r.address).txs})), filtered: all.length - pool.size, hidden: pool.size - next.length};
 }
 function fcApplyExpansion(id, d, dir, count) {
   const n = FC.nodes.get(id), picked = fcExpansionPlan(n, d, dir).next.slice(0, count);
@@ -811,11 +819,12 @@ function fcApplyExpansion(id, d, dir, count) {
 function fcExpansionHtml(n, d) {
   return ['in', 'out'].map(dir => {
     const last = FC.expanded.get(n.id + '>' + dir); if (!last) return '';
-    const side = dir === 'in' ? 'sources' : 'destinations', named = k => k === 1 ? side.slice(0, -1) : side, {next, filtered} = fcExpansionPlan(n, d, dir), shown = last.picked.filter(p => FC.nodes.has(p.id));
+    const side = dir === 'in' ? 'sources' : 'destinations', named = k => k === 1 ? side.slice(0, -1) : side, {next, filtered, hidden} = fcExpansionPlan(n, d, dir), shown = last.picked.filter(p => FC.nodes.has(p.id));
     const kinds = FC_TIERS.map((name, i) => [name, next.filter(r => r.tier === i).length]).filter(([, k]) => k).map(([name, k]) => `${k} ${name}`).join(', ');
     return `<details class="fc-expansion" open><summary>${shown.length} ${named(shown.length)} added last, ${next.length} left out</summary>` +
       (shown.length ? '<ol>' + shown.map(p => `<li><button type="button" class="link" data-fcgo="${escapeHtml(p.id)}">${escapeHtml(fcTitle(FC.nodes.get(p.id)))}</button> <span class="hint">${escapeHtml(p.why)}</span></li>`).join('') + '</ol>' : '') +
-      `<p class="hint">${next.length ? `Left out: ${escapeHtml(kinds)}.` : `All ${side} in the transfers read are on the canvas.`}` +
+      `<p class="hint">${next.length ? `Left out: ${escapeHtml(kinds)}.` : hidden ? `No other ${side} pass the Show filters.` : `All ${side} in the transfers read are on the canvas.`}` +
+      (hidden ? ` ${hidden} more do not pass the Show filters and are not counted above.` : '') +
       (filtered ? ` ${filtered} more excluded by the Analyze options.` : '') + (d.spam_hidden ? ` ${Number(d.spam_hidden)} suspected spam or fake-token transfers hidden, in both directions.` : '') +
       (d.next_cursor ? ' Older transfers are not read yet, so there can be more: use Load more history.' : '') + '</p>' +
       (next.length ? `<button type="button" class="btn secondary" data-fcnext="${dir}">Add next ${Math.min(last.count, next.length)} ${named(Math.min(last.count, next.length))}</button>` : '') + '</details>';
@@ -824,11 +833,11 @@ function fcExpansionHtml(n, d) {
 async function fcExpand(id, dir, count) {
   const d = await fcLoad(id); if (!FC.nodes.has(id)) return;
   fcPush();
-  const {picked, added} = fcApplyExpansion(id, d, dir, count), side = dir === 'in' ? 'source' : 'destination';
+  const left = fcExpansionPlan(FC.nodes.get(id), d, dir).hidden, {picked, added} = fcApplyExpansion(id, d, dir, count), side = dir === 'in' ? 'source' : 'destination';
   fcRender();
   const hidden = fcFilteredOut(picked.flatMap(r => r.txs).map(t => ({...t, net: FC.nodes.get(id).net})));
   notify(added ? `Added ${picked.length} ${side} address(es), ${added} transfer(s)` + (hidden ? `; ${hidden} hidden by the Show filters` : '')
-    : `No more ${dir === 'in' ? 'incoming' : 'outgoing'} counterparties in the retrieved sample${d.next_cursor ? ' — use Load more history' : ''}`, added ? 'success' : '');
+    : `No more ${dir === 'in' ? 'incoming' : 'outgoing'} counterparties in the retrieved sample${left ? ` pass the Show filters; ${left} do not` : ''}${d.next_cursor ? ' — use Load more history' : ''}`, added ? 'success' : '');
 }
 function fcFilteredOut(list) {
   const seen = new Set(fcVisibleTx().map(fcKey)); return list.filter(t => !seen.has(fcKey(t))).length;
@@ -1017,6 +1026,7 @@ async function openCanvas(network, address, opts = {}) {
     ['in', 'out'].filter(dir => want === 'both' || want === dir).forEach(dir => fcApplyExpansion(FC.seed, d, dir, n));
     fcLayout(); FC.undo = []; fcSelectNode(FC.seed); fcFit();
     if (!d.transfers.length) notify('No transfers retrieved for this address. ' + (d.coverage_note || ''), 'error');
+    else if (!FC.tx.size) notify('Nothing to draw: no transfer passes the Analyze options and the Show filters.', 'error');
   } catch (err) { setFcStatus(''); fcRender(); notify(err.message, 'error'); }
 }
 const fcLooksLikeTx = v => /^(0x)?[0-9a-fA-F]{64}$/.test(v) || /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(v);

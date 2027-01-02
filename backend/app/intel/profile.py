@@ -285,7 +285,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "indirect": "Run a fund-flow trace (2+ hops) to measure indirect exposure.",
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if cp_addrs and not snapshot["stale"] and len(cp_addrs) <= 500 else "Insufficient data")}
-    beh = behaviour.analyse(real, a, adapter.family, network)
+    beh = behaviour.analyse(real, a, adapter.family, network, complete=coverage.get("complete_history"))
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     source_retrievals = list(coverage.get("source_retrievals", []))
     balance = result.get("balance") or {}

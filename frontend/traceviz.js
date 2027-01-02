@@ -11,8 +11,15 @@
   const ready = () => typeof FC !== 'undefined' && typeof fcVisibleTx === 'function' && $('fcForm') && card();
 
   function txs() { try { return fcVisibleTx(); } catch { return []; } }
+  // Two tokens can use one symbol. Then each name carries its contract, so their amounts are never added together (S3.2).
+  const contractOf = t => { const c = String(t.contract || '').trim(); return /^0x/i.test(c) ? c.toLowerCase() : c; };
+  function namer(list) {
+    const seen = new Map();
+    for (const t of list) if (t.asset) (seen.get(t.asset) || seen.set(t.asset, new Set()).get(t.asset)).add(contractOf(t));
+    return t => { const c = contractOf(t); return t.asset && seen.get(t.asset)?.size > 1 && c ? `${t.asset} (${c.slice(0, 8)}…${c.slice(-4)})` : t.asset; };
+  }
   function assetsOf(list) {
-    const m = new Map(); for (const t of list) if (t.asset) m.set(t.asset, (m.get(t.asset) || 0) + 1);
+    const name = namer(list), m = new Map(); for (const t of list) if (t.asset) m.set(name(t), (m.get(name(t)) || 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
   }
   function pickAsset(list) { const a = assetsOf(list); if (!a.includes(TV.asset)) TV.asset = a[0] || ''; return a; }
@@ -89,7 +96,7 @@
     const times = list.map(t => t.timestamp).filter(Boolean).sort();
     const flagged = [...FC.nodes.values()].filter(n => ['bad', 'risk'].includes(fcNodeClass(n))).length;
     const assets = assetsOf(list);
-    const totals = assets.slice(0, 2).map(a => fmt(list.filter(t => t.asset === a).reduce((s, t) => s + amt(t), 0)) + ' ' + a).join(' · ');
+    const name = namer(list), totals = assets.slice(0, 2).map(a => fmt(list.filter(t => name(t) === a).reduce((s, t) => s + amt(t), 0)) + ' ' + a).join(' · ');
     const open = typeof selectedCaseId !== 'undefined' && selectedCaseId && globalThis.openCaseRecord;
     const cells = [['Case', {html: open ? `<button class="link" type="button" data-dash-case="${e(open.id)}">${e(open.title.length > 34 ? open.title.slice(0, 32) + '…' : open.title)}</button>` : '<a class="link" href="#cases">none open</a>'}], ['Network', nets.size ? [...nets].map(netName).join(' + ') : '—'],
       ['Root address', FC.seed ? {html: `<span class="mono">${e(short(splitId(FC.seed)[1]))}</span>`} : '—'],
@@ -110,7 +117,7 @@
     const head = `<div class="ds-panel-head"><div><h3>Value flow through ${e(focus ? titleOf(focus) : 'the root')}</h3>
       <small class="hint">Senders on the left, receivers on the right, band width = ${e(TV.asset || 'amount')} moved. Select an address on the graph to centre the flow on it.</small></div>${assetPicker(assets)}</div>`;
     if (!focus) return head + '<div class="ds-empty">Start a canvas to see where value comes from and where it goes.</div>';
-    const rel = list.filter(t => t.asset === TV.asset);
+    const name = namer(list), rel = list.filter(t => name(t) === TV.asset);
     const group = (pick, key) => {
       const m = new Map(); for (const t of rel.filter(pick)) { const k = key(t); m.set(k, (m.get(k) || 0) + amt(t)); }
       const arr = [...m.entries()].sort((a, b) => b[1] - a[1]); const top = arr.slice(0, 7), rest = arr.slice(7);
@@ -154,11 +161,11 @@
   }
 
   function counterparties(list) {
-    const assets = pickAsset(list);
+    const assets = pickAsset(list), name = namer(list);
     const m = new Map();
     const row = id => m.get(id) || (m.set(id, {id, n: 0, inA: 0, outA: 0, first: '', last: ''}), m.get(id));
     for (const t of list) for (const [id, dir] of [[tFrom(t), 'out'], [tTo(t), 'in']]) {
-      const r = row(id); r.n++; if (t.asset === TV.asset) r[dir === 'in' ? 'inA' : 'outA'] += amt(t);
+      const r = row(id); r.n++; if (name(t) === TV.asset) r[dir === 'in' ? 'inA' : 'outA'] += amt(t);
       if (t.timestamp) { if (!r.first || t.timestamp < r.first) r.first = t.timestamp; if (t.timestamp > r.last) r.last = t.timestamp; }
     }
     const rows = [...m.values()].sort((a, b) => b.n - a.n);
