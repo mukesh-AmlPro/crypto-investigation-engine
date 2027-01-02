@@ -7924,9 +7924,9 @@
             {
               "id": "S10.6.03",
               "title": "Counterparty compliance-policy dossier",
-              "status": "TESTING",
-              "evidence": "2026-12-25: in a case, what a company says about its own compliance policy on eight topics, entered by the investigator with link and reading date; corrections keep the old entry; a topic without an entry reads \"nothing recorded\" (`backend/app/case_company.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner check on a real case."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: in a case, what a company says about its own compliance policy on eight topics, entered by the investigator with link and reading date; corrections keep the old entry; a topic without an entry reads \"nothing recorded\" (`backend/app/case_company.py`). Tests: backend/tests/test_company_directory_retention.py, scripts/tests/test_company_directory_retention_ui.cjs. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 11:56 UTC as the investigator podarmukesh1996@gmail.com on the QA case AML-20270101-E68F18F9 (Ronin bridge theft). From Coinbase's own Transparency Report 2025 (coinbase.com/blog/transparency-report-2025, read through the web reader the same day; the page shows no publication date), an entry on the topic authority requests was recorded (POST /api/v1/cases/{id}/company-records, 160f912d…): Coinbase says it responds to law-enforcement and government requests 'if they are valid under laws applicable to us', and received 12,716 requests from 2024-10-01 to 2025-09-30. The case view listed it under Coinbase with its link and reading date, and the seven other topics empty. A correction (a9706585…) with its reason replaced the entry in the view and kept the first one among the corrected entries. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ]
         },
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 89.83,
+    "subtask_weighted_completion_pct": 89.88,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 144,
-      "ACCEPTED": 192,
+      "TESTING": 143,
+      "ACCEPTED": 193,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
