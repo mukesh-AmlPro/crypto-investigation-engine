@@ -23,3 +23,9 @@ test('comparison marks differences and escapes', () => {
   assert.match(html, /<b>differs<\/b>/);
   assert.match(html, /300 s/);
 });
+
+test('a field neither transaction returned reads "not returned", not "same"', () => {
+  const html = ctx.txSearchUx.compareHtml({fields: [{field: 'fee', a: null, b: null, same: null}], transfers_a: [], transfers_b: [], shared_addresses: [], seconds_apart: null, note: 'n'});
+  assert.match(html, /<td>fee<\/td>.*not returned/s);
+  assert.doesNotMatch(html, />same</);
+});

@@ -915,6 +915,12 @@ class EVMChain(ChainAdapter):
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
         result["scanned_range"] = {"from_block": scanned_from, "to_block": scanned_to}
+        # The time of the oldest scanned block, so that a page without any transfer still shows how far back it read.
+        try:
+            first = await self.rpc("eth_getBlockByNumber", [hex(scanned_from), False])
+            result["scanned_range"]["from_time"] = ts_iso(int(first["timestamp"], 16)) if isinstance(first, dict) else None
+        except (ChainError, KeyError, TypeError, ValueError):
+            result["scanned_range"]["from_time"] = None
         result["provider_cap"] = {"max_windows_per_page": self.RPC_MAX_WINDOWS, "window_size_blocks": self.RPC_WINDOW}
         return result
 

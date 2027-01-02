@@ -182,7 +182,9 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
             break
         if any(_already_seen(t, seen) for t in batch if t.get("tx_hash")):
             break
-        timestamps = (_parse_time(t.get("timestamp")) for t in batch)
+        timestamps = [_parse_time(t.get("timestamp")) for t in batch]
+        # A block scan can read a range without any transfer; the time of its oldest block still bounds what was read.
+        timestamps.append(_parse_time((page.get("scanned_range") or {}).get("from_time")))
         oldest = min((stamp for stamp in timestamps if stamp is not None), default=None)
         if covered_until and oldest and oldest <= covered_until - INDEXING_LAG:
             break
@@ -194,8 +196,10 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
             gap, reason = True, "the provider returned an invalid or repeated history cursor"
             break
         if pages >= catchup_pages():
-            gap, reason = True, (f"more than {pages * PAGE_SIZE} transfers arrived since the last check; "
-                                 f"older transfers in that window were not read")
+            gap, reason = True, ((f"more than {pages * PAGE_SIZE} transfers arrived since the last check; "
+                                  f"older transfers in that window were not read") if len(items) >= pages * PAGE_SIZE else
+                                 (f"{pages} history pages ({len(items)} transfers) did not reach the last check; "
+                                  f"older transfers in that window were not read"))
             break
         requested_cursors.add(cursor)
     return {"items": items, "pages": pages, "gap": gap, "gap_reason": reason}
@@ -1483,7 +1487,9 @@ def get_alert(alert_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         row = _get_alert(db, alert_id, user)
         extra = _alert_extras(db, [row["id"]]).get(row["id"], {})
-    return {**dict(row), "details": json.loads(row["details_json"]), **extra}
+        # The same deadline and escalation state as the list, so an alert opened from an e-mail link shows it too.
+        escalation = alert_escalation.for_alerts(db, [dict(row)])[row["id"]]
+    return {**dict(row), "details": json.loads(row["details_json"]), **extra, "escalation": escalation}
 
 
 def _apply_alert_update(db, alert_id, changes, user, *, expected=None, batch=None):

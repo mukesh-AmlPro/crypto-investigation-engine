@@ -74,11 +74,13 @@ def test_rpc_zero_cursor_does_not_restart_at_head(monkeypatch):
     rpc = AsyncMock(return_value=[])
     monkeypatch.setattr(adapter, "rpc", rpc)
     asyncio.run(adapter._rpc_history(ADDRESS, 50, {"rpc": 0}, []))
-    assert rpc.await_count == 6
-    for call in rpc.await_args_list:
-        assert call.args[0] == "eth_getLogs"
+    logs = [call for call in rpc.await_args_list if call.args[0] == "eth_getLogs"]
+    assert len(logs) == 6
+    for call in logs:
         assert call.args[1][0]["fromBlock"] == "0x0"
         assert call.args[1][0]["toBlock"] == "0x0"
+    # Besides the logs, only the time of the oldest scanned block (block 0) is read.
+    assert [call.args[:2] for call in rpc.await_args_list if call.args[0] != "eth_getLogs"] == [("eth_getBlockByNumber", ["0x0", False])]
 
 
 # --- Additional regression coverage (issue #136) ---------------------------------------------------------------

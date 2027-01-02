@@ -86,3 +86,28 @@ def test_route_meters_only_a_completed_comparison(monkeypatch):
     r = TestClient(app).get(f"/api/v1/intel/provider-agreement/ethereum/{ADDR}")
     assert r.status_code == 200 and r.json()["status"] == "SINGLE_SOURCE" and calls == [False]
     assert TestClient(app).get(f"/api/v1/intel/provider-agreement/not-a-net/{ADDR}").status_code == 404
+
+
+def test_a_refused_source_is_passed_over_for_the_next_one(monkeypatch):
+    """Production 2027-01-01: public Blockscout answered 403 and ended the comparison although Etherscan was configured."""
+    ok = [t("0xa", "1", "2026-12-10T00:00:00Z")]
+    urls = [("blockscout", "https://pro.test/api/v2"), ("blockscout", "https://public.test/api/v2"), ("etherscan", "https://scan.test/api")]
+    pages = {urls[0][1]: ok, urls[1][1]: SourceUnavailable("HTTP 403: bot protection"), urls[2][1]: ok}
+    monkeypatch.setattr(pa, "get_adapter", lambda n: Stub(urls, pages))
+    r = asyncio.run(pa.compare("ethereum", ADDR))
+    assert r["status"] == "AGREE" and r["source_a"]["host"] == "pro.test" and r["source_b"]["host"] == "scan.test"
+    assert r["sources_not_used"] == [{"kind": "blockscout", "host": "public.test", "error": "HTTP 403: bot protection"}]
+    pages[urls[2][1]] = SourceUnavailable("down")
+    r = asyncio.run(pa.compare("ethereum", ADDR))
+    assert r["status"] == "UNAVAILABLE" and len(r["sources"]) == 3
+
+
+def test_several_legs_of_one_key_are_compared_together_and_missing_amounts_are_not_a_difference():
+    """Production 2027-01-01: a transaction that sent 9 and 1 CASH to two addresses was reported as 9 against 1. TEST FIXTURE data."""
+    legs = [t("0xa", "9", "2026-12-10T00:00:00Z", "token", "0xCASH", "out"), t("0xa", "1", "2026-12-10T00:00:00Z", "token", "0xCASH", "out")]
+    r = pa.compare_pages(legs, list(reversed(legs)))
+    assert r["status"] == "AGREE" and r["common"] == 1 and r["amount_mismatch"] == []
+    a = [t("0xb", None, "2026-12-10T00:00:00Z", "token", "0xT", "out")]
+    b = [t("0xb", "5000000000000", "2026-12-10T00:00:00Z", "token", "0xT", "out")]
+    r = pa.compare_pages(a, b)
+    assert r["amount_mismatch"] == [] and r["amount_not_comparable"][0]["tx_hash"] == "0xb" and r["status"] == "AGREE"

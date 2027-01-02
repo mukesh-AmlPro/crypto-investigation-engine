@@ -664,9 +664,11 @@ $('wFusion').addEventListener('click', async () => {
 });
 // S2.16.01: do two independent history sources agree on this wallet's newest page?
 function agreementText(r) {
-  if (r.status === 'AGREE') return `Sources agree: ${r.common} transfer(s) match between ${r.source_a.host} and ${r.source_b.host} since ${r.window_from || 'the start of both pages'}.`;
+  const extra = ((r.amount_not_comparable || []).length ? ` ${r.amount_not_comparable.length} could not be compared because a source gave no amount.` : '') +
+    ((r.sources_not_used || []).length ? ` Not used: ${r.sources_not_used.map(x => x.host).join(', ')} (refused).` : '');
+  if (r.status === 'AGREE') return `Sources agree: ${r.common} transfer(s) match between ${r.source_a.host} and ${r.source_b.host} since ${r.window_from || 'the start of both pages'}.` + extra;
   if (r.status === 'DISAGREE') return `Sources disagree (${r.source_a.host} vs ${r.source_b.host}): ${r.only_in_a.length} only in the first, ` +
-    `${r.only_in_b.length} only in the second, ${r.amount_mismatch.length} with different amounts. Neither source is presumed right.`;
+    `${r.only_in_b.length} only in the second, ${r.amount_mismatch.length} with different amounts. Neither source is presumed right.` + extra;
   return r.note || r.status;
 }
 $('wCompare').addEventListener('click', async () => {

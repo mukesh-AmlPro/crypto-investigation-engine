@@ -71,9 +71,14 @@ FIELDS = ("network", "hash", "status", "timestamp", "block", "from", "to", "fee"
 
 
 def compare(a: dict, b: dict) -> dict:
-    rows = [{"field": f, "a": a.get(f), "b": b.get(f), "same": a.get(f) == b.get(f)} for f in FIELDS]
-    def parties(tx):
-        return {p for t in tx.get("transfers") or [] for p in (t.get("from_address"), t.get("to_address")) if p}
+    # Adapters return the hash as tx_hash; a field neither side returned is unknown, not "the same" (seen on production 2027-01-01).
+    def value(tx, f):
+        return tx.get(f) if f != "hash" else tx.get("hash") or tx.get("tx_hash")
+    rows = [{"field": f, "a": value(a, f), "b": value(b, f),
+             "same": None if value(a, f) is None and value(b, f) is None else value(a, f) == value(b, f)} for f in FIELDS]
+    def parties(tx):  # the sender and called address of the transaction take part too, not only the token and coin movements
+        found = {p for t in tx.get("transfers") or [] for p in (t.get("from_address"), t.get("to_address")) if p}
+        return {str(p).lower() for p in found | {tx.get("from"), tx.get("to")} if p}
     def moves(tx):
         return sorted(f"{t.get('amount')} {t.get('asset')}" for t in tx.get("transfers") or [])
     ta, tb = _ts(a.get("timestamp")), _ts(b.get("timestamp"))

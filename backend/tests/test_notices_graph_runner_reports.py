@@ -324,3 +324,37 @@ def test_a_correction_changes_nothing_by_itself_and_reveals_nothing(client):  # 
 def test_corrections_are_limited_for_each_connection(client):  # noqa: F811
     body = {"reference": "RPT-20200101-ABCDEF", "wish": "more", "explanation": "One more detail for you.", "consent": True}
     assert [client.post(BASE + "/corrections", json=body).status_code for _ in range(6)] == [201] * 5 + [429]
+
+
+def test_list_dates_are_days_and_issuer_freezes_are_linked(client):  # noqa: F811
+    """2027-01-01 production: the OFAC listing's date was a version id, an OFAC label's date read 12/18/2026 and the
+    Tether and Circle freezes of the wallet were missing from its graph."""
+    from app.intel import issuer_freezes
+    from app.intel.sanctions import ensure_schema
+    wallet = "0x" + "ab" * 20
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,status) VALUES ('ver-7','OFAC SDN','https://example.org','2026-12-18T10:00:00+00:00','success')")
+        db.execute("INSERT INTO sanctions_addresses (id,source,address,address_key,currency_code,networks,entity_uid,entity_name,entity_type,programs,first_version,last_version,active) "
+                   "VALUES ('kg1','OFAC SDN',?,?,'ETH','[\"ethereum\"]','1','Fixture Org','Entity','[\"X\"]','ver-7','ver-7',1)", (wallet, wallet))
+        add_label(db, network="ethereum", address=wallet, label="OFAC SDN: FIXTURE", category="sanctioned", classification="OFFICIALLY CONFIRMED",
+                  source="OFAC SDN List", source_url="https://example.org/sdn", publication_date="12/18/2026")
+        issuer_freezes.ensure_schema(db)
+        db.execute("INSERT INTO issuer_freezes (network,token,address,frozen_at,frozen_tx) VALUES ('ethereum','USDT',?,1761775583000,'0xfreeze')", (wallet,))
+        db.execute("INSERT INTO issuer_freezes (network,token,address,frozen_at,frozen_tx,released_at,released_tx) VALUES ('ethereum','USDC',?,1700000000000,'0xf2',1710000000000,'0xr2')", (wallet,))
+    d = graph(client, kind="wallet", network="ethereum", ref=wallet)
+    by = {next(n["name"] for n in d["nodes"] if n["id"] == x["to"]): x for x in d["links"]}
+    listing = by["OFAC SDN listing (Fixture Org)"]
+    assert listing["date"] == "2026-12-18" and listing["date_means"] == "list read on" and listing["facts"]["list_version"] == "ver-7"
+    assert by["OFAC SDN: FIXTURE"]["date"] == "2026-12-18"
+    usdt, usdc = by["Tether USDT"], by["Circle USDC"]
+    assert usdt["relation"] == "frozen by the issuer" and usdt["date"] == "2025-10-29" and usdt["state"] == "current" and usdt["source_url"].endswith("/0xfreeze")
+    assert usdc["state"] == "removed" and usdc["facts"]["released_on"] == "2024-03-09"
+
+
+@pytest.mark.parametrize("raw, day", [("2023-08-16 12:18:52.", "2023-08-16"), ("2022-11-16T08:00:00Z", "2022-11-16"), ("2024-02-26 10:11", "2024-02-26"),
+                                      ("12/18/2026", "2026-12-18"), ("2025-05-05", "2025-05-05"), ("spring 2024", "spring 2024"), ("", None)])
+def test_label_dates_are_shown_as_days(raw, day):
+    """2027-01-01 production: a GraphSense label date read '2023-08-16 12:18:52.' in the knowledge graph."""
+    from app.intel.knowledge_graph import _day
+    assert _day(raw) == day

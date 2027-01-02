@@ -1,10 +1,19 @@
 """Monthly SaaS search quota tests."""
-import pytest
 from concurrent.futures import ThreadPoolExecutor
+
+import pytest
 from fastapi import HTTPException
 
-from app.entitlements import (PlanLimits, UserPlan, assign_user_plan, finish, reserve, snapshot, update_plan)
 from app.db import connect
+from app.entitlements import (
+    PlanLimits,
+    UserPlan,
+    assign_user_plan,
+    finish,
+    reserve,
+    snapshot,
+    update_plan,
+)
 
 
 def test_wallet_quota_is_enforced_and_failed_provider_call_is_released(monkeypatch, make_user):
@@ -135,6 +144,7 @@ def test_super_admin_is_recorded_but_never_blocked(monkeypatch, make_user):
 def test_only_free_and_pro_are_offered(make_user):
     """Owner decision 2026-12-17: Business and Enterprise are not offered until the system is ready."""
     from pydantic import ValidationError
+
     from app.entitlements import PLANS, list_entitlements
     admin = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default"}
     assert PLANS == ("free", "pro")
@@ -198,3 +208,26 @@ def test_unrecognized_and_retired_assignments_before_migration(stored, expected,
         assert exc.value.status_code == 429
     else:
         finish(reserve(user, "wallet_searches"), True)
+
+
+def test_a_reservation_cut_off_by_a_restart_is_released_after_an_hour(monkeypatch, make_user):
+    """2027-01-01 production: the home page showed one wallet search 'in progress' for hours with none running.
+    A request cut off by a restart or deploy never reaches finish(), so its reservation must not hold the allowance."""
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setenv("AMLPRO_FREE_WALLET_SEARCHES", "1")
+    user = make_user("quota-stale", "stale@example.test", "StrongPassword123!")
+    cut_off = reserve(user, "wallet_searches")            # the process died here: finish() never ran
+    with pytest.raises(HTTPException):
+        reserve(user, "wallet_searches")                  # still within the hour: it may be running
+    assert snapshot(user)["usage"]["wallet_searches"]["reserved"] == 1
+    old = (datetime.now(timezone.utc) - timedelta(hours=1, minutes=1)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE search_usage SET created_at=? WHERE reservation_id=?", (old, cut_off))
+    usage = snapshot(user)["usage"]["wallet_searches"]
+    assert usage["reserved"] == 0 and usage["used"] == 0 and usage["remaining"] == 1
+    with connect() as db:
+        assert db.execute("SELECT status FROM search_usage WHERE reservation_id=?", (cut_off,)).fetchone()[0] == "released"
+    finish(cut_off, True)                                 # a late finish cannot consume a released reservation
+    fresh = reserve(user, "wallet_searches")
+    finish(fresh, True)
+    assert snapshot(user)["usage"]["wallet_searches"]["used"] == 1
