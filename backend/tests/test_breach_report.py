@@ -68,6 +68,8 @@ def alert(aid, kind="large_transaction", owner="analyst-a", tenant="default", st
 
 
 def decide(sid, decision, **kw):
+    if decision == "accept_risk":
+        kw.setdefault("valid_until", (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat())
     r = client.post("/api/v1/intel/screen/decisions", json={"kind": "address", "screening_id": sid, "decision": decision, "rationale": "Checked", **kw})
     assert r.status_code == 201, r.text
     return r.json()["id"]

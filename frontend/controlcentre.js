@@ -50,6 +50,10 @@
   }
 
   // S6.12: measured time from an observed transfer to AMLPro's alert, per network.
+  // Trouble that the Super Admins got an e-mail about and that is not over (S04-09).
+  function noticesHtml(list) {
+    return (list || []).length ? '<div class="message error" role="status"><b>Not working now</b><ul>' + list.map(n => '<li>' + e(n.subject) + ', since ' + e(n.began_at) + (n.sent ? '' : '. No e-mail was sent: no e-mail provider is set up, or it failed') + '</li>').join('') + '</ul></div>' : '';
+  }
   // Messages about alerts that never arrived (M04-03). The alerts themselves are in the app.
   function failedHtml(f) {
     if (!f) return '';
@@ -104,7 +108,7 @@
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
         '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>';
-      $('ccLimits').innerHTML = providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + failedHtml(d.failed_deliveries);
+      $('ccLimits').innerHTML = noticesHtml(d.notices) + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + failedHtml(d.failed_deliveries);
       $('ccRegister').innerHTML = capacityRegisterHtml(d.capacity_register); $('ccRules').innerHTML = ruleEffectivenessHtml(d.rule_effectiveness);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',

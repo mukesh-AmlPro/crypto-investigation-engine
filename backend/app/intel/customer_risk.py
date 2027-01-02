@@ -166,6 +166,9 @@ def consolidated(customer: dict, addresses: list, user: dict, now: datetime | No
     awaiting = sum(d["state"] == "awaiting_approval" for d in every)
     if awaiting:
         attention.append(f"{awaiting} decision(s) awaiting a second person's approval.")
+    expired = sum(d["state"] == "expired" for d in every)
+    if expired:
+        attention.append(f"{expired} accepted risk(s) ended and have to be decided again.")
     open_ = sum(d["decision"] in OPEN_DECISIONS for d in every)
     if open_:
         attention.append(f"{open_} item(s) on hold or escalated.")
@@ -173,7 +176,7 @@ def consolidated(customer: dict, addresses: list, user: dict, now: datetime | No
     return {"customer": {k: customer[k] for k in ("id", "name", "reference")},
             "consolidated_result": status, "drivers": drivers, "coverage": coverage,
             "addresses": entries, "transfers": sorted(latest_transfers, key=lambda t: t["screened_at"], reverse=True),
-            "decisions": {"total": len(every), "awaiting_approval": awaiting, "open": open_,
+            "decisions": {"total": len(every), "awaiting_approval": awaiting, "open": open_, "expired": expired,
                           "rejected": sum(d["decision"] == "reject" for d in every),
                           "accepted": sum(d["decision"] == "accept_risk" and d["state"] in ("approved", "recorded")
                                           for d in every)},
@@ -197,5 +200,5 @@ def _decisions(db, tenant_id: str, user_id: str, refs: list) -> dict:
             a = approvals.get(r["id"])
             latest[(r["kind"], r["screening_id"])] = {
                 "id": r["id"], "decision": r["decision"], "decision_label": kyt_decisions.DECISION_LABELS[r["decision"]],
-                "state": kyt_decisions.state(r, a), "recorded_at": r["created_at"], "analyst": r["analyst_email"]}
+                "state": kyt_decisions.state(r, a), "valid_until": r["valid_until"], "recorded_at": r["created_at"], "analyst": r["analyst_email"]}
     return latest

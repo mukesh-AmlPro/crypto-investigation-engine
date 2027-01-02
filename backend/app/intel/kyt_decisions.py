@@ -16,6 +16,8 @@ review was required, needs a named second person in the same organisation. Any o
 named person (never the analyst) approves or declines once, with a comment. Until then the decision reads
 "awaiting approval", never as approved.
 
+An accepted risk has a last day (R02-09). After it the decision reads "expired" and the screening counts as open again.
+
 Records are append-only (database triggers refuse updates and deletes) and every decision and approval is an audit
 record written in the same transaction: no audit record, no decision. AMLPro does not credit, block or release funds;
 a decision is the organisation's own record and does not change the screening result, sanctions facts or labels.
@@ -23,7 +25,7 @@ a decision is the organisation's own record and does not change the screening re
 import hashlib
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -55,6 +57,7 @@ class DecisionIn(BaseModel):
     decision: Literal["accept_risk", "hold", "reject", "escalate"]
     rationale: str = Field(min_length=1, max_length=2000)
     approver_email: str | None = Field(default=None, min_length=3, max_length=254)
+    valid_until: date | None = None      # last day (UTC) of an accepted risk; needed for accept_risk
 
 
 class ApprovalIn(BaseModel):
@@ -80,6 +83,8 @@ def ensure_schema(db) -> None:
         decision_id TEXT PRIMARY KEY REFERENCES kyt_decisions(id), tenant_id TEXT NOT NULL,
         approver_user_id TEXT NOT NULL, approver_email TEXT NOT NULL,
         outcome TEXT NOT NULL CHECK(outcome IN ('approved','declined')), comment TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    if "valid_until" not in {r[1] for r in db.execute("PRAGMA table_info(kyt_decisions)")}:
+        db.execute("ALTER TABLE kyt_decisions ADD COLUMN valid_until TEXT")
     db.execute("CREATE INDEX IF NOT EXISTS idx_kyt_decisions_screening ON kyt_decisions(tenant_id,kind,screening_id)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_kyt_decisions_approver ON kyt_decisions(tenant_id,approver_user_id)")
     for table in ("kyt_decisions", "kyt_decision_approvals"):
@@ -105,7 +110,26 @@ def needs_approval(kind: str, section: dict, decision: str) -> bool:
     return kind == "address" and not section.get("transactions_read", False)
 
 
-def state(row, approval) -> str:
+LONGEST = timedelta(days=366)
+
+
+def _last_day(payload) -> str | None:
+    today = datetime.now(timezone.utc).date()
+    if payload.decision != "accept_risk":
+        if payload.valid_until is not None:
+            raise HTTPException(status_code=422, detail="Only an accepted risk has a last day")
+        return None
+    if payload.valid_until is None:
+        raise HTTPException(status_code=422, detail="Name the last day on which the risk is accepted. After it the screening has to be decided again")
+    if not today <= payload.valid_until <= today + LONGEST:
+        raise HTTPException(status_code=422, detail="The last day must be between today and one year from now")
+    return payload.valid_until.isoformat()
+
+
+def state(row, approval, today: str | None = None) -> str:
+    """An accepted risk whose last day has passed is expired, whoever approved it. Decisions from before 2027-01 have no last day and stay as they are."""
+    if row["valid_until"] and row["valid_until"] < (today or datetime.now(timezone.utc).date().isoformat()) and (approval is None or approval["outcome"] == "approved"):
+        return "expired"
     if approval is not None:
         return "approved" if approval["outcome"] == "approved" else "approval_declined"
     return "awaiting_approval" if row["approver_user_id"] else "recorded"
@@ -117,7 +141,7 @@ def _view(row, approval) -> dict:
             "screening_sha256": row["screening_sha256"], "decision": row["decision"],
             "decision_label": DECISION_LABELS[row["decision"]], "rationale": row["rationale"],
             "analyst": row["analyst_email"], "recorded_at": row["created_at"],
-            "approval_required": bool(row["approval_required"]), "approver": row["approver_email"],
+            "approval_required": bool(row["approval_required"]), "approver": row["approver_email"], "valid_until": row["valid_until"],
             "approval": None if approval is None else {"outcome": approval["outcome"], "comment": approval["comment"],
                                                        "by": approval["approver_email"],
                                                        "recorded_at": approval["created_at"]},
@@ -158,6 +182,7 @@ def record_decision(payload: DecisionIn, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Saved screening not found")
         section, limits, _ = kyt_report.screening_section(payload.kind, row)
         snapshot = {**section, "limitations": kyt_report.GENERAL_LIMITS + limits}
+        last_day = _last_day(payload)
         required = needs_approval(payload.kind, section, payload.decision)
         approver = _approver(db, payload.approver_email, user, tenant_id)
         if required and approver is None:
@@ -165,15 +190,15 @@ def record_decision(payload: DecisionIn, user=Depends(get_current_user)):
         decision_id, created_at = str(uuid.uuid4()), _now()
         digest = screening_sha256(snapshot)
         db.execute("BEGIN IMMEDIATE")
-        db.execute("INSERT INTO kyt_decisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+        db.execute("INSERT INTO kyt_decisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
             decision_id, tenant_id, str(user["id"]), str(user.get("email") or ""), payload.kind, row["id"],
             row["network"], row["status"], json.dumps(snapshot, ensure_ascii=False), digest, payload.decision,
             rationale, int(required), approver["id"] if approver else None, approver["email"] if approver else None,
-            created_at))
+            created_at, last_day))
         audit.record(db, "screening.decision_recorded", actor=user, target_type="kyt_decision", target_id=decision_id,
                      tenant_id=tenant_id, details={"kind": payload.kind, "screening_id": row["id"],
                                                    "network": row["network"], "screening_result": row["status"],
-                                                   "decision": payload.decision, "screening_sha256": digest,
+                                                   "decision": payload.decision, "screening_sha256": digest, "valid_until": last_day,
                                                    "approval_required": required,
                                                    "approver": approver["email"] if approver else None})
         saved = db.execute("SELECT * FROM kyt_decisions WHERE id=?", (decision_id,)).fetchone()
@@ -250,7 +275,7 @@ def for_screening(kind: str, screening_id: str, user: dict) -> list[dict]:
         a = approvals.get(r["id"])
         out.append({"decision": r["decision"], "rationale": r["rationale"], "analyst": r["analyst_email"],
                     "recorded_at": r["created_at"], "screening_sha256": r["screening_sha256"],
-                    "approval_required": bool(r["approval_required"]), "approver": r["approver_email"],
+                    "approval_required": bool(r["approval_required"]), "approver": r["approver_email"], "valid_until": r["valid_until"],
                     "state": state(r, a), "approval_comment": a["comment"] if a else None,
                     "approval_recorded_at": a["created_at"] if a else None})
     return out

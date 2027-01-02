@@ -8,14 +8,14 @@
   const DECISIONS = [['hold', 'Hold for more information'], ['escalate', 'Escalate'], ['reject', 'Reject'],
     ['accept_risk', 'Accept risk and proceed under our procedure']];
   const STATES = {recorded: 'Recorded (no second approval)', awaiting_approval: 'Awaiting approval',
-    approved: 'Approved', approval_declined: 'Approval declined'};
+    approved: 'Approved', approval_declined: 'Approval declined', expired: 'Ended. Decide again'};
   const ID = /^[0-9a-f-]{36}$/;
 
   function stateLabel(state) {
     return STATES[state] || 'Unknown state';
   }
 
-  function payload(subject, decision, rationale, approver) {
+  function payload(subject, decision, rationale, approver, until) {
     if (!subject || !KINDS.includes(subject.kind) || !ID.test(String(subject.screening_id || ''))) return null;
     if (!DECISIONS.some(([v]) => v === decision)) return null;
     const text = String(rationale || '').trim();
@@ -23,13 +23,14 @@
     const body = {kind: subject.kind, screening_id: subject.screening_id, decision, rationale: text};
     const email = String(approver || '').trim();
     if (email) body.approver_email = email;
+    if (decision === 'accept_risk' && until) body.valid_until = until;
     return body;
   }
 
   function historyHtml(items) {
     if (!Array.isArray(items) || !items.length) return '<p class="hint">No decision recorded on this screening yet.</p>';
     return '<ul class="list">' + items.map(d => `<li><strong>${e(d.decision_label)}</strong> · ${e(stateLabel(d.state))}` +
-      ` · ${e(d.analyst)} · ${e(d.recorded_at)}${d.approver ? ` · approver ${e(d.approver)}` : ''}` +
+      ` · ${e(d.analyst)} · ${e(d.recorded_at)}${d.approver ? ` · approver ${e(d.approver)}` : ''}${d.valid_until ? ` · accepted until ${e(d.valid_until)}` : ''}` +
       `<br><span class="hint">${e(d.rationale)}</span>` +
       (d.approval ? `<br><span class="hint">${e(d.approval.by)}: ${e(d.approval.comment)}</span>` : '') + '</li>').join('') +
       '</ul>';
@@ -64,6 +65,7 @@
       '<input class="field" data-sdec-rationale maxlength="2000" placeholder="Reason (required)" aria-label="Reason">' +
       '<input class="field" data-sdec-approver type="email" maxlength="254" placeholder="Approver email (second person)" ' +
       'aria-label="Approver email">' +
+      '<label class="hint">Accepted until (last day, UTC; only for accepting a risk) <input class="field" data-sdec-until type="date"></label>' +
       '<button class="btn secondary sm" type="button" data-sdec-save>Record decision</button></div>' +
       '<p class="hint">Accepting risk on a finding or an incomplete check needs a second person in your organisation. ' +
       'A decision does not change the screening result, and AMLPro does not credit, block or release funds.</p>' +
@@ -77,7 +79,8 @@
     button.addEventListener('click', async () => {
       if (button.disabled) return;
       const body = payload(subject, root.querySelector('[data-sdec-decision]').value,
-        root.querySelector('[data-sdec-rationale]').value, root.querySelector('[data-sdec-approver]').value);
+        root.querySelector('[data-sdec-rationale]').value, root.querySelector('[data-sdec-approver]').value, (root.querySelector('[data-sdec-until]') || {}).value);
+      if (body && body.decision === 'accept_risk' && !body.valid_until) { say('Name the last day on which the risk is accepted.', 'error'); return; }
       if (!body) { say('Give a reason for the decision.', 'error'); return; }
       button.disabled = true;
       try {

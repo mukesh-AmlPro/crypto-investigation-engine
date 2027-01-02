@@ -1043,6 +1043,12 @@ async def background_loop():
             await asyncio.to_thread(alert_escalation.escalate_overdue)
         except Exception as exc:
             log.warning("alert escalation failed: %s", type(exc).__name__)
+        try:  # S04-09: little room on the volume, or most networks unreadable
+            from app import operator_notice
+            await asyncio.to_thread(operator_notice.disk)
+            await asyncio.to_thread(operator_notice.networks)
+        except Exception as exc:
+            log.warning("operator notice failed: %s", type(exc).__name__)
         try:  # S6.19.03: once per UTC day, only for investigators who asked for it
             from app.intel import digest
             await asyncio.to_thread(digest.send_due)

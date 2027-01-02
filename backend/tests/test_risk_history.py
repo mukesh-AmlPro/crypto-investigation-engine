@@ -53,7 +53,7 @@ def test_profile_build_persists_history_and_factor_level_diff(monkeypatch):
     monkeypatch.setattr(profile.assistant, "analyse", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(profile, "defi_exposure", lambda _counterparties: {"protocols": []})
     outputs = iter([assessment(20, "Low", 10), assessment(65, "High", 80, "risk-test-2")])
-    monkeypatch.setattr(profile.risk, "wallet_risk", lambda **_kwargs: next(outputs))
+    monkeypatch.setattr(profile.risk, "assess", lambda **_kwargs: next(outputs))
 
     async def run_two():
         await profile.build_profile("ethereum", ADDRESS, pages=1, tenant_id="default")
