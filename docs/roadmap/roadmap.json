@@ -8149,9 +8149,9 @@
             {
               "id": "S10.15.05",
               "title": "Certificate relationship graph",
-              "status": "TESTING",
-              "evidence": "2026-12-25: \"Other sites on these certificates\" on a website lookup: up to six certificates from the public log, spread over time, their other websites in a small graph and a table; a certificate for ten or more websites is marked as saying little; a certificate that did not answer is unread, not empty. The websites are never opened. Tests: backend/tests/test_cert_links.py, scripts/tests/test_cert_links_ui.cjs. The log listed the certificates of two real sites but answered 502 for each single certificate that day, so no real pair was seen. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Read one real pair when the log answers."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: \"Other sites on these certificates\" on a website lookup: up to six certificates from the public log, spread over time, their other websites in a small graph and a table; a certificate for ten or more websites is marked as saying little; a certificate that did not answer is unread, not empty. The websites are never opened. Tests: backend/tests/test_cert_links.py, scripts/tests/test_cert_links_ui.cjs. The log listed the certificates of two real sites but answered 502 for each single certificate that day, so no real pair was seen. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open. 2027-01-02 ACCEPTED: production check at 08:20–08:21 UTC as the investigator podarmukesh1996@gmail.com. \"Other sites on these certificates\" for roninchain.com (OSINT page, Chromium; GET /api/v1/osint/certificate-links) read 6 of the 721 certificates in the crt.sh log in 11.5 s and found one real pair: roninchain.com and cloudflaressl.com on one Cloudflare certificate (crt.sh id 3979655435, 2021-01-25 to 2022-01-24), shown in the small graph and the table as a lead (same person or same hosting company), with the notes that AMLPro opened none of the websites and that a certificate does not show who ran them. Only the first certificates of a large log are read. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S10.15.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.6,
+    "subtask_weighted_completion_pct": 88.66,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 165,
-      "ACCEPTED": 171,
+      "TESTING": 164,
+      "ACCEPTED": 172,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 236 (CODE COMPLETE 1, TESTING 235), parents and subtasks.
+Audited entries: 235 (CODE COMPLETE 1, TESTING 234), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 236 |
+| Cited regression tests exist and run in hosted CI | 235 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 214 |
+| No production observation written down | 213 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 236 (CODE COMPLETE 1, TESTING 235), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 24 |
-| Owner production check | 161 |
+| Owner production check | 160 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -269,7 +269,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.12.01 Threat intelligence poisoning and source reliability: Owner production check
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
 - [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
-- [ ] S10.15.05 Certificate relationship graph: Read one real pair when the log answers.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
 ### S11 Admin control centre
