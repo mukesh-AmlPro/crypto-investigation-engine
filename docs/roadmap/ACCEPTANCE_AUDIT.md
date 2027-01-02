@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 247 (CODE COMPLETE 1, TESTING 246), parents and subtasks.
+Audited entries: 245 (CODE COMPLETE 1, TESTING 244), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 247 |
+| Cited regression tests exist and run in hosted CI | 245 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 224 |
+| No production observation written down | 222 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 247 (CODE COMPLETE 1, TESTING 246), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 26 |
-| Owner production check | 170 |
+| Owner production check | 168 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -54,7 +54,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.18.02 Organisation seats: Owner decides whether to set a number; seat billing is not built.
 - [ ] S1.18.03 Cancellation and export: Owner review: account deletion by the person is not offered.
 - [ ] S1.18.04 Upgrade downgrade lifecycle: Payment-driven changes only after an owner decision.
-- [ ] S1.18.06 Per-case investigation quotas: Only searches started by the case, or made after choosing 'Count my searches towards this case', are counted. Owner to decide whether choosing a case should be required.
 
 ### S2 Data engine and networks
 
@@ -106,7 +105,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S4.7 Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction: Read a real diamond and a real AccessControl contract on production.
 - [ ] S4.10 Advanced transaction search and comparison: Owner check on production.
 - [ ] S4.10.01 Transaction replacement and cancellation history: Check a real EVM speed-up and cancellation.
-- [ ] S4.10.03 Transaction preview without full screening: Owner decision: should a preview use the quota?
 - [ ] S4.11 Token and NFT intelligence: Copies of NFT collections and of tokens outside the short lists are not recognised; holder balances below the first page are not read. Production check.
 - [ ] S4.11.04 NFT ownership and transfer timeline: Read a real batch-minted (EIP-2309) collection on production.
 - [ ] S4.13 Smart account and signature forensics: EntryPoint v0.8; production check.
