@@ -31,7 +31,7 @@ test('wallet and transaction tables display and search the returned NFT identifi
   assert.match(source, /colspan="9" class="empty"/);
   assert.match(source, /nftIdentityLabel\(t\)/);
   assert.match(source, /tokenIdText\(t\.token_id\), t\.token_standard/);
-  assert.match(source, /'Type', 'Token standard \/ ID'/);
+  assert.match(source, /'Type', 'Place in transaction', 'Token standard \/ ID'/);
   assert.match(source, /nftIdentityLabel\(x\)/);
 });
 

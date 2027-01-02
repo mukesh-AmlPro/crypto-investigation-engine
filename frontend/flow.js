@@ -537,7 +537,7 @@ async function fcSearchPath(target) {
   let r = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)});
   if (!r.target_found) { body.direction = 'backward'; r = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)}); }
   setFcStatus('');
-  if (!r.target_found) return notify(`No path found within 4 hops in either direction (${r.nodes?.length || 0} addresses explored). A missing path is not proof that none exists.`, 'error');
+  if (!r.target_found) return notify(r.target_connection ? r.target_connection.reason : `No path found within 4 hops in either direction (${r.nodes?.length || 0} addresses explored). A missing path is not proof that none exists.`, 'error');
   const path = r.path_to_target, edges = fcTwins(r.edges || []); fcPush();
   for (let i = 0; i < path.length - 1; i++) {
     const a = path[i], b = path[i + 1];

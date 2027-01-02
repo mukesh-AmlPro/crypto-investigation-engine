@@ -37,9 +37,11 @@ def record(db, user: dict, settings, result: dict, provider_requests: int | None
                 int(any(getattr(settings, f) for f in FILTERS)), provider_requests, result["summary"]["history_requests"], result["summary"]["expanded"], now_iso()))
 
 
-def most(max_hops: int, max_addresses: int) -> dict:
+def most(max_hops: int, max_addresses: int, target: bool = False) -> dict:
+    """target: a one-way trace to a named wallet also reads that wallet's own history, with pages of its own."""
     wallets = 1 if max_hops == 1 else max_addresses  # with one hop only the start wallet is opened
-    return {"wallet_searches": 1, "wallets_opened": wallets, "history_pages": min(trace.MAX_HISTORY_PAGES_PER_TRACE, wallets * trace.MAX_HISTORY_PAGES_PER_ADDRESS),
+    return {"wallet_searches": 1, "wallets_opened": wallets + target,
+            "history_pages": min(trace.MAX_HISTORY_PAGES_PER_TRACE, wallets * trace.MAX_HISTORY_PAGES_PER_ADDRESS) + target * trace.MAX_HISTORY_PAGES_PER_ADDRESS,
             "provider_requests": provider_call_budget_limit(), "reading_seconds": trace.TRACE_TIME_BUDGET_SECONDS}
 
 
@@ -59,14 +61,14 @@ def past(db, user: dict, network: str, direction: str, max_hops: int, max_addres
 
 @router.get("")
 def trace_cost(network: str = Query(pattern=r"^[a-z0-9-]{2,40}$"), direction: str = Query(default="forward", pattern="^(forward|backward|both)$"),
-               max_hops: int = Query(default=2, ge=1, le=5), max_addresses: int = Query(default=20, ge=1, le=60), filtered: bool = False,
+               max_hops: int = Query(default=2, ge=1, le=5), max_addresses: int = Query(default=20, ge=1, le=60), filtered: bool = False, target: bool = False,
                user=Depends(get_current_user)):
     if network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
     from app.entitlements import snapshot
     plan = snapshot(user)["usage"]["wallet_searches"]
     with connect() as db:
-        return {"most": most(max_hops, max_addresses), "past": past(db, user, network, direction, max_hops, max_addresses, filtered),
+        return {"most": most(max_hops, max_addresses, target and direction != "both"), "past": past(db, user, network, direction, max_hops, max_addresses, filtered),
                 "searches_left_this_month": plan["remaining"],
                 "note": "The most is a hard limit in the server, not a forecast. One history page can need more than one provider request, and repeated attempts count. "
                         "Pages read shortly before are reused, so an earlier run can show fewer requests than a fresh one. A trace that fails gives its search back."}

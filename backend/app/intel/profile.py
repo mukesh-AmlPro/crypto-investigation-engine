@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext
 
 from app.chains import replaced
-from app.chains.base import CACHE, ChainError, NotSupported, RepeatedRows, address_key, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, RepeatedRows, address_key, now_iso, read_lists
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import balance_reconciliation, dna, timing, exposure_breakdown, funding, history_notice, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions, wallet_time
@@ -80,7 +80,7 @@ async def collect_history(adapter, address: str, pages: int, start: str | None =
         complete = False
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
                    "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
-                   "source_retrievals": source_retrievals, "replaced_blocks": moved, "repeated_rows": repeated, "fees_paid": _fee_sum(fees)}
+                   "source_retrievals": source_retrievals, "replaced_blocks": moved, "repeated_rows": repeated, "fees_paid": _fee_sum(fees), "lists": read_lists(read, items)}
 
 
 def _fee_sum(pages: list) -> dict | None:

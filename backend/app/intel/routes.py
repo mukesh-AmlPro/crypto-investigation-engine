@@ -20,7 +20,7 @@ from app.intel import documented_incidents
 from app.intel.burn_addresses import is_burn
 from app.intel.poisoning import is_noise
 from app.intel import tx_replacement
-from app.intel import account_clustering, assistant, cluster_corrections, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, trace_cost, wallet_snapshot, workspace
+from app.intel import account_clustering, trace_start, assistant, cluster_corrections, clustering, crosschain, incidents, reports, risk, risk_history, sanctions, trace_cost, wallet_snapshot, workspace
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -39,6 +39,8 @@ async def _guard(coro):
         return await coro
     except UnknownNetwork:
         raise HTTPException(status_code=404, detail="Unsupported network")
+    except trace_start.ChoiceNeeded as exc:  # several wallets or tokens fit: the investigator chooses, nothing is guessed
+        raise HTTPException(status_code=409, detail=exc.detail())
     except (InvalidAddress, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except ChainError as exc:
@@ -593,18 +595,38 @@ class TraceIn(BaseModel):
     exclude: list[str] = Field(default_factory=list, max_length=50)
     target: str | None = Field(default=None, max_length=130)
     through_services: bool = False
+    resume: str | None = Field(default=None, max_length=40, description="The id that a trace which ended at a limit gave, to go on from there")
 
 
 @router.post("/trace")
 async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     calls = current_provider_call_budget()
     calls_before = calls.used if calls else None
+    settings = {k: getattr(payload, k) for k in trace_start.SETTINGS}
+    kept: dict = {}
+    if payload.resume:
+        try:
+            found = trace_start.KEPT.take(payload.resume, user, settings)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        if found is None:
+            raise HTTPException(status_code=410, detail="The first part of this trace is no longer kept. Start the trace again.")
+        kept = found
     reservation = reserve_search(user, "wallet_searches")
+
+    async def run():
+        start = await trace_start.from_transaction(payload.network, payload.seed, payload.direction)
+        limits = {"date_from": payload.date_from, "date_to": payload.date_to}
+        if start:
+            limits["date_from"] = max(filter(None, (limits["date_from"], start.get("date_from"))), default=None)
+            limits["date_to"] = min(filter(None, (limits["date_to"], start.get("date_to"))), default=None)
+        result = await run_trace(payload.network, start["seed"] if start else payload.seed, direction=payload.direction, max_hops=payload.max_hops,
+                                 max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount, **limits,
+                                 through_services=payload.through_services, exclude=payload.exclude,
+                                 target=payload.target, tenant_id=user.get("tenant_id", "default"), hypotheses=True, kept=kept)
+        return {**result, "started_from": start["transaction"] if start else None}
     try:
-        result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
-                                        max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
-                                        date_from=payload.date_from, date_to=payload.date_to, through_services=payload.through_services, exclude=payload.exclude,
-                                        target=payload.target, tenant_id=user.get("tenant_id", "default"), hypotheses=True))
+        result = await _guard(run())
     except Exception:
         finish_search(reservation, False)
         raise
@@ -613,6 +635,9 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
         trace_cost.record(db, user, payload, result, calls.used - calls_before if calls else None)
     finish_search(reservation, True)
     result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
+    left = trace_start.unopened(result)
+    result["resume"] = ({**trace_start.KEPT.put(user, settings, kept), "unopened": left}
+                        if left and result["summary"]["expanded"] < trace_start.MAX_WALLETS else None)
     return result
 
 

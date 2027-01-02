@@ -211,6 +211,11 @@ def _read_from(rows: list, more, *keys) -> int | None:
         return None
 
 
+def _lists(read_from: dict) -> dict:
+    """The state of each list from the block that it reached: 0 is its end, None means that it did not arrive."""
+    return {k: {"state": "unknown" if v is None else "partial" if v else "complete", "from_block": v or None} for k, v in read_from.items()}
+
+
 TOKEN_PAGES = 2  # 50 tokens each, only when the full list does not arrive
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
@@ -980,6 +985,8 @@ class EVMChain(ChainAdapter):
                 f"{self.name} for full history.")
         result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
+        result["methods"] = {"native": {"state": "unsupported", "from_block": None}, "internal": {"state": "unsupported", "from_block": None},
+                             "token": {"state": "partial" if scanned_from else "complete", "from_block": scanned_from or None}}
         result["partial_source"] = "rpc_logs"
         result["scanned_range"] = {"from_block": scanned_from, "to_block": scanned_to}
         # The time of the oldest scanned block, so that a page without any transfer still shows how far back it read.
@@ -1085,6 +1092,7 @@ class EVMChain(ChainAdapter):
             result["history_coverage"] = "bounded"
         result["transactions_in_page"] = sent
         result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
+        result["methods"] = _lists(read_from)
         result["source"] = src  # not the node this adapter uses for balances: evidence must name who said it
         return result
 
@@ -1197,6 +1205,7 @@ class EVMChain(ChainAdapter):
         result["coverage_note"] = " ".join(x for x in (result["coverage_note"], replaced.text(moved)) if x)
         result["replaced_blocks"], result["transactions_in_page"] = moved, sent
         result["read_from"], result["fees_paid"] = read_from, fees  # let a node check what the wallet received (S3.21)
+        result["methods"] = _lists(read_from)
         result["source"] = src
         return result
 

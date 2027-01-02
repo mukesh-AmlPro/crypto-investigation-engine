@@ -1,10 +1,12 @@
-"""Address screening (master prompt section 15). Methodology `screening-0.1`.
+"""Address screening (master prompt section 15). Methodology `screening-0.2`.
 
 One result status per address, decided in this order (the first that applies):
 1. Official Sanctions Match      exact, network-aware match on an official list (OFAC today).
 2. Verified Illicit Attribution  own label in an illicit category, classified OFFICIALLY CONFIRMED or INDEPENDENTLY VERIFIED.
 3. High-Risk Exposure            a direct counterparty is officially sanctioned or carries a verified illicit label
                                  (or, when requested, such an address is reached within 2 hops: indirect exposure).
+                                 A chain of payments must lead there in a possible order of time. Two wallets that only
+                                 paid the same third one are connected; that is named as a gap and is no exposure.
 4. Suspicious / Under Review     weaker evidence: potential or historical sanctions match, illicit labels with lower
                                  classifications, or a record awaiting Super Admin review.
 5. No Direct Match Found         the checks ran and found nothing. This is NOT a low-risk finding.
@@ -40,7 +42,7 @@ router.include_router(screening_case_evidence.router)
 router.include_router(transfer_screenings.router)
 router.include_router(kyt_report.router)
 router.include_router(kyt_decisions.router)
-METHODOLOGY = "screening-0.1"
+METHODOLOGY = "screening-0.2"
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
 SERVICE = {"exchange", "bridge", "defi", "custodian", "merchant", "gambling"}
@@ -158,6 +160,9 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
             try:
                 t = await trace(network, address, direction="both", max_hops=2, max_addresses=15, tenant_id=tenant_id)
                 indirect = [x for x in t["exposures"] if x["exposure"] == "Indirect exposure"]
+                if only := [x for x in t["exposures"] if x["exposure"] == "Connection only"]:
+                    gaps.append(f"{len(only)} flagged address(es) within two hops are connected to this one, but no possible chain of payments runs between them, so they "
+                                f"are not counted as exposure: {', '.join(x['address'] for x in only[:5])}{' and more' if len(only) > 5 else ''}.")
                 if t["summary"]["truncated"]:
                     gaps.append("Indirect exposure trace reached its address limit.")
             except ChainError as exc:

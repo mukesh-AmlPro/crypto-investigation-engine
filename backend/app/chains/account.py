@@ -55,6 +55,7 @@ class Tron(ChainAdapter):
     capabilities = (*ChainAdapter.capabilities, "block")
     env_url, default_url = "TRON_API_BASE_URL", "https://api.trongrid.io"
     api_key_env = "TRON_API_KEY"
+    history_lists = {"native": True, "token": True, "internal": False}
     history_note = "TronGrid: native TRX and TRC-20 transfers, newest first (confirmed only)."
     min_interval, min_interval_with_key = 1.0, 0.1
     sources = [{"name": "TronGrid", "url": "https://api.trongrid.io", "type": "public node API (TRON Foundation)",
@@ -160,6 +161,7 @@ class Tron(ChainAdapter):
         more = any(nxt.values())
         result = self.history_result(a, items, next_cursor=_enc({**nxt, **({} if until is None else {"until": until})}) if more else None, complete=not more, url=url)
         result["approvals_left_out"] = approvals
+        result["methods"] = {**result["methods"], **{name: {"state": "partial" if nxt.get(key) else "complete", "from_block": None} for name, key in (("native", "n"), ("token", "t"))}}
         result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
         result["provider_endpoints"] = [
             endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
@@ -542,6 +544,7 @@ class Ton(ChainAdapter):
     id, name, symbol, decimals, family = "ton", "TON", "TON", 9, "Account"
     env_url, default_url = "AMLPRO_SOURCE_TON_URL", "https://toncenter.com/api/v3"
     api_key_env = "AMLPRO_TONCENTER_API_KEY"
+    history_lists = {"native": True, "token": False, "internal": None}
     history_note = "toncenter v3: internal message value transfers (TON), newest first. Jetton transfers appear as jetton balances."
     min_interval, min_interval_with_key = 1.1, 0.1
     sources = [{"name": "TON Center API v3", "url": "https://toncenter.com/api/v3", "type": "public indexer API",
@@ -628,6 +631,7 @@ class Ton(ChainAdapter):
 class Stellar(ChainAdapter):
     id, name, symbol, decimals, family = "stellar", "Stellar", "XLM", 7, "Ledger"
     env_url, default_url = "AMLPRO_SOURCE_STELLAR_URL", "https://horizon.stellar.org"
+    history_lists = {"native": True, "token": True, "internal": False}
     history_note = "Horizon payments endpoint: payments, path payments and account creations, newest first. Merged accounts and contract calls are not listed."
     sources = [{"name": "Stellar Horizon (SDF)", "url": "https://horizon.stellar.org", "type": "public network API",
                 "terms": "https://stellar.org/terms-of-service", "notes": "Free public Horizon run by the Stellar Development Foundation."}]
@@ -694,6 +698,7 @@ class Stellar(ChainAdapter):
 class Algorand(ChainAdapter):
     id, name, symbol, decimals, family = "algorand", "Algorand", "ALGO", 6, "Account"
     env_url, default_url = "AMLPRO_SOURCE_ALGORAND_INDEXER_URL", "https://mainnet-idx.algonode.cloud"
+    history_lists = {"native": True, "token": True, "internal": False}
     history_note = "Algorand indexer: payments, closing of accounts and asset (ASA) transfers, newest first. Transfers inside application calls are not listed."
     sources = [{"name": "Nodely (AlgoNode) free API", "url": "https://mainnet-idx.algonode.cloud", "type": "public indexer + algod",
                 "terms": "https://nodely.io/terms", "notes": "Free tier without key; algod at https://mainnet-api.algonode.cloud."}]
@@ -786,6 +791,7 @@ except ImportError:  # pragma: no cover - until that branch lands on main
 class Cosmos(ChainAdapter):
     id, name, symbol, decimals, family = "cosmos", "Cosmos Hub", "ATOM", 6, "Cosmos"
     env_url, default_url = "AMLPRO_SOURCE_COSMOS_URL", "https://cosmos-rest.publicnode.com"
+    history_lists = {"native": True, "token": True, "internal": False}
     history_note = "Cosmos SDK REST: bank MsgSend transfers sent and received (public nodes may prune old blocks). Transfers over IBC and multi-sends are not listed."
     sources = [{"name": "PublicNode Cosmos Hub REST", "url": "https://cosmos-rest.publicnode.com", "type": "public node API (LCD)",
                 "terms": "https://publicnode.com", "notes": "Free; history depth limited by node pruning."}]
@@ -883,6 +889,7 @@ class Near(ChainAdapter):
     id, name, symbol, decimals, family = "near", "NEAR Protocol", "NEAR", 24, "Account"
     env_url, default_url = "AMLPRO_SOURCE_NEAR_RPC_URL", "https://free.rpc.fastnear.com"
     api_key_env = "AMLPRO_NEARBLOCKS_API_KEY"
+    history_lists = {"native": True, "token": False, "internal": False}
     history_note = "NearBlocks API: plain NEAR transfers, newest first. Coins attached to contract calls and tokens are not listed."
     min_interval = 0.5
     sources = [{"name": "FastNEAR free RPC", "url": "https://free.rpc.fastnear.com", "type": "public RPC node",
@@ -995,6 +1002,7 @@ class Polkadot(ChainAdapter):
     id, name, symbol, decimals, family = "polkadot", "Polkadot", "DOT", 10, "Substrate"
     env_url, default_url = "AMLPRO_SOURCE_POLKADOT_RPC_URL", "https://rpc.polkadot.io"
     api_key_env = "AMLPRO_SUBSCAN_API_KEY"
+    history_lists = {"native": True, "token": False, "internal": None}
     history_note = "Subscan transfers API (requires a free Subscan API key). Balance is read directly from chain storage."
     sources = [{"name": "Polkadot public RPC (Parity)", "url": "https://rpc.polkadot.io", "type": "public RPC node",
                 "terms": "https://polkadot.network", "notes": "Balance via System.Account storage; no key needed."},

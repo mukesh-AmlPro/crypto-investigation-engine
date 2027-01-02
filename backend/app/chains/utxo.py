@@ -102,6 +102,7 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
 
 class EsploraAdapter(ChainAdapter):
     family = "UTXO"
+    history_lists = {"native": True, "token": None, "internal": None}
     decimals = 8
     capabilities = (*ChainAdapter.capabilities, "block")
     history_note = ("Esplora returns 25 transactions per page (newest first); use next_cursor for older pages. "
@@ -302,6 +303,7 @@ class Dogecoin(ChainAdapter):
     id, name, symbol, decimals, family = "dogecoin", "Dogecoin", "DOGE", 8, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_DOGECOIN_URL", "https://api.blockcypher.com/v1/doge/main"
     api_key_env = "AMLPRO_BLOCKCYPHER_TOKEN"
+    history_lists = {"native": True, "token": None, "internal": None}
     history_note = "BlockCypher returns up to 50 transactions per page. " + UTXO_NOTE
     min_interval, min_interval_with_key = 0.4, 0.1
     sources = [{"name": "BlockCypher", "url": "https://api.blockcypher.com/v1/doge/main", "type": "public explorer API",
@@ -363,6 +365,7 @@ class BitcoinCash(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin-cash", "Bitcoin Cash", "BCH", 8, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_BITCOIN_CASH_URL", "https://api.blockchair.com/bitcoin-cash"
     api_key_env = "AMLPRO_BLOCKCHAIR_KEY"
+    history_lists = {"native": True, "token": None, "internal": None}
     history_note = "Blockchair or Blockbook: recent transactions (newest first), details fetched in batches of 10. " + UTXO_NOTE
     min_interval, min_interval_with_key = 2.0, 0.2
     sources = [{"name": "Blockchair", "url": "https://api.blockchair.com/bitcoin-cash", "type": "public explorer API",
@@ -517,6 +520,7 @@ class Cardano(ChainAdapter):
     id, name, symbol, decimals, family = "cardano", "Cardano", "ADA", 6, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_CARDANO_URL", "https://api.koios.rest/api/v1"
     api_key_env = "AMLPRO_KOIOS_TOKEN"
+    history_lists = {"native": True, "token": False, "internal": None}
     history_note = "Koios returns transaction hashes for the address; details fetched in batches. " + UTXO_NOTE
     sources = [{"name": "Koios", "url": "https://api.koios.rest/api/v1", "type": "community-run open API",
                 "terms": "https://koios.rest", "notes": "Free public tier (rate limited); optional bearer token AMLPRO_KOIOS_TOKEN."}]

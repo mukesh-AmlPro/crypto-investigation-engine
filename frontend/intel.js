@@ -583,7 +583,7 @@ function renderWallet(p) {
     : cov.more_available || cov.next_cursor || cov.complete_history === false ? 'partial'
     : cov.complete_history === true ? 'provider-reported complete' : 'completeness unknown';
   $('wCoverage').innerHTML = `<p><b>Initial history:</b> ${historyState} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
-    (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
+    (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` + (globalThis.AMLProHistoryCoverage?.renderLists(cov.lists) || '') +
     `<p><b>Report assembled:</b> ${esc(fmtTime(freshness.assembled_at || p.generated_at))}</p>` +
     `<p><b>Latest provider retrieval:</b> ${esc(fmtTime(freshness.retrieved_at))} · Cache TTL: ${esc(freshness.cache_ttl_seconds ?? '—')}s</p>` +
     table(['Data', 'Provider / source', 'Retrieved at'], retrievalRows) +
@@ -1288,8 +1288,8 @@ function mergeTrace(t, parentAddr) {
       history_coverage: n.history_coverage, history_complete: n.history_complete, source: n.source,
       source_url: n.source_url, retrieved_at: n.retrieved_at, returned_transfers: n.returned_transfers,
       next_page_available: n.next_page_available, coverage_note: n.coverage_note, error: n.error}); });
-  const keys = new Set(G.edges.map(e => e.tx_hash + e.from + e.to + e.asset));
-  t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
+  const key = e => [e.tx_hash, e.from, e.to, e.asset, e.contract || '', e.amount].join('|'), keys = new Set(G.edges.map(key));  // equal transfers of one trace all stay
+  t.edges.forEach(e => { if (!keys.has(key(e))) G.edges.push(e); });
   G.gaps = traceGapRecords([...G.nodes.values()]);
 }
 // S3.22.06: graph templates pre-fill the trace form.
@@ -1316,15 +1316,48 @@ $('traceForm').addEventListener('submit', async e => {
   const body = {network: $('trNetwork').value, seed: $('trSeed').value.trim(), direction: $('trDir').value, max_hops: Number($('trHops').value),
     max_addresses: Number($('trMax').value), asset: $('trAsset').value.trim() || null, min_amount: $('trMin').value.trim() || null,
     date_from: $('trFrom').value || null, date_to: $('trTo').value ? $('trTo').value + 'T23:59:59' : null, target: $('trTarget').value.trim() || null, through_services: Boolean($('trThrough')?.checked)};
-  $('trGo').disabled = true; msg($('traceMessage'), 'Tracing… each hop queries the source, this can take up to a minute.', '');
-  try {
-    const t = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)});
-    G.nodes = new Map(); G.edges = []; G.seed = t.seed; G.direction = t.direction; G.highlight = new Set(); mergeTrace(t, null);
-    $('traceMessage').classList.add('hidden'); renderGraph(true); renderTraceTables(t);
-    if (t.target) notify(t.target_found ? 'Path to target found and highlighted' : 'No path to the target within the traced hops', t.target_found ? 'success' : 'error');
-    if (t.path_to_target) highlightPath(t.path_to_target);
-  } catch (err) { msg($('traceMessage'), err.message, 'error'); } finally { $('trGo').disabled = false; }
+  runTrace(body);
 });
+let traceRun = null;  // the running trace, so that it can be cancelled
+// One trace from start to end. A cancelled one changes nothing on the page.
+async function runTrace(body) {
+  traceRun?.abort();
+  const mine = traceRun = new AbortController();
+  $('trGo').disabled = true; $('trCancel').classList.remove('hidden'); $('trChoices').innerHTML = '';
+  msg($('traceMessage'), body.resume ? 'Going on… the wallets that were not opened yet are read.' : 'Tracing… each hop queries the source, this can take up to a minute.', '');
+  try {
+    const t = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body), signal: mine.signal});
+    if (traceRun !== mine) return;
+    G.nodes = new Map(); G.edges = []; G.seed = t.seed; G.direction = t.direction; G.highlight = new Set(); mergeTrace(t, null);
+    $('traceMessage').classList.add('hidden'); renderGraph(true); renderTraceTables(t); $('trChoices').innerHTML = traceResumeHtml(t);
+    const go = $('trContinue'); if (go) go.addEventListener('click', () => runTrace({...body, resume: t.resume.id}));
+    if (t.target) notify(t.target_found ? 'Path to target found and highlighted' : t.target_connection ? 'The target is connected, but no chain of payments leads to it' : 'No path to the target within the traced hops', t.target_found ? 'success' : 'error');
+    if (t.path_to_target) highlightPath(t.path_to_target);
+  } catch (err) {
+    if (traceRun !== mine) return;
+    if (mine.signal.aborted) return msg($('traceMessage'), 'Cancelled. Nothing on this page changed. The request had already been sent, so its wallet search can still count.', '');
+    msg($('traceMessage'), err.message, 'error');
+    if (err.detail?.choices) { $('trChoices').innerHTML = traceChoicesHtml(err.detail, body.network);
+      $('trChoices').querySelectorAll('[data-choice]').forEach(el => el.addEventListener('click', () => {
+        const c = err.detail.choices[Number(el.dataset.choice)], next = {...body};
+        if (err.detail.code === 'choose_asset') { next.asset = c.contract || c.asset; $('trAsset').value = next.asset; }
+        else { next.seed = c.address; $('trSeed').value = c.address; if (err.detail.date_from && !(next.date_from > err.detail.date_from)) next.date_from = err.detail.date_from; if (err.detail.date_to && !(next.date_to < err.detail.date_to)) next.date_to = err.detail.date_to; }
+        runTrace(next);
+      })); }
+  } finally { if (traceRun === mine) { traceRun = null; $('trGo').disabled = false; $('trCancel').classList.add('hidden'); } }
+}
+$('trCancel')?.addEventListener('click', () => traceRun?.abort());
+// Several wallets or tokens fit: the investigator chooses, nothing is guessed (S3.1).
+function traceChoicesHtml(d, network) {
+  return `<div class="tablewrap">${table(['', d.code === 'choose_asset' ? 'Contract' : 'Wallet', 'What it did'], d.choices.map((c, i) => [`<button type="button" class="btn secondary sm" data-choice="${i}">Use this</button>`,
+    `<span class="mono" style="overflow-wrap:anywhere">${esc(c.address || c.contract || 'The network’s own coin')}</span>`,
+    c.transfers.length ? `${c.way === 'sent' ? 'Sent' : 'Received'} ${c.transfers.map(t => `${esc(t.amount ?? 'unknown')} ${esc(t.asset)}`).join(', ')}` : `${esc(c.transfers)} transfer(s) in the start wallet’s history`]))}</div>` +
+    (d.choices_left_out ? `<p class="hint">${esc(d.choices_left_out)} more are not listed.</p>` : '');
+}
+function traceResumeHtml(t) {
+  const from = t.started_from ? `<p class="hint">Started from transaction ${txLink(t.network, t.started_from.tx_hash)}: only ${t.direction === 'backward' ? 'earlier' : 'later'} transfers are followed.</p>` : '';
+  return from + (t.resume ? `<p>${esc(t.resume.unopened)} wallet(s) within these hops were not opened, because the trace reached a limit. <button type="button" class="btn secondary" id="trContinue">Continue</button> <span class="hint">Opens up to as many wallets again and uses one more wallet search. Possible until ${esc(fmtTime(t.resume.until))}.</span></p>` : '');
+}
 function landedHtml(d) {
   if (!d) return '<p class="hint">Run a forward trace to see where funds landed.</p>';
   if (!d.available) return `<p class="hint">${esc(d.reason || 'Not available for this trace.')}</p>`;
@@ -1371,6 +1404,7 @@ function recordReconciliationHtml(r) {
     ['Rows excluded by date', r.date_filtered_records],
     ['Rows excluded by endpoint', r.endpoint_filtered_records],
     ['Left out: before the traced money arrived', r.time_order_records],
+    ['Of the target wallet, from wallets that were not reached', r.target_side_records],
     ['Repeated movements suppressed across histories', r.cross_history_duplicates_suppressed],
     ['Movement rows included', r.movement_records_included],
     ['Included rows without transaction hash', r.included_records_missing_transaction_hash],
@@ -1380,11 +1414,17 @@ function recordReconciliationHtml(r) {
   const state = r.complete === true ? 'Returned rows reconciled' : 'Returned rows not fully reconciled';
   return `<details><summary>${esc(state)}</summary>${table(['Record accounting', 'Count'], rows)}<p class="hint">${esc(r.note || 'Counts cover fetched provider pages only; they do not establish complete chain history or unique fund continuity.')}</p></details>`;
 }
+// Why the target has a path, which one is shown, or why a connection is not a path (S3.7).
+function targetNoteHtml(t) {
+  const way = p => esc(p.map(short).join(' → '));
+  if (t.target_connection) return `<div class="message"><b>Connected, but not by a chain of payments</b><p>${esc(t.target_connection.reason)}</p><p class="hint">${way(t.target_connection.path)}</p></div>`;
+  return t.target_shortest ? `<p class="hint">The path shown is the one that the records support best. A shorter one exists with weaker evidence: ${way(t.target_shortest)}. Being short proves nothing.</p>` : '';
+}
 function renderTraceTables(t) {
-  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation) + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = targetNoteHtml(t) + pathExplanationHtml(t.path_explanation) + (t.path_to_target && globalThis.fundRange ? globalThis.fundRange.forWallet(t, t.target) : '') + pathConfidenceHtml(t.target_confidence, t.path_confidence_rule);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   if (globalThis.fundRange) globalThis.fundRange.show(t);
-  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
+  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge ${x.exposure === 'Connection only' ? 'b-warn' : 'b-bad'}">${esc(x.exposure)}</span>${x.connection_note ? `<br><span class="hint">${esc(x.connection_note)}</span>` : ''}`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathConfidenceHtml(x.confidence, t.path_confidence_rule) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
   if (de && de.endpoints.length) $('gExposure').insertAdjacentHTML('beforeend', '<details class="mt"><summary class="hint"><b>Why the trace stops</b> (' +

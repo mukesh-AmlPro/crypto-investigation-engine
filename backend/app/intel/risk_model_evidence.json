@@ -202,7 +202,7 @@
   "wallets_without_answer": 143
  },
  "transaction_version": "tx-risk-0.6-issuer-freeze",
- "wallet_version": "risk-0.6-issuer-freeze",
+ "wallet_version": "risk-0.7-path-minimum",
  "weight_sensitivity": {
   "cases": 20,
   "changes_percent": [

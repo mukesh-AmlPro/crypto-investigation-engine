@@ -452,6 +452,30 @@ def _breaker_record(host: str, ok: bool) -> None:
         _limit_event(host, "circuit_open")
 
 
+LIST_OF = {"native": "native", "internal": "internal", "token": "token", "nft": "token", "multi_token": "token"}
+
+
+def list_states(listed: dict, complete: Any, next_cursor: Any) -> dict:
+    """The state of each list of a history page when the source reads them as one. listed: see ChainAdapter.history_lists."""
+    state = "partial" if next_cursor or complete is False else "complete" if complete is True else "unknown"
+    return {name: {"state": state if value is True else "unsupported" if value is False else "absent", "from_block": None} for name, value in listed.items()}
+
+
+def read_lists(pages: list[dict], items: list[dict]) -> dict:
+    """What was read of the native, token and internal transfers (S2.16): complete, partial, unsupported (this source does not list them), absent
+    (this network has none of its own) or unknown, with the oldest and newest row of each."""
+    out = {}
+    for name in ("native", "token", "internal"):
+        seen = [p["methods"][name] for p in pages if isinstance(p.get("methods"), dict) and name in p["methods"]]
+        last = seen[-1] if seen and len(seen) == len(pages) else {"state": "unknown", "from_block": None}
+        if any(s["state"] == "unknown" for s in seen):  # one page whose list did not arrive leaves a hole that later pages do not fill
+            last = {"state": "unknown", "from_block": None}
+        rows = [t for t in items if LIST_OF.get(t.get("kind") or "native") == name]
+        times = sorted(t["timestamp"] for t in rows if t.get("timestamp"))
+        out[name] = {**last, "rows": len(rows), "oldest": times[0] if times else None, "newest": times[-1] if times else None}
+    return out
+
+
 def history_coverage_confidence(complete_history: Any, next_cursor: Any) -> dict:
     """Describe page-level history coverage from provider metadata without claiming full-chain completeness."""
     cursor_present = isinstance(next_cursor, str) and bool(next_cursor.strip())
@@ -501,6 +525,8 @@ class ChainAdapter:
     family = ""
     capabilities: tuple = ("validate", "balance", "history", "transaction")
     history_note = ""
+    # True: this source lists them. False: they exist, and this source does not list them. None: the network has none of its own.
+    history_lists = {"native": True, "token": True, "internal": None}
     sources: list[dict] = []
     env_url = ""
     default_url = ""
@@ -660,12 +686,13 @@ class ChainAdapter:
                 "tokens": tokens or [], **(extra or {}), **self.provenance(url)}
 
     def history_result(self, address: str, items: list, *, next_cursor: str | None = None,
-                       complete: bool | None = None, url: str | None = None, note: str = "") -> dict:
+                       complete: bool | None = None, url: str | None = None, note: str = "", methods: dict | None = None) -> dict:
         from app.intel.poisoning import annotate  # local: keeps chains importable without intel
         flagged = annotate(address, items)
         coverage_confidence = history_coverage_confidence(complete, next_cursor)
         return {"network": self.id, "address": address, "items": items, "count": len(items),
                 "next_cursor": next_cursor, "complete_history": complete, "coverage_confidence": coverage_confidence,
+                "methods": methods or list_states(self.history_lists, complete, next_cursor),
                 "flagged_spam": flagged, "coverage_note": note or self.history_note, **self.provenance(url)}
 
     def tx_result(self, tx_hash: str, *, timestamp=None, block=None, status=None, fee=None,

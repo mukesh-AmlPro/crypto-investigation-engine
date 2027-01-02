@@ -285,6 +285,7 @@ class Aptos(ChainAdapter):
                                       source="Aptos node API", address=a))
         nxt = f"node:{max(0, start - page)}" if start > 0 else None
         return self.history_result(a, items, next_cursor=nxt, complete=False, url=url,
+                                   methods={"native": {"state": "partial", "from_block": None}, "token": {"state": "unsupported", "from_block": None}, "internal": {"state": "absent", "from_block": None}},
                                    note=(f"Indexer unavailable ({reason}). Fallback lists only direct APT transfers SENT by this "
                                          "account from the node API; incoming transfers and tokens are not included."))
 

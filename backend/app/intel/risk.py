@@ -12,7 +12,7 @@ from decimal import Decimal, localcontext
 from app.intel.fund_models import _amount, _instrument
 from app.intel.poisoning import is_noise, is_unsettled
 
-METHODOLOGY_VERSION = "risk-0.6-issuer-freeze"
+METHODOLOGY_VERSION = "risk-0.7-path-minimum"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
@@ -165,6 +165,22 @@ def _path_sample(path, legs, key, terminal, shared):
     return [*witness, min(matches)], matches, dated, None
 
 
+def _most_on_the_way(path, legs, key, matches) -> Decimal:
+    """The most of one instrument that can have gone the whole way: the smallest sum of any step, counting in each step only the transfers that
+    fit between the first possible arrival and the last possible departure (R02-03)."""
+    steps = [[(when, amount) for amount, when in legs.get((a, b), {}).get(key, {}).values()] for a, b in zip(path[:-2], path[1:-1])]
+    steps.append([(when, amount) for amount, when in matches.values()])
+    bound = None
+    for i, rows in enumerate(steps):
+        steps[i] = rows = [(when, amount) for when, amount in rows if when is None or bound is None or when >= bound]
+        bound = None if any(when is None for when, _ in rows) or not rows else min(when for when, _ in rows)
+    bound = None
+    for i in range(len(steps) - 1, -1, -1):
+        steps[i] = rows = [(when, amount) for when, amount in steps[i] if when is None or bound is None or when <= bound]
+        bound = None if any(when is None for when, _ in rows) or not rows else max(when for when, _ in rows)
+    return min(sum((amount for _, amount in rows), Decimal(0)) for rows in steps)
+
+
 def _sample_values(path, legs, outgoing, nodes, base):
     shared = any(_verified_service(nodes.get(a, {}).get("labels") or []) for a in path[1:-1])
     values = []
@@ -174,13 +190,15 @@ def _sample_values(path, legs, outgoing, nodes, base):
         amount = sum(value for value, _ in matches.values())
         payments = outgoing.get(key, {})
         denominator = sum(payments.values(), Decimal(0))
-        share = min(Decimal(100), amount * 100 / denominator) if denominator and not gap else None
+        most = min(_most_on_the_way(path, legs, key, matches), denominator) if denominator and not gap else None
+        share = most * 100 / denominator if most is not None else None
         weighted = Decimal(str(base)) * share / 100 if share is not None else None
         values.append({
             "asset": asset, "amount": format(amount.normalize(), "f"),
             **({"contract": contract} if contract else {}),
             **({"token_id": token_id} if token_id else {}),
             "seed_outgoing_sample": format(denominator.normalize(), "f") if denominator else None,
+            "at_most_from_seed": format(most.normalize(), "f") if most is not None else None,
             "value_weight_pct": round(float(share), 2) if share is not None else None,
             "weighted_score": round(float(weighted), 2) if weighted is not None else None,
             "tx_hashes": sorted(matches), "seed_tx_hashes": sorted(payments),
@@ -193,9 +211,12 @@ def _sample_values(path, legs, outgoing, nodes, base):
 def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
     """Summarise evidence-qualified indirect exposure from one explicit trace.
 
-    Value weighting is per instrument and compares sampled terminal amounts
-    with the seed's sampled outgoing amount. It is a triage estimate, not
-    fungible flow attribution or proof that value remains at the destination.
+    Value weighting is per instrument. It compares the most that the recorded
+    times and amounts let pass along the whole path with the seed's sampled
+    outgoing amount. It is a triage estimate, not fungible flow attribution or
+    proof that value remains at the destination. Wallets that are only connected
+    (no chain of payments, or an impossible order) are counted apart and never
+    scored.
     """
     if not isinstance(trace_result, dict):
         return None
@@ -244,19 +265,22 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
                                      if v["weighted_score"] is not None), default=-1), reverse=True)
     coverage = trace_result.get("data_coverage") or {}
     status = coverage.get("status", "UNKNOWN")
+    connected = [x for x in trace_result.get("exposures", []) if isinstance(x, dict) and x.get("exposure") == "Connection only"]
     return {
         "status": status,
         "max_hops": trace_result.get("max_hops"),
         "findings": findings,
+        "connections_not_counted": [{"address": x.get("address"), "reason": x.get("connection_note")} for x in connected[:20]],
         "skipped_paths": skipped_paths,
         "value_weighted_score": round(max(weighted_scores), 2) if weighted_scores else None,
         "successful_history_requests": coverage.get("successful_history_requests", 0),
         "sources": coverage.get("unique_sources", []),
-        "note": ("Observed paths to flagged counterparties in the retrieved trace sample. Value shares compare "
-                 "terminal transfer amounts with sampled seed outflows for the same instrument and require a "
-                 "forward path. They are not ownership, retained balance, or fungible fund attribution. "
+        "note": ("Observed paths to flagged counterparties in the retrieved trace sample. Value shares compare the "
+                 "most that can have gone the whole way, by time and amount, with sampled seed outflows for the same "
+                 "instrument and require a forward path. They are not ownership, retained balance, or fungible fund attribution. "
                  "Incomplete provider history can omit paths." +
-                 (f" {skipped_paths} inconsistent path(s) omitted." if skipped_paths else "")),
+                 (f" {skipped_paths} inconsistent path(s) omitted." if skipped_paths else "") +
+                 (f" {len(connected)} flagged wallet(s) are connected without a possible chain of payments and are not counted." if connected else "")),
     }
 
 

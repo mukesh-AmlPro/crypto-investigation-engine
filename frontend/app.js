@@ -58,7 +58,7 @@ async function api(path, options={}, retried=false) {
     if (confirmed) return api(path, options, true);
   }
   if (response.status===401 && signedInUser && !path.startsWith('/api/v1/auth/')) leaveWorkspace('expired');
-  if (!response.ok) { const err=new Error(errorText(data,response.status)); err.status=response.status; throw err; }
+  if (!response.ok) { const err=new Error(errorText(data,response.status)); err.status=response.status; err.detail=data.detail; throw err; }
   return data;
 }
 let stepUpResolver=null;
