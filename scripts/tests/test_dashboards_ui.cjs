@@ -124,3 +124,16 @@ test('Monitor offers exact daily counts in UTC, including zero days and data gap
   assert.match(chart([],14), /Daily peak 0/);
   assert.equal(chart([],14).split("<td>None</td>").length-1,14);
 });
+test('the case board keeps one height, so the case form below does not jump when cases arrive (S12.20)', async () => {
+  const area = h => { const at = h.indexOf('class="dash-case-area"'); assert.ok(at > 0, 'board area'); return h.slice(h.lastIndexOf('<div class="card', at), at); };
+  const rows = n => ({items: Array.from({length: n}, (_, i) => ({id: 'case-' + i, title: 'Case ' + i, status: ['open', 'closed'][i % 2], priority: 'low', updated_at: now}))});
+  const heads = [];
+  for (const responses of [{'/api/v1/cases': rows(0)}, {'/api/v1/cases': rows(3)}, {'/api/v1/cases': rows(40)}, {}]) heads.push(area(await load(responses).D.cases()));
+  const src = fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), wait = src.match(/const WAIT = \{cases: (panel\(.*\))\};/);
+  assert.ok(wait, 'the waiting place of the case board is built with panel()');
+  const placeholder = vm.runInNewContext(`const panel = (title, body, cls = '', head = '') => \`<div class="card \${cls}"><div class="ds-panel-head"><h3>\${title}</h3>\${head}</div>\${body}</div>\`; ${wait[1]}`);
+  heads.push(area(placeholder));
+  assert.equal(new Set(heads).size, 1, 'same panel head in every state and while waiting');
+  const css = fs.readFileSync(path.join(root, 'enterprise.css'), 'utf8');
+  assert.match(css, /\.dash-case-area\{height:\d+px/); assert.match(css, /\.dash-case-area \.dash-col\{[^}]*overflow-y:auto/);
+});

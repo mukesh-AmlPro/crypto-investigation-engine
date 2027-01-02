@@ -57,3 +57,17 @@ INP is the longest of a few scripted clicks and keys, not of a whole visit.
 **Again on a quiet computer, 2026-12-25 23:15 IST (fixed work 129 to 133 ms, so no extra room):** every value of the six pages was inside its budget at 1440 and 360 px except one, the
 sign-in page at 360 px, which jumped by 0.128. The box stood in the middle of the screen, so every part that arrived later moved all of it. On phones it starts at the top now: 0.002.
 Largest content at 360 px: at most 1.2 s. From click to result: at most 0.4 s, with invented chain data.
+
+## Hosted runs, 2026-12-25 to 2027-01-02, and the step becomes blocking
+
+The step ran without blocking on every push to `main`. Its log was read for all 164 runs of the browser workflow in that time: 158 ran the check, 5 skipped the job
+and 1 was cancelled. All 158 reported exactly one value over budget, always the same: **the case page at 1440 px jumped by 0.18 to 0.24** (0.207 or 0.208 in 156 runs).
+Every other value of the six pages stayed inside its budget in every run.
+
+Cause: the place kept for the case figures was 320 px high, but the case board grows with the cases (512 px with five cases, more on the hosted machine, where earlier
+steps of the job create cases), so the case form below moved down when the cases arrived. Repair: the case board now has one height (440 px); each column scrolls
+and keeps its heading in view, and the waiting place has the same parts. Measured with 0, 5 and 40 cases: the board is 517 px before and after, and the form stands
+where it will stay. Local run after the repair (quiet computer, no extra room): case page at 1440 px 0.042 (0.081 before), 360 px 0.039; every value inside its budget.
+Test: `scripts/tests/test_dashboards_ui.cjs` (the board has the same head in every state and while waiting, and a fixed height).
+
+With that, the step blocks (`.github/workflows/browser-security.yml`). Still open: a real phone, Safari on Apple hardware and values from visitors.
