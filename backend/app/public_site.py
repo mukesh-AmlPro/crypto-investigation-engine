@@ -265,6 +265,95 @@ def review_report_correction(ref: str, payload: CorrectionReviewIn, user=Depends
             "next_step": "A label was made from this report. Correct or withdraw it in Address intelligence; this did not change it." if payload.decision == "accept" and report is not None and report["label_id"] else None}
 
 
+CONNECTION_SCAN = 5000   # newest reports read for the connection view
+CONNECTION_GROUPS = 100  # groups returned, largest first
+CONNECTIONS_NOTE = ("Reports are connected only where they name the same wallet, the same transaction or cite the same website. "
+                    "This connects reports, not people: a shared link does not show one scam or one operator, and a website that many "
+                    "reports cite can be a social network or a news site. UNVERIFIED reports are claims nobody has checked; a group "
+                    "rests on checked reports only when every report in it is accepted. Refused reports are left out. Reporter "
+                    "descriptions, contact details, amounts and credit names are not shown here; open the report list for them.")
+_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+
+
+def cited_sites(evidence_urls: str) -> set[str]:
+    """Website names in the evidence links of a report, without 'www.', a port or a sign-in part. Invalid links are skipped."""
+    from urllib.parse import urlsplit
+    sites = set()
+    for url in _URL_RE.findall(evidence_urls or ""):
+        try:
+            host = (urlsplit(url.rstrip(".,;)")).hostname or "").lower().rstrip(".")
+        except ValueError:
+            continue
+        host = host[4:] if host.startswith("www.") else host
+        if "." in host and re.fullmatch(r"[a-z0-9.-]{3,253}", host):
+            sites.add(host)
+    return sites
+
+
+def report_connections(rows) -> list[dict]:
+    """Groups of two or more reports that share a wallet, a transaction or a cited website, joined where groups share a report.
+
+    `rows` are public_scam_reports rows (accepted and unverified). Returns groups with the links that join them and, per report,
+    only facts needed to review the link: no description, contact, amount, credit name or connection hash."""
+    from app.intel.labels import norm
+    parent = {r["id"]: r["id"] for r in rows}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    keys: dict[tuple, set] = {}
+    for r in rows:
+        keys.setdefault(("wallet", r["network"], norm(r["network"], r["address"])), set()).add(r["id"])
+        if (r["tx_hash"] or "").strip():
+            tx = r["tx_hash"].strip()
+            keys.setdefault(("transaction", r["network"], tx.lower() if tx.lower().startswith("0x") else tx), set()).add(r["id"])
+        for site in cited_sites(r["evidence_urls"]):
+            keys.setdefault(("website", "", site), set()).add(r["id"])
+    links = {k: ids for k, ids in keys.items() if len(ids) > 1}
+    for ids in links.values():
+        first, *rest = sorted(ids)
+        for other in rest:
+            a, b = find(first), find(other)
+            if a != b:
+                parent[b] = a
+    by_id = {r["id"]: r for r in rows}
+    groups: dict[str, dict] = {}
+    for (kind, network, value), ids in links.items():
+        g = groups.setdefault(find(next(iter(ids))), {"links": [], "ids": set()})
+        g["links"].append({"kind": kind, "network": network or None, "value": value, "reports": sorted(ids)})
+        g["ids"] |= ids
+    out = []
+    for g in groups.values():
+        reports = sorted((by_id[i] for i in g["ids"]), key=lambda r: (r["created_at"], r["id"]))
+        accepted = sum(r["status"] == "accepted" for r in reports)
+        out.append({
+            "reports": [{"id": r["id"], "status": r["status"], "scam_type": r["scam_type"], "network": r["network"], "address": r["address"],
+                         "tx_hash": r["tx_hash"] or "", "created_at": r["created_at"], "label_id": r["label_id"]} for r in reports],
+            "links": sorted(g["links"], key=lambda link: (-len(link["reports"]), link["kind"], link["value"])),
+            "accepted": accepted, "unverified": len(reports) - accepted,
+            "checked_only": accepted == len(reports),
+            "first_reported": reports[0]["created_at"], "last_reported": reports[-1]["created_at"]})
+    out.sort(key=lambda g: g["last_reported"], reverse=True)          # newest first within equal size
+    out.sort(key=lambda g: (-g["accepted"], -len(g["reports"])))     # groups with more checked reports first
+    return out
+
+
+@admin_router.get("/connections")
+def report_connection_groups(user=Depends(require_roles(SUPER_ADMIN))):
+    """Scam directory view (S10.14): public reports connected by the same wallet, transaction or cited website. Read-only."""
+    with connect() as db:
+        ensure_schema(db)
+        total = db.execute("SELECT COUNT(*) FROM public_scam_reports WHERE status IN ('accepted','unverified')").fetchone()[0]
+        rows = db.execute("""SELECT id,network,address,tx_hash,scam_type,evidence_urls,status,created_at,label_id FROM public_scam_reports
+                             WHERE status IN ('accepted','unverified') ORDER BY created_at DESC, id DESC LIMIT ?""", (CONNECTION_SCAN,)).fetchall()
+    groups = report_connections(rows)
+    return {"groups": groups[:CONNECTION_GROUPS], "groups_found": len(groups), "groups_shown": min(len(groups), CONNECTION_GROUPS),
+            "reports_read": len(rows), "reports_total": total, "complete": len(rows) == total, "note": CONNECTIONS_NOTE}
+
+
 @admin_router.get("")
 def list_reports(status: str = "unverified", user=Depends(require_roles(SUPER_ADMIN))):
     if status not in ("unverified", "accepted", "rejected", "all"):

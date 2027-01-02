@@ -7156,7 +7156,7 @@
       "functional_status": "IN PROGRESS",
       "visualisation": "Domain change timeline and infrastructure map",
       "controls": "event filter, snapshot compare",
-      "data_source": "/api/v1/osint",
+      "data_source": "/api/v1/admin/scam-reports/connections",
       "visual_completion_pct": 0,
       "visual_evidence": "",
       "applicable": true,
