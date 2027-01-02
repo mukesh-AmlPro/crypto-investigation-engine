@@ -90,3 +90,17 @@ def test_a_mail_failure_keeps_the_escalation_and_other_organisations_are_not_tol
 def test_unusable_deadline_settings_fall_back_to_the_default(monkeypatch, value, expected):
     monkeypatch.setenv("AMLPRO_ALERT_DUE_CRITICAL_HOURS", value)
     assert esc.due_hours("critical") == expected
+
+
+def test_one_alert_shows_its_deadline_and_escalation_like_the_list(mail):
+    """2027-01-01 production: GET /alerts/{id} (the e-mail link) had no escalation while the list showed it."""
+    _alert("one-late", "critical", 5)
+    _alert("one-manual", "medium", 1)
+    as_user(INV)
+    client = TestClient(app)
+    late = client.get(f"{URL}/one-late").json()["escalation"]
+    assert late["overdue"] is True and late["due_at"] and late["escalated_at"] is None
+    assert client.post(f"{URL}/one-manual/escalate", json={"reason": "Funds are moving now"}).status_code == 200
+    manual = client.get(f"{URL}/one-manual").json()["escalation"]
+    listed = next(a for a in client.get(URL).json()["items"] if a["id"] == "one-manual")["escalation"]
+    assert manual == listed and manual["kind"] == "manual" and manual["reason"] == "Funds are moving now"

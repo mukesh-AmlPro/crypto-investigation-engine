@@ -198,6 +198,42 @@ def test_empty_continuation_is_read_and_repeated_cursor_is_a_gap():
     assert adapter.cursors == [None, "older"]
     assert result["gap"] and "repeated history cursor" in result["gap_reason"]
 
+def test_empty_block_scan_pages_older_than_the_last_check_reach_coverage():
+    """Production 2027-01-02: a quiet contract read by RPC block scan gave empty pages with a cursor; five of them
+    were reported as 'more than 250 transfers arrived' within 90 seconds. The scanned range's time ends the walk."""
+    last_check = datetime(2027, 1, 2, 6, 13, tzinfo=timezone.utc)
+
+    class QuietScan:
+        cursors = []
+
+        async def history(self, address, limit, cursor=None):
+            self.cursors.append(cursor)
+            n = len(self.cursors)
+            older = (last_check - timedelta(days=4 * n)).isoformat()
+            return {"items": [], "next_cursor": f"rpc-{n}", "partial_source": "rpc_logs",
+                    "scanned_range": {"from_block": 100 - n, "to_block": 101 - n, "from_time": older}}
+
+    adapter = QuietScan()
+    result = asyncio.run(monitoring.read_since_last_check(adapter, W, set(), last_check, False))
+    assert adapter.cursors == [None] and not result["gap"] and result["pages"] == 1
+
+
+def test_empty_pages_that_never_reach_the_last_check_are_a_gap_with_a_true_reason():
+    class NoTime:
+        cursors = []
+
+        async def history(self, address, limit, cursor=None):
+            self.cursors.append(cursor)
+            return {"items": [], "next_cursor": f"page-{len(self.cursors)}"}
+
+    adapter = NoTime()
+    result = asyncio.run(monitoring.read_since_last_check(adapter, W, set(), datetime(2027, 1, 2, tzinfo=timezone.utc), False))
+    pages = monitoring.catchup_pages()
+    assert result["gap"] and result["pages"] == pages
+    assert result["gap_reason"] == f"{pages} history pages (0 transfers) did not reach the last check; older transfers in that window were not read"
+    assert "more than" not in result["gap_reason"]
+
+
 def test_parallel_alert_case_requests_create_one_case(monkeypatch):
     as_user(INV)
     client = TestClient(app)

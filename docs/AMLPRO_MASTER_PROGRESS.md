@@ -34,35 +34,36 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2027-01-01
+### Canonical task progress · updated 2027-01-02
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 213 | 87.98% | 125 | 72 | 1 | 14 | 0 | 1 |
+| Parent tasks | 213 | 88.92% | 135 | 62 | 1 | 14 | 0 | 1 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 154 | 83.38% | 66 | 72 | 1 | 14 | 0 | 1 |
-| Subtasks | 343 | 87.38% | 146 | 191 | 0 | 3 | 3 | 0 |
+| V2 parents | 154 | 84.68% | 76 | 62 | 1 | 14 | 0 | 1 |
+| Subtasks | 343 | 89.88% | 189 | 148 | 0 | 3 | 3 | 0 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
-| S1 | 17 | 91.18% | 16 | 85.00% |
-| S2 | 16 | 92.50% | 13 | 90.77% |
-| S3 | 22 | 95.45% | 26 | 95.38% |
-| S4 | 15 | 94.67% | 26 | 93.85% |
+| S1 | 17 | 91.18% | 16 | 88.75% |
+| S2 | 16 | 95.00% | 13 | 96.92% |
+| S3 | 22 | 95.45% | 26 | 96.15% |
+| S4 | 15 | 94.67% | 26 | 94.62% |
 | S5 | 12 | 95.00% | 23 | 95.65% |
-| S6 | 19 | 87.37% | 36 | 82.22% |
-| S7 | 23 | 86.09% | 47 | 93.62% |
-| S8 | 20 | 93.00% | 43 | 90.23% |
-| S9 | 14 | 94.29% | 20 | 90.00% |
-| S10 | 14 | 80.00% | 24 | 71.67% |
-| S11 | 9 | 88.89% | 12 | 85.00% |
-| S12 | 19 | 77.37% | 42 | 81.67% |
-| S13 | 13 | 64.62% | 15 | 73.33% |
+| S6 | 19 | 89.47% | 36 | 85.00% |
+| S7 | 23 | 88.70% | 47 | 96.60% |
+| S8 | 20 | 93.00% | 43 | 93.02% |
+| S9 | 14 | 95.71% | 20 | 93.00% |
+| S10 | 14 | 81.43% | 24 | 75.83% |
+| S11 | 9 | 91.11% | 12 | 93.33% |
+| S12 | 19 | 77.37% | 42 | 82.14% |
+| S13 | 13 | 64.62% | 15 | 76.00% |
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|
+| S13.12 - 2027-01-02T11:25:55+00:00 | `266b5a6dd70e` | 3 | [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657188), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657189), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657185), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657261), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53200657247) | The shared count separates current public pairs, overlapping classifications and evidence references. PR and main CI passed. The #905 deployment smoke was skipped. Later main #960 passed smoke. A production recount is still needed. |
 | S1.1 - 2027-01-01T21:28:17+00:00 | `1036059aecd1` | 2 | [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703234), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703217), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703397), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703290), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703221), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52920703253) | Private panels wait for authentication and reject late replies from a previous account. Browser and security checks passed. |
 | S1.15 - 2027-01-01T21:28:17+00:00 | `d441d62e40a2` | 2 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391916), [AMLPro Windows Regression](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391970), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391980), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391943), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391945), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391911), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52686391979) | WebAuthn 3.1.0 is consistent across the dependency floor, lock and inventory. The cancelled network job passed on retry. |
 | S3.6 - 2027-01-01T21:28:17+00:00 | `4b24b7850482` | 2 | [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961488), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961475), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961509), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961517), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52322961506) | Deposit links require distinct confirmed sweeps. The missing confirmation helper is present and the backend suite passed. |
@@ -82,7 +83,6 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S12.21.04 - 2027-01-01T21:28:17+00:00 | `115c01057423` | 2 | [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337843), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558338142), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337812), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337756), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337761), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52558337776) | Monitor uses UTC alert days and supports keyboard inspection and narrow screens. Live visual review remains open. |
 | S13.8.03 - 2027-01-01T21:28:17+00:00 | `83bf8c55528f` | 2 | [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523161), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523213), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523198), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523155), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523151), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/52324523163) | Lookalike ranking distinguishes case-sensitive contract identifiers and excludes false payment evidence in fixtures. |
 | S2.14 - 2026-12-16T23:26:04+00:00 | `ed9c76d117ad` | 1 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045309), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045358), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045330), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045328), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045357), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045339) | Exact-head receipt decoder checkpoint: 49 focused DeFi tests pass; all six exact-SHA hosted workflows pass. The parser emits signature-only receipt observations and does not establish contract attribution or generic settlement. S2.14 remains partial and IN PROGRESS. |
-| S2.13 - 2026-12-16T23:21:08+00:00 | `ee5cb26b8248` | 1 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083173996), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174016), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174020), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174035), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174015) | Verified exact S2.13 PR #446 head ee5cb26b8248809fad8bea289df3266100fb5a5e. Windows focused asset registry and stablecoin-freeze tests passed 17/17 with one Starlette/httpx deprecation warning. All six exact-head hosted workflows passed: backend, frontend syntax, commercial entitlements, security, browser security and live-network smoke. The registry is source-backed and remains a bounded capability increment; this checkpoint does not establish full multi-network asset coverage or production acceptance. PR #446 is open/unmerged; S2.13 remains IN PROGRESS. |
 
 Tracked scope: 213 parents + 343 subtasks = 556 unique entries.
 <!-- AUTO-GENERATED ROADMAP PROGRESS END -->
