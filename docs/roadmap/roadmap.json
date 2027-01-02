@@ -5820,9 +5820,9 @@
             {
               "id": "S7.15.03",
               "title": "Authorised cross-case indicators",
-              "status": "TESTING",
-              "evidence": "2026-12-25: covered by the connected-cases view of S8.11.01, which reads only cases the person may open. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): scripts/tests/test_case_campaign_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check with several real cases."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: covered by the connected-cases view of S8.11.01, which reads only cases the person may open. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from the implementing module and test contents; run in hosted CI): scripts/tests/test_case_campaign_ui.cjs. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 08:57 UTC as the investigator podarmukesh1996@gmail.com (GET /api/v1/cases/{id}/campaign, 'Find connected cases'). Of the 3 cases this person may open, AML-20261231-41EED9B2 and AML-20270101-E68F18F9 were connected by the real Ronin exploiter wallet 0x098b716b…2f96 on Ethereum (recorded as subject wallet in one, linked and subject wallet in the other), seen from either case; AML-20270101-C3EDEC38, which records another wallet, listed only itself and nothing shared. The note says that a shared wallet does not show that one person is behind the cases. Both cases are QA cases of the investigator built on the public Ronin bridge theft, not client cases. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S7.15.04",
@@ -5848,9 +5848,9 @@
             {
               "id": "S7.15.07",
               "title": "Campaign Financial Crime DNA",
-              "status": "TESTING",
-              "evidence": "2026-12-25: 'Find connected cases' also shows which networks, assets, websites and kinds of incident at least two connected cases record, and for each case the loss dates, the lowest and highest amount per asset and what is not recorded. No score. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Check with real connected cases."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: 'Find connected cases' also shows which networks, assets, websites and kinds of incident at least two connected cases record, and for each case the loss dates, the lowest and highest amount per asset and what is not recorded. No score. Tests: backend/tests/test_case_campaign.py, scripts/tests/test_release_checks_ui.cjs. Test data only. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: production check at 08:58 UTC as the investigator podarmukesh1996@gmail.com on AML-20270101-E68F18F9 and its connected case AML-20261231-41EED9B2: in common, the network Ethereum (2 of 2 cases); per case the networks, assets (ETH, USDC), first and last loss date 2022-03-23, lowest and highest amount per asset (ETH 173,600; USDC 25,500,000), 1 loss without an amount, and what is not recorded (website and kind of incident; for the second case also asset and loss), with the rule that a widely used network says little and that nothing is a score. Both cases are QA cases of the investigator built on the public Ronin bridge theft, not client cases. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S7.15.08",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.78,
+    "subtask_weighted_completion_pct": 88.89,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 162,
-      "ACCEPTED": 174,
+      "TESTING": 160,
+      "ACCEPTED": 176,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

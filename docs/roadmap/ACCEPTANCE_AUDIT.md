@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 233 (CODE COMPLETE 1, TESTING 232), parents and subtasks.
+Audited entries: 231 (CODE COMPLETE 1, TESTING 230), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 233 |
+| Cited regression tests exist and run in hosted CI | 231 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 211 |
+| No production observation written down | 209 |
 
 ## Next step by batch
 
@@ -23,9 +23,9 @@ Audited entries: 233 (CODE COMPLETE 1, TESTING 232), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 22 |
+| Real labelled data or calibration | 21 |
 | Owner production check | 160 |
-| Engineering (no owner step named) | 31 |
+| Engineering (no owner step named) | 30 |
 
 ## Consolidated owner acceptance checklist
 
@@ -171,7 +171,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S7.15.03 Authorised cross-case indicators: Check with several real cases.
 - [ ] S7.17 Expanded crime typology tests: Production check of the round-trade card. The limits (3 trades each way, 5% kept) are not calibrated.
 
 **Owner production check**
@@ -374,7 +373,6 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S6.14.12 | TESTING | Circular fund-flow detection | A real loop through other addresses. | no production observation written down |
 | S6.17.03 | TESTING | Early-warning lead time | Needs real listings before any figure exists. A High sign is not a prediction of sanctions. | no production observation written down |
 | S7.15.04 | TESTING | Data completeness | None beyond S7.15. | — |
-| S7.15.07 | TESTING | Campaign Financial Crime DNA | Check with real connected cases. | no production observation written down |
 | S7.18.03 | TESTING | Behaviour deviation score | Measure again when the practice of the issuer changes; other networks are not measured. | no production observation written down |
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
