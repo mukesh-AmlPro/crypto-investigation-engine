@@ -45,8 +45,10 @@ def ensure_schema(db) -> None:
         id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, network TEXT NOT NULL,
         address TEXT NOT NULL, address_key TEXT NOT NULL, status TEXT NOT NULL, complete INTEGER NOT NULL,
         findings_json TEXT NOT NULL, reasons_json TEXT NOT NULL, gaps_json TEXT NOT NULL,
-        methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL
+        methodology_version TEXT NOT NULL, sanctions_snapshot_id TEXT, created_at TEXT NOT NULL, entered_address TEXT
     )""")
+    if "entered_address" not in {r[1] for r in db.execute("PRAGMA table_info(screening_results)")}:
+        db.execute("ALTER TABLE screening_results ADD COLUMN entered_address TEXT")   # NULL: saved before the typed spelling was kept
     db.execute("""CREATE INDEX IF NOT EXISTS idx_screening_results_owner
                   ON screening_results(tenant_id,user_id,network,address_key,created_at)""")
     for action in ("UPDATE", "DELETE"):
@@ -96,11 +98,11 @@ def record(results: list[dict], user: dict, methodology_version: str) -> int:
             screening_id = str(uuid.uuid4())
             db.executemany("INSERT INTO screening_rule_hits VALUES (?,?,?,?,?)", [
                 (screening_id, tenant_id, str(h.get("rule_id") or ""), versions.get(h.get("rule_id")), json.dumps(h, default=str)) for h in r.get("rule_hits") or []])
-            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 screening_id, tenant_id, user_id, r["network"], r["address"], norm(r["network"], r["address"]),
                 r["status"], int(r["freshness"]["transactions_retrieved_at"] is not None),
                 json.dumps(findings(r)), json.dumps(r["reasons"]), json.dumps(r["data_gaps"]), methodology_version,
-                (r["sanctions"].get("dataset_version") or {}).get("id"), _now()))
+                (r["sanctions"].get("dataset_version") or {}).get("id"), _now(), r.get("entered_address")))
     return len(results)
 
 

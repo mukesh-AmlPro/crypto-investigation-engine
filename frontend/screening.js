@@ -270,7 +270,7 @@
         ((r.rule_hits || []).length ? '<p><b>Your risk rules matched:</b></p>' + table(['Rule', 'Severity', 'Counterparty', 'Amount', 'Transactions'], r.rule_hits.map(h => [e(h.rule), `<span class="badge ${h.severity === 'critical' || h.severity === 'high' ? 'b-bad' : 'b-warn'}">${e(h.severity)}</span>`, `${e(h.direction)} ${addrLink(net, h.counterparty)}<br><span class="hint">${e(h.categories.join(', '))}</span>`, `${e(h.amount)} ${e(h.asset)}`, h.transactions.map(x => txLink(net, x)).join(', ')])) : '') +
         ((r.blacklist_interactions || []).length ? '<p><b>Interactions with your blacklist:</b></p>' + table(['Counterparty', 'Reason', 'Transactions'], r.blacklist_interactions.map(x => [addrLink(net, x.address), e(x.reason || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.data_gaps.length ? `<p class="hint"><b>Data gaps:</b> ${e(r.data_gaps.join(' '))}</p>` : '') +
-        `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}</p>` + monitorButton(net, r.address) + `</details>`).join('') +
+        `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}${r.entered_address && r.entered_address !== r.address ? '. Entered as ' + e(r.entered_address) : ''}</p>` + monitorButton(net, r.address) + `</details>`).join('') +
       `<p class="hint">${e(d.note)} ${e(d.indirect_note || '')} · ${e(d.methodology_version)}</p>`;
   }
 

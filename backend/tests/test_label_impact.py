@@ -68,7 +68,7 @@ def test_screenings_cases_and_limits(monkeypatch):
     with connect() as db:
         label_impact.screening_queue.ensure_schema(db)
         for i, (address, found) in enumerate([(LABELLED, "[]"), (OTHER, f'["direct_exposure:{LABELLED}"]'), (CLEAN, "[]")]):
-            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO screening_results VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)",
                        (f"s{i}", "default", "nobody", "ethereum", address, address.lower(), "Suspicious / Under Review", 1, found, "[]", "[]", "t", None, f"2026-01-0{i + 1}"))
         db.commit()
     cid = client.post("/api/v1/cases", json={"title": "Holds it", "network": "ethereum", "subject_address": LABELLED}).json()["id"]

@@ -65,6 +65,7 @@ def evidence_fields(kind: str, row) -> dict:
             limits.append("Data gaps at screening time: " + _sentences(gaps))
         return {"label": f"Address screening: {row['status']}"[:180], "reference": f"{row['network']}:{row['address']} · screening {row['id']}",
                 "description": _sentences([f"Network {row['network']}, address {row['address']}.",
+                                           f"Entered as {row['entered_address']}." if row["entered_address"] not in (None, row["address"]) else "",
                                            f"Result: {row['status']}.", *reasons])[:5000],
                 "source": source, "limitations": _sentences(limits)[:3000]}
     participants = json.loads(row["participants_json"])

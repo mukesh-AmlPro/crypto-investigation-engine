@@ -265,6 +265,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Unsupported network")
     adapter = get_adapter(payload.network)
     valid_addresses, invalid, seen = [], [], set()
+    entered: dict[str, str] = {}   # the spelling that was typed, kept next to the form the networks compare (S01-02)
     for raw in payload.addresses:
         address = raw.strip()
         try:
@@ -275,6 +276,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
         if normalized not in seen:
             seen.add(normalized)
             valid_addresses.append(normalized)
+            entered[normalized] = address
 
     # Reserve one wallet search per distinct valid address before doing any
     # provider work. If a batch exceeds the allowance, roll back all reservations.
@@ -302,7 +304,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
         # release that address's quota rather than charging for a failed lookup.
         succeeded = not payload.check_exposure or result["freshness"]["transactions_retrieved_at"] is not None
         finish_search(reservation, succeeded)
-        results.append(result)
+        results.append({**result, "entered_address": entered[address]})
 
     counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
     audit.record_standalone("screening.run", actor=user, target_type="network", target_id=payload.network,
