@@ -4,17 +4,17 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 238 (CODE COMPLETE 1, TESTING 237), parents and subtasks.
+Audited entries: 237 (CODE COMPLETE 1, TESTING 236), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 238 |
+| Cited regression tests exist and run in hosted CI | 237 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 23 |
+| Production observation written down (owner to confirm) | 22 |
 | No production observation written down | 215 |
 
 ## Next step by batch
@@ -24,7 +24,7 @@ Audited entries: 238 (CODE COMPLETE 1, TESTING 237), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 24 |
-| Owner production check | 163 |
+| Owner production check | 162 |
 | Engineering (no owner step named) | 31 |
 
 ## Consolidated owner acceptance checklist
@@ -69,7 +69,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S2.8 Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs: Production check with a signed-in owner
 - [ ] S2.8.01 Evidence freshness indicator: Owner review.
 - [ ] S2.12 Provider failover, deduplication and permitted caching: Twelve networks outside EVM, Bitcoin and TRON among them, have one history source. Results saved before the TRON fix are not corrected. Production check.
-- [ ] S2.15.04 Consolidated wallet balance and volume snapshots: Check time and tokens of a busy wallet on production.
 - [ ] S2.16 Provider schema regression and partial coverage confidence: Owner production check of provider agreement, completeness and token anomaly results
 - [ ] S2.17.03 Source provenance: Owner review.
 

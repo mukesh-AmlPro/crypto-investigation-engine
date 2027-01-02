@@ -1312,9 +1312,9 @@
             {
               "id": "S2.15.04",
               "title": "Consolidated wallet balance and volume snapshots",
-              "status": "TESTING",
-              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live. 2026-12-25: production after #778: an Ethereum wallet with 5 assets was valued, 2 of them named as not priced; for a wallet with thousands of airdropped tokens the token list did not arrive in time and the total was marked partial. Production 2026-12-25 (#780): a busy wallet (0xd8da…6045) showed USDC and USDT from the node with the note that the rest is missing; the paged Blockscout list did not arrive within 8 s either, and the whole wallet took 26 s. 2026-12-25: the wallet page reads balance and history at the same time; for a busy wallet it also reads from the node the tokens that its history shows, and the paged list gets 15 s. Tests: backend/tests/test_evm_token_balance_timeout.py. Node reading tried on two busy wallets (1 s). Production 2026-12-25 (#781): a busy wallet showed 27 tokens instead of 2, in 20 s instead of 26 s; the explorer list still did not arrive, which the note says. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open.",
-              "next": "Check time and tokens of a busy wallet on production."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-24: \"Balance and volume\" on the wallet page: balance and estimated value now per asset, spam apart and never priced, volume in and out over the history that was read, and snapshots that can be compared. Partial totals say what is missing. Tests: backend/tests/test_wallet_snapshot.py, scripts/tests/test_balance_volume_ui.cjs; one Bitcoin wallet read live. 2026-12-25: production after #778: an Ethereum wallet with 5 assets was valued, 2 of them named as not priced; for a wallet with thousands of airdropped tokens the token list did not arrive in time and the total was marked partial. Production 2026-12-25 (#780): a busy wallet (0xd8da…6045) showed USDC and USDT from the node with the note that the rest is missing; the paged Blockscout list did not arrive within 8 s either, and the whole wallet took 26 s. 2026-12-25: the wallet page reads balance and history at the same time; for a busy wallet it also reads from the node the tokens that its history shows, and the paged list gets 15 s. Tests: backend/tests/test_evm_token_balance_timeout.py. Node reading tried on two busy wallets (1 s). Production 2026-12-25 (#781): a busy wallet showed 27 tokens instead of 2, in 20 s instead of 26 s; the explorer list still did not arrive, which the note says. 2027-01-01 tracker reconciliation: cited regression tests exist and run in hosted CI (docs/roadmap/ACCEPTANCE_AUDIT.md) and passed in the full local run on main ed5d783c; TESTING under status_meaning. Production acceptance is still open. 2027-01-02 ACCEPTED: production check at 08:08 and 08:11 UTC as the investigator podarmukesh1996@gmail.com on the busy wallet 0xd8da6bf26964af9d7eed9e03e53415d37aa96045 (Ethereum, GET /api/v1/intel/balance-volume, 2 pages): 126 assets in 15.7 s and 14.4 s, ETH 5.9940 from the node, 93 priced, total $623,583.30 marked partial, with the missing parts named: the Blockscout list stopped at its first 101 tokens, USDC, USDT and EURC and 25 more tokens from the history were read from the node, and 33 assets were not priced. Both snapshots were saved as QA investigations (INV-20270102-44F1465F, INV-20270102-C9BD027B) and the comparison listed 126 assets, all unchanged over the 2.5 minutes, with its note. Not every token of such a wallet is listed. DefiLlama's written consent for commercial use is still pending (see S2.15), so the parent stays open. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ]
         },
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.48,
+    "subtask_weighted_completion_pct": 88.54,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 167,
-      "ACCEPTED": 169,
+      "TESTING": 166,
+      "ACCEPTED": 170,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
