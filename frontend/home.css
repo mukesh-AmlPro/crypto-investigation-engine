@@ -78,3 +78,8 @@ main .hero{padding:72px 0 0}.h3grid{display:grid;grid-template-columns:minmax(0,
 .solsteps{margin:0;padding:0;list-style:none;counter-reset:step;display:grid;gap:22px}.solsteps li{counter-increment:step;position:relative;padding-left:46px}.solsteps li:before{content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;display:grid;place-items:center;border:1px solid #3a4555;border-radius:8px;font-weight:700}.solsteps h3{margin:0 0 6px;font-size:19px}.solsteps p{margin:0 0 6px;color:#dfe5ee}
 .ticks.plain li:before{left:6px;top:12px;width:8px;height:0;border:0;border-top:2px solid #a9b4c4;transform:none}.solsteps+.uses,.sol .wrap>.uses{margin-top:0!important;align-content:start}
 main .wrap.note{margin-left:auto;margin-right:auto}
+
+.exp-review{border:1px solid var(--tone-blue-23);border-radius:16px;padding:clamp(16px,3vw,28px);line-height:1.55}
+.exp-review summary{color:var(--tone-gold-82-b);cursor:pointer;padding:8px 0}
+.exp-review summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.exp-review p:last-child{margin-bottom:0}

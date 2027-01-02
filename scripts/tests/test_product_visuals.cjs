@@ -30,3 +30,40 @@ test('alerts follow the transfer at the next check, and the score is the sum of 
   assert.equal(points.reduce((a, b) => a + b), 72); assert.match(draw('risk'), />72, High</);
   for (const f of ['home.html', 'src/fundflow3d.js', 'product-visuals.js']) assert.doesNotMatch(read(f), /No exchange deposit found/);
 });
+
+test('the five sample steps cite the actual unresolved and exchange transfers for review', () => {
+  const html = read('home.html');
+  const tabs = [...html.matchAll(/role="tab" data-view="(\w+)">([A-Za-z]+)</g)];
+  assert.deepEqual(tabs.map(m => m[2]), ['Discover', 'Screen', 'Trace', 'Investigate', 'Report']);
+  for (const [, view] of tabs) assert.ok(draw(view));
+  assert.match(html, /id="expReview" hidden/);
+  for (const number of [5, 6]) {
+    const [from, to, amount, time] = rows[number - 1];
+    assert.ok(html.includes(`Transfer ${number} · ${time} UTC · ${from} → ${to} · ${amount.toFixed(2)} ETH`));
+  }
+  assert.ok(html.includes('Reviewer check'));
+});
+
+test('sample report review follows click, keyboard wrap and Home selection', () => {
+  const tabs = [...read('home.html').matchAll(/role="tab" data-view="(\w+)"/g)].map(([, view]) => ({
+    dataset: {view}, setAttribute(k, v) { this[k] = String(v); },
+    addEventListener(k, fn) { this[k] = fn; }, focus() {}, scrollIntoView() {}
+  }));
+  const ids = {experienceDemo: {querySelectorAll: () => tabs}, expPanel: {setAttribute() {}},
+    expVisual: {}, expReview: {hidden: true}};
+  require('node:vm').runInNewContext(read('home.js'), {
+    document: {getElementById: id => ids[id]}, window: {amlproProductVisual: draw}
+  });
+  const press = (i, key) => tabs[i].keydown({key, preventDefault() {}});
+  assert.equal(ids.expVisual.innerHTML, draw('explorer'));
+  press(0, 'ArrowLeft');
+  assert.equal(ids.expReview.hidden, false);
+  assert.equal(ids.expVisual.innerHTML, draw('cases'));
+  press(4, 'Home');
+  assert.equal(ids.expReview.hidden, true);
+  tabs[4].click();
+  assert.equal(ids.expReview.hidden, false);
+  tabs[2].click();
+  assert.equal(ids.expReview.hidden, true);
+  assert.equal(ids.expVisual.innerHTML, draw('trace'));
+});
