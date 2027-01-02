@@ -25,7 +25,8 @@ function txRiskHtml(network, r) {
     (r.not_checked ? `<p class="hint">${esc(r.not_checked)}</p>` : '') + `<p class="hint">${esc(r.disclaimer || '')}</p>`;
 }
 function sancClass(c) { return 'badge ' + (/Confirmed|Potential|^Direct exposure/.test(c || '') ? 'b-bad' : /^No (match|direct exposure)/i.test(c || '') ? 'b-ok' : 'b-warn'); }
-function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
+// Times carry their zone (timezone.js: this device's zone or UTC, chosen in the header); the server's stored UTC values are unchanged.
+function fmtTime(v) { if (typeof amlproTime !== 'undefined' && amlproTime) return amlproTime.format(v); if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
 function netName(id) { return (NET_BY[id] || {}).name || id; }
 // Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).
 const STOP_REASON = {
