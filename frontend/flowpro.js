@@ -20,21 +20,33 @@ function fcAfterRender() {
 }
 
 // ------------------------------------------------------------------ minimap
+// The dots are drawn again only after the canvas was drawn again (FC.miniStale); panning and zooming move only the view frame,
+// so a step of the view costs the same with 20 or 2,000 addresses (S12.20.04).
+function fcMiniFrame(svg) {
+  const k = Number(svg.dataset.k), pad = Number(svg.dataset.pad), minx = Number(svg.dataset.minx), miny = Number(svg.dataset.miny), wrap = $('fcWrap');
+  const vx = -FC.view.x / FC.view.k, vy = -FC.view.y / FC.view.k, vw = wrap.clientWidth / FC.view.k, vh = wrap.clientHeight / FC.view.k;
+  return {x: pad + (vx - minx) * k, y: pad + (vy - miny) * k, width: vw * k, height: vh * k};
+}
 function fcMinimap() {
   const box = $('fcMini'); if (!box) return;
+  const old = box.querySelector('svg'), frame = old && old.querySelector('rect.fc-mini-view');
+  if (!FC.miniStale && frame) { for (const [a, v] of Object.entries(fcMiniFrame(old))) frame.setAttribute(a, v); return; }
+  FC.miniStale = false;
   const ns = [...FC.nodes.values()].filter(n => !FC.hidden.has(n.id));
   if (!ns.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
   box.style.display = 'block';
   const W = 180, H = 120, pad = 10;
-  const minx = Math.min(...ns.map(n => n.x)) - FC_W, maxx = Math.max(...ns.map(n => n.x)) + FC_W;
-  const miny = Math.min(...ns.map(n => n.y)) - FC_H, maxy = Math.max(...ns.map(n => n.y)) + FC_H;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (const n of ns) { minx = Math.min(minx, n.x); maxx = Math.max(maxx, n.x); miny = Math.min(miny, n.y); maxy = Math.max(maxy, n.y); }
+  minx -= FC_W; maxx += FC_W; miny -= FC_H; maxy += FC_H;
   const k = Math.min((W - 2 * pad) / (maxx - minx), (H - 2 * pad) / (maxy - miny));
   const mx = x => pad + (x - minx) * k, my = y => pad + (y - miny) * k;
-  const wrap = $('fcWrap'), vx = -FC.view.x / FC.view.k, vy = -FC.view.y / FC.view.k, vw = wrap.clientWidth / FC.view.k, vh = wrap.clientHeight / FC.view.k;
   const dot = n => { const c = fcNodeClass(n); return c === 'bad' ? '#ff6b81' : c === 'risk' ? '#f5a45d' : n.id === FC.seed ? '#4fe0b3' : c === 'entity' ? '#7aa7ff' : '#a37f5f'; };
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-k="${k}" data-minx="${minx}" data-miny="${miny}" data-pad="${pad}">` +
     ns.map(n => `<rect x="${mx(n.x) - 3}" y="${my(n.y) - 2}" width="6" height="4" rx="1" fill="${dot(n)}"></rect>`).join('') +
-    `<rect x="${mx(vx)}" y="${my(vy)}" width="${vw * k}" height="${vh * k}" fill="#ffd16612" stroke="#ffd166" stroke-width="1"></rect></svg>`;
+    `<rect class="fc-mini-view" fill="#ffd16612" stroke="#ffd166" stroke-width="1"></rect></svg>`;
+  const svg = box.querySelector('svg'), view = svg.querySelector('rect.fc-mini-view');
+  for (const [a, v] of Object.entries(fcMiniFrame(svg))) view.setAttribute(a, v);
 }
 
 // ------------------------------------------------------------------ ranked path discovery
