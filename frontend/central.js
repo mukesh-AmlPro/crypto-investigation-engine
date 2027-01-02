@@ -44,15 +44,37 @@
       `<div class="ci-card mt"><h3>Index of contract types</h3>${files}${kinds || '<p class="hint">No index is loaded.</p>'}<p class="hint">${e(x.not_found_means || '')} ${e(x.limits || '')}</p></div>` +
       `<div class="ci-card mt"><h3>Room for more addresses</h3>${room}</div>`;
   }
-  let current = 'overview';
+  let current = 'overview', again = null;
+
+  // The file of contract types comes in after each start of the server, and the totals hold it only after the next count: say which of the two is still open.
+  const loadingFile = x => ((x && x.files) || []).find(f => f.status === 'checking' || f.status === 'loading');
+  const percent = f => Math.floor(100 * (f.done_bytes || 0) / (f.total_bytes || 1));
+  function indexNote(o) {
+    const x = o.index; if (!x || x.enabled === false) return '';
+    const open = loadingFile(x), bad = (x.files || []).find(f => f.status === 'failed' || f.status === 'refused');
+    if (open) return `<p class="message">The list of contract types for ${e(open.network)} is being loaded (${percent(open)}%). This page shows it by itself when it is there.</p>`;
+    if (bad) return `<p class="message error">The list of contract types for ${e(bad.network)} is not loaded: ${e(bad.reason || bad.status)}${bad.status === 'failed' ? ' It is tried again by itself.' : ''}</p>`;
+    if (x.addresses && !x.counted) return `<p class="message">${n(x.addresses)} addresses with a contract type are loaded and can be searched. ${o.recount_running ? 'They join the consolidated total when the running count ends.' : 'Choose Recount now to add them to the consolidated total.'}</p>`;
+    return '';
+  }
+
+  // While a file is being loaded or a count runs, the overview reads its figures again, as long as it is the page in view.
+  function lookAgain() {
+    clearTimeout(again);
+    again = setTimeout(() => {
+      if (current !== 'overview' || (location.hash || '').slice(1) !== 'central') return;
+      if (document.hidden) lookAgain(); else show('overview', true);
+    }, 15000);
+  }
 
   function kpis(o) {
     const s = o.snapshot || {}, l = o.live || {}, layer = s.unique_addresses_by_layer || {};
+    const x = o.index || {}, open = loadingFile(x);
     el('ciKpis').innerHTML = [
-      [s.consolidated_unique_addresses, 'Consolidated unique addresses'], [layer.labels, 'Attributed label addresses'],
+      [s.consolidated_unique_addresses, 'Consolidated unique addresses'], [open ? `${percent(open)}% loaded` : x.addresses || null, 'Addresses with a contract type'], [layer.labels, 'Attributed label addresses'],
       [layer.unverified, 'Unverified (MBAL) addresses'], [layer.research, 'Research observations'],
       [l.official_sanctions_addresses, 'Official sanctions addresses'], [l.quarantined, 'Quarantined records'],
-    ].map(([v, t]) => `<div class="ci-kpi"><b>${n(v)}</b><span>${e(t)}</span></div>`).join('');
+    ].map(([v, t]) => `<div class="ci-kpi"><b>${typeof v === 'string' ? e(v) : n(v)}</b><span>${e(t)}</span></div>`).join('');
   }
 
   const RENDER = {
@@ -69,11 +91,12 @@
         (st ? `<div class="ci-card"><h3>Storage ${!bk ? pill('backup state not loaded') : bk.last_drill && bk.last_drill.passed ? pill('ok') + ` <small class="hint">restore test passed ${e(bk.last_drill.checked_at)}</small>` : '<span class="ci-pill warn">restore test not passed yet</span>'}</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
           ['Total volume', mb(st.volume_total_bytes)], ['Backups', mb(st.backups_bytes)]]) + '</div><p class="hint">Backup status and restore drills are on the Backup and recovery tab.</p></div>' : '') + '</div>';
       const missing = [!src && 'dataset inventory', !dbi && 'storage figures'].filter(Boolean).join(' and ');
-      return (missing ? `<p class="message error">The ${missing} could not be loaded, so this view is incomplete. Open the tab again to retry.</p>` : '') +
+      if (o.recount_running || loadingFile(o.index)) lookAgain();
+      return indexNote(o) + (missing ? `<p class="message error">The ${missing} could not be loaded, so this view is incomplete. Open the tab again to retry.</p>` : '') +
         `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
         ` ${o.recount_running ? '<b>Recount running…</b>' : '<button class="btn secondary sm" type="button" data-ci-act="recount">Recount now</button>'}</p>` +
         '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + topBars(s && s.by_network, 9) + '</div>' +
-        '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
+        '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [...(o.index && o.index.addresses ? [['Contract types read from the code', n(o.index.addresses)]] : []), ['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
           ['Research observations', n(o.live.research_observations)], ['Official sanctions addresses', n(o.live.official_sanctions_addresses)], ['Quarantined', n(o.live.quarantined)]]) +
         `<p class="hint">${e(s ? s.note : o.note)}</p></div></div>` + extra;
     },
@@ -156,11 +179,11 @@
     },
   };
 
-  async function show(tab) {
+  async function show(tab, quiet) {
     current = tab;
     el('ciTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ci === tab)));
-    el('ciBody').innerHTML = '<p class="hint">Reading from the database…</p>';
-    try { el('ciBody').innerHTML = await RENDER[tab](el('ciNet').value, el('ciAddr').value.trim()); }
+    if (!quiet) el('ciBody').innerHTML = '<p class="hint">Reading from the database…</p>';
+    try { const html = await RENDER[tab](el('ciNet').value, el('ciAddr').value.trim()); if (current === tab) el('ciBody').innerHTML = html; }
     catch (err) { el('ciBody').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 

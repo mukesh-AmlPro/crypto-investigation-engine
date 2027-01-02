@@ -365,9 +365,17 @@ def recount_running() -> bool:
     return _state["running"]
 
 
-def index_ready() -> None:
-    """Count again when the address index holds another edition than the last count."""
+def index_counted(snapshot: dict | None) -> bool:
+    """Whether a count holds the same editions of the address index as the ones that are loaded now."""
+    counted = (((snapshot or {}).get("tiers") or {}).get("code_index") or {}).get("editions", {})
+    return counted == {name: index.as_of for name, index in address_index.load().items()}
+
+
+def index_ready(pause=time.sleep) -> None:
+    """Count again when the address index holds another edition than the last count. A count that was already running began without it, so its end is waited for."""
+    while recount_running():
+        pause(5)
     with connect() as db:
         last = latest(db)
-    if last and ((last.get("tiers") or {}).get("code_index") or {}).get("editions", {}) != {name: index.as_of for name, index in address_index.load().items()}:
+    if last and not index_counted(last):
         recount_background()
