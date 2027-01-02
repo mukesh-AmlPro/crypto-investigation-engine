@@ -395,7 +395,7 @@ Research already in the repository is reconciled by reference, never re-scored: 
 |---|---|---|
 | Crystal | 1 | 4 |
 | TRAQINTEL | 3 | 0 |
-| Chainalysis | 5 | 4 |
+| Chainalysis | 5 | 5 |
 | TRM | 5 | 3 |
 | Elliptic | 3 | 3 |
 | BlockSec | 5 | 3 |
