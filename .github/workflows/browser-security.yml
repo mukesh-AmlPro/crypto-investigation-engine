@@ -125,6 +125,14 @@ jobs:
         timeout-minutes: 5
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_vitals.cjs
 
+      # Reports without blocking until seen on hosted machines for some days, as the speed budgets above did (docs/PERFORMANCE_BUDGETS.md, "Fund-flow canvas").
+      - name: Fund-flow canvas with 300, 1,000 and 2,000 invented addresses on a processor slowed down four times (S12.20.04)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          AMLPRO_GRAPH_RUNS: "1"
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_graph_perf.cjs
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 /tmp/uvicorn.log /tmp/uvicorn-lookup.log

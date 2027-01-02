@@ -4,6 +4,10 @@
 const FC = {net: null, seed: null, nodes: new Map(), tx: new Map(), links: [], memos: [], hl: null, timeline: false, cache: new Map(), view: {k: 1, x: 0, y: 0},
   sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), compareSelection: new Set(), compareResultVisible: false, collapsed: new Set(), hidden: new Set(), hlMode: '', expanded: new Map()};
 const FC_W = 200, FC_H = 58, FC_COL = 350, FC_ROW = 84;
+// Below this zoom the 12 px names would be smaller than 4.2 px on the screen: they, the edge labels, the network circles and the arrow heads are
+// not painted, and the browser redraws a large canvas several times faster while panning and dragging (S12.20.04). The names stay in the
+// accessible names and tooltips, and return when zooming in.
+const FC_FAR_ZOOM = 0.35;
 const FC_BAD_CATEGORIES = new Set(['sanctioned', 'mixer', 'darknet', 'darknet_market', 'scam', 'fraud', 'ransomware', 'hack', 'hacker', 'stolen_funds', 'terrorist_financing', 'phishing']);
 const FC_COLOURS = ['', '#7a4f1f', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
 const FC_CSS = `
@@ -23,7 +27,7 @@ const FC_CSS = `
 .fc-replay{grid-column:1/-1;box-sizing:border-box;min-width:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px}.fc-replay.hidden{display:none}.fc-replay input[type=range]{flex:1 1 160px;min-width:0;min-height:24px}
 .fc-replay .btn{min-height:32px;padding:4px 12px}.fc-replay output,.fc-replay p{flex:1 1 100%;margin:0;overflow-wrap:anywhere;font-size:12.5px}
 .fcn:focus-visible rect.card,.fce:focus-visible path.ln{stroke:#fff;stroke-width:4;opacity:1}.fc-dim:focus-visible{opacity:1}
-#fcBand{position:absolute;border:1px dashed #ffd166;background:#ffd16614;pointer-events:none;display:none}.fcn text{pointer-events:none}.fcn .t1{fill:#eaf3ff;font:700 12px Inter,system-ui,sans-serif}
+#fcBand{position:absolute;border:1px dashed #ffd166;background:#ffd16614;pointer-events:none;display:none}.fcn text{pointer-events:none}#fcSvg.fc-far text,#fcSvg.fc-far .fce rect.lb,#fcSvg.fc-far .fcn circle{display:none}#fcSvg.fc-far .fce path.ln{marker-end:none}.fcn .t1{fill:#eaf3ff;font:700 12px Inter,system-ui,sans-serif}
 .fcn .t2{fill:#8fa6c4;font:10.5px ui-monospace,Menlo,monospace}.fcn .sym{fill:#221307;font:800 8.5px Inter,system-ui,sans-serif}
 .fcn .flag{fill:#ff8fa3;font:800 13px Inter,system-ui,sans-serif}.fcn .note{fill:#ffd166;font:12px sans-serif}
 #fcWrap{position:relative;height:calc(100vh - 250px);min-height:520px;background:radial-gradient(circle at 50% 40%,#42291499,transparent 60%),#241409;border:1px solid var(--line);border-radius:12px;overflow:hidden;background-image:radial-gradient(#472d1b 1px,transparent 1px);background-size:22px 22px}
@@ -287,6 +291,7 @@ function fcMoveDrawn(ids) {
   }
 }
 function fcRender() {
+  FC.miniStale = true;
   fcComputeHidden();
   fcRefreshAssets();
   const edges = fcEdges(), visibleNodes = new Set([FC.seed]);
@@ -360,7 +365,7 @@ function fcRender() {
   const shownTx = fcVisibleTx().length;
   $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${shownTx} transfers` + (FC.tx.size > shownTx ? ` (${FC.tx.size - shownTx} hidden by filters or collapsed branches)` : '') + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
 }
-function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); if (typeof fcMinimap === 'function') fcMinimap(); if ($('fcZoomPct')) $('fcZoomPct').textContent = Math.round(FC.view.k * 100) + '%'; }
+function fcApplyView() { $('fcVp').setAttribute('transform', `translate(${FC.view.x},${FC.view.y}) scale(${FC.view.k})`); $('fcSvg').classList.toggle('fc-far', FC.view.k < FC_FAR_ZOOM); if (typeof fcMinimap === 'function') fcMinimap(); if ($('fcZoomPct')) $('fcZoomPct').textContent = Math.round(FC.view.k * 100) + '%'; }
 function fcFit() {
   if (!FC.nodes.size) return; const ns = [...FC.nodes.values()], w = $('fcWrap').clientWidth, h = $('fcWrap').clientHeight;
   const minx = Math.min(...ns.map(n => n.x)) - FC_W, maxx = Math.max(...ns.map(n => n.x)) + FC_W, miny = Math.min(...ns.map(n => n.y)) - FC_H * 1.5, maxy = Math.max(...ns.map(n => n.y)) + FC_H * 1.5;
@@ -1082,6 +1087,7 @@ $('fcSave').addEventListener('click', async () => {
 $('fcPng').addEventListener('click', () => {
   if (!FC.nodes.size) return; fcFit();
   const svg = $('fcSvg').cloneNode(true), w = $('fcWrap').clientWidth * 2, h = $('fcWrap').clientHeight * 2;
+  svg.classList.remove('fc-far');   // the picture is twice as large, so names stay in it
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', `0 0 ${w / 2} ${h / 2}`);
   const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = FC_CSS.replace(/#fcSvg\{[^}]*\}/, ''); svg.insertBefore(st, svg.firstChild);
   const img = new Image();

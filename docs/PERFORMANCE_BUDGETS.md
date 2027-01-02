@@ -71,3 +71,33 @@ where it will stay. Local run after the repair (quiet computer, no extra room): 
 Test: `scripts/tests/test_dashboards_ui.cjs` (the board has the same head in every state and while waiting, and a fixed height).
 
 With that, the step blocks (`.github/workflows/browser-security.yml`). Still open: a real phone, Safari on Apple hardware and values from visitors.
+
+## Fund-flow canvas (S12.20.04)
+
+`backend/scripts/browser_graph_perf.cjs` draws invented graphs of 300, 1,000 and 2,000 addresses (three transfers on each line, 897 to 5,997 transfers) on the canvas in
+Chrome with a processor slowed down four times, at 1440 px, and times a full drawing and one step of panning and of dragging the root address, each until the next
+picture. "Fit" is the whole graph on the screen; "100 %" is the normal zoom around the root. It runs in the browser job without blocking, like the budgets above,
+with the same room for a slower computer.
+
+| 2,000 addresses | Draw | Pan, fit | Drag, fit | Pan, 100 % | Drag, 100 % |
+|---|---|---|---|---|---|
+| Budget | 2,500 ms | 200 ms | 200 ms | 300 ms | 320 ms |
+
+**Measured on 2027-01-02** (middle of three runs, same computer, same script, fixed work without extra room), before and after two changes: the minimap is drawn again
+only after the canvas was drawn again, and a pan or zoom step moves only its frame; below 35 % zoom (names smaller than 4.2 px) the names, edge labels, network circles
+and arrow heads are not painted. They stay in the accessible names, tooltips and the PNG export. Times in milliseconds.
+
+| Addresses | Draw | Pan, fit | Drag, fit | Pan, 100 % | Drag, 100 % |
+|---|---|---|---|---|---|
+| 300, before | 711 | 63 | 52 | 59 | 49 |
+| 300, after | 645 | 39 | 34 | 48 | 51 |
+| 1,000, before | 1,421 | 179 | 129 | 159 | 139 |
+| 1,000, after | 1,045 | 73 | 70 | 131 | 118 |
+| 2,000, before | 2,399 | 404 | 319 | 310 | 261 |
+| 2,000, after | 1,584 | 118 | 111 | 202 | 235 |
+
+A second run after the change (fixed work 1.06 times slower) gave 2,086, 161, 168, 250 and 248 ms for 2,000 addresses, inside the budgets: the values vary by up to a third
+between runs, so the budgets leave that room and the step does not block yet.
+
+**Open:** at 100 % zoom every address and line is still in the page, so a step with 2,000 addresses takes about 0.2 s on the slowed processor; drawing only what is near
+the screen would fix that and needs a keyboard path to addresses outside it. A slowed-down desktop browser is not a phone; a real phone has not been measured.
