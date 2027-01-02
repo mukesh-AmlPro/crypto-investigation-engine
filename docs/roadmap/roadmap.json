@@ -177,15 +177,15 @@
             {
               "id": "S1.12.03",
               "title": "Expiring evidence submission links",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/submission_links.py: case owner/assignee/editor creates a link (1 hour to 14 days, 1-20 files, revocable; secret shown once, only SHA-256 stored); public page /submit keeps the secret in the URL fragment and sends it in a header (no-referrer); GET/POST /api/v1/public/evidence-submissions reveal only instructions, expiry and files remaining; uploads reuse the analyst upload checks (size, type, malware, organisation storage) via evidence_vault.store_evidence_upload, are labelled unverified external submissions attributed to the link, consent required, 20 uploads per hour per client; case events for create, revoke and each submission; links panel in the case view. Tests: backend/tests/test_submission_links.py, scripts/tests/case_members_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check: create a link and upload a test file from another browser"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/submission_links.py: case owner/assignee/editor creates a link (1 hour to 14 days, 1-20 files, revocable; secret shown once, only SHA-256 stored); public page /submit keeps the secret in the URL fragment and sends it in a header (no-referrer); GET/POST /api/v1/public/evidence-submissions reveal only instructions, expiry and files remaining; uploads reuse the analyst upload checks (size, type, malware, organisation storage) via evidence_vault.store_evidence_upload, are labelled unverified external submissions attributed to the link, consent required, 20 uploads per hour per client; case events for create, revoke and each submission; links panel in the case view. Tests: backend/tests/test_submission_links.py, scripts/tests/case_members_ui.test.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production check (https://amlpro-intelligence.up.railway.app, 06:38-06:41 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time). Uploads work again since the owner set AMLPRO_EVIDENCE_SCAN_REQUIRED=false on Railway (no ClamAV service exists in the project); files are now stored unscanned and marked scan_error, which /status shows as Cases and evidence degraded: see S8.17.01: a link created in the case, a file uploaded from a separate client without a session (consent required, 422 without it), the file in the case marked as an unverified external submission with its SHA-256, and revocation making the link answer 404.",
+              "next": ""
             },
             {
               "id": "S1.12.04",
               "title": "Evidence sharing expiry and revocation tests",
               "status": "TESTING",
-              "evidence": "2026-12-22 draft PR #656 at d28c80cc adds exact-expiry and repeat-revocation tests. Nine local sharing tests passed. Hosted backend run 51039727425 passed. Security audit pending resolution. 2026-12-25: PR #656 is merged; the dependency audit is green in the required checks. Tests: backend/tests/test_submission_links.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
+              "evidence": "2026-12-22 draft PR #656 at d28c80cc adds exact-expiry and repeat-revocation tests. Nine local sharing tests passed. Hosted backend run 51039727425 passed. Security audit pending resolution. 2026-12-25: PR #656 is merged; the dependency audit is green in the required checks. Tests: backend/tests/test_submission_links.py. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 production (06:40 UTC): revocation seen live (S8.17.01: info and upload 404 after revoking). For expiry a separate unused link (57d950f2…, expires 07:40:31 UTC) answered 200 at creation; read it again after its expiry before accepting.",
               "next": "Owner production check"
             },
             {
@@ -6497,9 +6497,9 @@
             {
               "id": "S8.17.01",
               "title": "Secure evidence requests",
-              "status": "TESTING",
-              "evidence": "2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): a submission link was created (201, 1 hour, 2 files; the token is shown once in the path), its info answered 200 with the token and 404 with a wrong token, an upload without consent was refused with 422, and after revoking the link both info and upload answered 404. The upload itself answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked', so no file arrived. Not ACCEPTED until the scanner answers and one file is received.",
-              "next": "Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): a submission link was created (201, 1 hour, 2 files; the token is shown once in the path), its info answered 200 with the token and 404 with a wrong token, an upload without consent was refused with 422, and after revoking the link both info and upload answered 404. The upload itself answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked', so no file arrived. Not ACCEPTED until the scanner answers and one file is received. 2027-01-02 production check (https://amlpro-intelligence.up.railway.app, 06:38-06:41 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time). Uploads work again since the owner set AMLPRO_EVIDENCE_SCAN_REQUIRED=false on Railway (no ClamAV service exists in the project); files are now stored unscanned and marked scan_error, which /status shows as Cases and evidence degraded: an expiring submission link was created (201; 1 hour, 2 files; the token shown once in the path); from a separate client without a session its info answered 200 with the instructions and files remaining, a wrong token 404, an upload without the consent tick 422, and an upload with consent 201 'The file was received and will be reviewed by the investigator' (SHA-256 0eeb2511…4d82, 250 bytes); the file appeared in the case as '[External submission, unverified] qa_synthetic_chat.txt' and its integrity check answered intact; after revoking the link its info and a further upload answered 404.",
+              "next": ""
             },
             {
               "id": "S8.17.02",
@@ -6525,9 +6525,9 @@
             {
               "id": "S8.17.05",
               "title": "Evidence redaction preview",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/redaction.py redaction preview of verified text evidence (keys, seed-like runs, API keys, passwords, PAN, Aadhaar, card, phone, e-mail) reusing app.sensitive_scan detectors; wallet addresses and tx hashes kept; original unchanged, nothing exported, audited; 'Redaction preview' panel in the case view. Tests: backend/tests/test_redaction.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): no text evidence file could be added: every evidence upload on production answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked' (signed-in and through a submission link); the panel says 'No text evidence files to preview.' Not ACCEPTED until the scanner answers.",
-              "next": "Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/redaction.py redaction preview of verified text evidence (keys, seed-like runs, API keys, passwords, PAN, Aadhaar, card, phone, e-mail) reusing app.sensitive_scan detectors; wallet addresses and tx hashes kept; original unchanged, nothing exported, audited; 'Redaction preview' panel in the case view. Tests: backend/tests/test_redaction.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check (19:13-19:20 UTC, investigator account, QA case AML-20270101-E68F18F9): no text evidence file could be added: every evidence upload on production answered 503 'Malware scanner unavailable; evidence upload is temporarily blocked' (signed-in and through a submission link); the panel says 'No text evidence files to preview.' Not ACCEPTED until the scanner answers. 2027-01-02 production check (https://amlpro-intelligence.up.railway.app, 06:38-06:41 UTC, the owner's investigator account, QA case AML-20270101-E68F18F9; accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time). Uploads work again since the owner set AMLPRO_EVIDENCE_SCAN_REQUIRED=false on Railway (no ClamAV service exists in the project); files are now stored unscanned and marked scan_error, which /status shows as Cases and evidence degraded: on that received text file (synthetic, with a made-up e-mail, phone and PAN next to the real Ronin exploiter address and a transaction hash) the redaction preview answered 200 with '[REDACTED e-mail]', '[REDACTED phone]' and '[REDACTED PAN]' and the counts PAN 1, e-mail 1, phone 1, the wallet address and transaction hash kept, shareable true, and the note that the original is unchanged and nothing was exported; the stored file's SHA-256 stayed the same.",
+              "next": ""
             },
             {
               "id": "S8.17.06",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.38,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 87.55,
+    "subtask_weighted_completion_pct": 87.73,
     "parent_status_counts": {
       "ACCEPTED": 125,
       "TESTING": 72,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 183,
-      "ACCEPTED": 153,
+      "TESTING": 180,
+      "ACCEPTED": 156,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

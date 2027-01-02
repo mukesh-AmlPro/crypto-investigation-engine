@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 256 (CODE COMPLETE 1, TESTING 255), parents and subtasks.
+Audited entries: 253 (CODE COMPLETE 1, TESTING 252), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 256 |
+| Cited regression tests exist and run in hosted CI | 253 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
-| Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 231 |
+| Production observation written down (owner to confirm) | 24 |
+| No production observation written down | 229 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 256 (CODE COMPLETE 1, TESTING 255), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 26 |
-| Owner production check | 178 |
+| Owner production check | 175 |
 | Engineering (no owner step named) | 32 |
 
 ## Consolidated owner acceptance checklist
@@ -46,7 +46,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S1.12 Case-level permissions (share a case with named teammates only): Owner production checks of sharing, client view and submission links
 - [ ] S1.12.01 Named case permissions: Owner production check: share a case with a second account
 - [ ] S1.12.02 Client workspace access: Owner production check with a second account
-- [ ] S1.12.03 Expiring evidence submission links: Owner production check: create a link and upload a test file from another browser
 - [ ] S1.12.04 Evidence sharing expiry and revocation tests: Owner production check
 - [ ] S1.13 Passkeys, session revocation and scoped API tokens: Owner check of a passkey on the production address in two browsers.
 - [ ] S1.15.01 Security threat model: Owner production check
@@ -224,9 +223,7 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S8.16 Forensic interoperability: Owner production check: open a downloaded GraphML in Gephi or yEd
 - [ ] S8.16.01 Offline forensic case bundles: Owner review: viewers of a case may download it, as they may already download the report and the evidence.
 - [ ] S8.17 Case collaboration and quality gates: Owner production checks of the S8.17 panels
-- [ ] S8.17.01 Secure evidence requests: Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check.
 - [ ] S8.17.02 Client updates: Owner production check
-- [ ] S8.17.05 Evidence redaction preview: Owner: bring the ClamAV scanner back on Railway (uploads answer 503 since at least 2027-01-01 19:14 UTC); then the production check.
 - [ ] S8.17.09 Client investigation progress portal: Owner production check
 - [ ] S8.18 Jurisdiction-aware report templates: Compliance owner review of the jurisdiction notes against current official guidance
 - [ ] S8.19.01 Client intake: Owner/production: record one real client intake on a case; then case triage (S8.19.02) built on the intake's missing details and checks.
