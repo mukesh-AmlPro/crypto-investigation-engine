@@ -82,7 +82,7 @@ Granular feature coverage: **82.2%** (157 of 191 applicable); accepted with requ
 
 | ID | Priority | Requirement | Acceptance | Tasks (status) | Classification | Basis | Provenance |
 |---|---|---|---|---|---|---|---|
-| MR-031 | P1 | **Real-time**: Per-network measured latency/health and freshness. | Measure block-to-alert p50/p95. | S6.5 (ACCEPTED); S6.12 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
+| MR-031 | P1 | **Real-time**: Per-network measured latency/health and freshness. | Measure block-to-alert p50/p95. | S6.5 (ACCEPTED); S6.12 (ACCEPTED) | **Implemented but Unverified** | Mapped tasks are ACCEPTED; no production evidence for this finer requirement is recorded. | — |
 | MR-032 | P1 | **Behaviour**: Multi-event deviations using bounded history. | Known anomalous and normal histories. | S6.14 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (TESTING); production acceptance is open. | — |
 | MR-033 | P1 | **Prioritisation**: Rank amount, severity, evidence and urgency. | High severity not hidden or muted. | S6.9 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (TESTING); production acceptance is open. | — |
 | MR-034 | P1 | **Dedup**: Group related campaign messages without losing records. | Duplicate and more-severe repeat tests. | S6.17 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (TESTING); production acceptance is open. | — |

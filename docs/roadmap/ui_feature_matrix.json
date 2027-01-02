@@ -2669,7 +2669,7 @@
       "sub_tab": "Alerts",
       "feature": "Measured alert latency per network (block time to alert time)",
       "kind": "planned",
-      "functional_status": "TESTING",
+      "functional_status": "ACCEPTED",
       "visualisation": "Timeline with zoom and brushing; activity heatmap (hour x weekday); Alert funnel and severity heatmap; per-wallet activity sparkline",
       "controls": "date range brush, granularity switch; severity filter, status tabs, bulk actions",
       "data_source": "/api/v1/admin/alert-latency",
