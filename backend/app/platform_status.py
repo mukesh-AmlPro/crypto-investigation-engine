@@ -54,7 +54,7 @@ def component_checks() -> list[dict]:
             "detail": "Available" if checks.get("evidence_storage") == "ok" else "Not available"}]
     from app import malware
     scanner = malware.reachable()
-    if scanner is not None:   # uploads wait for the scanner only when one is configured and required
+    if scanner is not None:
         blocked = not scanner and malware.scan_required()
         out.append({"id": "evidence_scanner", "name": "Evidence upload scanning", "status": "degraded" if not scanner else "ok",
                     "detail": ("Evidence uploads are paused until file scanning is available; cases and reports still work"

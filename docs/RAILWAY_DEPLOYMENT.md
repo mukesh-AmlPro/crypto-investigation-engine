@@ -42,7 +42,10 @@ Set these variables in Railway's service Variables:
 | `AMLPRO_MFA_REQUIRED_ROLES` | `admin,super_admin` |
 | `AMLPRO_ENABLE_API_DOCS` | `false` |
 | `AMLPRO_ALLOWED_HOSTS` | Exact Railway hostname and/or custom domain |
-| `AMLPRO_EVIDENCE_SCANNER` | `none` only if evidence upload scanning is intentionally disabled; otherwise configure a reachable ClamAV daemon |
+| `AMLPRO_EVIDENCE_SCANNER` | `clamd` for evidence intake |
+| `AMLPRO_EVIDENCE_SCAN_REQUIRED` | `true` to block uploads when the scanner cannot verify a file |
+| `AMLPRO_CLAMD_HOST` / `AMLPRO_CLAMD_PORT` | Private DNS name of the trusted scanner and TCP port (default `3310`) |
+| `AMLPRO_CLAMD_TIMEOUT_SECONDS` | Positive timeout in seconds (default `30`) |
 | `AMLPRO_PASSWORD_RESET_URL` | HTTPS dashboard URL after the domain exists |
 
 Railway sets `PORT` automatically. Do not override it unless you have a specific reason.
@@ -52,7 +55,8 @@ Railway sets `PORT` automatically. Do not override it unless you have a specific
 - Keep the bootstrap administrator password only for the first login. After creating the administrator, remove `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` from Railway Variables and redeploy.
 - Complete MFA enrollment and store recovery codes offline.
 - Configure SMTP and `AMLPRO_PASSWORD_RESET_URL` before enabling password recovery.
-- Configure a reachable ClamAV service before allowing evidence uploads. If the scanner is disabled, explicitly accept that evidence uploads are not malware-scanned; do not describe the service as enterprise-ready.
+- Keep required scanning enabled during outages. The API image has no local scanner. A loopback address points back to the API container. Use an existing trusted private ClamAV endpoint and keep the [clamd TCP interface](https://docs.clamav.net/manual/Usage/Scanning.html) off the public internet.
+- If evidence intake returns HTTP 503, check private DNS, port, network access and scanner availability. Check startup configuration warnings privately. The Cases indicator at `/api/v1/public/status` may cache a [PING reply](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) for 60 seconds. A successful PING confirms reachability only. Verify an approved synthetic file receives a clean INSTREAM result in an isolated test environment before declaring intake restored. Never use case material for a probe.
 - Back up the Railway volume and encryption key independently. Losing the encryption key makes encrypted evidence and MFA secrets unrecoverable.
 - Configure a separate append-only/WORM destination for audit checkpoints for high-assurance production.
 - Configure blockchain RPC/API provider credentials through Railway Variables only. Use per-network endpoints and verify chain identity; do not assume all 23 networks are fully covered.
