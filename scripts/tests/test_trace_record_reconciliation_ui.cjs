@@ -26,6 +26,11 @@ test('returned record reconciliation displays balanced row counts and escapes pr
   assert.match(html, /Fetched rows only; &lt;no&gt; proof/);
 });
 
+test('transfers that left before the money arrived are named, and an older saved trace says that the count is not there', () => {
+  assert.match(ctx.recordReconciliationHtml({complete:true,time_order_records:4}), /before the traced money arrived<\/td><td>4</);
+  assert.match(ctx.recordReconciliationHtml({complete:true}), /before the traced money arrived<\/td><td>Unavailable</);
+});
+
 test('saved trace without reconciliation metadata gets an explicit unavailable state', () => {
   assert.match(ctx.recordReconciliationHtml(null), /metadata is unavailable/);
 });

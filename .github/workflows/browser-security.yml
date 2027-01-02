@@ -1,14 +1,14 @@
 name: AMLPro Browser Security Check
 
+# The repository is private on GitHub Free (since 2027-01-02): 2,000 minutes a month. Main Guard proves that a merged commit was tested on its pull request.
+# Firefox and WebKit run once a week on main; Chromium runs on every pull request.
 on:
   pull_request:
     branches:
       - main
-      - feature/mission-session-recovery
-  push:
-    branches:
-      - main
   workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * 0"
 
 permissions:
   contents: read
@@ -140,7 +140,7 @@ jobs:
   # S12.20: the same lookup path (and, in Firefox, the layout check) in Gecko and in WebKit, the engine of Safari. WebKit on Linux is not
   # Safari on a Mac or an iPhone; a check on real Apple devices stays open.
   other-engines:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    if: github.event_name != 'pull_request'
     name: Lookup path (${{ matrix.engine }})
     runs-on: ubuntu-latest
     timeout-minutes: 25

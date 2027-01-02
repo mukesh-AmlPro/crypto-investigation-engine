@@ -45,9 +45,7 @@
     "Trace forward from the outgoing transfer."
   ],
   "appears": "Wallet intelligence → Behavioural indicators. Watchlist and alerts: alert “rapid_pass_through”.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "recipient-splitting",
@@ -77,9 +75,7 @@
     "Trace a few recipients to see whether funds meet again."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "consolidation",
@@ -109,9 +105,7 @@
     "Trace forward from the outgoing transfer."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "peel-like-spending",
@@ -141,9 +135,7 @@
     "Check labels on the small outputs."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "dormant-activation",
@@ -174,9 +166,7 @@
     "Compare the date with the events in your case."
   ],
   "appears": "Wallet intelligence → Behavioural indicators. Watchlist and alerts: alert “dormant_reactivated”.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "high-frequency",
@@ -207,9 +197,7 @@
     "Compare with the wallet's usual days."
   ],
   "appears": "Wallet intelligence → Behavioural indicators. Watchlist and alerts: alert “velocity_spike”.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "repeated-counterparty",
@@ -239,9 +227,7 @@
     "Profile the counterparty."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "outsized-transfer",
@@ -270,9 +256,7 @@
     "Trace where they went."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "possible-layering",
@@ -301,9 +285,7 @@
     "Trace forward from the split."
   ],
   "appears": "Wallet intelligence → Behavioural indicators.",
-  "methodology": "behaviour-0.2",
-  "sourceLabel": "backend/app/intel/behaviour.py · behaviour-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/behaviour.py"
+  "methodology": "behaviour-0.2"
 },
 {
   "id": "zero-value-transfer",
@@ -332,9 +314,7 @@
     "Do not copy addresses from history."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Flagged history rows are left out of traces and the canvas.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "address-poisoning",
@@ -363,9 +343,7 @@
     "If money went there, trace forward from it."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Also a flag on history rows.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "dust",
@@ -394,9 +372,7 @@
     "Avoid spending or replying to the dust without review."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Also a flag on history rows.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "token-spoofing",
@@ -424,9 +400,7 @@
     "Do not add the amount to a loss total until checked."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Also a flag on history rows.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "lookalike-token-symbol",
@@ -453,9 +427,7 @@
     "Treat links in the token name with care."
   ],
   "appears": "Flag on history rows. Flagged rows are left out of traces, sums and the canvas.",
-  "methodology": "history flags",
-  "sourceLabel": "backend/app/intel/poisoning.py · history flags",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/poisoning.py"
+  "methodology": "history flags"
 },
 {
   "id": "unsolicited-tokens",
@@ -484,9 +456,7 @@
     "Look for matching approvals."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "exchange-deposit",
@@ -515,9 +485,7 @@
     "Consider a preservation or information request to the exchange."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Watchlist and alerts: alert “exchange_deposit”.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "bridge-deposit",
@@ -544,9 +512,7 @@
     "Use Cross-chain correlation."
   ],
   "appears": "Watchlist and alerts: alert “bridge_deposit”.",
-  "methodology": "monitoring rules",
-  "sourceLabel": "backend/app/intel/monitoring.py · monitoring rules",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/monitoring.py"
+  "methodology": "monitoring rules"
 },
 {
   "id": "mixer-interaction",
@@ -575,9 +541,7 @@
     "Run a trace to measure indirect exposure."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "repeated-transfers",
@@ -605,9 +569,7 @@
     "Profile the recipient."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "repeated-payout-ratio",
@@ -636,9 +598,7 @@
     "Trace each share forward."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run. Also shown in Scam network analysis for shared destinations.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "possible-laundering-path",
@@ -666,9 +626,7 @@
     "Do not report it as a conclusion without that review."
   ],
   "appears": "Wallet intelligence → Investigation assistant; also in a case assistant run.",
-  "methodology": "assistant-0.2",
-  "sourceLabel": "backend/app/intel/assistant.py · assistant-0.2",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/assistant.py"
+  "methodology": "assistant-0.2"
 },
 {
   "id": "threshold-clustering",
@@ -697,9 +655,7 @@
     "Widen the history to see whether it repeats."
   ],
   "appears": "Watchlist and alerts: alert “possible_structuring”.",
-  "methodology": "monitoring behaviour rules",
-  "sourceLabel": "backend/app/intel/monitor_behaviour.py · monitoring behaviour rules",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/monitor_behaviour.py"
+  "methodology": "monitoring behaviour rules"
 },
 {
   "id": "circular-flow",
@@ -729,9 +685,7 @@
     "Trace from the recipient."
   ],
   "appears": "Watchlist and alerts: alert “circular_flow”.",
-  "methodology": "monitoring behaviour rules",
-  "sourceLabel": "backend/app/intel/monitor_behaviour.py · monitoring behaviour rules",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/monitor_behaviour.py"
+  "methodology": "monitoring behaviour rules"
 },
 {
   "id": "coordinated-wallets",
@@ -760,9 +714,7 @@
     "Run Scam network analysis."
   ],
   "appears": "Watchlist and alerts: alert “coordinated_wallets”.",
-  "methodology": "monitoring behaviour rules",
-  "sourceLabel": "backend/app/intel/monitor_behaviour.py · monitoring behaviour rules",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/monitor_behaviour.py"
+  "methodology": "monitoring behaviour rules"
 },
 {
   "id": "correlated-alerts",
@@ -789,9 +741,7 @@
     "Check whether they come from one transaction."
   ],
   "appears": "Watchlist and alerts: alert “correlated_alerts”.",
-  "methodology": "monitoring behaviour rules",
-  "sourceLabel": "backend/app/intel/monitor_behaviour.py · monitoring behaviour rules",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/monitor_behaviour.py"
+  "methodology": "monitoring behaviour rules"
 },
 {
   "id": "scam-network",
@@ -818,9 +768,7 @@
     "Look for a repeated payout split."
   ],
   "appears": "Scam network analysis page.",
-  "methodology": "scam-network-0.1",
-  "sourceLabel": "docs/SCAM_NETWORK.md · scam-network-0.1",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/docs/SCAM_NETWORK.md"
+  "methodology": "scam-network-0.1"
 },
 {
   "id": "ransomware",
@@ -846,9 +794,7 @@
     "Add the addresses to the Watchlist."
   ],
   "appears": "Investigation workflows (Ransomware), Screening and Auto trace.",
-  "methodology": "playbook: ransomware",
-  "sourceLabel": "backend/app/intel/playbooks.py · playbook: ransomware",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/playbooks.py"
+  "methodology": "playbook: ransomware"
 },
 {
   "id": "trace-stops",
@@ -885,18 +831,13 @@
     "Send requests to services where appropriate."
   ],
   "appears": "Auto trace → Why the trace stops.",
-  "methodology": "dead-end reasons",
-  "sourceLabel": "backend/app/intel/dead_ends.py · dead-end reasons",
-  "sourceUrl": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/backend/app/intel/dead_ends.py"
+  "methodology": "dead-end reasons"
 }
 ];
 
   function typologyHtml(item) {
     const lines = values => '<ul style="margin:6px 0 10px 18px;padding:0">' + (values || []).map(value => '<li>' + e(value) + '</li>').join('') + '</ul>';
     const part = (heading, text) => '<h3>' + heading + '</h3><p>' + e(text) + '</p>';
-    const source = String(item.sourceUrl || '').startsWith('https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/')
-      ? '<a href="' + e(item.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + e(item.sourceLabel) + '</a>'
-      : e(item.sourceLabel || 'Source unavailable');
     return '<div style="overflow-wrap:anywhere"><button class="btn secondary" type="button" data-typology-back="' + e(item.id) + '">← Back to list</button>' +
       '<h2 id="pbTypologyTitle" tabindex="-1">' + e(item.title) + '</h2>' +
       '<p class="notice">' + e(item.scope) + '</p>' +
@@ -908,7 +849,7 @@
       '<h3>Known limitations</h3>' + lines(item.limitations) +
       '<h3>What to check next</h3>' + lines(item.nextChecks) +
       part('Where it appears in AMLPro', item.appears) +
-      '<h3>Method and source</h3><p class="hint">' + e(item.methodology) + ' · ' + source + '</p>' +
+      '<h3>Method</h3><p class="hint">Rule set: ' + e(item.methodology) + ' · <a href="/methodology" target="_blank" rel="noopener noreferrer">How AMLPro works out its results</a></p>' +
       '<p class="hint">These patterns and workflows are leads for human investigation. They do not establish identity, ownership, intent or guilt.</p></div>';
   }
   function typologyListHtml() {

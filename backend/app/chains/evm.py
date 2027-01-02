@@ -215,6 +215,18 @@ TOKEN_PAGES = 2  # 50 tokens each, only when the full list does not arrive
 TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
 
 MAX_TRANSFER_PAGES = 10  # Blockscout returns 50 token transfers a page
+
+
+def l1_data_fee(receipt: dict) -> int | None:
+    """Networks built on the OP stack charge a second fee for writing the transaction to the main chain. It is not part of gasUsed x price;
+    the receipt names it. None when the receipt has no such field."""
+    value = receipt.get("l1Fee")
+    try:
+        return max(0, int(value, 16)) if isinstance(value, str) else max(0, int(value)) if value is not None else None
+    except ValueError:
+        return None
+
+
 MOVING_CALLS = {"call", "create", "create2", "selfdestruct", "suicide", "reward"}
 INTERNAL_MISSING = "The source did not return transfers made inside contract calls, so some native coin movements may be missing."
 HISTORY_SECONDS = 16  # all of one explorer page; Ethereum's reader stops at 18 and would lose the page
@@ -679,7 +691,7 @@ class EVMChain(ChainAdapter):
         status = None if not receipt else ("success" if receipt.get("status") == "0x1" else "failed")
         fee = None
         if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
-            fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16), 18)
+            fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16) + (l1_data_fee(receipt) or 0), 18)
         common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name())
         transfers = []
         if int(tx.get("value", "0x0"), 16):

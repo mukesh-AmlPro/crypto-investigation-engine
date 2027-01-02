@@ -13,7 +13,7 @@ import re
 import time
 from contextvars import ContextVar
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from typing import Any
 
 import httpx
@@ -181,14 +181,30 @@ def ts_iso(value: Any) -> str | None:
         return None
 
 
+def safe_cell(value: Any) -> Any:
+    """Text from a chain or a source, such as a token name, that a spreadsheet must not run as a formula. A plain number keeps its form."""
+    text = str(value) if value is not None else ""
+    head = text.lstrip(" ")[:1]
+    return "'" + text if head in ("=", "+", "-", "@", "\t", "\r", "\n", "\uff1d", "\uff0b", "\uff0d", "\uff20") and not re.fullmatch(r"-?\d+(?:\.\d+)?", text) else value
+
+
 def scaled(raw: Any, decimals: int) -> str | None:
     if raw is None or raw == "":
         return None
+    text = str(raw)
     try:
-        value = Decimal(str(raw)) / (Decimal(10) ** decimals)
+        if len(text) <= 28:
+            value = Decimal(text) / (Decimal(10) ** decimals)
+            return format(value.normalize(), "f") if value else "0"
+        # Large token supplies have up to 78 digits; the default precision of 28 digits would round them (S2.16.03).
+        value = Decimal(text)
+        if not value.is_finite() or abs(value.adjusted()) > 400:
+            return None
+        with localcontext() as context:
+            context.prec = max(28, len(value.as_tuple().digits) + 2)
+            return format(value.scaleb(-decimals).normalize(), "f") if value else "0"
     except InvalidOperation:
         return None
-    return format(value.normalize(), "f") if value else "0"
 
 
 MAX_TOKEN_DECIMALS = 36
@@ -247,7 +263,6 @@ FAILED_STATUSES = {"failed", "error", "reverted"}  # a transaction on the ledger
 def rounded(value, places: int):
     """Round to a number of decimal places. Spam tokens report amounts of 30 digits and more; the default precision of 28 digits then raises
     an error, which used to end a whole trace."""
-    from decimal import Decimal, localcontext
     if not value.is_finite():
         return value
     with localcontext() as context:

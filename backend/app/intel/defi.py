@@ -5,7 +5,7 @@ vault deposits and wrapping) and attributes each one to a protocol only on evide
 
 * OFFICIAL CONTRACT - the emitting contract is in an approved label (bundled packs are copied from each
   protocol's own published deployment list, with the source file recorded);
-* FACTORY VERIFIED - the emitting pool's on-chain factory() is an official, labelled factory;
+* FACTORY VERIFIED - the pool names an official, labelled factory and that factory itself lists this pool for its two tokens;
 * SIGNATURE ONLY - the event matches a standard signature, but the contract is not attributed. Forks reuse
   these signatures, so no protocol name is given.
 
@@ -30,6 +30,7 @@ MAX_LOGS = 400
 MAX_POOL_LOOKUPS = 12
 MAX_TOKEN_LOOKUPS = 16
 FACTORY_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR = "0xc45a0155", "0x0dfe1681", "0xd21220a7"
+POOL_FEE_SELECTOR, GET_PAIR_SELECTOR, GET_POOL_SELECTOR = "0xddca3f43", "0xe6a43905", "0x1698ee82"  # fee(), getPair(a,b), getPool(a,b,fee)
 BASE_TOKEN_SELECTOR = "0xc55dae63"   # Compound V3 Comet baseToken()
 COMET_FAMILY = "Compound V3-style market (Comet)"
 
@@ -321,6 +322,24 @@ async def _call(adapter: EVMChain, to: str, data: str, block: str = "latest") ->
     return out if isinstance(out, str) and len(out) >= 66 else None
 
 
+UNLISTED_POOL = ("This contract says that an official factory made it, but that factory does not list it for its two tokens. "
+                 "It may be an imitation; no protocol is named.")
+UNANSWERED_POOL = "This contract names an official factory, but the factory could not be asked about it, so no protocol is named."
+
+
+async def _pool_listed(adapter: EVMChain, factory: str, pool: str, t0: str | None, t1: str | None, v2: bool) -> bool | None:
+    """Does the official factory itself give this pool for the two tokens? None when one of the answers is missing."""
+    if not t0 or not t1:
+        return None
+    pair = t0[-40:].rjust(64, "0") + t1[-40:].rjust(64, "0")
+    if v2:
+        found = await _call(adapter, factory, GET_PAIR_SELECTOR + pair)
+    else:
+        fee = await _call(adapter, pool, POOL_FEE_SELECTOR)
+        found = await _call(adapter, factory, GET_POOL_SELECTOR + pair + fee[2:66]) if fee else None
+    return None if found is None else found[-40:].lower() == pool.lower()[-40:]
+
+
 def _defi_labels(network: str, addresses: list[str]) -> dict[str, dict]:
     with connect() as db:
         found = labels_for(db, network, addresses)
@@ -346,6 +365,7 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
     pools = [c for c in contracts if c not in labels and any(
         e["contract"] == c and e["family"].startswith(("Uniswap V2", "Uniswap V3")) for e in events)][:MAX_POOL_LOOKUPS]
     pool_info: dict[str, dict] = {}
+    unproven: dict[str, str] = {}
     if adapter and pools:
         factories = {}
         for pool in pools:
@@ -356,8 +376,14 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
         for pool, factory in factories.items():
             if factory.lower() in factory_labels:
                 t0, t1 = await _call(adapter, pool, TOKEN0_SELECTOR), await _call(adapter, pool, TOKEN1_SELECTOR)
+                # Any contract can answer factory() with an official address, so the factory has to name the pool as well (S5.9.01).
+                v2 = any(e["contract"] == pool and e["family"].startswith("Uniswap V2") for e in events)
+                listed = await _pool_listed(adapter, factory, pool, t0, t1, v2)
+                if listed is not True:
+                    unproven[pool] = UNLISTED_POOL if listed is False else UNANSWERED_POOL
+                    continue
                 pool_info[pool] = {"factory": factory.lower(), "factory_label": factory_labels[factory.lower()],
-                                   "token0": "0x" + t0[-40:] if t0 else None, "token1": "0x" + t1[-40:] if t1 else None}
+                                   "token0": "0x" + t0[-40:], "token1": "0x" + t1[-40:]}
 
     # A Comet market reports base-asset amounts in its base token. Read baseToken() at the transaction's block;
     # if the provider cannot serve historical state, fall back to the latest block and say so.
@@ -411,7 +437,7 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
             f["token0"], f["token1"] = pool_info[c]["token0"], pool_info[c]["token1"]
         else:
             e["attribution"] = {"level": "SIGNATURE ONLY", "protocol": None,
-                                "note": f"Standard {e['family']} event; the contract is not attributed to a named protocol"}
+                                "note": unproven.get(c) or f"Standard {e['family']} event; the contract is not attributed to a named protocol"}
         if e["action"] == "pool_initialize" and int(f.get("hooks") or "0x0", 16):
             f["hooks_note"] = ("This pool calls a hooks contract on swaps and liquidity changes; its code can change "
                                "how the pool behaves. Review the hooks contract before relying on the pool.")

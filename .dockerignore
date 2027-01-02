@@ -9,3 +9,5 @@ backend/data
 .env
 .env.*
 docs
+knowledge-base
+CLAUDE.md

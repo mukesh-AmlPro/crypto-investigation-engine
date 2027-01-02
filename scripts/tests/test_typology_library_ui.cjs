@@ -22,7 +22,7 @@ test('typology library covers scam, ransomware workflow, layering and recipient-
     assert.match(item.example, /synthetic \/ illustrative only/i);
     assert.ok(item.rule.length > 20);
     assert.ok(item.limitations.length >= 3);
-    assert.ok(item.sourceUrl.startsWith('https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/'));
+    assert.doesNotMatch(helpers.typologyHtml(item), /github\.com|backend\/app/);
   }
   assert.match(helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'ransomware').scope, /no dedicated ransomware detector/i);
   assert.match(helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'recipient-splitting').scope, /not a legal or regulatory structuring classification/i);
@@ -55,9 +55,10 @@ test('typology detail exposes rules, illustrative example, limitations and sourc
   assert.match(html, /Rule or workflow/);
   assert.match(html, /Synthetic \/ illustrative only/i);
   assert.match(html, /Known limitations/);
-  assert.match(html, /Method and source/);
+  assert.match(html, /<h3>Method<\/h3>/);
+  assert.match(html, /href="\/methodology"/);
   assert.match(html, /do not establish identity, ownership, intent or guilt/i);
-  const hostile = helpers.typologyHtml({...item,title:'<img src=x onerror=alert(1)>',sourceUrl:'javascript:alert(1)',sourceLabel:'<script>bad</script>'});
+  const hostile = helpers.typologyHtml({...item,title:'<img src=x onerror=alert(1)>',methodology:'<script>bad</script>'});
   assert.ok(!hostile.includes('<img'));
   assert.ok(!hostile.includes('<script>'));
   assert.ok(!hostile.includes('href="javascript:'));
@@ -156,7 +157,7 @@ test('every entry renders every field, marks its example as invented and claims 
 
 test('hostile text in any field is escaped in the entry and the list', () => {
   const bad = '"><img src=x onerror=alert(1)>';
-  const item = {...helpers.TYPOLOGY_LIBRARY[0], id: bad, sourceUrl: bad, sourceLabel: bad};
+  const item = {...helpers.TYPOLOGY_LIBRARY[0], id: bad};
   for (const field of TEXT_FIELDS) item[field] = bad;
   for (const field of LIST_FIELDS) item[field] = [bad];
   assert.ok(!helpers.typologyHtml(item).includes('<img'));

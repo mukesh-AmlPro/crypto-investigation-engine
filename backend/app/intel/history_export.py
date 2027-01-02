@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 from app import audit, platform_settings
 from app.auth import get_current_user
 from app.entitlements import download_user
-from app.chains.base import now_iso
+from app.chains.base import now_iso, safe_cell
 from app.chains.registry import ORDER, UnknownNetwork, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
@@ -284,7 +284,7 @@ def build_csv(wallets: list[dict]) -> bytes:
     w.writeheader()
     for wallet in wallets:
         for row in wallet["rows"]:
-            w.writerow({k: ("" if row.get(k) is None else row.get(k)) for k in FIELDS})
+            w.writerow({k: ("" if row.get(k) is None else safe_cell(row.get(k))) for k in FIELDS})
     return out.getvalue().encode("utf-8")
 
 
@@ -335,7 +335,7 @@ def build_xlsx(meta: dict, wallets: list[dict]) -> bytes:
         for c in sheet[1]:
             c.font = bold
         for row in wallet["rows"]:
-            sheet.append(["" if row.get(k) is None else str(row.get(k)) for k in FIELDS])
+            sheet.append(["" if row.get(k) is None else str(safe_cell(row.get(k))) for k in FIELDS])
         sheet.freeze_panes = "A2"
     buf = io.BytesIO()
     wb.save(buf)

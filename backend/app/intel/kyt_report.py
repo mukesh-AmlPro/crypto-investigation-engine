@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import Response
 
 from app import audit
+from app.chains.base import safe_cell
 from app.db import connect
 from app.entitlements import download_user
 from app.intel import result_coverage, screening_queue, transaction_screenings, transfer_screenings
@@ -179,8 +180,7 @@ def build(kind: str, row, reviews: list[dict], user: dict, generated_at: str, de
 
 def _cell(value) -> str:
     """A CSV cell that a spreadsheet will not run as a formula."""
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+    return safe_cell(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
 
 
 def _csv_evidence(pointer: str) -> str:
