@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 207 (CODE COMPLETE 1, TESTING 206), parents and subtasks.
+Audited entries: 206 (CODE COMPLETE 1, TESTING 205), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 207 |
+| Cited regression tests exist and run in hosted CI | 206 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 185 |
+| No production observation written down | 184 |
 
 ## Next step by batch
 
@@ -23,7 +23,7 @@ Audited entries: 207 (CODE COMPLETE 1, TESTING 206), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 20 |
+| Real labelled data or calibration | 19 |
 | Owner production check | 138 |
 | Engineering (no owner step named) | 29 |
 
@@ -233,7 +233,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Real labelled data or calibration**
 
-- [ ] S10.6.03 Counterparty compliance-policy dossier: Owner check on a real case.
 - [ ] S10.15.07 Authorised message-to-wallet graph: Check on production with a real case and its investigator.
 
 **Owner production check**
