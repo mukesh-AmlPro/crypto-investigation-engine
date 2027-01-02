@@ -175,7 +175,8 @@
       "license_header": "Licensed under the MIT license",
       "source_url": "https://github.com/kazuhikoarase/qrcode-generator",
       "review_status": "PARTIAL",
-      "notes": "The vendored header identifies MIT and the upstream project. The vendored release/tag or source commit is not recorded."
+      "notes": "The vendored header identifies MIT and the upstream project. The vendored release/tag or source commit is not recorded. 2027-01-02: the file states no version; its sha256 is pinned so any change must be reviewed again.",
+      "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
     },
     {
       "path": "frontend/vendor/tesseract/tesseract-core.asm.js",
@@ -187,7 +188,8 @@
       "source_url": "https://github.com/naptha/tesseract.js-core",
       "sha256": "74f5e06a95c3a6611575b180462549998350ace14e95bb98c6d3ea73d8f5faf7",
       "review_status": "PARTIAL",
-      "notes": "Unchanged file from the npm package tesseract.js-core 2.2.0 (tarball SHA-256 38f84aab729f1698a3727b7ce10484c0bea3f8fb05521432c1a474fcd991047c): Tesseract 4.1.1 compiled to plain JavaScript, without WebAssembly. Per its README it also contains Leptonica 1.74.2, zlib 1.2.5, libtiff 3.9.4, libjpeg 8.4.0 and libpng 1.4.22 under their own permissive licences. The package ships only the Apache-2.0 text; their notices are in frontend/vendor-licenses/tesseract-image-libraries.txt, taken from Ubuntu's packages and not compared with the exact releases. These old image libraries are compiled in but never receive a file: the browser decodes the picture and the program gets grey values only."
+      "notes": "Unchanged file from the npm package tesseract.js-core 2.2.0 (tarball SHA-256 38f84aab729f1698a3727b7ce10484c0bea3f8fb05521432c1a474fcd991047c): Tesseract 4.1.1 compiled to plain JavaScript, without WebAssembly. Per its README it also contains Leptonica 1.74.2, zlib 1.2.5, libtiff 3.9.4, libjpeg 8.4.0 and libpng 1.4.22 under their own permissive licences. The package ships only the Apache-2.0 text; their notices are in frontend/vendor-licenses/tesseract-image-libraries.txt, taken from Ubuntu's packages and not compared with the exact releases. These old image libraries are compiled in but never receive a file: the browser decodes the picture and the program gets grey values only.",
+      "version_evidence": "Unchanged file from the npm tarball of tesseract.js-core 2.2.0, identified by the tarball SHA-256 given in the notes."
     },
     {
       "path": "frontend/vendor/tesseract/eng-no-words.traineddata",
@@ -199,95 +201,123 @@
       "source_url": "https://github.com/tesseract-ocr/tessdata_fast",
       "sha256": "59e8362f8d83592cbebb4cf3dedb17e291af753767527bd32985791650818dbb",
       "review_status": "PARTIAL",
-      "notes": "CHANGED FILE: made by scripts/build_picture_text_data.py from eng.traineddata (SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2). Only the English word list was left out (418 KB instead of 4.1 MB); the recognition network is unchanged."
+      "notes": "CHANGED FILE: made by scripts/build_picture_text_data.py from eng.traineddata (SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2). Only the English word list was left out (418 KB instead of 4.1 MB); the recognition network is unchanged.",
+      "version_evidence": "Built by scripts/build_picture_text_data.py from the upstream eng.traineddata whose SHA-256 is given in the notes; the version is that model's own version string."
     },
     {
       "path": "frontend/flowgraph3d.bundle.js",
       "component": "3D visualization vendor bundle set",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "MIT",
       "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
       "license_header": null,
       "source_url": "https://github.com/mrdoob/three.js",
       "review_status": "PARTIAL",
-      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified. 2027-01-02: three.js release r187 read from the REVISION the bundle embeds; the only licence banner in the bundle is the three.js MIT one. Composition beyond three.js is still unverified.",
+      "sha256": "2eb914b1a33efe5c855a70107ab333666978be98f842361114efd52333ed61d8",
+      "version": "three.js r187",
+      "version_marker": "window.__THREE__=\"187\"",
+      "version_evidence": "The bundle sets window.__THREE__ to the three.js REVISION constant \"187\" (checked as version_marker on every run); other bundled code is not identified."
     },
     {
       "path": "frontend/fundflow3d.bundle.js",
       "component": "3D visualization vendor bundle set",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "MIT",
       "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
       "license_header": null,
       "source_url": "https://github.com/mrdoob/three.js",
       "review_status": "PARTIAL",
-      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified. 2027-01-02: three.js release r187 read from the REVISION the bundle embeds; the only licence banner in the bundle is the three.js MIT one. Composition beyond three.js is still unverified.",
+      "sha256": "25fd51cca7c1f2c17bf99fcd77ca4e40b8495dadff8f6917a8603306b164c168",
+      "version": "three.js r187",
+      "version_marker": "window.__THREE__=\"187\"",
+      "version_evidence": "The bundle sets window.__THREE__ to the three.js REVISION constant \"187\" (checked as version_marker on every run); other bundled code is not identified."
     },
     {
       "path": "frontend/hero3d.bundle.js",
       "component": "3D visualization vendor bundle set",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "MIT",
       "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
       "license_header": null,
       "source_url": "https://github.com/mrdoob/three.js",
       "review_status": "PARTIAL",
-      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified. 2027-01-02: three.js release r187 read from the REVISION the bundle embeds; the only licence banner in the bundle is the three.js MIT one. Composition beyond three.js is still unverified.",
+      "sha256": "8269cd8f99cc635207ec54dd6864dc153eaaa0aba18835954573dc471e05bf54",
+      "version": "three.js r187",
+      "version_marker": "window.__THREE__=\"187\"",
+      "version_evidence": "The bundle sets window.__THREE__ to the three.js REVISION constant \"187\" (checked as version_marker on every run); other bundled code is not identified."
     },
     {
       "path": "frontend/fonts/inter-latin-wght-normal.woff2",
       "component": "Inter font",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "OFL-1.1",
       "license_file": "frontend/vendor-licenses/inter-OFL.txt",
       "license_header": null,
       "source_url": "https://github.com/rsms/inter",
       "review_status": "PARTIAL",
-      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+      "notes": "License text is bundled; exact source release and font build revision are not recorded. 2027-01-02: version read from the font's own name table; licence review by a person is still open.",
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "version": "Version 4.001;git-66647c0bb",
+      "version_evidence": "OpenType name table ID 5 (version string) of this file, read with fontTools on 2027-01-02; the sha256 ties it to these bytes."
     },
     {
       "path": "frontend/fonts/jetbrains-mono-latin-400-normal.woff2",
       "component": "JetBrains Mono font",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "OFL-1.1",
       "license_file": "frontend/vendor-licenses/jetbrains-mono-OFL.txt",
       "license_header": null,
       "source_url": "https://github.com/JetBrains/JetBrainsMono",
       "review_status": "PARTIAL",
-      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+      "notes": "License text is bundled; exact source release and font build revision are not recorded. 2027-01-02: version read from the font's own name table; licence review by a person is still open.",
+      "sha256": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
+      "version": "Version 2.211",
+      "version_evidence": "OpenType name table ID 5 (version string) of this file, read with fontTools on 2027-01-02; the sha256 ties it to these bytes."
     },
     {
       "path": "frontend/fonts/jetbrains-mono-latin-600-normal.woff2",
       "component": "JetBrains Mono font",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "OFL-1.1",
       "license_file": "frontend/vendor-licenses/jetbrains-mono-OFL.txt",
       "license_header": null,
       "source_url": "https://github.com/JetBrains/JetBrainsMono",
       "review_status": "PARTIAL",
-      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+      "notes": "License text is bundled; exact source release and font build revision are not recorded. 2027-01-02: version read from the font's own name table; licence review by a person is still open.",
+      "sha256": "400c6bfda18d5d14acad1c15d6dcb9f8e13c015e7286317e0b9a482539bef147",
+      "version": "Version 2.211",
+      "version_evidence": "OpenType name table ID 5 (version string) of this file, read with fontTools on 2027-01-02; the sha256 ties it to these bytes."
     },
     {
       "path": "frontend/fonts/space-grotesk-latin-500-normal.woff2",
       "component": "Space Grotesk font",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "OFL-1.1",
       "license_file": "frontend/vendor-licenses/space-grotesk-OFL.txt",
       "license_header": null,
       "source_url": "https://github.com/floriankarsten/space-grotesk",
       "review_status": "PARTIAL",
-      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+      "notes": "License text is bundled; exact source release and font build revision are not recorded. 2027-01-02: version read from the font's own name table; licence review by a person is still open.",
+      "sha256": "1b1a8131d9edf975d9decee81e2f2bf504812f7a4f498e5500f28a613e22e64c",
+      "version": "Version 2.000",
+      "version_evidence": "OpenType name table ID 5 (version string) of this file, read with fontTools on 2027-01-02; the sha256 ties it to these bytes."
     },
     {
       "path": "frontend/fonts/space-grotesk-latin-700-normal.woff2",
       "component": "Space Grotesk font",
-      "version_status": "UNKNOWN",
+      "version_status": "RECORDED",
       "license_expression": "OFL-1.1",
       "license_file": "frontend/vendor-licenses/space-grotesk-OFL.txt",
       "license_header": null,
       "source_url": "https://github.com/floriankarsten/space-grotesk",
       "review_status": "PARTIAL",
-      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+      "notes": "License text is bundled; exact source release and font build revision are not recorded. 2027-01-02: version read from the font's own name table; licence review by a person is still open.",
+      "sha256": "35f8aec56cfd5cbfdb03cc68733a54a0b05bb3617ffcd5fd332badc0b045ca55",
+      "version": "Version 2.000",
+      "version_evidence": "OpenType name table ID 5 (version string) of this file, read with fontTools on 2027-01-02; the sha256 ties it to these bytes."
     },
     {
       "path": "frontend/navicons.js",
@@ -298,7 +328,8 @@
       "license_header": null,
       "source_url": "https://github.com/lucide-icons/lucide",
       "review_status": "PARTIAL",
-      "notes": "License is present; exact upstream icon release and source-to-icon attribution inventory are not recorded."
+      "notes": "License is present; exact upstream icon release and source-to-icon attribution inventory are not recorded. 2027-01-02: the file states no version; its sha256 is pinned so any change must be reviewed again.",
+      "sha256": "2e8c82e8111d1af7bd13931c37cd5c36444a6ef96db7855eff523618055e1f95"
     }
   ],
   "external_source_permissions": {
