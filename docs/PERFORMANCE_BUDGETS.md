@@ -57,3 +57,19 @@ INP is the longest of a few scripted clicks and keys, not of a whole visit.
 **Again on a quiet computer, 2026-12-25 23:15 IST (fixed work 129 to 133 ms, so no extra room):** every value of the six pages was inside its budget at 1440 and 360 px except one, the
 sign-in page at 360 px, which jumped by 0.128. The box stood in the middle of the screen, so every part that arrived later moved all of it. On phones it starts at the top now: 0.002.
 Largest content at 360 px: at most 1.2 s. From click to result: at most 0.4 s, with invented chain data.
+
+## Hosted machines, 2026-12-26 to 2027-01-02, and the check made blocking
+
+The step ran without blocking on every push to main. Read from the logs of 157 runs of the browser check between 2026-12-26 and 2027-01-02 12:04 UTC: each run had
+exactly one value over budget, always the same one, the case page at 1440 px jumping by 0.18 to 0.24 (0.207 or 0.208 in 155 runs). Every other value of the six
+pages was inside its budget in every run. The hosted machines did the fixed work in about 95 ms, so times had no extra room.
+
+**Cause.** While the cases load, the place of the figures is kept with a general height (one row of figures and a card of 320 px). The case board then came in at its
+own height: a short card when there are no cases, and up to twelve cards per column when there are many (the check before this step leaves several cases), so
+everything below it moved by about 170 px, up or down.
+
+**Repair.** The case board has one height whether it is empty, full or could not be loaded (440 px, 560 px on phones), and its columns scroll inside it; the card shown
+while it loads has the same height. Local, processor slowed four times: jump 0.096 with no cases and 0.081 with five cases before, 0.042 with five cases after (the remaining 0.04 is the footer,
+which moves on every signed-in page); a whole local run of the script after the repair: 0 values over budget.
+
+From 2027-01-02 the step blocks: a value over budget fails the required browser check.

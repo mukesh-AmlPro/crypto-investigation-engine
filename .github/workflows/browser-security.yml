@@ -119,9 +119,9 @@ jobs:
       - name: Standard tasks need no more clicks or fields than the stored version (S13.11.01)
         run: NODE_PATH=/tmp/pw/node_modules AMLPRO_PRODUCTIVITY_RUNS=1 node backend/scripts/browser_productivity.cjs --compare docs/benchmarks/productivity.json
 
-      # Reports without blocking until the budgets have been seen on hosted machines for some days (docs/PERFORMANCE_BUDGETS.md).
+      # Blocking since 2027-01-02: in 157 runs on main from 2026-12-26 the only value over budget was the jump of the case page at 1440 px,
+      # which is repaired (docs/PERFORMANCE_BUDGETS.md).
       - name: Speed budgets on a processor slowed down four times (S12.20)
-        continue-on-error: true
         timeout-minutes: 5
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_vitals.cjs
 

@@ -172,7 +172,8 @@
     const bar = `<div class="formrow" id="caseBoardBar" role="search" aria-label="Filter the case board" style="margin-bottom:12px"><input class="field" id="cbText" value="${e(caseFilter.text)}" placeholder="Filter by title, reference or address" aria-label="Filter by title, reference or address" style="flex:1;min-width:200px">` +
       `<select class="field" id="cbPriority" aria-label="Priority"><option value="">Any priority</option>${['critical', 'high', 'medium', 'low'].map(p => `<option value="${p}"${p === caseFilter.priority ? ' selected' : ''}>${cap(p)}</option>`).join('')}</select>` +
       `<label class="hint"><input type="checkbox" id="cbMine"${caseFilter.mine ? ' checked' : ''}> Assigned to me</label><button class="btn" type="button" data-dash-new>New case</button></div>`;
-    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', (d && rows.length ? bar : '') + board, '', '<span class="hint">Select a case to open it</span>')}`;
+    // The board keeps one height whatever the number of cases (its columns scroll), so the page below does not jump when the cases arrive (S12.20).
+    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', (d && rows.length ? bar : '') + `<div class="ds-board-box">${board}</div>`, 'ds-board-card', '<span class="hint">Select a case to open it</span>')}`;
   };
   document.addEventListener('input', ev => {
     if (!ev.target.closest?.('#caseBoardBar')) return;

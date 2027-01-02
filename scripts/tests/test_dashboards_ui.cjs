@@ -76,6 +76,21 @@ test('cases board groups by status and opens real cases', async () => {
   const h = await D.cases();
   assert.match(h, /data-dash-case="a1"/); assert.match(h, /Pending review/);
 });
+test('the case board keeps one height whether it is empty, full or failed, so the page below does not jump (S12.20)', async () => {
+  const many = Array.from({length: 30}, (_, i) => ({id: 'c' + i, title: 'T' + i, status: 'open', priority: 'low', updated_at: now}));
+  for (const items of [[], many]) {
+    const h = await load({'/api/v1/cases': {items}}).D.cases();
+    assert.match(h, /<div class="card ds-board-card">/); assert.match(h, /<div class="ds-board-box">/);
+  }
+  const failed = await load({}).D.cases(); assert.match(failed, /<div class="ds-board-box">/);
+  const css = fs.readFileSync(path.join(root, 'enterprise.css'), 'utf8');
+  // the card has a fixed height (not a minimum) at every width, and the board scrolls inside it
+  assert.match(css, /#dash-cases>\.card\{display:flex;flex-direction:column;height:440px\}/);
+  assert.match(css, /#dash-cases>\.card>\.ds-board-box\{flex:1 1 auto;min-height:0;overflow-y:auto\}/);
+  assert.match(css, /@media\(max-width:560px\)\{#dash-cases>\.card\{height:560px\}\}/);
+  // the placeholder shown while the cases load is the same card, so it gets the same height
+  assert.match(fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), /id="dash-\$\{page\}"[^`]*<div class="card">/);
+});
 test('risk, defi, osint and assistant render from their APIs with empty states', async () => {
   const {D} = load({'/api/v1/intel/screen/queue': {counts: {needs_review: 2, escalated: 1, reviewed: 3, no_finding: 0}}, '/api/v1/intel/sanctions/status': {last_successful_update: {retrieved_at: now, publish_date: '12/18/2026'}, active_addresses: 1068},
     '/api/v1/intel/safe/watches': {items: []}, '/api/v1/osint/domain-watches': {items: [], check_hours: 24}, '/api/v1/home': {recent_cases: []}, '/api/v1/case-ai/status': {enabled: false}});
