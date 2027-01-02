@@ -119,12 +119,13 @@ def compare_with_last(results: list[dict], user: dict) -> None:
 
 
 def record(results: list[dict], user: dict, methodology_version: str) -> int:
-    """Save the results of one screening request for the investigator who ran it."""
+    """Save the results of one screening request for the investigator who ran it. The sample behind a score is kept apart and leaves the answer."""
+    from app.intel import advanced
     tenant_id, user_id = str(user.get("tenant_id") or "default"), str(user["id"])
     with connect() as db:
         ensure_schema(db)
         versions = _rule_versions(db, tenant_id) if any(r.get("rule_hits") for r in results) else {}
-        for r in results:
+        for r, sample in zip(results, advanced.detach(results)):
             screening_id = str(uuid.uuid4())
             db.executemany("INSERT INTO screening_rule_hits VALUES (?,?,?,?,?)", [
                 (screening_id, tenant_id, str(h.get("rule_id") or ""), versions.get(h.get("rule_id")), json.dumps(h, default=str)) for h in r.get("rule_hits") or []])
@@ -133,6 +134,7 @@ def record(results: list[dict], user: dict, methodology_version: str) -> int:
                 r["status"], int(r["freshness"]["transactions_retrieved_at"] is not None),
                 json.dumps(findings(r)), json.dumps(r["reasons"]), json.dumps(r["data_gaps"]), methodology_version,
                 (r["sanctions"].get("dataset_version") or {}).get("id"), _now(), r.get("entered_address"), json.dumps(r["check"]) if r.get("check") else None))
+            advanced.keep(db, screening_id, user, sample)
             r["screening_id"] = screening_id
     return len(results)
 

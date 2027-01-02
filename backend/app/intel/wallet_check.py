@@ -139,8 +139,8 @@ def _assets(network: str, moves: list[dict]) -> list[dict]:
              "transfers": k["transfers"], "without_price": k["transfers"] - k["priced"], "usd": float(round(k["usd"], 2)) if k["priced"] else None} for k in sorted(kinds.values(), key=lambda k: (-k["usd"], -k["transfers"], k["asset"]))][:25]
 
 
-def exposure(network: str, symbol: str, address: str, real: list[dict], cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, now: int | None = None) -> dict:
-    """Every transfer once, by the kind of its other side. ``prices``: latest quotes by coin (usd_value.coin_key)."""
+def moves_of(network: str, symbol: str, address: str, real: list[dict], cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, now: int | None = None) -> tuple[list[dict], int]:
+    """Every settled transfer with another address once, with its value and the kind of its other side. Second: how many named no other address."""
     with localcontext() as ctx:
         ctx.prec = 120
         own, moves, alone = _identity(address), [], 0
@@ -153,8 +153,16 @@ def exposure(network: str, symbol: str, address: str, real: list[dict], cp_label
             labels = cp_labels.get(cp) or []
             usable = v.get("usd_value") is not None and (v.get("confidence") is None or v["confidence"] >= MIN_PRICE_CONFIDENCE)
             moves.append({"direction": t["direction"], "category": _category(network, cp, labels, (cp_screens.get(cp) or {}).get("classification"), (tiers or {}).get(cp)),
-                          "usd": Decimal(str(v["usd_value"])) if usable else None, "count": Decimal(1), "tx": t.get("tx_hash"), "other": cp, "time": t.get("timestamp"),
+                          "usd": Decimal(str(v["usd_value"])) if usable else None, "count": Decimal(1), "tx": t.get("tx_hash"), "other": cp, "time": t.get("timestamp"), "block": t.get("block"),
                           "asset": str(t.get("asset") or symbol), "contract": t.get("contract"), "amount": _amount(t.get("amount")), "name": _name(labels, cp_screens.get(cp))})
+    return moves, alone
+
+
+def exposure(network: str, symbol: str, address: str, real: list[dict], cp_labels: dict, cp_screens: dict, tiers: dict, prices: dict, now: int | None = None) -> dict:
+    """Every transfer once, by the kind of its other side. ``prices``: latest quotes by coin (usd_value.coin_key)."""
+    with localcontext() as ctx:
+        ctx.prec = 120
+        moves, alone = moves_of(network, symbol, address, real, cp_labels, cp_screens, tiers, prices, now)
         priced = [m for m in moves if m["usd"] is not None]
         by_value = sum((m["usd"] for m in priced), Decimal(0)) > 0
         weight = "usd" if by_value else "count"

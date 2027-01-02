@@ -31,7 +31,7 @@ from app.chains.validation import InvalidAddress, detect
 from app.db import connect
 from app.intel import documented_incidents, sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
-from app.intel import kyt_decisions, kyt_report, screening_case_evidence, transfer_screenings
+from app.intel import advanced, kyt_decisions, kyt_report, screening_case_evidence, transfer_screenings
 from app.intel import exposure_breakdown, risk_tiers
 from app.intel.poisoning import is_noise
 from app.intel.risk import transfers_unknown
@@ -46,6 +46,7 @@ router.include_router(transaction_screenings.router)
 router.include_router(screening_case_evidence.router)
 router.include_router(transfer_screenings.router)
 router.include_router(kyt_report.router)
+router.include_router(advanced.router)
 router.include_router(kyt_decisions.router)
 METHODOLOGY = "screening-0.2"
 BALANCE_SECONDS, FREEZE_SECONDS = 15, 10   # a slow balance source must not hold up the screening
@@ -312,7 +313,7 @@ async def _check(network: str, address: str, adapter, *, page: dict, read: bool,
         summary, real = profile._wallet_sample(page.get("items") or [])
         omitted = summary["volume_exclusions"]
         whole = page.get("complete_history") is True and not page.get("next_cursor")
-        hops_seen, traced = (traced or {}).get("summary"), risk.summarize_trace_exposure(traced)
+        trace, hops_seen, traced = traced, (traced or {}).get("summary"), risk.summarize_trace_exposure(traced)
         _, seen, score = profile.assess_sample(
             network=network, address=address, family=adapter.family, real=real, summary=summary, coverage={"complete_history": whole}, own_labels=labels, cp_labels=cp_labels, cp_screens=cp_screens,
             screen={**sanc, "dataset_available": dataset is not None}, stale=stale, complete=whole and not (omitted["invalid_amount"] or omitted["missing_identity"]), trace_exposure=traced)
@@ -321,12 +322,15 @@ async def _check(network: str, address: str, adapter, *, page: dict, read: bool,
             events = next(iter(issuer_freezes.lookup(db, network, [address]).values()), [])
         prices = await wallet_check.quotes(list(dict.fromkeys(wallet_check.price_keys(network, adapter.symbol, real) + wallet_check.balance_keys(network, adapter.symbol, page.get("balance"))))[:80])
         times = sorted(t["timestamp"] for t in real if t.get("timestamp"))
-        return wallet_check.build(
+        check = wallet_check.build(
             network=network, address=address, symbol=adapter.symbol, score=score, real=real, labels=labels, cp_labels=cp_labels, cp_screens=cp_screens, tiers=tiers, prices=prices, indirect=trace_state, sanc=sanc, behaviour=seen, balance=page.get("balance"), trace_exposure=traced, hops_seen=hops_seen, items=page.get("items") or [],
             freeze=frozen, freeze_events=events, freeze_asked=live, family=adapter.family, network_name=adapter.name, purpose=purpose, dataset=dataset, stale=stale, screened_at=now_iso(),
             sample={"read": read, "asked": asked, "transfers": len(real), "complete": whole, "from": times[0] if times else None, "to": times[-1] if times else None, "transactions": summary.get("transaction_count_in_sample"), "rows": summary["transfers_in_sample"],
                     "left_out": {"noise": summary["suspected_spam_in_sample"], "unsettled": omitted["unsettled"], "unreadable": omitted["invalid_amount"] + omitted["missing_identity"]},
                     "source": page.get("source"), "retrieved_at": page.get("retrieved_at"), "stopped": bool(page.get("stopped"))})
+        if live:                                                                    # one address: what the figures rest on is kept for the advanced report
+            check["_sample"] = advanced.sample(network, adapter.symbol, address, page.get("items") or [], real, whole, labels, cp_labels, cp_screens, tiers, prices, score, trace)
+        return check
     except Exception:  # noqa: BLE001
         logger.exception("the score of a screening could not be worked out")
         return None
@@ -391,6 +395,7 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
     except Exception:
         logger.exception("screening results could not be saved")
         saved = {"status": "unavailable", "warning": "These results could not be saved to your screening queue."}
+    advanced.detach(results)
     return {"methodology_version": METHODOLOGY, "network": payload.network, "results": results, "invalid": invalid,
             "counts": counts, "note": NOTE, "queue": saved,
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}

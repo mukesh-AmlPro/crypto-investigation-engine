@@ -177,7 +177,9 @@ def leading_check(results: list[dict]) -> dict | None:
 
 
 def _save(direction: str, response: dict, user: dict, methodology_version: str) -> str:
+    from app.intel import advanced
     results = response["results"]
+    sample = (response.get("check") or {}).pop("_sample", None)
     from app.intel.transaction_screenings import participant_evidence
     screened, snapshot, mixed = participant_evidence(results, MAX_SOURCES)
     reasons = response["overall"]["reasons"] + response["overall"]["review_reasons"]
@@ -194,12 +196,13 @@ def _save(direction: str, response: dict, user: dict, methodology_version: str) 
             json.dumps(screened),
             json.dumps(response.get("received") or []), int(bool(response.get("senders_truncated"))),
             response["overall"]["policy_version"], methodology_version, snapshot, _now(), json.dumps(response["check"]) if response.get("check") else None))
+        advanced.keep(db, record_id, user, sample)
     return record_id
 
 
 def _finish(direction: str, response: dict, user: dict) -> dict:
     """Save the screening and its addresses to the queue; a save failure never hides or fails the result."""
-    from app.intel import screening, screening_queue
+    from app.intel import advanced, screening, screening_queue
     try:
         response["saved"] = {"status": "saved", "id": _save(direction, response, user, screening.METHODOLOGY)}
         screening_queue.record(response["results"], user, screening.METHODOLOGY)
@@ -207,6 +210,7 @@ def _finish(direction: str, response: dict, user: dict) -> dict:
         logger.exception("%s screening could not be saved", direction)
         response["saved"] = {"status": "unavailable",
                              "warning": f"This {direction} screening could not be saved to your screening history or queue."}
+    advanced.detach([*response["results"], response])
     return response
 
 
