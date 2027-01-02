@@ -4,14 +4,6 @@ name: AMLPro ChainGate RPC Probe
 # ChainGate alone (no fallback). Uses the AMLPRO_CHAINGATE_API_KEY repository secret when the owner adds it,
 # otherwise ChainGate's documented keyless tier. The key is never printed.
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "backend/app/chains/chaingate.py"
-      - "backend/app/chains/evm.py"
-      - "backend/scripts/chaingate_probe.py"
-      - ".github/workflows/chaingate-probe.yml"
   workflow_dispatch:
 
 permissions:

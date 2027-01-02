@@ -58,7 +58,7 @@
           "id": "S1.6",
           "title": "Branch protection on main (ruleset with 6 required checks) plus main guard, CODEOWNERS, Dependabot",
           "status": "ACCEPTED",
-          "evidence": "Repo public again (owner decision); ruleset 'AMLPro Main Branch Protection' active, checked on production GitHub 2026-12-11",
+          "evidence": "Repo public again (owner decision); ruleset 'AMLPro Main Branch Protection' active, checked on production GitHub 2026-12-11 2027-01-02: the repository is private (owner decision). GitHub Free does not enforce the ruleset there, so Main guard now checks each commit on main: merged through a pull request, the six required checks passed on its last commit, and it held the main it was merged into. Tried on four real merges (green) and on a commit without a pull request (red). Checks run on pull requests only; Firefox and WebKit weekly, live sources weekly, Windows monthly, to stay inside 2,000 free minutes a month.",
           "next": "—"
         },
         {

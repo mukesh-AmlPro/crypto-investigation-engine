@@ -9,10 +9,10 @@ This is the maintained summary. Longer background is in `ARCHITECTURE.md`, `TECH
 - **Deployment:** Railway runs a single service. Background monitoring runs in-process (`intel/monitoring.py` `background_loop`).
 - **CI:** `.github/workflows/`
   - `backend-tests.yml` (Linux, every pull request and main)
-  - `windows-regression.yml` (weekly on main, and on pull requests with Windows-specific changes)
+  - `windows-regression.yml` (monthly on main, and on pull requests with Windows-specific changes)
   - `security.yml`
   - `frontend-syntax.yml`
-  - `live-network-smoke.yml` (read-only live matrix, keyless and keyed; twice a week, and on pull requests that change chain code)
+  - `live-network-smoke.yml` (read-only live matrix, keyless and keyed; once a week, and by hand before a release that changes chain code)
   - `amlpro-free-manual-validation.yml`
 
 ## Backend modules

@@ -1,8 +1,8 @@
 name: Main guard
 
-# Free stand-in for branch protection on a private GitHub Free repo: every commit that reaches main must come
-# from a merged pull request. A direct push turns this check red, which GitHub reports to the owner by email,
-# and Railway does not deploy a commit whose checks failed.
+# Stand-in for the main branch ruleset, which GitHub Free does not enforce on a private repository. Every commit that reaches main must come
+# from a merged pull request whose last commit passed the six required checks and already held the main it was merged into. Otherwise this check
+# turns red, GitHub tells the owner by email, and Railway does not deploy a commit whose checks failed.
 on:
   push:
     branches: [main]
@@ -10,25 +10,46 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  checks: read
 
 jobs:
   merged-through-pull-request:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Check the pushed commit belongs to a merged pull request
+      - name: Check where the pushed commit comes from
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          merged=0
+          # main-guard-start
           for attempt in 1 2 3 4; do
-            merged=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
-            [ "$merged" -ge 1 ] && break
+            # By the merge commit: the list of pull requests of a commit came back empty after the repository went private.
+            merged=$(gh api "repos/$REPO/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" \
+              --jq "[.[] | select(.merged_at != null and .merge_commit_sha == \"$SHA\")][0] // empty | \"\(.number) \(.head.sha)\"")
+            [ -n "$merged" ] && break
             sleep 15  # the pull-request link can appear a few seconds after the merge
           done
-          echo "Merged pull requests containing $SHA: $merged"
-          if [ "$merged" -lt 1 ]; then
+          if [ -z "$merged" ]; then
             echo "::error::Commit $SHA reached main without a merged pull request."
             exit 1
           fi
+          read -r number head <<< "$merged"
+          echo "Merged by pull request #$number, last commit $head"
+          failed=0
+          passed=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" --jq '.check_runs[] | select(.conclusion == "success") | .name')
+          for name in "test" "syntax" "security-tests" "dependency-audit" "entitlement-tests" "Stored XSS (Chromium, real API)"; do
+            if ! grep -qxF "$name" <<< "$passed"; then
+              echo "::error::Required check '$name' did not pass on pull request #$number."
+              failed=1
+            fi
+          done
+          before=$(gh api "repos/$REPO/commits/$SHA" --jq '.parents[0].sha')
+          behind=$(gh api "repos/$REPO/compare/$before...$head" --jq '.behind_by')
+          if [ "$behind" != "0" ]; then
+            echo "::error::Pull request #$number was tested without the last $behind commit(s) of main."
+            failed=1
+          fi
+          exit $failed
+          # main-guard-end

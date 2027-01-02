@@ -1,10 +1,10 @@
 name: AMLPro Windows Regression
 
-# The full backend suite on Windows takes about 17 minutes. Production runs on Linux, so it runs once a week on
+# The full backend suite on Windows takes about 17 minutes. Production runs on Linux, so it runs once a month on
 # main (only when main changed) and on pull requests that touch code with Windows-specific behaviour.
 on:
   schedule:
-    - cron: "37 20 * * 6"
+    - cron: "37 20 1 * *"
   pull_request:
     branches:
       - main
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   changed:
-    name: Did main change since the last weekly run
+    name: Did main change since the last monthly run
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -43,9 +43,9 @@ jobs:
       - id: look
         env:
           EVENT: ${{ github.event_name }}
-        # 8 days, not 7: GitHub starts scheduled runs late, and an overlap is safer than a gap.
+        # 33 days, not 31: GitHub starts scheduled runs late, and an overlap is safer than a gap.
         run: |
-          if [ "$EVENT" != "schedule" ] || [ -n "$(git log -1 --since='8 days ago' --format=%H)" ]; then
+          if [ "$EVENT" != "schedule" ] || [ -n "$(git log -1 --since='33 days ago' --format=%H)" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

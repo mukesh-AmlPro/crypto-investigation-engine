@@ -4,7 +4,7 @@ on:
   deployment_status:
   workflow_dispatch:
   schedule:
-    - cron: "41 */6 * * *"
+    - cron: "41 2 * * *"
 
 permissions:
   contents: read

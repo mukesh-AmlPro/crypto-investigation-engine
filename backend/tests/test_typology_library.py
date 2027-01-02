@@ -52,12 +52,12 @@ def test_every_rule_has_an_entry_with_all_fields():
     assert len({e["id"] for e in LIBRARY}) == len(LIBRARY)
     for entry in LIBRARY:
         for field in ("id", "group", "title", "scope", "looksLike", "rule", "example", "counterexample", "appears",
-                      "methodology", "sourceLabel", "sourceUrl"):
+                      "methodology"):
             assert entry[field].strip(), (entry["id"], field)
         for field in ("ordinary", "limitations", "nextChecks"):
             assert entry[field] and all(x.strip() for x in entry[field]), (entry["id"], field)
         assert entry["example"].startswith("Invented example")
-        assert (ROOT / entry["sourceUrl"].split("/blob/main/")[1]).is_file()
+        assert not {"sourceUrl", "sourceLabel"} & set(entry)  # the repository is private: no file names or links to it in the page
 
 
 def test_behaviour_thresholds_match_code():
