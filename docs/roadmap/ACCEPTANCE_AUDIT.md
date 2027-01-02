@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 222 (CODE COMPLETE 1, TESTING 221), parents and subtasks.
+Audited entries: 216 (CODE COMPLETE 1, TESTING 215), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 222 |
+| Cited regression tests exist and run in hosted CI | 216 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 199 |
+| No production observation written down | 193 |
 
 ## Next step by batch
 
@@ -23,8 +23,8 @@ Audited entries: 222 (CODE COMPLETE 1, TESTING 221), parents and subtasks.
 |---|---|
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
-| Real labelled data or calibration | 21 |
-| Owner production check | 152 |
+| Real labelled data or calibration | 20 |
+| Owner production check | 147 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -131,7 +131,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S6.7 In-app notification bell for every user (open alerts; sign-up requests for admins): Owner production check with the authorized test account; verify ordinary user alerts and Super Admin sign-up requests without exposing private case data.
 - [ ] S6.9 Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override: Production check with a signed-in owner
 - [ ] S6.10 Sanctions-change alert: a new designation matches a watched or previously screened address: Owner production check after the next OFAC update that adds an address
 - [ ] S6.11 Risk-change alert when new evidence moves a watched wallet to a higher band: Owner production check on a watched wallet whose risk band rises
@@ -167,10 +166,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S7.15.01 Risk factor evidence: Review wording with investigators.
 
-**Real labelled data or calibration**
-
-- [ ] S7.17 Expanded crime typology tests: Production check of the round-trade card. The limits (3 trades each way, 5% kept) are not calibrated.
-
 **Owner production check**
 
 - [ ] S7.13 Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it: Production check with a signed-in owner
@@ -179,7 +174,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.16 Advanced exposure and risk propagation safeguards: Production check. CCTP v2, LayerZero and withdrawals to Ethereum stay "unknown beyond the bridge".
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
-- [ ] S7.20 Public recipient and transaction safety assessment: Owner production check
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
 - [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
@@ -232,7 +226,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S9.6 Explain a wallet, transaction or selected graph path with evidence IDs: Production check with a signed-in owner
 - [ ] S9.6.02 Behavioural alert explanation: Production check with a watch, an alert or a case of the owner.
-- [ ] S9.10 Bounded read-only investigation copilot: Owner production check
 - [ ] S9.13 AI governance and deterministic fallback: Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)
 - [ ] S9.13.01 Imported intelligence prompt-injection safeguards: Owner production check with a hosted free-tier model, once one is configured
 - [ ] S9.13.02 False attribution detection: Owner production check with a hosted free-tier model, once one is configured
@@ -303,7 +296,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 - [ ] S12.9 Homepage consolidation: one resources block, one legend, tour shows all 8 modules: Review signed-in owner experience and remaining public information architecture.
 - [ ] S12.10 Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph: Production check with a signed-in owner
-- [ ] S12.12.02 API documentation and safe integration sandbox: Owner production check: call the sandbox with a token
 - [ ] S12.16.02 Individual feature acceptance matrix: The owner's decisions per feature.
 - [ ] S12.17.01 Premium landing: Owner review.
 - [ ] S12.17.02 Interactive blockchain background: Owner review.
@@ -343,7 +335,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S13.2.01 Public scam pattern reports: Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment.
-- [ ] S13.8.05 Behavioural detection benchmark: Check the new score on production.
 - [ ] S13.13 Central Intelligence Database (Super Admin workspace and shared lookup layer): Owner review.
 
 ## Engineering follow-ups (no owner step named)

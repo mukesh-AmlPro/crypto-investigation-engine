@@ -129,7 +129,7 @@ Granular feature coverage: **82.2%** (157 of 191 applicable); accepted with requ
 |---|---|---|---|---|---|---|---|
 | MR-061 | P1 | **Natural**: Query actual scoped data with parsed language | Compare against deterministic filters and coverage. query result. | S9.5 (ACCEPTED); S13.4 (ACCEPTED) | **Implemented but Unverified** | Mapped tasks are ACCEPTED; no production evidence for this finer requirement is recorded. | — |
 | MR-062 | P1 | **Hinglish**: Hindi/Hinglish commands mapped to clear structured intent. | Multilingual test; ask on ambiguous amount. | S9.5 (ACCEPTED); S12.15 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
-| MR-063 | P1 | **Graph assistant**: Highlight evidence-backed relevant graph routes. | No invented path; bounded read- only tools. | S9.6 (TESTING); S9.10 (TESTING); S3.14 (ACCEPTED) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
+| MR-063 | P1 | **Graph assistant**: Highlight evidence-backed relevant graph routes. | No invented path; bounded read- only tools. | S9.6 (TESTING); S9.10 (ACCEPTED); S3.14 (ACCEPTED) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
 | MR-064 | P1 | **Citation**: Each factual answer has usable evidence IDs. | Check cited evidence actually supports claim. | S9.3 (ACCEPTED); S9.6 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
 | MR-065 | P1 | **Second review**: Find contradictions and plausible alternatives. | Independent labelled reports and errors. | S9.11 (ACCEPTED); S9.14 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
 | MR-066 | P1 | **Next actions**: Suggest safe checks based on gaps. | No invented data or execution of sensitive actions. | S9.7 (ACCEPTED); S9.14 (TESTING) | **Implemented but Unverified** | Mapped tasks are built (ACCEPTED, TESTING); production acceptance is open. | — |
@@ -402,7 +402,7 @@ Research already in the repository is reconciled by reference, never re-scored: 
 | Cloudburst | 0 | 2 |
 | IOC | 0 | 6 |
 
-Crystal Intelligence review items recorded item by item in task Next fields: 26 of 40. Not recorded item by item: 4, 6, 7, 11, 12, 13, 14, 24, 27, 29, 32, 33, 36, 38 (the PDF keeps all 40; the originals of these numbers were not available).
+Crystal Intelligence review items recorded item by item in task Next fields: 23 of 40. Not recorded item by item: 4, 6, 7, 11, 12, 13, 14, 24, 25, 27, 29, 31, 32, 33, 34, 36, 38 (the PDF keeps all 40; the originals of these numbers were not available).
 
 | Crystal item | Topic | Task |
 |---|---|---|
@@ -422,12 +422,9 @@ Crystal Intelligence review items recorded item by item in task Next fields: 26 
 | 21/40 | Risk profiles | S7.23 |
 | 22/40 | Counterparty risk | S7.21 |
 | 23/40 | Direct and indirect exposure | S7.16 |
-| 25/40 | Pre-transaction assessment | S7.20 |
 | 26/40 | Cross-case links | S8.11 |
 | 28/40 | Custom graph exports | S8.9 |
 | 30/40 | Decision trail | S8.17 |
-| 31/40 | Ask AMLPro | S9.10 |
-| 34/40 | Prior interactions | S9.10 |
 | 35/40 | Evidence verification | S9.13 |
 | 37/40 | Attribution panel | S10.15 |
 | 39/40 | Scam directory | S10.14 |
