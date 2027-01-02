@@ -4,3 +4,8 @@ frontend/samples/* -text
 frontend/samples/*.pdf binary
 # Vendored files are listed with their SHA-256: no line-end conversion.
 frontend/vendor/tesseract/* -text -whitespace -diff linguist-vendored
+# docs/third_party_inventory.json pins the SHA-256 of these vendored files: no line-end conversion.
+frontend/vendor/qrcode-generator.js -text
+frontend/*.bundle.js -text -diff linguist-vendored
+frontend/navicons.js -text
+frontend/fonts/* binary

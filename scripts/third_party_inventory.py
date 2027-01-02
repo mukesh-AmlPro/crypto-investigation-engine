@@ -163,8 +163,10 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         if file_path is None or not file_path.is_file():
             errors.append(f"vendored asset does not exist or escapes repository: {asset_path}")
             continue
-        asset_digests[asset_path] = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        content = file_path.read_bytes()
+        asset_digests[asset_path] = hashlib.sha256(content).hexdigest()
         _validate_evidence_record(record, f"Vendored asset {asset_path}", root, errors)
+        _check_asset_pin(record, asset_path, content, asset_digests[asset_path], errors)
         license_file = record.get("license_file")
         license_header = record.get("license_header")
         if license_file:
@@ -222,6 +224,35 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         "warnings": warnings,
     }
     return errors, warnings, report
+
+
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+
+def _check_asset_pin(record: dict[str, Any], asset_path: str, content: bytes, digest: str, errors: list[str]) -> None:
+    """Tie each vendored entry to the exact bytes whose version and licence were read.
+
+    A replaced or edited file fails until someone reads its version and licence again
+    and records the new digest, so a recorded version cannot silently go stale.
+    """
+    pinned = record.get("sha256")
+    if not isinstance(pinned, str) or not SHA256_HEX.fullmatch(pinned):
+        errors.append(f"Vendored asset {asset_path}: sha256 must be the 64-character lowercase hex digest of the file")
+    elif pinned != digest:
+        errors.append(
+            f"Vendored asset {asset_path} changed since its inventory entry was recorded "
+            f"(sha256 {digest}); read its version and licence again and update the entry"
+        )
+    if record.get("version_status") == "RECORDED":
+        evidence = record.get("version_evidence")
+        if not isinstance(evidence, str) or not evidence.strip():
+            errors.append(f"Vendored asset {asset_path}: RECORDED version needs version_evidence saying where it was read")
+    marker = record.get("version_marker")
+    if marker is not None:
+        if not isinstance(marker, str) or not marker.strip():
+            errors.append(f"Vendored asset {asset_path}: version_marker must be nonempty text")
+        elif marker.encode("utf-8") not in content:
+            errors.append(f"Vendored asset {asset_path}: version_marker {marker!r} is absent from the file")
 
 
 def _check_against_lock(record: dict[str, Any], name: str, pins: set[str] | None, errors: list[str]) -> None:
