@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 259 (CODE COMPLETE 1, TESTING 258), parents and subtasks.
+Audited entries: 258 (CODE COMPLETE 1, TESTING 257), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 259 |
+| Cited regression tests exist and run in hosted CI | 258 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 25 |
-| No production observation written down | 234 |
+| No production observation written down | 233 |
 
 ## Next step by batch
 
@@ -24,8 +24,8 @@ Audited entries: 259 (CODE COMPLETE 1, TESTING 258), parents and subtasks.
 | Permission, licence or outside source | 5 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 27 |
-| Owner production check | 180 |
-| Engineering (no owner step named) | 31 |
+| Owner production check | 178 |
+| Engineering (no owner step named) | 32 |
 
 ## Consolidated owner acceptance checklist
 
@@ -160,7 +160,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.14.10 Transaction structuring indicators: Owner production check
 - [ ] S6.14.11 Rapid pass-through indicators: Production check with a watch of the owner.
 - [ ] S6.15 Adaptive quota-aware monitoring: Owner production check: run summary shows deferred counts once quiet watches exist
-- [ ] S6.15.01 Incident-specific temporary monitoring: Owner production check
 - [ ] S6.16 Rule versioning and backtesting: Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions
 - [ ] S6.16.03 Customer-specific monitoring thresholds: Owner check on production.
 - [ ] S6.17 Crime early warning network: Owner production check when a verified scam label is added for a known counterparty
@@ -294,7 +293,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S10.14.03 Public-source disappearance warning: Owner production check
 - [ ] S10.14.04 Public intelligence source change history: Read it on production after the second release with this record.
 - [ ] S10.15.01 Versioned attribution packs: Owner production check
-- [ ] S10.15.02 Domain change timeline: Owner production check
 - [ ] S10.15.05 Certificate relationship graph: Read one real pair when the log answers.
 - [ ] S10.15.06 Public dependency vulnerability correlation: Same upload limit. Production check.
 
@@ -409,6 +407,7 @@ Automatable work or evidence gaps that an agent can close; these do not need the
 | S7.18.04 | TESTING | Risk policy impact simulator | The sample is bounded; it is not a full history. | no production observation written down |
 | S9.6.01 | TESTING | KYT factor explanation | Review by an investigator. | — |
 | S10.14.02 | TESTING | Official advisory change detection | No scheduled check: it would have to fetch the pages. | no production observation written down |
+| S10.15.02 | TESTING | Domain change timeline | Read the timeline of the roninchain.com watch again after a real change (next daily check from 2027-01-02 22:09 UTC). | no production observation written down |
 | S10.15.03 | TESTING | Recovery scam intelligence | Twelve languages only (English, Hindi, Spanish, Portuguese, Russian, French, German, Turkish, Indonesian, Chinese, Arabic, Vietnamese). No bundled list is specific to recovery scams, so most offers are on no list. | no production observation written down |
 | S12.18 | TESTING | Professional frontend design system and investigation UX | Manual screen-reader pass. | — |
 | S12.18.04 | TESTING | Colour system | Styles written inside pages, if wanted. | no production observation written down |
