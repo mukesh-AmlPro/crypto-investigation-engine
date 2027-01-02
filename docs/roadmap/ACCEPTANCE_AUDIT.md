@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 213 (CODE COMPLETE 1, TESTING 212), parents and subtasks.
+Audited entries: 212 (CODE COMPLETE 1, TESTING 211), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 213 |
+| Cited regression tests exist and run in hosted CI | 212 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 190 |
+| No production observation written down | 189 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 213 (CODE COMPLETE 1, TESTING 212), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 20 |
-| Owner production check | 144 |
+| Owner production check | 143 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -173,7 +173,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.16.05 Custom-list counterparty exposure alerts: Owner production check
 - [ ] S7.18 Explainable anomaly models and calibration: Production check. Measure again when the practice of the issuer changes; other networks are not measured.
 - [ ] S7.21 Unified transaction and wallet KYT investigation workspace: Owner review with real screenings.
-- [ ] S7.21.05 Unknown versus low risk: Owner production check: export a report and attach an incomplete screening to a case on a real address.
 - [ ] S7.21.08 Disposition: Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries.
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
