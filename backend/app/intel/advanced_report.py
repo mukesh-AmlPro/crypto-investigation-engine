@@ -116,7 +116,7 @@ def _exposure(c: dict, kept: dict, people: list, rows: list, book, ev) -> list:
     ranked = sorted(people, key=lambda p: p["level"] not in ("high", "medium"))[:book.most(8, 6, 5)]
     lines = [[d.dot(p["level"]), [d.p(p["name"] or p["title"], "cellstrong"), d.p(p["address"], "monosmall")], d.p(advanced.support(kept, p["address"], p["kind"]), "small"), worth(p["in_usd"]) if p["in"] else "–", worth(p["out_usd"]) if p["out"] else "–",
               share_text(p["share_pct"], True, len(people) == 1), str(p["in"] + p["out"]), [d.p(day(p["first"]), "cell"), d.p(f"to {day(p['last'])}", "small")]] for p in ranked]
-    out += [d.p("Material counterparties", "h3"), d.table(["", "Entity and address", "Support", "Received", "Sent", "Share", "Tx", "First – last"], lines, [5 * d.mm, W - 118 * d.mm, 21 * d.mm, 19.5 * d.mm, 19.5 * d.mm, 17.5 * d.mm, 8 * d.mm, 27.5 * d.mm], right=(3, 4, 5, 6)), d.Spacer(1, 3),
+    out += [d.p("Material counterparties", "h3"), d.table(["", "Entity and address", "Support", "Received", "Sent", "Share", "Tx", "First – last"], lines, [5 * d.mm, W - 118 * d.mm, 23.5 * d.mm, 19.5 * d.mm, 19.5 * d.mm, 17.5 * d.mm, 8 * d.mm, 25 * d.mm], right=(3, 4, 5, 6)), d.Spacer(1, 3),
             d.p(f"Flagged ones first, then the largest: {len(lines)} of {len(people)}. The counterparty file (CSV) of this report holds all.", "small"), d.Spacer(1, 9)]
     return out
 
@@ -270,7 +270,7 @@ def _evidence(ev, book, edges: dict, network: str) -> list:
         worth = d.p(f"{amount(moved['amount']) if moved['amount'] else 'unknown'} {str(moved['asset'])[:10]}" if moved else e["what"] if e["what"] not in ("Source", "Transaction") else "", "smallright")
         rows.append([e["id"], d.reference(e["value"], tx_page(network, e["value"]) if e["kind"] == "tx" else e["url"]), moment(moved["time"]).removesuffix(" UTC") if moved else "–", worth, ", ".join(dict.fromkeys(e["findings"])) or "Context"])
     left = len(used) - len(rows)
-    return [book("Evidence", "the numbers in the text"), d.table(["No.", "Record", "Time (UTC)", "Amount", "Finding"], rows, [9.5 * d.mm, W - 81 * d.mm, 30 * d.mm, 27.5 * d.mm, 14 * d.mm], right=(3,), pad=2.2), d.Spacer(1, 3),
+    return [book("Evidence", "the numbers in the text"), d.table(["No.", "Record", "Time (UTC)", "Amount", "Finding"], rows, [9 * d.mm, W - 81 * d.mm, 31.5 * d.mm, 26.5 * d.mm, 14 * d.mm], right=(3,), pad=2.2), d.Spacer(1, 3),
             d.p((f"{count(left, 'further record')} {'is' if left == 1 else 'are'} in the evidence file. " if left else "") + "Each record opens in a public explorer or at its source. The files of this report (CSV) hold the evidence with sender and recipient, every transfer and every counterparty.", "small"), d.Spacer(1, 10)] if rows else []
 
 
