@@ -6155,16 +6155,16 @@
             {
               "id": "S7.21.16",
               "title": "Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix)",
-              "status": "IN PROGRESS",
-              "evidence": "",
-              "next": "Owner orders of 2027-01-02 and 2027-01-03. Built from the saved snapshot of the same screening: dashboard, profile, score, exposure by direction, asset and entity, flow and path diagrams, timeline, sanctions then and now, patterns with their transactions, entity evidence, narrative by fixed rules, evidence package for a victim, exports (transactions, counterparties, GraphML). Ten samples to draw and look at."
+              "status": "TESTING",
+              "evidence": "2027-01-03: app/intel/advanced.py (the sample kept with the screening and the numbered collection; both are written once and never changed), advanced_words.py (account, evidence numbers, what speaks against a finding, questions and steps by fixed rules, no model), report_charts.py (flow, distribution, chains, months, hours, ranking, score over time; vector shapes), advanced_report.py (wallet and payment) and advanced_export.py (transfers, counterparties, GraphML, SVG, evidence package with the SHA-256 of each file and a draft incident summary). Score, shares and findings are those of the Quick report of the same screening; what the collection adds stands apart with its time, and where it would change the score both numbers are shown. The main part ends after at most ten pages, the lists follow in an appendix. POST /intel/screen/advanced/{kind}/{id} collects once; a new collection gets the next version. Failed, partial and missing parts are named. Tests: backend/tests/test_advanced_report.py, scripts/tests/test_screening_check_ui.cjs. Drawn and looked at page by page with public TRON and Bitcoin examples.",
+              "next": "Not part of it yet: balances of past days, cluster drawing, cross-chain drawing, comparison report. Owner production check after the merge."
             },
             {
               "id": "S7.21.17",
               "title": "Rights for the two reports and upgrade from Quick to Advanced",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Server-side rights that the Super Admin sets; no prices. The upgrade uses the saved screening."
+              "status": "TESTING",
+              "evidence": "2027-01-03: the Quick and the Advanced report are two rights (app/entitlements.py, report_rights): a default per plan, a right of their own for a plan or one person, set by the Super Admin in the control centre with fresh sign-in and audit. The server checks the right for the collection and for every file, so neither the page nor the interface gives the report without it. Every finding stays on the screen for everybody. No price and no payment belongs to it. The Advanced report is made from the saved screening, without typing the address again. Tests: test_advanced_report.py, test_rbac_matrix.py.",
+              "next": "Owner decides which plan or person gets which report."
             },
             {
               "id": "S7.21.18",
@@ -10498,7 +10498,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 349,
-    "subtask_weighted_completion_pct": 89.11,
+    "subtask_weighted_completion_pct": 89.48,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10507,11 +10507,11 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 146,
+      "TESTING": 148,
       "ACCEPTED": 193,
-      "IN PROGRESS": 4,
-      "NOT STARTED": 2,
-      "BLOCKED": 4
+      "IN PROGRESS": 3,
+      "BLOCKED": 4,
+      "NOT STARTED": 1
     }
   }
 }

@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-02) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 209 (CODE COMPLETE 1, TESTING 208), parents and subtasks.
+Audited entries: 211 (CODE COMPLETE 1, TESTING 210), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 208 |
+| Cited regression tests exist and run in hosted CI | 210 |
 | No regression test named in the evidence | 1 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 187 |
+| No production observation written down | 189 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 209 (CODE COMPLETE 1, TESTING 208), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 19 |
-| Owner production check | 141 |
+| Owner production check | 143 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -174,6 +174,8 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S7.21.09 Analyst-approved risk decision record: Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval.
 - [ ] S7.21.14 Screening result with score, exposure in percent and warnings: Owner production check with real wallets after the merge. Five new readers must still say within 15 seconds what was flagged, the main limit and the next step: pending.
 - [ ] S7.21.15 Quick Screening Report (PDF): Owner production check: download one report.
+- [ ] S7.21.16 Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix): Not part of it yet: balances of past days, cluster drawing, cross-chain drawing, comparison report. Owner production check after the merge.
+- [ ] S7.21.17 Rights for the two reports and upgrade from Quick to Advanced: Owner decides which plan or person gets which report.
 - [ ] S7.22 Source-backed entity attribution and organisation intelligence: Owner check on production.
 - [ ] S7.22.04 Confidence history: Owner production check
 

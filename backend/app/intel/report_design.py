@@ -60,8 +60,8 @@ def _style(name, size, leading, font=REGULAR, color=TEXT, **more) -> ParagraphSt
 def styles() -> dict:
     return {"title": _style("title", 20, 25, BOLD, NAVY), "h1": _style("h1", 14, 18, BOLD, NAVY, spaceBefore=4, spaceAfter=7, keepWithNext=1), "h2": _style("h2", 10.5, 14, SEMI, NAVY2, spaceBefore=6, spaceAfter=4, keepWithNext=1),
             "body": _style("body", 9.5, 14), "strong": _style("strong", 9.5, 14, SEMI), "lead": _style("lead", 11.5, 16.5), "small": _style("small", 8.2, 11.6, color=MUTED), "label": _style("label", 8.2, 11.6, color=MUTED),
-            "cell": _style("cell", 8.6, 12), "cellstrong": _style("cellstrong", 8.6, 12, SEMI), "cellright": _style("cellright", 8.6, 12, alignment=TA_RIGHT), "head": _style("head", 8, 11, SEMI, MUTED), "headright": _style("headright", 8, 11, SEMI, MUTED, alignment=TA_RIGHT),
-            "mono": _style("mono", 8.4, 12, MONO, wordWrap="CJK"), "monosmall": _style("monosmall", 7.4, 10.4, MONO, wordWrap="CJK"), "figure": _style("figure", 13.5, 17, BOLD, NAVY), "subject": _style("subject", 21, 26, BOLD, NAVY), "kicker": _style("kicker", 8.6, 12, SEMI, MUTED), "h3": _style("h3", 11.5, 15, BOLD, NAVY, spaceAfter=4, keepWithNext=1), "right": _style("right", 8.8, 12, SEMI, MUTED, alignment=TA_RIGHT),
+            "cell": _style("cell", 8.6, 12), "cellstrong": _style("cellstrong", 8.6, 12, SEMI), "cellright": _style("cellright", 8.6, 12, alignment=TA_RIGHT), "smallright": _style("smallright", 7.6, 10.4, color=MUTED, alignment=TA_RIGHT), "tiny": _style("tiny", 6.6, 9, MONO, wordWrap="CJK"), "head": _style("head", 8, 11, SEMI, MUTED), "headright": _style("headright", 8, 11, SEMI, MUTED, alignment=TA_RIGHT),
+            "mono": _style("mono", 8.4, 12, MONO, wordWrap="CJK"), "monosmall": _style("monosmall", 7.4, 10.4, MONO, wordWrap="CJK"), "figure": _style("figure", 13.5, 17, BOLD, NAVY), "subject": _style("subject", 21, 26, BOLD, NAVY), "kicker": _style("kicker", 8.6, 12, SEMI, MUTED), "h3": _style("h3", 11, 15, BOLD, NAVY, spaceAfter=4, keepWithNext=1), "right": _style("right", 8.8, 12, SEMI, MUTED, alignment=TA_RIGHT),
             "side": _style("side", 9.6, 13, SEMI, NAVY), "boxhead": _style("boxhead", 12, 15.5, BOLD, white), "boxtext": _style("boxtext", 9.4, 14, REGULAR, HexColor("#DCE5F2")), "boxlabel": _style("boxlabel", 7.8, 10, SEMI, HexColor("#A9BBD3")), "note": _style("note", 9, 13.2, color=MUTED), "link": _style("link", 8.8, 12, SEMI, BLUE)}
 
 
@@ -141,8 +141,23 @@ def document(story: list, *, product: str, subject: str, reference: str, made_at
         canvas.drawString(MARGIN, 10 * mm, plain(f"{reference}  ·  Issued {made_at}  ·  {confidentiality}"))
         canvas.restoreState()
     doc.addPageTemplates([PageTemplate(id="page", frames=[Frame(MARGIN, BOTTOM, WIDTH, A4[1] - TOP - BOTTOM, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=page)])
-    doc.build(story, canvasmaker=_Pages)
+    doc.build(_kept(story), canvasmaker=_Pages)
     return buf.getvalue()
+
+
+def _kept(story: list) -> list:
+    """Joins each heading with the block after it. A block inside a block would be measured wrongly and leave the heading alone at the end of a page."""
+    out, heads = [], []
+    for item in story:
+        if isinstance(item, Table) and getattr(item, "keepWithNext", 0):
+            heads.append(item)
+        elif heads and isinstance(item, KeepTogether):
+            out.append(KeepTogether([*heads, *item._content]))
+            heads = []
+        else:
+            out += [*heads, item]
+            heads = []
+    return [*out, *heads]
 
 
 def qr(text: str, size: float = 25 * mm) -> Drawing:
@@ -157,6 +172,36 @@ def qr(text: str, size: float = 25 * mm) -> Drawing:
 def heading(title: str, note: str | None = None) -> Table | Paragraph:
     """A section title, with a remark at the right edge where one belongs to it."""
     return p(title, "h1") if note is None else grid([[p(title, "h1"), p(note, "right")]], [WIDTH * 0.62, WIDTH * 0.38], ("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("TOPPADDING", (0, 0), (0, 0), 4), ("BOTTOMPADDING", (0, 0), (0, 0), 7), ("BOTTOMPADDING", (1, 0), (1, 0), 9.5))
+
+
+class Target(Flowable):
+    """An invisible place in the document that a link can open. It notes its page for the contents."""
+
+    def __init__(self, key: str, title: str, pages: dict):
+        super().__init__()
+        self.key, self.title, self.pages, self.width, self.height = key, title, pages, 0, 0
+
+    def wrap(self, *_):
+        return 0, 0
+
+    def draw(self):
+        self.canv.bookmarkHorizontal(self.key, 0, 22)
+        self.canv.addOutlineEntry(plain(self.title), self.key, 0, 0)
+        self.pages[self.key] = self.canv.getPageNumber()
+
+
+def subheading(title: str, note: str | None = None) -> Paragraph:
+    return p(title, "h3")
+
+
+def section_heading(title: str, key: str, note: str | None, pages: dict) -> Table:
+    table = grid([[[Target(key, title, pages), heading(title, note)]]], [WIDTH], ("BOTTOMPADDING", (0, 0), (-1, -1), 0 if note else 7))
+    table.keepWithNext = 1                              # a heading never ends a page
+    return table
+
+
+def inner_link(text: str, key: str) -> Paragraph:
+    return Paragraph(f'<a href="#{key}" color="#15365B">{html.escape(plain(text), quote=False)}</a>', styles()["cell"])
 
 
 def rule(before: float = 9, after: float = 9) -> HRFlowable:
@@ -380,8 +425,8 @@ def figures(items: list[tuple], width: float = WIDTH) -> Table:
 
 def block(*flowables) -> KeepTogether:
     """Stays on one page, so that no heading stands alone and no chart is cut."""
-    return KeepTogether(list(flowables))
+    return KeepTogether([x for f in flowables for x in (f._content if isinstance(f, KeepTogether) else [f])])
 
 
-__all__ = ["BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
+__all__ = ["inner_link", "subheading", "section_heading", "BANDS", "BLUE", "CondPageBreak", "LEVELS", "MUTED", "NAVY", "NO_BAND", "PageBreak", "Spacer", "TEAL", "WIDTH", "advice", "bar", "block", "chip", "contributions", "count", "document", "dot", "facts", "facts2", "figures", "flow", "grid", "heading", "legend", "link", "mark", "mm",
            "p", "plain", "qr", "rich", "rule", "side", "state_word", "styles", "table", "timeline", "usd", "verdict"]

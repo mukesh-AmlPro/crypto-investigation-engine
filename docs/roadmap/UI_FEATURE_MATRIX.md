@@ -12,7 +12,7 @@ A feature counts as visually complete only at 100%, after functional tests pass 
 | AMLPro Explorer | 41 | 0 | 41 | 0.0% | 0 |
 | AMLPro DeFi | 35 | 0 | 35 | 0.0% | 0 |
 | AMLPro Monitor | 55 | 0 | 55 | 0.0% | 0 |
-| AMLPro Risk | 76 | 4 | 72 | 0.0% | 0 |
+| AMLPro Risk | 76 | 3 | 73 | 0.0% | 0 |
 | AMLPro Cases | 63 | 0 | 63 | 0.0% | 0 |
 | AMLPro Assistant | 34 | 0 | 34 | 0.0% | 0 |
 | AMLPro OSINT | 38 | 3 | 35 | 0.0% | 0 |
@@ -278,8 +278,8 @@ Design reference: `docs/design/references/07-risk.jpg`
 | S7.21.09 | Risk workspace | Analyst-approved risk decision record | TESTING | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |
 | S7.21.10 | Risk workspace | Customer-specific risk policies | ACCEPTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/customers/{id}/policy. | 0% |
 | S7.21.11 | Risk workspace | Customer-level consolidated risk | ACCEPTED | Score gauge with contribution waterfall; Case kanban, deadline timeline, evidence graph | factor expand, model version selector; drag between columns, filter by assignee, drill into evidence | /api/v1/customers/{id}/risk | 0% |
-| S7.21.16 | Risk workspace | Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix) | IN PROGRESS | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
-| S7.21.17 | Risk workspace | Rights for the two reports and upgrade from Quick to Advanced | NOT STARTED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S7.21.16 | Risk workspace | Advanced Intelligence Report (PDF, main part at most 10 pages, lists in an appendix) | TESTING | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
+| S7.21.17 | Risk workspace | Rights for the two reports and upgrade from Quick to Advanced | TESTING | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S7.21.18 | Risk workspace | Report history, comparison and verification | IN PROGRESS | Timeline with zoom and brushing; activity heatmap (hour x weekday); Case kanban, deadline timeline, evidence graph | date range brush, granularity switch; drag between columns, filter by assignee, drill into evidence | /api/v1/intel/wallet (transfers, behaviour_profile), /api/v1/cases | 0% |
 | S7.21.19 | Risk workspace | Reports in Hindi | BLOCKED | Case kanban, deadline timeline, evidence graph | drag between columns, filter by assignee, drill into evidence | /api/v1/cases | 0% |
 | S7.5 | Risk workspace | Custom risk rules | ACCEPTED | Score gauge with contribution waterfall | factor expand, model version selector | /api/v1/intel/wallet (risk), /api/v1/risk-models | 0% |

@@ -23,7 +23,7 @@ from app import audit
 from app.chains.base import ChainError
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.entitlements import download_user, finish as finish_search, reserve as reserve_search
+from app.entitlements import download_user, finish as finish_search, require_report, reserve as reserve_search
 from app.intel import risk
 
 log = logging.getLogger(__name__)
@@ -70,7 +70,7 @@ def sample(network: str, symbol: str, address: str, items: list, real: list, who
     from app import address_index
     from app.intel import funding, wallet_check
     moves, _ = wallet_check.moves_of(network, symbol, address, real, cp_labels, cp_screens, tiers, prices)
-    rows = [{"way": m["direction"], "kind": m["category"], "usd": None if m["usd"] is None else str(round(m["usd"], 8)), "tx": m["tx"], "other": m["other"], "time": m["time"], "block": m["block"], "asset": m["asset"], "contract": m["contract"],
+    rows = [{"way": m["direction"], "kind": m["category"], "usd": None if m["usd"] is None else f"{round(m['usd'], 8):f}", "tx": m["tx"], "other": m["other"], "time": m["time"], "block": m["block"], "asset": m["asset"], "contract": m["contract"],
              "amount": None if m["amount"] is None else f"{m['amount']:f}", "name": m["name"]} for m in moves[:MAX_MOVES]]
     others = dict.fromkeys(m["other"] for m in moves)
     known = {a: _party(a, cp_labels.get(a) or [], cp_screens.get(a)) for a in others if cp_labels.get(a) or (cp_screens.get(a) or {}).get("classification") not in (None, "No match found")}
@@ -183,6 +183,10 @@ async def payment(network: str, tx: dict, parties: list[dict], tenant: str) -> d
         if (parts.get(role) or {}).get("data"):
             detach([parts[role]["data"]])
             parts[role]["data"] = {k: parts[role]["data"][k] for k in ("address", "status", "check")}
+    for name in ("before", "after"):
+        found = (parts.get(name) or {}).get("data")
+        if found and (found["summary"]["truncated"] or found["summary"]["coverage_status"] != "COMPLETE"):
+            parts[name]["state"] = "Partial"
     for name in ("before", "after", "sender", "receiver"):
         parts.setdefault(name, _skipped("The payment names no single address in this role, or no time."))
     return {"parts": parts, "reassessment": None}
@@ -192,6 +196,7 @@ async def payment(network: str, tx: dict, parties: list[dict], tenant: str) -> d
 async def collect(kind: Literal["address", "transaction", "deposit", "withdrawal"], screening_id: str = Path(min_length=36, max_length=36, pattern=r"^[0-9a-f-]{36}$"), again: bool = False, user=Depends(download_user)):
     """Collects what the Advanced report needs beyond the saved screening. Asked twice, it answers with what is there; ``again`` makes the next version."""
     from app.intel import kyt_report
+    require_report(user, "advanced")
     tenant = str(user.get("tenant_id") or "default")
     with connect() as db:
         row = kyt_report._saved(db, kind, screening_id, user)
@@ -219,6 +224,29 @@ async def collect(kind: Literal["address", "transaction", "deposit", "withdrawal
         db.execute("INSERT INTO screening_collections VALUES (?,?,?,?,?,?,?,?,?,?)", (str(uuid.uuid4()), screening_id, kind, version, tenant, str(user["id"]), made, METHODOLOGY, digest, packed))
         audit.record(db, "screening.advanced_collected", actor=user, target_type=f"{kind}_screening", target_id=screening_id, tenant_id=tenant, details={"version": version, "sha256": digest, "parts": {k: v["state"] for k, v in content["parts"].items()}})
     return {"screening_id": screening_id, "version": version, "collected_at": made, "new": True, "parts": {k: v["state"] for k, v in content["parts"].items()}}
+
+
+def earlier_scores(db, row, user: dict) -> list:
+    """(day, score) of this person's screenings of the same address up to this one, oldest first; at most eight."""
+    rows = db.execute("SELECT created_at, check_json FROM screening_results WHERE tenant_id=? AND user_id=? AND network=? AND address_key=? AND created_at<=? AND check_json IS NOT NULL ORDER BY created_at DESC, rowid DESC LIMIT 8",
+                      (row["tenant_id"], row["user_id"], row["network"], row["address_key"], row["created_at"])).fetchall()
+    return [(r["created_at"][:10], s) for r in reversed(rows) if (s := json.loads(r["check_json"]).get("score")) is not None]
+
+
+def attach(report: dict, kept: dict | None, collection: dict, scores: list) -> dict:
+    """The report with what the collection adds. The checks of the screening stay as they were; the ones made for this report follow them with their own state."""
+    c = report["screening"]["check"]
+    names = {"trace": "Trace over two hops", "forensic": "Chains and loops", "related": "Related addresses", "company": "Company records", "before": "Receipts of the sender before", "after": "Payments of the receiver after", "sender": "Wallet of the sender", "receiver": "Wallet of the receiver"}
+    rows = []
+    for key, part in collection["parts"].items():
+        s = (part["data"] or {}).get("summary") if isinstance(part["data"], dict) else None
+        detail = part.get("reason") or (f"{s['addresses']} addresses and {s['transfers']} transfers seen" + ("; a limit was met or a source gave only a part." if part["state"] == "Partial" else ".") if s else "Read for this report.")
+        rows.append({"name": names[key], "state": part["state"], "done": part["state"] in ("Completed", "Partial"), "detail": detail})
+    c["checked"] = [k for k in c["checked"] if not (k["name"] == "Before and after the payment" and collection["parts"].get("before"))] + rows
+    if c.get("kind") == "transaction":
+        c["unknowns"] = ["Receipts before this payment and payments after it were read within limits. Funds mix in a wallet, so no single receipt is the origin of this payment and no single later payment its destination.", *c["unknowns"][1:]]
+    report["advanced"] = {"sample": kept, "collection": {k: collection[k] for k in ("parts", "reassessment", "collected_at", "version", "sha256", "methodology")}, "collected_at": collection["collected_at"], "scores": scores}
+    return report
 
 
 # ------------------------------------------------------------------ figures for the report
@@ -303,6 +331,26 @@ def kinds(kept: dict) -> list[dict]:
         out.append({"way": way, "kind": kind, "title": wallet_check.title_of(kind), "level": wallet_check.level_of(kind), "share_pct": round(float(100 * value / whole[way]), 2) if whole[way] else None, "usd": _usd(rows), "amounts": [{"asset": a, "amount": f"{v:f}"} for a, v in top], "assets": len(amounts),
                     "transfers": len(rows), "transactions": len({r["tx"] for r in rows}), "counterparties": len({r["other"] for r in rows}), "first": times[0] if times else None, "last": times[-1] if times else None, "tx": list(dict.fromkeys(r["tx"] for r in rows))[:3]})
     return sorted(out, key=lambda r: (r["way"], wallet_check.LEVELS.index(r["level"]), -(r["usd"] or 0)))
+
+
+def around(trace: dict | None, address: str, move: dict | None, time: str | None, way: str) -> dict:
+    """The payments of the same asset into ``address`` before a payment (way "in"), or out of it from then on (way "out"). Later receipts are no origin, earlier payments no destination."""
+    groups: dict[str, list[dict]] = defaultdict(list)
+    other = 0
+    for e in (trace or {}).get("edges") or []:
+        if e.get("hop") != 1 or not e.get("timestamp") or not time or (e["to"] if way == "in" else e["from"]) != address or (e["timestamp"] > time if way == "in" else e["timestamp"] < time):
+            continue
+        if not move or e["asset"] != move["asset"] or (e.get("contract") or None) != (move.get("contract") or None):
+            other += 1
+            continue
+        groups[e["from"] if way == "in" else e["to"]].append(e)
+    nodes, rows = {n["address"]: n for n in (trace or {}).get("nodes") or []}, []
+    for a, edges in groups.items():
+        n, times = nodes.get(a) or {}, sorted(e["timestamp"] for e in edges)
+        labels = n.get("labels") or []
+        rows.append({"address": a, "amount": f"{sum((Decimal(str(e['amount'] or 0)) for e in edges), Decimal(0)):f}", "asset": edges[0]["asset"], "transfers": len(edges), "first": times[0], "last": times[-1], "tx": [e["tx_hash"] for e in edges][:3], "name": next((l.get("entity") or l.get("label") for l in labels), None),
+                     "level": "high" if n.get("flagged") else "service" if labels else "unknown", "edges": [{"tx": e["tx_hash"], "time": e["timestamp"], "amount": str(e["amount"])} for e in edges]})
+    return {"rows": sorted(rows, key=lambda r: -Decimal(r["amount"])), "other_assets": other}
 
 
 def second_hop(trace: dict | None, seed: str) -> dict:

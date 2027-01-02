@@ -35,7 +35,7 @@ def count(n: int, word: str) -> str:
 
 
 def usd(value: float | None) -> str:
-    return "no price" if value is None else f"${value:,.2f}" if abs(value) < 1000 else f"${value:,.0f}"
+    return "no price" if value is None else f"{'-' if value < 0 else ''}${abs(value):,.2f}" if abs(value) < 1000 else f"{'-' if value < 0 else ''}${abs(value):,.0f}"
 
 
 def short_source(text: str | None) -> str:

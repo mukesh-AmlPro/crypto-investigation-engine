@@ -4,11 +4,11 @@
 'use strict';
 (function () {
   const KINDS = ['address', 'transaction', 'deposit', 'withdrawal'];
-  const FORMATS = ['pdf', 'csv', 'json'];
+  const FORMATS = ['pdf', 'csv', 'json'], ADVANCED = [...FORMATS, 'transactions', 'counterparties', 'graphml', 'svg', 'package'];
 
-  function reportPath(kind, screeningId, format) {
-    if (!KINDS.includes(kind) || !FORMATS.includes(format) || !/^[0-9a-f-]{36}$/.test(String(screeningId || ''))) return null;
-    return `/api/v1/intel/screen/report/${kind}/${screeningId}?format=${format}`;
+  function reportPath(kind, screeningId, format, product = 'quick') {
+    if (!KINDS.includes(kind) || !(product === 'advanced' ? ADVANCED : FORMATS).includes(format) || !/^[0-9a-f-]{36}$/.test(String(screeningId || ''))) return null;
+    return `/api/v1/intel/screen/report/${kind}/${screeningId}?format=${format}${product === 'advanced' ? '&product=advanced' : ''}`;
   }
 
   function mount(host, subject) {

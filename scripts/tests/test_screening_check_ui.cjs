@@ -40,7 +40,7 @@ test('the result shows the score with its completeness, one next step, both dire
   assert.match(html, /sck-t-not-requested">Not requested/);
   assert.match(html, /Copies of known tokens \(1\)/);
   assert.match(html, /04 Nov 2025/);
-  assert.ok(html.indexOf('Download PDF report') < html.indexOf('MODEL SCORE'), 'the download stands beside the result');
+  assert.ok(html.indexOf('Quick report (PDF)') < html.indexOf('MODEL SCORE'), 'the download stands beside the result');
   assert.ok(!html.includes('<img') && !html.includes('<b>one</b>') && !html.includes('T<c>') && !html.includes('<i>Shop') && !html.includes('href="javascript'));
 });
 
@@ -79,9 +79,9 @@ test('the buttons fetch the saved report and show the answer of the server', asy
   const calls = [], say = {textContent: ''};
   let fail = false;
   const ctx = load({downloadGet: async (url, name) => { calls.push([url, name]); if (fail) throw new Error('Downloads are part of the Pro plan.'); }});
-  const button = {dataset: {sck: 'pdf', kind: 'deposit', id: SID}, disabled: false, parentElement: {querySelector: () => say}};
+  const button = {dataset: {sck: 'pdf', kind: 'deposit', id: SID}, disabled: false, closest: () => ({querySelector: () => say})};
   await ctx.screeningCheck.save(button);
-  assert.deepEqual(calls[0], [`/api/v1/intel/screen/report/deposit/${SID}?format=pdf`, 'amlpro-deposit-0123abcd.pdf']);
+  assert.deepEqual(calls[0], [`/api/v1/intel/screen/report/deposit/${SID}?format=pdf`, 'amlpro-quick-deposit-0123abcd.pdf']);
   assert.match(say.textContent, /audit log/);
   fail = true;
   await ctx.screeningCheck.save(button);
@@ -90,6 +90,21 @@ test('the buttons fetch the saved report and show the answer of the server', asy
   await ctx.screeningCheck.save({...button, dataset: {...button.dataset, id: '../x'}});
   assert.equal(calls.length, 2);
   assert.match(ctx.screeningCheck.html({address: 'x', check: check()}), /could not be saved, so there is no report/);
+});
+
+test('the Advanced report collects once for the saved screening, then downloads, and offers its files', async () => {
+  const calls = [], say = {textContent: ''}, more = {innerHTML: ''}, box = {querySelector: q => q === '.sck-more' ? more : say};
+  const ctx = load({api: async (url, o) => { calls.push([o.method, url]); return {version: 1, parts: {trace: 'Partial', forensic: 'Completed', company: 'Not available'}}; }, downloadGet: async (url, name) => { calls.push([url, name]); }});
+  const button = {dataset: {sckAdv: '1', kind: 'address', id: SID}, disabled: false, closest: () => box};
+  await ctx.screeningCheck.advancedReport(button);
+  assert.deepEqual(calls, [['POST', `/api/v1/intel/screen/advanced/address/${SID}`], [`/api/v1/intel/screen/report/address/${SID}?format=pdf&product=advanced`, 'amlpro-advanced-address-0123abcd.pdf']]);
+  assert.match(say.textContent, /2 parts are incomplete or not available, and the report says which/);
+  for (const f of ['transactions', 'counterparties', 'graphml', 'svg', 'package']) assert.match(more.innerHTML, new RegExp(`data-sck="${f}" data-product="advanced"`));
+  const refused = load({api: async () => { throw new Error('The Advanced Intelligence Report is not part of your access.'); }, downloadGet: async () => { throw new Error('must not be asked'); }});
+  await refused.screeningCheck.advancedReport(button);
+  assert.match(say.textContent, /not part of your access/);
+  assert.equal(button.disabled, false);
+  assert.equal(ctx.screeningReport.reportPath('address', SID, 'package'), null);      // the files of the Advanced report do not exist for the Quick one
 });
 
 // ------------------------------------------------------------------ the public page that checks a report

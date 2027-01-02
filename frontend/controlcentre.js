@@ -195,21 +195,41 @@
       const planFor = u => assignments.get(u.id) || 'free';
       $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. Free is the default. Plan changes are audited and take effect immediately; do not assign a paid tier unless your organisation has approved it.</p>' +
         '<h3>Organisation seats</h3><p>Active investigator seats: ' + active.length + '</p>' +
-        table(['Plan', 'Active seats', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
+        table(['Plan', 'Active seats', 'Wallet searches / month', 'Transaction searches / month', 'Reports in this plan', 'Action'],
           d.plans.map(p => [e(p.plan.toUpperCase()),
             active.filter(u => planFor(u) === p.plan).length,
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" aria-label="Wallet searches a month, ' + e(p.plan) + ' plan" value="' + e(p.wallet_searches) + '">',
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" aria-label="Transaction searches a month, ' + e(p.plan) + ' plan" value="' + e(p.transaction_searches) + '">',
+            reportRights('plan', p.plan, p.reports || {}, false),
             '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
         '<h3>Investigator plan assignments</h3>' +
-        table(['Investigator', 'Seat', 'Current plan / assign', 'Action'],
+        '<p class="hint">Reports: a right decides who may download the Quick or the Advanced report. Findings stay visible on the screen for everybody. Changes hold at once and are audited.</p>' +
+        table(['Investigator', 'Seat', 'Current plan / assign', 'Reports', 'Action'],
           investigators.map(u => {
             const current = planFor(u);
             return [e(u.email), u.is_active ? 'Active' : 'Inactive', '<select class="field" data-user-plan="' + e(u.id) + '">' +
               d.plans.map(p => '<option value="' + e(p.plan) + '"' + (p.plan === current ? ' selected' : '') + '>' + e(p.plan.toUpperCase()) + '</option>').join('') +
-              '</select>', '<button class="btn secondary" type="button" data-user-plan-save="' + e(u.id) + '">Assign plan</button>'];
+              '</select>', reportRights('user', u.id, (d.user_reports || {})[u.id] || {}, true), '<button class="btn secondary" type="button" data-user-plan-save="' + e(u.id) + '">Assign plan</button>'];
           }));
     } catch (err) { $('ccPlans').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
+  }
+
+  // One choice for each of the two reports. A person can follow the plan or have a right of their own.
+  function reportRights(kind, holder, rights, follows) {
+    return ['quick', 'advanced'].map(r => '<label class="hint" style="display:block">' + (r === 'quick' ? 'Quick ' : 'Advanced ') + '<select class="field" data-report-right="' + r + '" data-kind="' + kind + '" data-holder="' + e(holder) + '" aria-label="' + r + ' report">' +
+      (follows ? [['', 'As the plan'], ['true', 'Yes'], ['false', 'No']] : [['true', 'Yes'], ['false', 'No']]).map(o => '<option value="' + o[0] + '"' + (String(rights[r] ?? '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>').join('');
+  }
+
+  async function saveReportRight(ev) {
+    const select = ev.target.closest('[data-report-right]');
+    if (!select) return;
+    const all = [...select.closest('tr').querySelectorAll('[data-report-right]')], value = v => v === '' ? null : v === 'true';
+    all.forEach(s => { s.disabled = true; });
+    try {
+      await api('/api/v1/admin/entitlements/reports/' + select.dataset.kind + '/' + encodeURIComponent(select.dataset.holder), {method: 'PUT', body: JSON.stringify(Object.fromEntries(all.map(s => [s.dataset.reportRight, value(s.value)])))});
+      notify('Report rights saved and audited.', 'success');
+    } catch (err) { notify(err.message, 'error'); await loadPlans(); }
+    finally { all.forEach(s => { s.disabled = false; }); }
   }
 
   async function savePlan(ev) {
@@ -285,6 +305,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('pvTable').addEventListener('click', providerAction);
     $('ccPlans').addEventListener('click', savePlan);
+    $('ccPlans').addEventListener('change', saveReportRight);
     $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);

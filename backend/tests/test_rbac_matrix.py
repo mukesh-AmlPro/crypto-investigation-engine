@@ -31,7 +31,7 @@ SUPER_ADMIN_ONLY = {
     "POST /api/v1/labels/disputes/{dispute_id}/review", "GET /api/v1/labels/disputes/{dispute_id}/affected",
     "POST /api/v1/labels/disputes/{dispute_id}/appeals/review",
     # Commercial entitlements administration (workspace PR #133); checked only when the routes exist.
-    "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
+    "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}", "PUT /api/v1/admin/entitlements/reports/{kind}/{holder}",
     # Private development progress dashboard (PR #233).
     "GET /api/v1/admin/development-progress", "GET /api/v1/admin/development-progress/view",
     # Release readiness and acceptance (S12.16): the tracker copy, its export and the decisions of the Super Admin.

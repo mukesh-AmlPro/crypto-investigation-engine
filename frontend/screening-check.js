@@ -17,8 +17,11 @@
   const more = (title, body, open) => `<details class="sck-side"${open ? ' open' : ''}><summary><b>${e(title)}</b></summary>${body}</details>`;
   const safeLink = x => /^https:\/\//.test(x.url || '') ? `<a href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.text)}</a>` : e(x.text);
 
-  const buttons = (kind, id) => id ? `<div class="formrow sck-files"><button class="btn sm" type="button" data-sck="pdf" data-kind="${e(kind)}" data-id="${e(id)}">Download PDF report</button><button class="btn secondary sm" type="button" data-sck="csv" data-kind="${e(kind)}" data-id="${e(id)}">CSV</button>` +
-    `<button class="btn secondary sm" type="button" data-sck="json" data-kind="${e(kind)}" data-id="${e(id)}">JSON</button><span class="hint" role="status"></span></div>` : '<p class="hint">This screening could not be saved, so there is no report to download. Screen again.</p>';
+  const FILES = [['json', 'JSON'], ['csv', 'Summary CSV'], ['transactions', 'Transactions CSV'], ['counterparties', 'Counterparties CSV'], ['graphml', 'Graph (GraphML)'], ['svg', 'Flow picture (SVG)'], ['package', 'Evidence package (ZIP)']];
+  // Two reports of one screening. The Advanced one first collects a trace and public records for it, which takes a minute or two.
+  const buttons = (kind, id) => id ? `<div class="sck-files"><div class="formrow"><button class="btn sm" type="button" data-sck="pdf" data-kind="${e(kind)}" data-id="${e(id)}">Quick report (PDF)</button><button class="btn secondary sm" type="button" data-sck-adv="1" data-kind="${e(kind)}" data-id="${e(id)}">Advanced report (PDF)</button>` +
+    `<button class="btn secondary sm" type="button" data-sck="csv" data-kind="${e(kind)}" data-id="${e(id)}">CSV</button><button class="btn secondary sm" type="button" data-sck="json" data-kind="${e(kind)}" data-id="${e(id)}">JSON</button></div><span class="hint" role="status"></span><div class="sck-more"></div></div>` :
+    '<p class="hint">This screening could not be saved, so there is no report to download. Screen again.</p>';
 
   // Without a score there is a dash and the words say so. It never looks like a good result.
   function verdict(c) {
@@ -94,16 +97,34 @@
   const html = (r, link) => r.check ? wallet(r.check, 'address', r.screening_id, link || (h => `<span class="mono">${e(String(h).slice(0, 10))}…</span>`), r.address) : '';
   const chip = c => !c ? '' : `<span class="sck-chip sck-${Number.isFinite(c.score) ? BANDS[c.band] || 'none' : 'none'}">${Number.isFinite(c.score) ? `Score ${e(num(c.score))} · ${e(c.band)}` : 'No score'}</span>`;
 
+  const NAMES = {transactions: 'transactions.csv', counterparties: 'counterparties.csv', package: 'evidence.zip'};
   async function save(button) {
-    const say = button.parentElement.querySelector('[role="status"]'), format = button.dataset.sck, path = globalThis.screeningReport && globalThis.screeningReport.reportPath(button.dataset.kind, button.dataset.id, format);
+    const box = button.closest('.sck-files'), say = box.querySelector('[role="status"]'), format = button.dataset.sck, product = button.dataset.product || 'quick', {kind, id} = button.dataset;
+    const path = globalThis.screeningReport && globalThis.screeningReport.reportPath(kind, id, format, product);
     if (!path || button.disabled) return;
-    button.disabled = true; say.textContent = 'Preparing the report…';
-    try { await downloadGet(path, `amlpro-${button.dataset.kind}-${button.dataset.id.slice(0, 8)}.${format}`); say.textContent = 'Downloaded. The download is in the audit log.'; }
+    button.disabled = true; say.textContent = 'Preparing the file…';
+    try { await downloadGet(path, `amlpro-${product}-${kind}-${id.slice(0, 8)}${NAMES[format] ? '-' + NAMES[format] : '.' + format}`); say.textContent = 'Downloaded. The download is in the audit log.'; }
     catch (err) { say.textContent = err.message; }
     finally { button.disabled = false; }
   }
 
-  globalThis.screeningCheck = {html, chip, save, wallet, transaction};
-  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-sck]'); if (b) save(b);
+  // The same screening, no address typed again: collect once, then download. The score of the screening is never changed by it.
+  async function advancedReport(button) {
+    const box = button.closest('.sck-files'), say = box.querySelector('[role="status"]'), {kind, id} = button.dataset;
+    if (button.disabled || !globalThis.screeningReport.reportPath(kind, id, 'pdf', 'advanced')) return;
+    button.disabled = true; say.textContent = 'Collecting the evidence: trace, related addresses and public records. This can take two minutes…';
+    try {
+      const d = await api(`/api/v1/intel/screen/advanced/${kind}/${id}`, {method: 'POST'});
+      const weak = Object.values(d.parts).filter(x => x !== 'Completed').length;
+      box.querySelector('.sck-more').innerHTML = `<div class="formrow">${FILES.filter(f => f[0] !== 'svg' || kind !== 'transaction').map(f => `<button class="btn secondary sm" type="button" data-sck="${f[0]}" data-product="advanced" data-kind="${e(kind)}" data-id="${e(id)}">${f[1]}</button>`).join('')}</div>`;
+      button.dataset.sck = 'pdf'; button.dataset.product = 'advanced'; button.disabled = false;
+      await save(button);
+      say.textContent += ` Evidence version ${d.version}${weak ? `; ${weak} part${weak === 1 ? ' is' : 's are'} incomplete or not available, and the report says which` : ''}.`;
+    } catch (err) { say.textContent = err.message; }
+    finally { button.disabled = false; delete button.dataset.sck; }
+  }
+
+  globalThis.screeningCheck = {html, chip, save, advancedReport, wallet, transaction};
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-sck],[data-sck-adv]'); if (b) (b.dataset.sckAdv ? advancedReport : save)(b);
     const c = ev.target.closest && ev.target.closest('[data-sck-copy]'); if (c && navigator.clipboard) navigator.clipboard.writeText(c.dataset.sckCopy).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); }); });
 })();

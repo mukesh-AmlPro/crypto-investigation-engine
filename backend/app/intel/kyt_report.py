@@ -30,7 +30,7 @@ from fastapi.responses import Response
 from app import audit
 from app.chains.base import safe_cell
 from app.db import connect
-from app.entitlements import download_user
+from app.entitlements import download_user, require_report
 from app.intel import result_coverage, screening_queue, transaction_screenings, transfer_screenings
 
 router = APIRouter(tags=["Address screening"])
@@ -246,6 +246,14 @@ def to_csv(report: dict) -> str:
     w.writerow(["section", "field", "value"])
     for key in ("title", "report_id", "report_version", "generated_at", "generated_by", "content_sha256", "verification"):
         w.writerow(["report", key, _cell(report.get(key, ""))])
+    if "advanced" in report:
+        col = report["advanced"]["collection"]
+        w.writerow(["collection", "version", _cell(str(col["version"]))])
+        w.writerow(["collection", "collected_at", _cell(col["collected_at"])])
+        for name, part in col["parts"].items():
+            w.writerow(["collection", name, _cell(f"{part['state']}; {part.get('reason') or ''}".rstrip("; "))])
+        if col["reassessment"]:
+            w.writerow(["collection", "reassessed_score", _cell(f"{col['reassessment']['score']} ({col['reassessment']['band']})")])
     for key, value in report["screening"].items():
         if key == "check":
             for field, item in _check_rows(value):
@@ -277,32 +285,44 @@ def to_csv(report: dict) -> str:
 @router.get("/report/{kind}/{screening_id}")
 def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
                screening_id: str = Path(min_length=36, max_length=36, pattern=r"^[0-9a-f-]{36}$"),
-               format: Literal["json", "csv", "pdf"] = Query(default="json"), user=Depends(download_user)):
-    """Download one of this investigator's saved screenings as a KYT report. Reads saved records only."""
-    generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+               format: Literal["json", "csv", "pdf", "transactions", "counterparties", "graphml", "svg", "package"] = Query(default="json"), product: Literal["quick", "advanced"] = "quick", user=Depends(download_user)):
+    """Download one of this investigator's saved screenings as a report. Reads saved records only. ``product``: the Quick report, or the Advanced one with what
+    was collected for it (POST /advanced/...). Both hold the same score, shares and findings."""
+    from app.intel import advanced, advanced_export, advanced_report, issued_reports, kyt_decisions, quick_report
+    require_report(user, product)
+    if product == "quick" and format not in ("json", "csv", "pdf"):
+        raise HTTPException(status_code=422, detail="This file belongs to the Advanced report.")
+    generated_at, tenant = datetime.now(timezone.utc).isoformat(timespec="seconds"), str(user.get("tenant_id") or "default")
     with connect() as db:
         row = _saved(db, kind, screening_id, user)
+        kept, collected = (advanced.sample_of(db, screening_id, user), advanced.collection_of(db, screening_id, user)) if product == "advanced" and row is not None else (None, None)
+        scores = advanced.earlier_scores(db, row, user) if product == "advanced" and row is not None and kind == "address" else []
     if row is None:
         raise HTTPException(status_code=404, detail="Saved screening not found")
     _, _, subject = screening_section(kind, row)
-    from app.intel import kyt_decisions
-    report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at,
-                   kyt_decisions.for_screening(kind, row["id"], user))
-    from app.intel import issued_reports, quick_report
-    if format == "pdf":
-        if not report["screening"].get("check"):
-            raise HTTPException(status_code=409, detail="This screening was saved before AMLPro kept a score with it, so it has no PDF report. Screen again, or download the CSV or JSON report.")
+    report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at, kyt_decisions.for_screening(kind, row["id"], user))
+    if (format == "pdf" or product == "advanced") and not report["screening"].get("check"):
+        raise HTTPException(status_code=409, detail="This screening was saved before AMLPro kept a score with it, so it has no PDF report. Screen again, or download the CSV or JSON report.")
+    if product == "advanced":
+        if not collected:
+            raise HTTPException(status_code=409, detail="The evidence for the Advanced report has not been collected yet.")
+        advanced.attach(report, kept, collected, scores)
+        report["title"] = "AMLPro Advanced Intelligence Report"
+    media = {"json": "application/json", "csv": "text/csv; charset=utf-8", "pdf": "application/pdf"}.get(format)
+    extension = format
     with connect() as db:  # fail closed: no number, no record of the file or no audit record means no download
-        issued_reports.issue(db, report, "QSR", row["id"])
-        body = quick_report.render(report) if format == "pdf" else (json.dumps(report, indent=2, ensure_ascii=False) if format == "json" else to_csv(report)).encode()
-        file_sha256 = issued_reports.record_file(db, report, format, body, str(user.get("tenant_id") or "default"), row["id"])
-        audit.record(db, "screening.report_exported", actor=user, target_type=f"{kind}_screening", target_id=row["id"],
-                     tenant_id=str(user.get("tenant_id") or "default"),
-                     details={"format": format, "report_id": report["report_id"], "result": row["status"], "network": row["network"],
-                              "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
-                              "analyst_reviews": len(report["analyst_reviews"]),
-                              "risk_decisions": len(report["risk_decisions"])})
-    media = {"json": "application/json", "csv": "text/csv; charset=utf-8", "pdf": "application/pdf"}[format]
-    return Response(body, media_type=media, headers={
-        "Content-Disposition": f'attachment; filename="amlpro-kyt-{kind}-{row["id"][:8]}.{format}"',
-        "X-Content-SHA256": file_sha256, "Cache-Control": "no-store"})
+        issued_reports.issue(db, report, "QSR" if product == "quick" else "AIR", row["id"])
+        draw = quick_report.render if product == "quick" else advanced_report.render
+        if format in advanced_export.WRITERS:
+            write, extension, media = advanced_export.WRITERS[format]
+            if format == "svg" and not (kept or {}).get("moves"):
+                raise HTTPException(status_code=404, detail="This report has no transfers of a wallet to draw.")
+            body = write(report, draw(report)) if format == "package" else write(report)
+        else:
+            body = draw(report) if format == "pdf" else (json.dumps(report, indent=2, ensure_ascii=False, default=str) if format == "json" else to_csv(report)).encode()
+        file_sha256 = issued_reports.record_file(db, report, format, body, tenant, row["id"])
+        audit.record(db, "screening.report_exported", actor=user, target_type=f"{kind}_screening", target_id=row["id"], tenant_id=tenant,
+                     details={"product": product, "format": format, "report_id": report["report_id"], "result": row["status"], "network": row["network"], "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
+                              "analyst_reviews": len(report["analyst_reviews"]), "risk_decisions": len(report["risk_decisions"])})
+    name = f"amlpro-{product}-{kind}-{row['id'][:8]}" + (f"-{format}" if format in ("transactions", "counterparties") else "")
+    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}.{extension}"', "X-Content-SHA256": file_sha256, "Cache-Control": "no-store"})

@@ -46,10 +46,10 @@ def _links(c: dict) -> list:
 
 
 # ------------------------------------------------------------------ pages 2 and 3, shared
-def _sanctions(c: dict) -> list:
+def _sanctions(c: dict, head=d.heading) -> list:
     """A transaction: the edition that was used and every listed party, with the day since when an archive holds the address."""
     rows = [r for m in c["sanctions"]["matches"][:3] for r in ((m["result"], [d.p(m["address"], "monosmall"), d.p(party_of(m), "cell")]), ("Address on the list", since_line(m)))]
-    return [d.block(d.heading("Sanctions list"), d.facts([("List used", f"OFAC SDN List. {list_used(c['sanctions']['list'])}"), *(rows or [("Result", "No party of this payment is on the list.")])], W, 36 * d.mm)), d.Spacer(1, 11)]
+    return [d.block(head("Sanctions list"), d.facts([("List used", f"OFAC SDN List. {list_used(c['sanctions']['list'])}"), *(rows or [("Result", "No party of this payment is on the list.")])], W, 36 * d.mm)), d.Spacer(1, 11)]
 
 
 def _score(c: dict) -> list:
@@ -61,24 +61,24 @@ def _score(c: dict) -> list:
     return [d.block(d.heading("How the score was made", f"model {c['score_method']}"), d.contributions([(name, points, "not assessed" if points is None else f"{points:.1f}") for name, points in rows]), d.Spacer(1, 4), d.p(end, "strong")), d.Spacer(1, 11)]
 
 
-def _coverage(report: dict) -> list:
+def _coverage(report: dict, head=d.heading) -> list:
     c = report["screening"]["check"]
     rows = [[d.p(k["name"], "cellstrong"), d.state_word(k["state"]), k["detail"]] for k in c["checked"]]
-    out = [d.block(d.heading("What was checked"), d.table(["Check", "Status", "What it covers"], rows, [40 * d.mm, 26 * d.mm, W - 66 * d.mm])), d.Spacer(1, 11)]
+    out = [d.block(head("What was checked"), d.table(["Check", "Status", "What it covers"], rows, [40 * d.mm, 26 * d.mm, W - 66 * d.mm])), d.Spacer(1, 11)]
     if report["analyst_reviews"] or report["risk_decisions"]:
         rows = [[day(r["recorded_at"]), str(r["decision"]).replace("_", " "), r["analyst"], r["rationale"]] for r in report["analyst_reviews"]]
         rows += [[day(r.get("created_at") or r.get("recorded_at")), str(r.get("decision") or "").replace("_", " "), r.get("decided_by") or r.get("analyst") or "", r.get("reason") or r.get("rationale") or ""] for r in report["risk_decisions"]]
-        out += [d.block(d.heading("Analyst review"), d.table(["Date", "Decision", "Analyst", "Reason"], rows, [26 * d.mm, 30 * d.mm, 46 * d.mm, W - 102 * d.mm])), d.Spacer(1, 11)]
+        out += [d.block(head("Analyst review"), d.table(["Date", "Decision", "Analyst", "Reason"], rows, [26 * d.mm, 30 * d.mm, 46 * d.mm, W - 102 * d.mm])), d.Spacer(1, 11)]
     return out
 
 
-def _closing(report: dict, method: str) -> list:
+def _closing(report: dict, method: str, head=d.heading) -> list:
     c, sig, check = report["screening"]["check"], report["signature"], f"{issued_reports.SITE}/verify-report"
     signed = f"{sig['algorithm']}, key {sig['key_id']}" if sig["status"] == "signed" else "Not signed on this server"
     facts = d.facts([("Report number", report["report_id"]), ("Digital signature", signed), ("Content SHA-256", d.p(report["content_sha256"], "monosmall"))], W - 32 * d.mm, 32 * d.mm)
     text = f"Scan the code or open {check.removeprefix('https://')} to check that AMLPro issued this report and that the file is unchanged. The code holds only the report number. The SHA-256 is a fingerprint of the content and no signature by itself."
-    return [d.block(d.heading("Method and limits"), d.p(f"{method} Model {c['score_method']}, report data {c['methodology']}.", "small")), d.Spacer(1, 10),
-            d.block(d.heading("Check this report"), d.grid([[[facts, d.Spacer(1, 4), d.p(text, "small")], d.qr(f"{check}#{report['report_id']}", 24 * d.mm)]], [W - 26 * d.mm, 26 * d.mm]))]
+    return [d.block(head("Method and limits"), d.p(f"{method} Model {c['score_method']}, report data {c['methodology']}.", "small")), d.Spacer(1, 10),
+            d.block(head("Check this report"), d.grid([[[facts, d.Spacer(1, 4), d.p(text, "small")], d.qr(f"{check}#{report['report_id']}", 24 * d.mm)]], [W - 26 * d.mm, 26 * d.mm]))]
 
 
 # ------------------------------------------------------------------ a wallet, also as sender of a deposit or destination of a withdrawal
@@ -103,11 +103,11 @@ def _reconcile(c: dict) -> list:
                     *([d.Spacer(1, 3), d.p(f"{more} further {'asset is' if more == 1 else 'assets are'} in the data file of this report.", "small")] if more > 0 else [])), d.Spacer(1, 11)]
 
 
-def _now_and_past(c: dict) -> list:
+def _now_and_past(c: dict, head=d.heading) -> list:
     rows = [[d.p(r["title"], "cellstrong"), [*[d.p(t, "cell") for t in r["now"]], *([d.p(r["contract"], "monosmall")] if r["contract"] else [])], [d.p(t, "cell") for t in r["before"]]] for r in c["now_past"]]
     if before := c.get("previous"):
         rows.append([d.p("Last screening", "cellstrong"), d.p(" ".join(before["changes"]), "cell"), d.p(f"{moment(before['screened_at'])}: {'no score' if before['score'] is None else format(before['score'], 'g') + ' of 100'}.", "cell")])
-    return [d.block(d.heading("Now, and in the past"), d.table(["", "At screening", "Before"], rows, [30 * d.mm, 80 * d.mm, W - 110 * d.mm])), d.Spacer(1, 11)]
+    return [d.block(head("Now, and in the past"), d.table(["", "At screening", "Before"], rows, [30 * d.mm, 80 * d.mm, W - 110 * d.mm])), d.Spacer(1, 11)]
 
 
 def _p2p(c: dict) -> list:
