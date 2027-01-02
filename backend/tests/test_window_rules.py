@@ -15,7 +15,18 @@ from app.main import app
 from test_monitoring import INV, W, FakeChain, alerts, as_user, watch  # noqa: F401
 from test_monitoring import setup as monitoring_setup  # noqa: F401
 
-NOW = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=25)   # after the grace for late-indexed transfers of a new watch
+def start_of_test():
+    return datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=25)   # inside the grace for late-indexed transfers of a new watch
+
+
+NOW = start_of_test()
+
+
+@pytest.fixture(autouse=True)
+def _clock():
+    """The start is taken again for each test: a full run takes longer than what is left of the grace."""
+    global NOW
+    NOW = start_of_test()
 
 
 def window(measure, value, hours=24, direction="any", **more):
