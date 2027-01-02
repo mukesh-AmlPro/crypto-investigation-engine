@@ -27,7 +27,7 @@ from functools import lru_cache
 from app.intel.burn_addresses import is_burn
 from app.intel.forensic_report import _time
 from app.intel.labels import norm
-from app.intel.path_confidence import POOLED, UNSETTLED
+from app.intel.path_confidence import UNSETTLED, shared_funds
 
 RULES = ("fifo", "lifo", "pro_rata")
 MAX_ASSETS = 5
@@ -521,12 +521,12 @@ def _ends(trace: dict, histories: dict) -> dict[str, str]:
     """Wallets where the calculation ends, and why."""
     ends = {trace["seed"]: "start"}
     for n in trace["nodes"]:
-        a, cats = n["address"], {str(x.get("category")) for x in n.get("labels") or []}
+        a = n["address"]
         if a == trace["seed"]:
             continue
         if is_burn(trace["network"], a):
             ends[a] = "burn"
-        elif cats & POOLED:
+        elif shared_funds(n):
             ends[a] = "service"
         elif a not in histories:
             ends[a] = "not_opened"

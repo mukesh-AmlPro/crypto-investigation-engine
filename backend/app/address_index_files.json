@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "release": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/releases/download/address-index-2027-01-01/",
+ "note": "Each file is checked against the size and SHA-256 written here before it is used. A new edition is a reviewed change of this file.",
+ "files": [
+  {
+   "file": "ethereum.aidx",
+   "sha256": "f8735b90a1740948fa1e3244a3dda3d259b050e518b924e01b27b01c6e2eb373",
+   "bytes": 410564238,
+   "network": "ethereum",
+   "records": 110522478,
+   "as_of": "2027-01-01",
+   "source": {
+    "name": "AWS Public Blockchain Data",
+    "url": "https://registry.opendata.aws/aws-public-blockchain/",
+    "licence": "MIT No Attribution",
+    "licence_url": "https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE"
+   }
+  }
+ ]
+}

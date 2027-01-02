@@ -117,7 +117,7 @@ def test_a_trace_ends_at_a_labelled_exchange_unless_asked_to_go_on(monkeypatch):
     r = run()
     assert sorted(e["tx_hash"] for e in r["edges"]) == ["t1", "t3", "t4"]
     assert {e["address"]: e["reason"] for e in r["dead_ends"]["endpoints"]}["EX"] == "service"
-    assert any("ends at 1 labelled service" in x for x in r["limitations"]) and r["filters"]["through_services"] is False
+    assert any("ends at 1 shared service" in x for x in r["limitations"]) and r["filters"]["through_services"] is False
     assert "unresolved_intermediate" not in {g["id"] for g in r["completeness"]["gaps"]}
     assert sorted(e["tx_hash"] for e in run(through_services=True)["edges"]) == ["t1", "t2", "t3", "t4"]
     assert "t2" in {e["tx_hash"] for e in run(direction="both")["edges"]}  # contact in both ways is another question

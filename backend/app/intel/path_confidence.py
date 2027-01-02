@@ -13,13 +13,20 @@ UNSETTLED = {"failed", "reverted", "pending", "unconfirmed"}
 RULE = (
     "A path gets the level of its weakest link. Not established: a transfer has no hash, is unsettled or suspected "
     "spam, the transfers do not run one way, a time or asset needed to compare two transfers is missing, a later "
-    "transfer is earlier in time, the asset changes, or the path passes through a labelled shared service. Low: an "
+    "transfer is earlier in time, the asset changes, or the path passes through a shared service, by its label or its contract type. Low: an "
     "amount needed to compare two transfers is missing, more was sent on than came in, or a middle wallet's history "
     "could not be read. Medium: a middle wallet's history is partial or unknown, other money in or out of it was not "
     "fully checked, other money of the same asset had arrived, the two times are equal, or a direct transfer lacks "
     "its time, amount or asset. High: none of these. High still does not prove that the same coins moved or who "
     "controls a wallet."
 )
+
+
+def shared_funds(node: dict) -> list[str]:
+    """Why the money of many people is pooled at this address: the category of a label, or the contract type read from its code."""
+    found = sorted({str(x.get("category")) for x in node.get("labels") or []} & POOLED)
+    by_code = (node.get("code") or {}).get("shared_funds")
+    return found + ([f"{by_code}, by its code"] if by_code else [])
 
 
 def _transfer(e: dict, junction: bool) -> tuple[int, list]:
@@ -44,9 +51,9 @@ def _transfer(e: dict, junction: bool) -> tuple[int, list]:
 def _wallet(trace: dict, node: dict) -> list:
     """Limits that come from the wallet two transfers meet in."""
     found = []
-    pooled = sorted({str(label.get("category")) for label in node.get("labels") or []} & POOLED)
+    pooled = shared_funds(node)
     if pooled:
-        found.append((NOT_ESTABLISHED, f"Passes through a labelled shared service ({', '.join(pooled)}). "
+        found.append((NOT_ESTABLISHED, f"Passes through a shared service ({', '.join(pooled)}). "
                                        "Funds are pooled there, so continuity cannot be shown."))
     if node.get("error") or node.get("history_coverage") == "ERROR":
         found.append((LOW, "The middle wallet's history could not be read in full (a request failed)."))
@@ -173,7 +180,7 @@ def uncertainty(trace: dict, path: list[str], flow: str | None) -> dict:
         text += f" In {mixed} wallet(s) between, money from others came in too, so the coins cannot be told apart."
     if unread_wallets:
         text += f" {unread_wallets} wallet(s) between were not read whole, so transfers that are not recorded here can exist."
-    pooled = [a for a in way[1:-1] if {str(x.get("category")) for x in (nodes.get(a) or {}).get("labels") or []} & POOLED]
+    pooled = [a for a in way[1:-1] if shared_funds(nodes.get(a) or {})]
     if pooled:
         text += " The way leads through a shared service, where the money of many people is pooled."
     return {"statement": text, "legs": legs}

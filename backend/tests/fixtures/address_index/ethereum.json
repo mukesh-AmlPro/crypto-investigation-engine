@@ -1,0 +1,14 @@
+{
+ "file": "ethereum.aidx",
+ "sha256": "d9229be1ae130b6b74caa4bb6117cb4974a33cdf4c037de251ab0b688fcb5c3a",
+ "bytes": 3554,
+ "network": "ethereum",
+ "records": 27,
+ "as_of": "2027-01-01",
+ "source": {
+  "name": "AWS Public Blockchain Data",
+  "url": "https://registry.opendata.aws/aws-public-blockchain/",
+  "licence": "MIT No Attribution",
+  "licence_url": "https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE"
+ }
+}

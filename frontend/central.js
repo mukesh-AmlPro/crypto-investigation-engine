@@ -23,6 +23,26 @@
       '<div class="ci-card mt"><h3>Lists shipped with AMLPro</h3>' + tbl(['List', 'Class', 'Licence', 'Records', 'Unique', 'Checked', 'Changes made'], (d.bundled || []).map(b => [safe(b.url, b.dataset), e(b.class), e(b.licence), n(b.records), n(b.unique), e(b.version), e(b.changes)])) + '</div>' +
       `<div class="ci-card mt"><h3>Off-chain source register</h3><p class="hint">Reviewed ${e(reg.reviewed)}. ${e(reg.note)}</p>` + tbl(['Source', 'Gives', 'Class', 'Status', 'Terms'], reg.sources.map(x => [safe(x.url, x.name), e(x.gives), e(x.class), e(reg.states[x.state] || x.state), e(x.terms)])) + '</div>';
   }
+  // The owner's tiers: every address is classified or unknown, all other rows are parts. Measured storage and the edition of the contract index stand below.
+  const gb = v => v === null || v === undefined ? '—' : (v / 1e9).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' GB';
+  function tiersHtml(d) {
+    const t = d.tiers, s = d.storage || {}, x = d.index || {indexes: [], files: []};
+    const names = {heuristic_only: 'Known only by inference (heuristic)', conflicting: 'Labels contradict each other', research_only: 'Only in research data', quarantined_records: 'Quarantined records (refused rows)',
+      expired_or_withdrawn_labels: 'Expired or withdrawn labels', official_sanctions_matches: 'Official sanctions addresses'};
+    const states = {ready: 'ready', checking: 'being checked', loading: 'being loaded', failed: 'not loaded', refused: 'refused'};
+    const files = (x.files || []).filter(f => f.status !== 'ready').map(f => `<p class="hint">Index for ${e(f.network)}: ${e(states[f.status] || f.status)}${f.status === 'loading' ? ` (${Math.floor(100 * f.done_bytes / f.total_bytes)}%)` : ''}${f.reason ? '. ' + e(f.reason) : ''}</p>`).join('');
+    const tiers = !t ? `<p class="hint">${d.recount_needed ? 'The last count is older than this table. Choose Recount now.' : 'The first count has not finished yet.'}</p>` :
+      `<p><b>${e(t.target.reached_percent)}%</b> of the target of ${n(t.target.classified)} classified addresses. ${e(t.target.usable_percent)}% counts only data that may be used commercially.</p>` +
+      tbl(['Tier', 'Addresses', 'Part of', 'Meaning'], t.tiers.map(r => [`<b>${e(r.name)}</b>`, n(r.addresses), e((t.tiers.find(p => p.id === r.part_of) || {name: '—'}).name), e(r.meaning)])) +
+      `<p class="hint">${e(t.note)}</p>` + tbl(['Counted beside the tiers', 'Number'], Object.entries(t.beside).map(([k, v]) => [e(names[k] || k), n(v)]));
+    const kinds = x.indexes.map(i => `<h4>Contract types on ${e(i.network)}: ${n(i.addresses)} addresses</h4>` + tbl(['Type', 'Addresses', 'What the code shows'], i.kinds.map(k => [e(k.kind.replace(/-/g, ' ')), n(k.addresses), e(k.meaning)])) +
+      `<p class="hint">${e(i.source.name)}, ${e(i.source.licence)}, as of ${e(i.as_of)}. ${n(i.programs)} different programs. ${e(i.bytes_per_address)} bytes per address, ${gb(i.file_bytes)} in all, kept beside the database.</p>`).join('');
+    const room = s.available ? `<p class="hint">Measured: ${e(s.bytes_per_address)} bytes for one address in the database, with one backup copy. ${gb(s.volume.usable)} of ${gb(s.volume.total)} can still be used.</p>` +
+      tbl(['Addresses in the database', 'More space needed', 'Fits'], s.goals.map(g => [n(g.addresses), gb(g.more_bytes), pill(g.fits ? 'ok' : 'short by ' + gb(g.short_by))])) + `<p class="hint">${e(s.note)}</p>` : `<p class="hint">${e(s.reason || 'The storage was not measured.')}</p>`;
+    return '<div class="ci-card mt" id="ciTiers"><h3>What is known about the addresses</h3>' + tiers + '</div>' +
+      `<div class="ci-card mt"><h3>Index of contract types</h3>${files}${kinds || '<p class="hint">No index is loaded.</p>'}<p class="hint">${e(x.not_found_means || '')} ${e(x.limits || '')}</p></div>` +
+      `<div class="ci-card mt"><h3>Room for more addresses</h3>${room}</div>`;
+  }
   let current = 'overview';
 
   function kpis(o) {
@@ -64,6 +84,7 @@
         layer('official', 'Official sanctions matches', r.official_sanctions, x => `${e(x.classification)} · ${e(x.list)} · ${e(x.entity || '')}`) +
         layer('attributed', 'Attributed labels', r.attributed_labels, x => `${e(x.label)} · ${e(x.category)} · ${e(x.classification)} · confidence ${pill(x.confidence)} · ${e(x.source)}${x.exportable ? '' : ' · <span class="ci-pill warn">not exportable</span>'}`) +
         layer('unverified', 'Unverified intelligence', r.unverified_intelligence, x => `${e(x.categories.join(', '))}${x.entity ? ' · ' + e(x.entity) : ''} · ${e(x.dataset)}${x.sanctions_note ? ' · <span class="ci-pill warn">not an official sanctions match</span>' : ''}`) +
+        layer('attributed', 'Contract type, read from the code', r.technical_classification || [], x => `<b>${e(x.title)}</b>: ${e(x.meaning)}${x.runs ? ` It runs the code of <span class="mono">${e(x.runs)}</span>.` : ''}${x.same_program ? ` ${n(x.same_program)} addresses run exactly this program.` : ''} ${e(x.source.name)}, as of ${e(x.as_of)}, ${e(x.licence)}`) +
         layer('research', 'Research observations', r.research_observations, x => x.text ? `${e(x.text)} <a href="${e(x.reference)}" target="_blank" rel="noopener noreferrer">Source</a> · ${e(x.licence)}` : `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
         (Object.keys(r.same_address_on_other_evm_networks || {}).length ? '<p><b>Same address on other EVM networks:</b> ' + Object.entries(r.same_address_on_other_evm_networks).map(([k, v]) =>
           `${e(k)} (${n(v.attributed_labels)} labels, ${n(v.unverified_labels)} unverified${v.official_sanctions_match ? ', sanctions' : ''})`).join('; ') + '</p>' : '') +
@@ -86,7 +107,7 @@
         `</div></div><p class="hint">${e(d.note)}</p>`;
     },
     async coverage() {
-      const d = await api(`${B}/coverage`);
+      const [d, tiers] = await Promise.all([api(`${B}/coverage`), api(`${B}/tiers`).catch(err => ({error: err.message}))]);
       const audit = d.label_audit;
       const details = audit ? '<h3>Shared labels and overlap</h3>' +
         tbl(['Measure', 'Count'], [
@@ -97,7 +118,7 @@
           ['Pairs present in more than one layer', n(audit.multi_layer_addresses)]]) +
         '<p class="hint">Each pair counts once per measure. These figures overlap. A reference records the basis for a label. Check reuse rights separately.</p>' :
         '<p class="hint">Shared label counts are unavailable for this snapshot. Choose Recount now on Overview to refresh them.</p>';
-      return details + '<h3>Coverage by network</h3>' +
+      return (tiers.error ? `<p class="message error">The tiers could not be loaded: ${e(tiers.error)}</p>` : tiersHtml(tiers)) + details + '<h3>Coverage by network</h3>' +
         '<p class="hint">' + (d.snapshot_at ? 'Recounted ' + e(d.snapshot_at) + '. ' : 'No recount yet. ') +
         'AMLPro has ' + n(d.supported_networks) + ' enabled networks. Stored observations can also cover disabled networks.</p>' +
         tbl(['Network', 'Unique addresses', 'Attributed labels', 'Unverified (MBAL)', 'Research'], Object.entries(d.by_network).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
@@ -200,6 +221,7 @@
           'Attributed labels ' + s.attributed_labels,
           'Unverified leads ' + s.unverified_labels,
           'Research observations ' + s.research_observations,
+          ...(s.contract_type ? ['Contract type ' + s.contract_type] : []),
           ...(seen || []).map(x => x.text).filter(Boolean),
           'Leads are not proof. No match does not mean safe.'
         ].join(' · ');
@@ -239,5 +261,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.centralUx = {RENDER, licenceHtml};
+  globalThis.centralUx = {RENDER, licenceHtml, tiersHtml};
 })();
