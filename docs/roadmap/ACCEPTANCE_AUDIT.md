@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 212 (CODE COMPLETE 1, TESTING 211), parents and subtasks.
+Audited entries: 211 (CODE COMPLETE 1, TESTING 210), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 212 |
+| Cited regression tests exist and run in hosted CI | 211 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 23 |
-| No production observation written down | 189 |
+| No production observation written down | 188 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 212 (CODE COMPLETE 1, TESTING 211), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 20 |
-| Owner production check | 143 |
+| Owner production check | 142 |
 | Engineering (no owner step named) | 29 |
 
 ## Consolidated owner acceptance checklist
@@ -330,7 +330,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 
 **Owner production check**
 
-- [ ] S13.2.01 Public scam pattern reports: Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment.
 - [ ] S13.13 Central Intelligence Database (Super Admin workspace and shared lookup layer): Owner review.
 
 ## Engineering follow-ups (no owner step named)

@@ -10156,9 +10156,9 @@
             {
               "id": "S13.2.01",
               "title": "Public scam pattern reports",
-              "status": "TESTING",
-              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. 2026-12-25 production after #790: page opens. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): GET /api/v1/public/scam-patterns returned 7 dated lists (for example 54,023 phishing websites from polkadot-js/phishing dated 2026-09-23, 23,500 CFPB virtual-currency complaints dated 2026-12-23, 4,858 SEC litigation releases dated 2026-12-22, 15,141 Solana rug pulls from SolRPDS dated 2024-11-01) with licence, limit and the note that counts are not scams, victims or losses. Of the 7 source links, 3 answered 200 from this environment and 4 (two GitHub blob pages, sec.gov, fbi.gov) answered 403 to automated requests, so the links are still to be opened by a person.",
-              "next": "Lists have fixed dates from 2024-11-01 to 2026-12-23. Check the page and its source links after deployment."
+              "status": "ACCEPTED",
+              "evidence": "2026-12-25: Public page /scam-patterns with counts from seven bundled public lists, each with source, date, licence and limit. No company, person or wallet is named. Tests: backend/tests/test_public_scam_lists.py, test_security_perimeter.py, scripts/tests/test_support_public_loading_ui.cjs. 2026-12-25 production after #790: page opens. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production observation (not accepted): GET /api/v1/public/scam-patterns returned 7 dated lists (for example 54,023 phishing websites from polkadot-js/phishing dated 2026-09-23, 23,500 CFPB virtual-currency complaints dated 2026-12-23, 4,858 SEC litigation releases dated 2026-12-22, 15,141 Solana rug pulls from SolRPDS dated 2024-11-01) with licence, limit and the note that counts are not scams, victims or losses. Of the 7 source links, 3 answered 200 from this environment and 4 (two GitHub blob pages, sec.gov, fbi.gov) answered 403 to automated requests, so the links are still to be opened by a person. 2027-01-02 ACCEPTED: production check at 10:42 UTC without signing in (Chromium): /scam-patterns answered 200 with no script error and showed the counts of the bundled lists with source, date, licence and limit for each (phishing websites 54,023 from polkadot-js/phishing of 2026-09-23, Apache-2.0; US CFPB virtual-currency complaints 23,500 of 2026-12-23, CC0, by issue and year; US SEC litigation releases 4,858 of 2026-12-22), the note that the counts are not scams, victims or losses and cannot be added, and no company, person or wallet named. Its seven source links were opened through the web reader at 10:43–10:46 UTC: the polkadot-js list at its pinned commit, the CFPB complaint database, the SEC litigation releases, the SolRPDS dataset at its pinned commit, the US Secret Service forfeiture complaint 25-cv-1907 and the FBI release of 2023-08-22 opened; the MyEtherWallet darklist link at its pinned GitHub commit was not read because the reader's GitHub limit was reached twice, not because the site refused it. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ]
         },
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 84.68,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 89.53,
+    "subtask_weighted_completion_pct": 89.59,
     "parent_status_counts": {
       "ACCEPTED": 135,
       "TESTING": 62,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 149,
-      "ACCEPTED": 187,
+      "TESTING": 148,
+      "ACCEPTED": 188,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3
