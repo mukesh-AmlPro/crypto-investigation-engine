@@ -4943,9 +4943,9 @@
             {
               "id": "S6.17.01",
               "title": "Threat feed freshness",
-              "status": "TESTING",
-              "evidence": "licence_policy.freshness: age of each official list and shipped snapshot, failed updates flagged, shown in Central Intelligence, Data sources. tests/test_entity_profile.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "licence_policy.freshness: age of each official list and shipped snapshot, failed updates flagged, shown in Central Intelligence, Data sources. tests/test_entity_profile.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved Central intelligence → Data sources as a PDF at 09:15 UTC (14:45 IST) and sent it to Claude, who read it. 'How fresh the data is' said 'All sources are within their limits' with the rule (official lists within 2 days, shipped lists within 180 days) and listed 17 sources with kind, last update, age and status: OFAC SDN List (official list) 2027-01-02, 0 days, ok; UK Sanctions List 2027-01-01, 0 days, ok; 15 shipped snapshots from 10 to 171 days old (MyEtherWallet list 2026-07-15, 171 days; polkadot-js phishing 2026-09-23, 101 days), all ok. No source was out of date and no update had failed, so the 'out of date' and 'last attempt failed' marks were not seen on production. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S6.17.02",
@@ -10456,7 +10456,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 83.64,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.89,
+    "subtask_weighted_completion_pct": 88.95,
     "parent_status_counts": {
       "ACCEPTED": 127,
       "TESTING": 70,
@@ -10465,8 +10465,8 @@
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 160,
-      "ACCEPTED": 176,
+      "TESTING": 159,
+      "ACCEPTED": 177,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

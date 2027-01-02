@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 231 (CODE COMPLETE 1, TESTING 230), parents and subtasks.
+Audited entries: 230 (CODE COMPLETE 1, TESTING 229), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 231 |
+| Cited regression tests exist and run in hosted CI | 230 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 209 |
+| No production observation written down | 208 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 231 (CODE COMPLETE 1, TESTING 230), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 21 |
-| Owner production check | 160 |
+| Owner production check | 159 |
 | Engineering (no owner step named) | 30 |
 
 ## Consolidated owner acceptance checklist
@@ -154,7 +154,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.16 Rule versioning and backtesting: Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions
 - [ ] S6.16.03 Customer-specific monitoring thresholds: Owner check on production.
 - [ ] S6.17 Crime early warning network: Owner production check when a verified scam label is added for a known counterparty
-- [ ] S6.17.01 Threat feed freshness: Owner production check
 - [ ] S6.17.02 Campaign alert deduplication: Production check with a real campaign; repeats on the same wallet alone are still sent.
 - [ ] S6.18 Response and delivery reliability: Owner production check with a real Slack, Discord, Telegram or webhook channel
 - [ ] S6.18.03 Microsoft Teams integration: Send one test alert to a real Teams channel; the owner has to make the link.
