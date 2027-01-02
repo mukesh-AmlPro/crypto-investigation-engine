@@ -616,7 +616,7 @@ def test_stellar(mock):
                                                           {"asset_type": "credit_alphanum4", "asset_code": "USDC", "asset_issuer": "GISSUER", "balance": "7.5"}]})])
     xlm = get_adapter("stellar")
     bal = run(xlm.balance(addr))
-    assert bal["balance"] == "105.0000000" and bal["tokens"][0]["asset"] == "USDC"
+    assert (bal["balance"], bal["raw_balance"]) == ("105", "1050000000") and bal["tokens"][0]["asset"] == "USDC"
     items = run(xlm.history(addr))["items"]
     assert [i["from_address"] for i in items] == ["GSENDER", "GFUNDER"] and all(i["direction"] == "in" for i in items)
 

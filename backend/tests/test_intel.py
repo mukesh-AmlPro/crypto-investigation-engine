@@ -759,10 +759,8 @@ def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs
     from app.chains.base import transfer
 
     def movement(output_index):
-        row = transfer("bitcoin", "same-tx", from_address=SEED, to_address="bc1qdest",
-                       amount="1", asset="BTC", address=SEED)
-        row["output_index"] = output_index
-        return row
+        return transfer("bitcoin", "same-tx", from_address=SEED, to_address="bc1qdest",
+                        amount="1", asset="BTC", address=SEED, position=f"out:{output_index}")
 
     class IndexedBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
@@ -774,7 +772,7 @@ def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs
 
     collected = asyncio.run(trace._collect_history_pages(
         IndexedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
-    assert [item["output_index"] for item in collected["items"]] == [0, 1, 2]
+    assert [item["position"] for item in collected["items"]] == ["out:0", "out:1", "out:2"]
     assert collected["duplicates_removed"] == 1
 
 

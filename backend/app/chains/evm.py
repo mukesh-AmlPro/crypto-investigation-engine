@@ -13,7 +13,7 @@ import httpx
 
 from app.chains import chaingate, replaced
 from app.chains.base import (in_time, ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
-                             decode_json_cursor, now_iso, scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
+                             decode_json_cursor, now_iso, scaled, token_decimals, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 from app.intel.evm_bridge import decode_hyperlane_message_logs
 
@@ -224,6 +224,23 @@ def _whole(value) -> int | None:
         return None
 
 
+def outcome(tx: dict, receipt: dict) -> str | None:
+    """"success", "failed", or None when the record does not tell. Ethereum receipts hold the result only since October 2017 (block 4,370,000).
+    Before that a failed transaction always used up its whole gas limit and left no event, so less gas or an event shows success (S4.1)."""
+    if not receipt:
+        return None
+    if receipt.get("status") not in (None, ""):
+        return "success" if _whole(receipt["status"]) == 1 else "failed"
+    used, limit = _whole(receipt.get("gasUsed")), _whole(tx.get("gas"))
+    return "success" if receipt.get("logs") or used is not None and limit is not None and used < limit else None
+
+
+def _position(kind: str, value) -> str | None:
+    """Which event of a transaction: "log:12" from every source, "call:3" from Blockscout, "trace:0_1" from Etherscan and Routescan."""
+    number = _whole(value)
+    return None if value in (None, "") else f"{kind}:{value if number is None or kind == 'trace' else number}"
+
+
 def _details(tx: dict, receipt: dict, logs) -> dict:
     """The plain fields of a transaction record, so it can be compared with an explorer line by line (S4.1). None: the node did not say."""
     data = tx.get("input") if isinstance(tx.get("input"), str) else None
@@ -432,7 +449,7 @@ class EVMChain(ChainAdapter):
 
     async def balance(self, address):
         a = self.validate(address)
-        wei = await self.rpc("eth_getBalance", [a, "latest"])
+        wei, height = await self._balance_at_head(a)
         tokens, token_note = [], None
         bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
         if bases:
@@ -457,7 +474,16 @@ class EVMChain(ChainAdapter):
         extra = {"token_balances_source": "Blockscout" if tokens else None}
         if token_note:
             extra["token_balances_note"] = token_note
-        return self.balance_result(a, scaled(int(wei, 16), 18), tokens=tokens, url=self.rpc_url, extra=extra)
+        return self.balance_result(a, raw=int(wei, 16), block=height, tokens=tokens, url=self.rpc_url, extra=extra)
+
+    async def _balance_at_head(self, address: str) -> tuple[str, int | None]:
+        """The balance at a named block, so that the same question gives the same answer later (S2.15.04). Nodes behind one address can be a
+        block apart; when the one that answers does not have the block yet, its own latest state is used and no block is named."""
+        try:
+            height = int(await self.rpc("eth_blockNumber", [], cache=False), 16)
+            return await self.rpc("eth_getBalance", [address, hex(height)]), height
+        except (ChainError, TypeError, ValueError):
+            return await self.rpc("eth_getBalance", [address, "latest"]), None
 
     @staticmethod
     def _token_rows(rows: list) -> list[dict]:
@@ -619,20 +645,19 @@ class EVMChain(ChainAdapter):
         if str(tx["hash"]).lower() != h:
             raise SourceUnavailable("Blockscout returned a different transaction hash")
         block_no = tx.get("block_number", tx.get("block"))
-        status = {"ok": "success", "error": "failed"}.get(tx.get("status"))
+        status = {"ok": "success", "error": "failed"}.get(tx.get("status")) or outcome({"gas": tx.get("gas_limit")}, {"gasUsed": tx.get("gas_used"), "logs": tx.get("token_transfers")})
         fee_raw = (tx.get("fee") or {}).get("value")
         fee = scaled(int(fee_raw), 18) if fee_raw not in (None, "") else None
         common = dict(timestamp=tx.get("timestamp"), block=int(block_no) if block_no is not None else None,
-                      status=status, source="Blockscout")
+                      status=status, source="Blockscout", block_hash=tx.get("block_hash"))
         sender, receiver = (tx.get("from") or {}).get("hash"), (tx.get("to") or {}).get("hash")
         transfers, attempted = [], None
         if int(tx.get("value") or 0):
-            amount = scaled(int(tx["value"]), 18)
             if status == "failed":
-                attempted = {"from_address": sender, "to_address": receiver, "amount": amount, "asset": self.symbol}
+                attempted = {"from_address": sender, "to_address": receiver, "amount": scaled(int(tx["value"]), 18), "asset": self.symbol}
             else:
                 transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver or (tx.get("created_contract") or {}).get("hash"),
-                                          amount=amount, asset=self.symbol, fee=fee, **common))
+                                          raw=int(tx["value"]), decimals=18, asset=self.symbol, fee=fee, **common))
         rows, truncated = tx.get("token_transfers") or [], False
         if tx.get("token_transfers_overflow"):  # the transaction record holds only its first ten; the rest are on their own pages
             rows, truncated = await self._blockscout_token_transfers(url, key, rows)
@@ -643,17 +668,16 @@ class EVMChain(ChainAdapter):
             token, total = row.get("token") or {}, row.get("total") or {}
             contract = (token.get("address_hash") or token.get("address") or "").lower() or None
             kind_name = token.get("type") or ""
-            frm, to = (row.get("from") or {}).get("hash"), (row.get("to") or {}).get("hash")
+            frm, to, place = (row.get("from") or {}).get("hash"), (row.get("to") or {}).get("hash"), _position("log", row.get("log_index"))
             if kind_name == "ERC-20" and total.get("value") is not None:
-                dec = total.get("decimals") if total.get("decimals") not in (None, "") else token.get("decimals")
-                transfers.append(transfer(self.id, h, from_address=frm, to_address=to,
-                                          amount=scaled(int(total["value"]), int(dec)) if dec is not None else str(total["value"]),
+                transfers.append(transfer(self.id, h, from_address=frm, to_address=to, position=place,
+                                          raw=total["value"], decimals=token_decimals(total.get("decimals"), token.get("decimals")),
                                           asset=token.get("symbol") or "TOKEN", contract=contract, kind="token", **common))
             elif kind_name in ("ERC-721", "ERC-1155"):
                 quantity = total.get("value") if kind_name == "ERC-1155" else 1
                 token_id = total.get("token_id")
                 incomplete_token |= quantity in (None, "") or token_id in (None, "")
-                record = transfer(self.id, h, from_address=frm, to_address=to,
+                record = transfer(self.id, h, from_address=frm, to_address=to, position=place,
                                   amount=str(quantity) if quantity not in (None, "") else None,
                                   asset=token.get("symbol") or kind_name, contract=contract,
                                   kind="nft" if kind_name == "ERC-721" else "multi_token", **common)
@@ -710,31 +734,33 @@ class EVMChain(ChainAdapter):
         if block_no is not None:
             block = await self.rpc("eth_getBlockByNumber", [tx["blockNumber"], False])
             timestamp = ts_iso(int(block["timestamp"], 16)) if block else None
-        status = None if not receipt else ("success" if receipt.get("status") == "0x1" else "failed")
+        status = outcome(tx, receipt)
+        if receipt and status is None and tx.get("to") and (tx.get("input") or "0x") == "0x" and await self.rpc("eth_getCode", [tx["to"], "latest"]) == "0x":
+            status = "success"  # a plain payment to an address without code: there is nothing that could have failed
         fee = None
         if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
             fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16) + (l1_data_fee(receipt) or 0), 18)
-        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name())
+        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name(),
+                      block_hash=receipt.get("blockHash") or tx.get("blockHash"))
         transfers, attempted = [], None
         if int(tx.get("value", "0x0"), 16):
-            amount = scaled(int(tx["value"], 16), 18)
             if status == "failed":  # a failed transaction moves nothing; what it tried to send is named apart (S4.1)
-                attempted = {"from_address": tx.get("from"), "to_address": tx.get("to"), "amount": amount, "asset": self.symbol}
+                attempted = {"from_address": tx.get("from"), "to_address": tx.get("to"), "amount": scaled(int(tx["value"], 16), 18), "asset": self.symbol}
             else:
                 transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to") or receipt.get("contractAddress"),
-                                          amount=amount, asset=self.symbol, fee=fee, **common))
+                                          raw=int(tx["value"], 16), decimals=18, asset=self.symbol, fee=fee, **common))
         logs = receipt.get("logs") or []
         wraps = []  # wrapped coins are created and destroyed with their own events, which explorers show as transfers from or to 0x0
         bridge = decode_hyperlane_message_logs(logs if status == "success" else [])
         for log in logs if isinstance(logs, list) else []:
             if not isinstance(log, dict) or log.get("removed"):
                 continue
-            topics = log.get("topics") or []
+            topics, place = log.get("topics") or [], _position("log", log.get("logIndex"))
             if len(topics) == 2 and topics[0].lower() in WRAP_TOPICS and len(str(log.get("data") or "")) == 66:
                 _, decimals = await self._token_meta(log["address"])
                 if decimals is not None:
                     wraps.append({"event": WRAP_TOPICS[topics[0].lower()], "account": "0x" + topics[1][-40:],
-                                  "contract": log["address"].lower(), "amount": scaled(int(log["data"], 16), decimals)})
+                                  "contract": log["address"].lower(), "amount": scaled(int(log["data"], 16), decimals), "position": place})
             elif len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
                 decoded = _decode_erc1155_single(log.get("data"))
                 if decoded is None:
@@ -742,14 +768,14 @@ class EVMChain(ChainAdapter):
                 token_id, amount = decoded
                 record = transfer(self.id, h, from_address="0x" + topics[2][-40:], to_address="0x" + topics[3][-40:],
                                   amount=str(amount), asset="ERC-1155", contract=log["address"].lower(),
-                                  kind="multi_token", **common)
+                                  kind="multi_token", position=place, **common)
                 record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
                 transfers.append(record)
             elif len(topics) == 4 and topics[0].lower() == ERC1155_BATCH_TOPIC:
-                for token_id, amount in _decode_erc1155_batch(log.get("data")):
+                for n, (token_id, amount) in enumerate(_decode_erc1155_batch(log.get("data"))):
                     record = transfer(self.id, h, from_address="0x" + topics[2][-40:], to_address="0x" + topics[3][-40:],
                                       amount=str(amount), asset="ERC-1155", contract=log["address"].lower(),
-                                      kind="multi_token", **common)
+                                      kind="multi_token", position=place and f"{place}#{n}", **common)
                     record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
                     transfers.append(record)
             elif topics and topics[0].lower() == TRANSFER_TOPIC and len(topics) == 4:
@@ -757,7 +783,7 @@ class EVMChain(ChainAdapter):
                 symbol, _ = await self._token_meta(log["address"])
                 record = transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
                                    amount="1", asset=symbol or "NFT", contract=log["address"].lower(),
-                                   kind="nft", **common)
+                                   kind="nft", position=place, **common)
                 record["token_standard"] = "ERC-721"
                 record["token_id"] = str(int(topics[3], 16))
                 transfers.append(record)
@@ -765,12 +791,14 @@ class EVMChain(ChainAdapter):
                 symbol, decimals = await self._token_meta(log["address"])
                 raw = int(log.get("data") or "0x0", 16)
                 transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
-                                          amount=scaled(raw, decimals) if decimals is not None else str(raw),
+                                          raw=raw, decimals=decimals, position=place,
                                           asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={**({"unmined": evm_tx_fields(tx)} if block_no is None else {}),
                                                        "from": tx.get("from"), "to": tx.get("to"), "attempted_transfer": attempted,
                                                        "details": _details(tx, receipt, logs),
+                                                       **({"status_note": "This record is from before October 2017, when Ethereum did not write down whether a transaction succeeded. It used its "
+                                                                          "whole gas limit, so it may have failed."} if receipt and status is None else {}),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress"), "wrap_events": wraps,
@@ -908,7 +936,7 @@ class EVMChain(ChainAdapter):
             seen.add(key)
             contract = l["address"].lower()
             event = l["topics"][0].lower()
-            bn = int(l["blockNumber"], 16)
+            bn, place = int(l["blockNumber"], 16), _position("log", l.get("logIndex"))
             if bn not in blocks and len(blocks) < 60:
                 b = await self.rpc("eth_getBlockByNumber", [hex(bn), False])
                 blocks[bn] = ts_iso(int(b["timestamp"], 16)) if b else None
@@ -919,16 +947,16 @@ class EVMChain(ChainAdapter):
                 token_id, amount = decoded
                 record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][2][-40:],
                                   to_address="0x" + l["topics"][3][-40:], amount=str(amount), asset="ERC-1155",
-                                  contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn,
-                                  source=f"{self.name} JSON-RPC (logs)", address=a)
+                                  contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn, position=place,
+                                  block_hash=l.get("blockHash"), source=f"{self.name} JSON-RPC (logs)", address=a)
                 record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
                 items.append(record)
             elif event == ERC1155_BATCH_TOPIC and len(l["topics"]) == 4:
-                for token_id, amount in _decode_erc1155_batch(l.get("data")):
+                for n, (token_id, amount) in enumerate(_decode_erc1155_batch(l.get("data"))):
                     record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][2][-40:],
                                       to_address="0x" + l["topics"][3][-40:], amount=str(amount), asset="ERC-1155",
-                                      contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn,
-                                      source=f"{self.name} JSON-RPC (logs)", address=a)
+                                      contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn, position=place and f"{place}#{n}",
+                                      block_hash=l.get("blockHash"), source=f"{self.name} JSON-RPC (logs)", address=a)
                     record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
                     items.append(record)
             else:
@@ -936,14 +964,14 @@ class EVMChain(ChainAdapter):
                 if len(l["topics"]) == 4 and event == TRANSFER_TOPIC:
                     record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
                                       to_address="0x" + l["topics"][2][-40:], amount="1", asset=sym or "NFT",
-                                      contract=contract, kind="nft", timestamp=blocks.get(bn), block=bn,
+                                      contract=contract, kind="nft", timestamp=blocks.get(bn), block=bn, position=place, block_hash=l.get("blockHash"),
                                       source=f"{self.name} JSON-RPC (logs)", address=a)
                     record["token_standard"], record["token_id"] = "ERC-721", str(int(l["topics"][3], 16))
                     items.append(record)
                 elif len(l["topics"]) == 3 and event == TRANSFER_TOPIC:
                     raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
                     items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
-                                          to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
+                                          to_address="0x" + l["topics"][2][-40:], raw=raw, decimals=dec, position=place, block_hash=l.get("blockHash"),
                                           asset=sym or "TOKEN", contract=contract, kind="token", status="success", timestamp=blocks.get(bn), block=bn,
                                           source=f"{self.name} JSON-RPC (logs)", address=a))
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 token transfers "
@@ -1001,7 +1029,7 @@ class EVMChain(ChainAdapter):
                 if int(t.get("value") or 0) == 0:
                     continue
                 items.append(transfer(self.id, t["hash"], from_address=(t.get("from") or {}).get("hash"),
-                                      to_address=(t.get("to") or {}).get("hash"), amount=scaled(t.get("value"), 18),
+                                      to_address=(t.get("to") or {}).get("hash"), raw=t.get("value"), decimals=18, block_hash=t.get("block_hash"),
                                       asset=self.symbol, timestamp=ts_iso(t.get("timestamp")),
                                       block=t.get("block_number", t.get("block")), fee=scaled((t.get("fee") or {}).get("value"), 18),
                                       status="success" if t.get("status") == "ok" else (t.get("status") or None),
@@ -1013,14 +1041,14 @@ class EVMChain(ChainAdapter):
             for t in d.get("items", []):
                 tok, total = t.get("token") or {}, t.get("total") or {}
                 dec = token_decimals(total.get("decimals"), tok.get("decimals"))
-                items.append(token_transfer_quality(transfer(
-                    self.id, t.get("transaction_hash") or t.get("tx_hash"),
+                items.append(transfer(
+                    self.id, t.get("transaction_hash") or t.get("tx_hash"), position=_position("log", t.get("log_index")), block_hash=t.get("block_hash"),
                     from_address=(t.get("from") or {}).get("hash"), to_address=(t.get("to") or {}).get("hash"),
-                    amount=scaled(total.get("value"), dec) if dec is not None else None,
+                    raw=total.get("value"), decimals=dec,
                     asset=tok.get("symbol") or "TOKEN",
                     contract=(tok.get("address") or tok.get("address_hash") or "").lower() or None,
                     kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
-                    block=t.get("block_number"), source=src, address=a), total.get("value"), dec))
+                    block=t.get("block_number"), source=src, address=a))
             nxt["tok"] = d.get("next_page_params") or False
             read_from["token"] = _read_from(d.get("items", []), nxt["tok"], "block_number")
         internal_error = None
@@ -1045,7 +1073,7 @@ class EVMChain(ChainAdapter):
                 if t.get("success") is not False and not t.get("error"):
                     items += self._internal_transfer(a, t.get("transaction_hash"), t.get("type"), (t.get("from") or {}).get("hash"),
                                                      (t.get("to") or t.get("created_contract") or {}).get("hash"), t.get("value"),
-                                                     t.get("timestamp"), t.get("block_number"), src, t.get("index"))
+                                                     t.get("timestamp"), t.get("block_number"), src, _position("call", t.get("index")))
             nxt["int"] = int_page.get("next_page_params") or False
             read_from["internal"] = _read_from(int_page.get("items", []), nxt["int"], "block_number")
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
@@ -1074,20 +1102,17 @@ class EVMChain(ChainAdapter):
             rows = []
         items = [i for t in rows if t.get("isError") != "1" for i in self._internal_transfer(
             a, t.get("hash") or t.get("transactionHash"), t.get("type"), t.get("from"), t.get("to") or t.get("contractAddress"), t.get("value"), t.get("timeStamp"), t.get("blockNumber"),
-            src, t.get("traceId"))]
+            src, _position("trace", t.get("traceId")))]
         more = len(rows) >= size and (page + 1) * size <= 10000
         return {"items": items, "next": {"via": "etherscan", "page": page + 1, "end_block": end_block} if more else False, "read_from": _read_from(rows, more, "blockNumber")}
 
-    def _internal_transfer(self, a, tx_hash, call_type, sender, receiver, value, when, block, src, index=None) -> list[dict]:
+    def _internal_transfer(self, a, tx_hash, call_type, sender, receiver, value, when, block, src, position=None) -> list[dict]:
         """Native coin moved by a contract inside a transaction. A delegatecall repeats the value of the call around it without moving
         anything, so only calls that really transfer are kept."""
         if str(call_type or "call").lower() not in MOVING_CALLS or not int(value or 0) or not receiver:
             return []
-        row = transfer(self.id, tx_hash, from_address=sender, to_address=receiver, amount=scaled(value, 18), asset=self.symbol, kind="internal",
-                       timestamp=ts_iso(when), block=int(block) if block not in (None, "") else None, status="success", source=src, address=a)
-        if index not in (None, ""):
-            row["transfer_index"] = str(index)
-        return [row]
+        return [transfer(self.id, tx_hash, from_address=sender, to_address=receiver, raw=value, decimals=18, asset=self.symbol, kind="internal",
+                         timestamp=ts_iso(when), block=int(block) if block not in (None, "") else None, status="success", source=src, address=a, position=position)]
 
     async def _etherscan_history(self, a, limit, cursor, api_url=None):
         api_url = api_url or self.history_url
@@ -1140,24 +1165,24 @@ class EVMChain(ChainAdapter):
                     if t.get("isError") != "1":
                         items += self._internal_transfer(a, t.get("hash") or t.get("transactionHash"), t.get("type"), t.get("from"),
                                                          t.get("to") or t.get("contractAddress"), t.get("value"), t.get("timeStamp"), t.get("blockNumber"),
-                                                         src, t.get("traceId"))
+                                                         src, _position("trace", t.get("traceId")))
                 elif action == "txlist":
                     if int(t.get("value") or 0) == 0:
                         continue
                     fee = scaled(int(t.get("gasUsed") or 0) * int(t.get("gasPrice") or 0), 18)
                     items.append(transfer(self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
-                                          amount=scaled(t.get("value"), 18), asset=self.symbol,
+                                          raw=t.get("value"), decimals=18, asset=self.symbol, block_hash=t.get("blockHash"),
                                           timestamp=ts_iso(t.get("timeStamp")), block=int(t.get("blockNumber") or 0),
                                           fee=fee, status="failed" if t.get("isError") == "1" else "success",
                                           source=src, address=a))
                 else:
                     dec = token_decimals(t.get("tokenDecimal"))
-                    items.append(token_transfer_quality(transfer(
-                        self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
-                        amount=scaled(t.get("value"), dec) if dec is not None else None,
+                    items.append(transfer(
+                        self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"), position=_position("log", t.get("logIndex")),
+                        raw=t.get("value"), decimals=dec, block_hash=t.get("blockHash"),
                         asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
                         kind="token", status="success", timestamp=ts_iso(t.get("timeStamp")),
-                        block=int(t.get("blockNumber") or 0), source=src, address=a), t.get("value"), dec))
+                        block=int(t.get("blockNumber") or 0), source=src, address=a))
         replaced.mark(items, moved)
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history

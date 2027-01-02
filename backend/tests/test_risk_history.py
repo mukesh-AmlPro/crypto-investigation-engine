@@ -26,7 +26,7 @@ def assessment(score, band, factor_score, version="risk-test-1"):
 def test_profile_build_persists_history_and_factor_level_diff(monkeypatch):
     class FixtureAdapter:
         name = "Ethereum fixture"
-        family = "EVM"
+        family, symbol, decimals = "EVM", "ETH", 18
         sources = [{"name": "test fixture"}]
         async def balance(self, address):
             return {"balance": "0", "source": "TEST FIXTURE", "retrieved_at": "2026-12-13T00:00:00+00:00"}

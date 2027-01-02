@@ -85,18 +85,18 @@ class Sui(ChainAdapter):
     async def balance(self, address):
         a = self.validate(address)
         d = await self.gql('{ address(address: "%s") { balances(first: 50) { nodes { coinType { repr } totalBalance } } } }' % a)
-        native, tokens = "0", []
+        native, tokens = 0, []
         nodes = ((d.get("address") or {}).get("balances") or {}).get("nodes") or []
         for r in nodes:
             coin, total = _sui_coin((r.get("coinType") or {}).get("repr")), int(r.get("totalBalance") or 0)
             if coin == SUI_COIN:
-                native = scaled(total, 9)
+                native = total
             elif total:
                 sym, dec = await self._meta(coin)
                 tokens.append({"asset": sym, "contract": coin, "balance": scaled(total, dec) if dec is not None else str(total),
                                **({} if dec is not None else {"decimals_known": False})})
         partial = {"token_balances_note": "Only the first coins were read."} if len(nodes) >= 50 or len(tokens) > 25 else {}
-        return self.balance_result(a, native, tokens=tokens[:25], url=self.base_url, extra=partial)
+        return self.balance_result(a, raw=native, tokens=tokens[:25], url=self.base_url, extra=partial)
 
     @staticmethod
     def _fee(tx) -> int:
@@ -130,7 +130,7 @@ class Sui(ChainAdapter):
             outgoing = int(change["raw"]) < 0
             out.append(transfer(self.id, tx["digest"], from_address=change["owner"] if outgoing else counterparty,
                                 to_address=counterparty if outgoing else change["owner"],
-                                amount=scaled(raw, dec) if dec is not None else str(raw), asset=sym,
+                                raw=raw, decimals=dec, asset=sym,
                                 contract=None if change["asset_id"] == SUI_COIN else change["asset_id"],
                                 kind="native" if change["asset_id"] == SUI_COIN else "token", **common))
         return out
@@ -199,7 +199,7 @@ class Aptos(ChainAdapter):
         a = self.validate(address)
         d = await self.request("POST", f"{self.base_url}/view",
                                json={"function": "0x1::coin::balance", "type_arguments": [self.APT], "arguments": [a]})
-        native = scaled(int(d[0]), 8) if isinstance(d, list) and d else "0"
+        native = int(d[0]) if isinstance(d, list) and d else 0
         tokens, partial = [], {}
         try:
             rows = (await self.gql("query($a:String){current_fungible_asset_balances(where:{owner_address:{_eq:$a},amount:{_gt:0}},limit:25)"
@@ -216,7 +216,7 @@ class Aptos(ChainAdapter):
         except ChainError:
             # indexer unavailable or rate limited: the native balance from the node still stands
             partial = {"token_balances_note": "Token balances could not be retrieved."}
-        return self.balance_result(a, native, tokens=tokens, url=f"{self.base_url}/view", extra=partial)
+        return self.balance_result(a, raw=native, tokens=tokens, url=f"{self.base_url}/view", extra=partial)
 
     def _changes(self, rows):
         out = []
@@ -244,7 +244,7 @@ class Aptos(ChainAdapter):
             ts = r.get("transaction_timestamp")
             out.append(transfer(self.id, str(r["transaction_version"]), from_address=change["owner"] if outgoing else counterparty,
                                 to_address=counterparty if outgoing else change["owner"],
-                                amount=scaled(raw, dec) if dec is not None else str(raw),
+                                raw=raw, decimals=dec,
                                 asset="APT" if native else (m.get("symbol") or change["asset_id"].split("::")[-1]),
                                 contract=None if native else change["asset_id"], kind="native" if native else "token",
                                 timestamp=(ts + "+00:00") if ts and "+" not in ts and not ts.endswith("Z") else ts,
@@ -279,7 +279,7 @@ class Aptos(ChainAdapter):
             fn = str((tx.get("payload") or {}).get("function") or "")
             if fn in ("0x1::aptos_account::transfer", "0x1::coin::transfer", "0x1::aptos_account::transfer_coins") and len(args) >= 2:
                 items.append(transfer(self.id, str(tx["version"]), from_address=a, to_address=self.validate(args[0]),
-                                      amount=scaled(int(args[1]), 8), asset="APT", timestamp=ts_iso(int(tx["timestamp"]) / 1_000_000),
+                                      raw=int(args[1]), decimals=8, asset="APT", timestamp=ts_iso(int(tx["timestamp"]) / 1_000_000),
                                       block=int(tx["version"]), status="success" if tx.get("success") else "failed",
                                       fee=scaled(int(tx.get("gas_used") or 0) * int(tx.get("gas_unit_price") or 0), 8),
                                       source="Aptos node API", address=a))

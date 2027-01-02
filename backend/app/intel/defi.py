@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
-from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.evm import EVM_CONFIG, EVMChain, outcome
 from app.chains.registry import ORDER
 from app.db import connect
 from app.intel.labels import labels_for
@@ -452,7 +452,7 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
     protocols = sorted({e["attribution"]["protocol"] for e in events if e["attribution"]["protocol"]})
     mixer = [e for e in events if e["action"].startswith("mixer_")]
     return {"network": network, "tx_hash": receipt.get("transactionHash"),
-            "status": "success" if receipt.get("status") in ("0x1", 1) else "reverted",
+            "status": "reverted" if outcome({}, receipt) == "failed" else "success",  # records from before October 2017 have no flag; an event shows success
             "from": receipt.get("from"), "to": receipt.get("to"),
             "log_count": len(logs), "decoded_count": len(events), "truncated": truncated,
             "actions": summary, "protocols": protocols, "events": events, "tokens": token_meta,

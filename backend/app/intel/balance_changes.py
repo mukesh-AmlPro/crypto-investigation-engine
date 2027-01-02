@@ -4,9 +4,9 @@ Works on any standard JSON-RPC (no debug tracer needed):
 - ERC-20 deltas come from Transfer(address,address,uint256) logs (3 topics). WETH-style Deposit/Withdrawal
   logs are applied too, because they mint and burn the wrapped token without a Transfer event.
 - ERC-721 transfers (4 topics) are listed as NFT movements, not summed as amounts.
-- Native-coin deltas cover the top-level value and the gas fee only. Native value moved by internal calls is
-  not in the receipt; the call-trace view (debug tracer) shows it where the provider allows. This is stated
-  in the result instead of being guessed.
+- Native-coin deltas cover the top-level value, the gas fee, and the coin that the network's own wrapped-coin contract takes in or pays
+  out (D02-10), so that a router which wraps what it received does not seem to gain both. Other native value moved by internal calls is
+  not in the receipt; the call-trace view (debug tracer) shows it where the provider allows. This is stated, not guessed.
 A reverted transaction moves no tokens and no value: only the gas fee is charged.
 """
 import re
@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
-from app.chains.evm import EVM_CONFIG, EVMChain, l1_data_fee
+from app.chains.evm import EVM_CONFIG, EVMChain, l1_data_fee, outcome
 from app.chains.registry import ORDER
 
 router = APIRouter(prefix="/intel/balance-changes", tags=["Execution forensics"])
@@ -50,8 +50,15 @@ def _hex(v) -> int:
         return 0
 
 
-def compute_changes(tx: dict, receipt: dict) -> dict:
-    """Pure function: raw integer deltas per (address, asset) and NFT movements."""
+def wrap_contracts(receipt: dict) -> set[str]:
+    """Contracts with a Deposit or Withdrawal event. Any contract can write one, so only the network's own wrapped coin moves native coin."""
+    logs = receipt.get("logs")
+    return {log["address"].lower() for log in (logs if isinstance(logs, list) else []) if isinstance(log, dict) and isinstance(log.get("address"), str)
+            and isinstance(log.get("topics"), list) and len(log["topics"]) == 2 and str(log["topics"][0]).lower() in (WETH_DEPOSIT, WETH_WITHDRAWAL)}
+
+
+def compute_changes(tx: dict, receipt: dict, wrapped: str | None = None) -> dict:
+    """Pure function: raw integer deltas per (address, asset) and NFT movements. wrapped: the verified wrapped-coin contract of the network."""
     deltas: dict[tuple[str, str], int] = {}
     nfts: list[dict] = []
 
@@ -61,7 +68,7 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
         key = (address.lower(), asset)
         deltas[key] = deltas.get(key, 0) + amount
 
-    success = _hex(receipt.get("status", "0x1")) == 1
+    success = outcome(tx, receipt) != "failed"  # None: before October 2017, and the record does not tell; the events show what moved
     sender = (tx.get("from") or receipt.get("from") or "").lower()
     to = tx.get("to") or receipt.get("to")
     if not to:
@@ -76,7 +83,8 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
     if success and value and to:
         add(sender, NATIVE, -value)
         add(to, NATIVE, value)
-    skipped = 0
+    direct = value if success and wrapped and to == wrapped else 0  # the sender wrapped with the transaction itself; that value is booked above
+    unwrapped, skipped = {}, 0
     logs = receipt.get("logs", [])
     if not isinstance(logs, list):
         logs = []
@@ -119,8 +127,19 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
                     skipped += 1
                     continue
                 add(who, contract, amount if t0 == WETH_DEPOSIT else -amount)
+                if contract != wrapped:
+                    continue
+                if t0 == WETH_WITHDRAWAL:
+                    add(wrapped, NATIVE, -amount)
+                    add(who, NATIVE, amount)
+                    unwrapped[who] = unwrapped.get(who, 0) + amount
+                elif who == sender and direct >= amount > 0:
+                    direct -= amount
+                else:
+                    add(who, NATIVE, -amount)
+                    add(wrapped, NATIVE, amount)
     return {"success": success, "sender": sender, "fee": fee, "value": value, "deltas": deltas, "nfts": nfts,
-            "value_attributed": bool(success and value and to),
+            "value_attributed": bool(success and value and to), "unwrapped": unwrapped,
             "skipped_logs": skipped, "log_count": len(logs), "logs_truncated": len(logs) > MAX_LOGS}
 
 
@@ -147,11 +166,11 @@ async def blockscout_receipt(adapter: EVMChain, h: str) -> tuple[dict, dict]:
             continue
         to_hash = (tx.get("to") or {}).get("hash") if isinstance(tx.get("to"), dict) else None
         rpc_tx = {"from": (tx.get("from") or {}).get("hash"), "to": to_hash, "value": hex(int(tx.get("value") or 0)),
-                  "gasPrice": hex(int(tx.get("gas_price") or 0))}
+                  "gasPrice": hex(int(tx.get("gas_price") or 0)), "gas": hex(int(tx.get("gas_limit") or 0))}
         block = tx.get("block_number", tx.get("block"))
         receipt = {"transactionHash": h, "blockNumber": hex(int(block)) if block is not None else None,
                    "from": rpc_tx["from"], "to": to_hash,
-                   "status": "0x1" if tx.get("status") == "ok" else "0x0", "gasUsed": hex(int(tx.get("gas_used") or 0)),
+                   "status": {"ok": "0x1", "error": "0x0"}.get(tx.get("status")), "gasUsed": hex(int(tx.get("gas_used") or 0)),
                    "effectiveGasPrice": hex(int(tx.get("gas_price") or 0)),
                    "contractAddress": (tx.get("created_contract") or {}).get("hash"),
                    "logs": [{"address": (l.get("address") or {}).get("hash"), "topics": [t for t in (l.get("topics") or []) if t],
@@ -176,7 +195,11 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
         # Pruned public nodes drop old receipts. Blockscout keeps the same logs, so rebuild the receipt from it.
         tx, receipt = await blockscout_receipt(adapter, h)
         method, source = "Blockscout transaction + logs (the RPC node returned no receipt)", "Blockscout"
-    c = compute_changes(tx, receipt)
+    wrapped = None
+    if wrap_contracts(receipt):
+        from app.intel.oracle_check import _coin
+        wrapped = await _coin(adapter, network, "latest")
+    c = compute_changes(tx, receipt, wrapped)
 
     tokens = sorted({asset for (_, asset) in c["deltas"] if asset != NATIVE})
     meta: dict[str, tuple] = {}
@@ -190,6 +213,8 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
             continue
         if asset == NATIVE:
             row = {"asset": NATIVE, "symbol": native_symbol, "raw_delta": str(raw), "delta": scaled(raw, 18)}
+            if c["unwrapped"].get(address) and raw > 0:
+                row["note"] = "From unwrapping. If this address paid it on inside the transaction, that payment is not in the receipt and this figure is too high."
         else:
             sym, dec = meta.get(asset, (None, None))
             row = {"asset": asset, "symbol": sym, "raw_delta": str(raw),
@@ -199,10 +224,15 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
                 for a, rows in by_addr.items()]
     accounts.sort(key=lambda x: (not x["is_sender"], -len(x["changes"]), x["address"]))
 
-    limitations = ["Native-coin changes include only the top-level value and the gas fee. Native value moved by "
-                   "internal calls is not in the receipt; use Trace execution (debug tracer) where the provider allows it.",
+    limitations = ["Native-coin changes include the top-level value, the gas fee and coin wrapped or unwrapped at the network's own wrapped-coin contract. "
+                   "Other native value moved by internal calls is not in the receipt; use Trace execution (debug tracer) where the provider allows it.",
                    "Token changes come from standard Transfer events (and WETH-style Deposit/Withdrawal). Tokens that "
                    "change balances without these events (for example rebasing tokens) are not reflected."]
+    if outcome(tx, receipt) is None:
+        limitations.insert(0, "This record does not say whether the transaction succeeded (before October 2017 that was not written down). It used its whole gas limit, so it may have "
+                              "failed, and then its value did not move.")
+    if wrap_contracts(receipt) - {wrapped}:
+        limitations.append("A contract reported wrapping or unwrapping, but it is not the wrapped coin that Uniswap's contract on this network names, so no native coin was booked for it.")
     if not c["success"]:
         limitations.insert(0, "The transaction reverted: no token or value movement took effect; only the gas fee was charged.")
     elif c["value"] and not c["value_attributed"]:

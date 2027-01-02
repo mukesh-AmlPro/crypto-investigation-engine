@@ -10,7 +10,7 @@ from decimal import Decimal
 import httpx
 
 from app.chains.base import (_TTLCache, in_time, ChainAdapter, ChainError, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
-                             scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
+                             scaled, token_decimals, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
 
@@ -92,7 +92,7 @@ class Tron(ChainAdapter):
         d = await self.request("GET", url)
         rows = d.get("data") or []
         if not rows:
-            return self.balance_result(a, "0", url=url, extra={"note": "Account not activated on-chain"})
+            return self.balance_result(a, raw=0, url=url, extra={"note": "Account not activated on-chain"})
         acct = rows[0]
         tokens = []
         for entry in acct.get("trc20", []) or []:
@@ -101,7 +101,7 @@ class Tron(ChainAdapter):
                 tokens.append({"asset": sym or "TRC20", "contract": contract,
                                "balance": scaled(value, dec) if dec is not None else str(value),
                                "decimals_known": dec is not None})
-        return self.balance_result(a, scaled(acct.get("balance", 0), 6), tokens=tokens, url=url,
+        return self.balance_result(a, raw=acct.get("balance", 0), tokens=tokens, url=url,
                                    extra={"created": ts_iso(acct.get("create_time"))})
 
     @staticmethod
@@ -127,13 +127,13 @@ class Tron(ChainAdapter):
                 params["fingerprint"] = state["n"]
             d = await self.request("GET", url, params=params)
             for tx in d.get("data", []):
-                for c in tx.get("raw_data", {}).get("contract", []):
+                for c in tx.get("raw_data", {}).get("contract", []):  # one contract per transaction on TRON
                     if c.get("type") != "TransferContract":
                         continue
                     v = c.get("parameter", {}).get("value", {})
                     ret = (tx.get("ret") or [{}])[0]
                     items.append(transfer(self.id, tx["txID"], from_address=tron_b58(v.get("owner_address")),
-                                          to_address=tron_b58(v.get("to_address")), amount=scaled(v.get("amount"), 6),
+                                          to_address=tron_b58(v.get("to_address")), raw=v.get("amount"), decimals=6,
                                           asset="TRX", timestamp=ts_iso(tx.get("block_timestamp")),
                                           block=tx.get("blockNumber"), fee=scaled(ret.get("fee"), 6),
                                           status="success" if ret.get("contractRet") in (None, "SUCCESS") else "failed",
@@ -150,11 +150,11 @@ class Tron(ChainAdapter):
                     continue
                 info = t.get("token_info") or {}
                 dec = token_decimals(info.get("decimals"))
-                items.append(token_transfer_quality(transfer(
+                items.append(transfer(
                     self.id, t["transaction_id"], from_address=t.get("from"), to_address=t.get("to"),
-                    amount=scaled(t.get("value"), dec) if dec is not None else None,
+                    raw=t.get("value"), decimals=dec,
                     asset=info.get("symbol") or "TRC20", contract=info.get("address"), kind="token",
-                    timestamp=ts_iso(t.get("block_timestamp")), source=src, address=a), t.get("value"), dec))
+                    timestamp=ts_iso(t.get("block_timestamp")), source=src, address=a))
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
@@ -202,16 +202,16 @@ class Tron(ChainAdapter):
             v = c.get("parameter", {}).get("value", {})
             if c.get("type") == "TransferContract":
                 transfers.append(transfer(self.id, h, from_address=tron_b58(v.get("owner_address")),
-                                          to_address=tron_b58(v.get("to_address")), amount=scaled(v.get("amount"), 6),
+                                          to_address=tron_b58(v.get("to_address")), raw=v.get("amount"), decimals=6,
                                           asset="TRX", **common))
-        for log in info.get("log", []) or []:
+        for n, log in enumerate(info.get("log", []) or []):
             topics = log.get("topics") or []
             if len(topics) == 3 and topics[0].lower().endswith("ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"):
                 contract = tron_b58(log.get("address"))
                 sym, dec = TRON_TOKENS.get(contract, (None, None))
                 raw = int(log.get("data") or "0", 16)
                 transfers.append(transfer(self.id, h, from_address=tron_b58(topics[1][-40:]), to_address=tron_b58(topics[2][-40:]),
-                                          amount=scaled(raw, dec) if dec is not None else str(raw), asset=sym or "TRC20",
+                                          raw=raw, decimals=dec, position=f"log:{n}", asset=sym or "TRC20",
                                           contract=contract, kind="token", **common))
         return self.tx_result(h, timestamp=ts, block=block, status=common["status"], fee=scaled(info.get("fee"), 6),
                               transfers=transfers, url=f"{self.base_url}/wallet/gettransactionbyid",
@@ -252,11 +252,11 @@ class Tronscan(Tron):
         transfers, value = [], d.get("contractData") or {}
         if d.get("contractType") == 1:  # TransferContract: native TRX
             transfers.append(transfer(self.id, h, from_address=d.get("ownerAddress"), to_address=value.get("to_address") or d.get("toAddress"),
-                                      amount=scaled(value.get("amount"), 6), asset="TRX", **common))
+                                      raw=value.get("amount"), decimals=6, asset="TRX", **common))
         for t in d.get("trc20TransferInfo") or []:
             dec, raw = token_decimals(t.get("decimals")), t.get("amount_str")
             transfers.append(transfer(self.id, h, from_address=t.get("from_address"), to_address=t.get("to_address"),
-                                      amount=scaled(raw, dec) if dec is not None and raw is not None else str(raw), kind="token",
+                                      raw=raw, decimals=dec, kind="token",
                                       asset=(t.get("symbol") or "TRC20") if dec is not None else "TRC20", contract=t.get("contract_address"), **common))
         result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=common["status"], transfers=transfers, url=url)
         result["source"] = "Tronscan"
@@ -305,7 +305,7 @@ class Solana(ChainAdapter):
 
     async def balance(self, address):
         a = self.validate(address)
-        lamports = (await self.rpc("getBalance", [a]) or {}).get("value", 0)
+        answer = await self.rpc("getBalance", [a]) or {}
         tokens, partial = [], {}
         try:
             res = await self.rpc("getTokenAccountsByOwner", [a, {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"}, {"encoding": "jsonParsed"}])
@@ -317,7 +317,7 @@ class Solana(ChainAdapter):
                                    "balance": amt.get("uiAmountString")})
         except Exception:
             partial = {"token_balances_note": "Token balances could not be retrieved; the native balance is shown."}
-        return self.balance_result(a, scaled(lamports, 9), tokens=tokens, url=self.base_url, extra=partial)
+        return self.balance_result(a, raw=answer.get("value", 0), block=(answer.get("context") or {}).get("slot"), tokens=tokens, url=self.base_url, extra=partial)
 
     def _movements(self, sig, tx, address):
         if not tx:
@@ -330,30 +330,31 @@ class Solana(ChainAdapter):
         common = dict(timestamp=ts, block=block, status=status, source=self.source_name())
         out = []
         # SOL: parsed system transfers (outer + inner instructions)
-        instrs = list(msg.get("instructions", []))
+        instrs = [(f"ix:{n}", ins) for n, ins in enumerate(msg.get("instructions", []))]
         for inner in meta.get("innerInstructions", []) or []:
-            instrs.extend(inner.get("instructions", []))
-        for ins in instrs:
+            instrs += [(f"ix:{inner.get('index')}.{n}", ins) for n, ins in enumerate(inner.get("instructions", []))]
+        for place, ins in instrs:
             p = ins.get("parsed") if isinstance(ins.get("parsed"), dict) else None
             if ins.get("program") == "system" and p and p.get("type") in ("transfer", "transferWithSeed"):
                 info = p.get("info", {})
                 item = transfer(self.id, sig, from_address=info.get("source"), to_address=info.get("destination"),
-                                amount=scaled(info.get("lamports"), 9), asset="SOL", fee=fee, address=address, **common)
+                                raw=info.get("lamports"), decimals=9, position=place, asset="SOL", fee=fee, address=address, **common)
                 if address is None or item["direction"] != "related":
                     out.append(item)
         # SPL tokens: owner-level balance deltas per mint
-        deltas = defaultdict(lambda: defaultdict(Decimal))
+        deltas = defaultdict(lambda: defaultdict(int))
         decimals = {}
         for sign, rows in ((-1, meta.get("preTokenBalances") or []), (1, meta.get("postTokenBalances") or [])):
             for r in rows:
                 ui = r.get("uiTokenAmount", {})
-                deltas[r["mint"]][r.get("owner")] += sign * Decimal(ui.get("uiAmountString") or "0")
                 decimals[r["mint"]] = ui.get("decimals")
+                deltas[r["mint"]][r.get("owner")] += sign * (int(ui["amount"]) if ui.get("amount") not in (None, "")
+                                                             else int(Decimal(ui.get("uiAmountString") or "0").scaleb(ui.get("decimals") or 0)))
         for mint, owners in deltas.items():
             for sender, recv, amount in _pair_owners(owners):
                 if address and address not in (recv, sender):
                     continue
-                out.append(transfer(self.id, sig, from_address=sender, to_address=recv, amount=format(amount.normalize(), "f"),
+                out.append(transfer(self.id, sig, from_address=sender, to_address=recv, raw=amount, decimals=decimals[mint],
                                     asset=SOL_TOKENS.get(mint, "SPL"), contract=mint, kind="token", address=address, **common))
         return out
 
@@ -454,7 +455,7 @@ class XRPLedger(ChainAdapter):
         try:
             r = await self.rpc("account_info", {"account": a, "ledger_index": "validated"})
         except NotFound:
-            return self.balance_result(a, "0", url=self.base_url, extra={"note": "Account not activated (no reserve funded)"})
+            return self.balance_result(a, raw=0, url=self.base_url, extra={"note": "Account not activated (no reserve funded)"})
         tokens, partial = [], {}
         try:
             lines = await self.rpc("account_lines", {"account": a, "ledger_index": "validated"})
@@ -464,7 +465,7 @@ class XRPLedger(ChainAdapter):
                 partial = {"token_balances_note": "Only the first page of trust lines was read."}
         except Exception:
             partial = {"token_balances_note": "Trust lines could not be retrieved."}
-        return self.balance_result(a, scaled(r["account_data"]["Balance"], 6), tokens=tokens, url=self.base_url, extra=partial)
+        return self.balance_result(a, raw=r["account_data"]["Balance"], block=r.get("ledger_index"), tokens=tokens, url=self.base_url, extra=partial)
 
     @staticmethod
     def _spent(tx, meta, limit) -> str | None:
@@ -491,13 +492,14 @@ class XRPLedger(ChainAdapter):
             amount, asset, contract, kind = delivered.get("value"), delivered.get("currency"), delivered.get("issuer"), "token"
         else:
             amount, asset, contract, kind = scaled(delivered, 6), "XRP", None, "native"
+        raw = None if isinstance(delivered, dict) else delivered
         limit = tx.get("SendMax")
         if limit and address == tx.get("Account") != tx.get("Destination") and (limit.get("currency") if isinstance(limit, dict) else "XRP") != asset:
-            amount = self._spent(tx, meta or {}, limit)  # the ledger changed the asset on the way; the sender parted with this one
+            amount, raw = self._spent(tx, meta or {}, limit), None  # the ledger changed the asset on the way; the sender parted with this one
             asset, contract, kind = (limit.get("currency"), limit.get("issuer"), "token") if isinstance(limit, dict) else ("XRP", None, "native")
         ok = (meta or {}).get("TransactionResult", "tesSUCCESS") == "tesSUCCESS"
         return [transfer(self.id, tx.get("hash"), from_address=tx.get("Account"), to_address=tx.get("Destination"),
-                         amount=amount, asset=asset, contract=contract, kind=kind,
+                         amount=amount, asset=asset, contract=contract, kind=kind, raw=raw, decimals=6 if raw is not None else None,
                          timestamp=ts_iso(tx["date"] + RIPPLE_EPOCH) if tx.get("date") else None,
                          block=tx.get("ledger_index"), fee=scaled(tx.get("Fee"), 6), status="success" if ok else "failed",
                          source=self.source_name(), address=address)]
@@ -572,7 +574,7 @@ class Ton(ChainAdapter):
                 partial = {"token_balances_note": "Only the first 50 jettons were read."}
         except Exception:
             partial = {"token_balances_note": "Jetton balances could not be retrieved."}
-        return self.balance_result(a, scaled(d.get("balance", 0), 9), tokens=tokens, url=url,
+        return self.balance_result(a, raw=d.get("balance", 0), tokens=tokens, url=url,
                                    extra={"account_status": d.get("status", "uninit"), **partial})
 
     @staticmethod
@@ -586,11 +588,12 @@ class Ton(ChainAdapter):
         common = dict(timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"), status=self._outcome(tx), source=self.source_name())
         out = []
         msgs = ([tx["in_msg"]] if tx.get("in_msg") else []) + list(tx.get("out_msgs") or [])
-        for m in msgs:
+        for n, m in enumerate(msgs):
             if not m or not m.get("source") or not m.get("value") or m.get("value") == "0":
                 continue
             item = transfer(self.id, tx["hash"], from_address=name(m.get("source")), to_address=name(m.get("destination")),
-                            amount=scaled(m.get("value"), 9), asset="TON", fee=scaled(tx.get("total_fees"), 9), **common)
+                            raw=m.get("value"), decimals=9, position="msg:in" if n == 0 and tx.get("in_msg") else f"msg:out{n - bool(tx.get('in_msg'))}",
+                            asset="TON", fee=scaled(tx.get("total_fees"), 9), **common)
             if address:
                 own = {address, tx.get("account"), name(tx.get("account"))}
                 sent, got = (item[k] in own or m.get(raw) in own for k, raw in (("from_address", "source"), ("to_address", "destination")))
@@ -638,11 +641,11 @@ class Stellar(ChainAdapter):
         url = f"{self.base_url}/accounts/{a}"
         d = await self.request("GET", url, not_found_ok=True)
         if d is None:
-            return self.balance_result(a, "0", url=url, extra={"note": "Account not funded on the ledger"})
+            return self.balance_result(a, raw=0, url=url, extra={"note": "Account not funded on the ledger"})
         native = next((b["balance"] for b in d.get("balances", []) if b.get("asset_type") == "native"), "0")
         tokens = [{"asset": b.get("asset_code"), "contract": b.get("asset_issuer"), "balance": b.get("balance")}
                   for b in d.get("balances", []) if b.get("asset_type") != "native"]
-        return self.balance_result(a, native, tokens=tokens, url=url)
+        return self.balance_result(a, raw=int(Decimal(native).scaleb(7)), tokens=tokens, url=url)
 
     def _payment(self, p, address):
         if p.get("type") == "create_account":
@@ -657,7 +660,9 @@ class Stellar(ChainAdapter):
         else:
             return None
         return transfer(self.id, p.get("transaction_hash"), from_address=frm, to_address=to, amount=amount, asset=asset,
+                        raw=int(Decimal(amount).scaleb(7)) if amount else None, decimals=7,  # every amount on Stellar is a whole number of 1/10,000,000
                         contract=issuer, kind="native" if issuer is None else "token", timestamp=ts_iso(p.get("created_at")),
+                        position=f"op:{p['id']}" if p.get("id") else None,
                         status="success" if p.get("transaction_successful", True) else "failed",
                         source=self.source_name(), address=address)
 
@@ -721,7 +726,7 @@ class Algorand(ChainAdapter):
                                "balance": scaled(asset["amount"], dec) if dec is not None else str(asset["amount"]),
                                **({} if dec is not None else {"decimals_known": False})})
         partial = {"token_balances_note": "Only the first 15 assets were read."} if len(d.get("assets") or []) > 15 else {}
-        return self.balance_result(a, scaled(d.get("amount", 0), 6), tokens=tokens, url=url, extra=partial)
+        return self.balance_result(a, raw=d.get("amount", 0), block=d.get("round"), tokens=tokens, url=url, extra=partial)
 
     async def _normalise(self, tx, address):
         common = dict(timestamp=ts_iso(tx.get("round-time")), block=tx.get("confirmed-round"),
@@ -729,7 +734,8 @@ class Algorand(ChainAdapter):
         if tx.get("tx-type") == "pay":
             p = tx.get("payment-transaction", {})
             legs = [(p.get("receiver"), p.get("amount"))] + ([(p.get("close-remainder-to"), p["close-amount"])] if p.get("close-amount") else [])  # closing an account sends the rest
-            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=to, amount=scaled(raw, 6), asset="ALGO", **common) for to, raw in legs]
+            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=to, raw=raw, decimals=6, position=f"leg:{n}", asset="ALGO", **common)
+                    for n, (to, raw) in enumerate(legs)]
         if tx.get("tx-type") == "axfer":
             p = tx.get("asset-transfer-transaction", {})
             legs = [(to, raw) for to, raw in ((p.get("receiver"), p.get("amount")), (p.get("close-to"), p.get("close-amount"))) if raw]
@@ -737,8 +743,8 @@ class Algorand(ChainAdapter):
                 return []  # accepting an asset
             sym, dec = await self._asset(p.get("asset-id"))
             holder = p.get("sender") or tx.get("sender")  # an issuer can take tokens back: it signs, the holder loses them
-            return [transfer(self.id, tx["id"], from_address=holder, to_address=to, amount=scaled(raw, dec) if dec is not None else str(raw),
-                             asset=sym, contract=str(p.get("asset-id")), kind="token", **common) for to, raw in legs]
+            return [transfer(self.id, tx["id"], from_address=holder, to_address=to, raw=raw, decimals=dec, position=f"leg:{n}",
+                             asset=sym, contract=str(p.get("asset-id")), kind="token", **common) for n, (to, raw) in enumerate(legs)]
         return []
 
     async def history(self, address, limit=50, cursor=None):
@@ -792,26 +798,26 @@ class Cosmos(ChainAdapter):
         a = self.validate(address)
         url = f"{self.base_url}/cosmos/bank/v1beta1/balances/{a}"
         d = await self.request("GET", url)
-        native, tokens = "0", []
+        native, tokens = 0, []
         for b in d.get("balances", []):
             if b.get("denom") == "uatom":
-                native = scaled(b.get("amount"), 6)
+                native = b.get("amount")
             else:
                 tokens.append({"asset": b.get("denom", "")[:20], "contract": b.get("denom"), "balance": b.get("amount"),
                                "decimals_known": False})
         partial = {"token_balances_note": "Only the first page of balances was read."} if (d.get("pagination") or {}).get("next_key") else {}
-        return self.balance_result(a, native, tokens=tokens, url=url, extra=partial)
+        return self.balance_result(a, raw=native, tokens=tokens, url=url, extra=partial)
 
     def _normalise(self, r, address):
         out = []
         ok = r.get("code", 0) == 0
-        for msg in ((r.get("tx") or {}).get("body") or {}).get("messages", []):
+        for n, msg in enumerate(((r.get("tx") or {}).get("body") or {}).get("messages", [])):
             if msg.get("@type") != "/cosmos.bank.v1beta1.MsgSend":
                 continue
-            for coin in msg.get("amount", []):
+            for m, coin in enumerate(msg.get("amount", [])):
                 atom = coin.get("denom") == "uatom"
                 out.append(transfer(self.id, r.get("txhash"), from_address=msg.get("from_address"), to_address=msg.get("to_address"),
-                                    amount=scaled(coin.get("amount"), 6) if atom else coin.get("amount"),
+                                    raw=coin.get("amount"), decimals=6 if atom else None, position=f"msg:{n}.{m}",
                                     asset="ATOM" if atom else coin.get("denom", "")[:20], contract=None if atom else coin.get("denom"),
                                     kind="native" if atom else "token", timestamp=ts_iso(r.get("timestamp")),
                                     block=int(r.get("height") or 0), status="success" if ok else "failed",
@@ -910,7 +916,7 @@ class Near(ChainAdapter):
     async def balance(self, address):
         a = self.validate(address)
         r = await self.rpc("query", {"request_type": "view_account", "finality": "final", "account_id": a})
-        return self.balance_result(a, scaled(r.get("amount"), 24), url=self.base_url,
+        return self.balance_result(a, raw=r.get("amount"), block=r.get("block_height"), url=self.base_url,
                                    extra={"locked": scaled(r.get("locked"), 24), "storage_usage": r.get("storage_usage")})
 
     def _normalise(self, t, address):
@@ -920,7 +926,7 @@ class Near(ChainAdapter):
         actions, total = t.get("actions") or [], Decimal(str((t.get("actions_agg") or {}).get("deposit") or 0))
         if total and actions and all(act.get("action") == "TRANSFER" for act in actions):  # the list gives one sum per transaction
             block = (t.get("block") or {}).get("block_height")
-            out.append(transfer(self.id, t.get("transaction_hash"), from_address=t.get("signer_account_id"), to_address=t.get("receiver_account_id"), amount=scaled(int(total), 24),
+            out.append(transfer(self.id, t.get("transaction_hash"), from_address=t.get("signer_account_id"), to_address=t.get("receiver_account_id"), raw=int(total), decimals=24,
                                 asset="NEAR", timestamp=ts, block=int(block) if block else None, status="success" if ok else "failed", source="NearBlocks API", address=address))
         return out
 
@@ -1013,9 +1019,9 @@ class Polkadot(ChainAdapter):
         a = self.validate(address)
         value = await self.rpc("state_getStorage", [polkadot_storage_key(a)])
         if not value:
-            return self.balance_result(a, "0", url=self.base_url, extra={"note": "Account does not exist (no existential deposit)"})
+            return self.balance_result(a, raw=0, url=self.base_url, extra={"note": "Account does not exist (no existential deposit)"})
         info = decode_account_info(value)
-        return self.balance_result(a, scaled(info["free"] + info["reserved"], 10), url=self.base_url,
+        return self.balance_result(a, raw=info["free"] + info["reserved"], url=self.base_url,
                                    extra={"free": scaled(info["free"], 10), "reserved": scaled(info["reserved"], 10),
                                           "frozen": scaled(info["frozen"], 10), "nonce": info["nonce"]})
 

@@ -235,6 +235,22 @@ function formatTraceSampleValue(v) {
   return amount + ' terminal-transfer sample / ' + denominator + weight + (detail ? ' · ' + detail : '');
 }
 // S7.16: direct exposure percentages, one category per transfer, per direction and asset
+// The busiest 24 hours of each token and direction. Plain facts: no limit is judged (S7.15).
+function velocityHtml(rows, network) {
+  return `<details class="mt"><summary>Busiest ${esc(rows[0].window_hours)} hours of each token</summary>` +
+    table(['Token', 'Direction', 'Transfers', 'Amount', 'Share of what was read', 'Window', 'Transactions'], rows.map(r => [esc(r.asset) + (r.contract ? `<br><small class="mono" title="${esc(r.contract)}">${esc(short(r.contract))}</small>` : ''),
+      r.direction === 'in' ? 'Incoming' : 'Outgoing', esc(r.transfers), esc(r.amount), esc(r.share_of_read_percent) + '%', esc(fmtTime(r.from)) + '<br>' + esc(fmtTime(r.to)),
+      r.transaction_hashes.slice(0, 5).map(h => txLink(network, h)).join('<br>') + (r.transaction_hashes.length > 5 ? '<br>and more' : '')])) +
+    '<p class="hint">One transfer is counted once, also when a source lists it as a payment and again as an internal call.</p></details>';
+}
+// Do the transfers explain the balance? Fees are named apart, and an unknown amount is counted, never added as zero (S2.17).
+function balanceCheckHtml(p) {
+  const c = p.balance_check, unknown = p.unknown_amounts || [], say = v => v == null ? 'unknown' : `${esc(v)} ${esc(c.asset)}`;
+  const word = c && {MATCHES: 'Matches the balance', DIFFERENT: 'Does not match the balance', NOT_CHECKED: 'Not compared with the balance'}[c.state];
+  return (word ? `<details class="mb"${c.state === 'DIFFERENT' ? ' open' : ''}><summary><strong>${word}</strong></summary><p class="hint">${esc(c.detail)}</p>` +
+      `<p class="hint">In ${say(c.in)} − out ${say(c.out)} − fees ${say(c.fees)} = ${say(c.expected)}. Balance: ${say(c.balance)}.</p></details>` : '') +
+    (unknown.length ? `<p class="hint">In no total below, because the amount is unknown: ${unknown.slice(0, 10).map(u => `${esc(u.transfers)} × ${esc(u.asset)}`).join(', ')}${unknown.length > 10 ? ' and more' : ''}.</p>` : '');
+}
 function exposureBreakdownHtml(b, network) {
   if (!b) return '';
   const transfersHtml = s => {
@@ -468,16 +484,16 @@ function renderWallet(p) {
   if (typeof delegationFor === 'function') delegationFor(p.network, p.address);
   if (typeof portfolioFor === 'function') portfolioFor(p.network, p.address);
   // Balances & volumes
-  $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
+  $('wBalSource').textContent = bal.source ? `${bal.source} · ${bal.block != null ? 'block ' + bal.block + ' · ' : ''}${fmtTime(bal.retrieved_at)}` : '';
   if (bal.token_balances_note && !bal.error) setTimeout(() => $('wBalances').insertAdjacentHTML('beforeend', `<p class="hint">${esc(bal.token_balances_note)}</p>`), 0);
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
   const leftOut = globalThis.volumeExclusionsHtml?.(p);
-  $('wVolumes').innerHTML = (leftOut ? '<p class="hint">' + leftOut + '</p>' : '') +
-    table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) +
+  $('wVolumes').innerHTML = (leftOut ? '<p class="hint">' + leftOut + '</p>' : '') + balanceCheckHtml(p) +
+    table(['Asset', 'Incoming', 'Outgoing', 'Net', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset) +
       (v.token_id != null && v.token_id !== '' ? ' <span class="mono" style="overflow-wrap:anywhere">#' + esc(String(v.token_id)) + '</span>' : '') +
-      (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+      (v.contract ? `<br><small class="mono" title="${esc(v.contract)}">${esc(short(v.contract))}</small>` : ''), esc(v.incoming), esc(v.outgoing), esc(v.net ?? '—'), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
   $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
@@ -526,6 +542,7 @@ function renderWallet(p) {
     `${dp.median_hours_before_next_out === null ? 'no in→out pairs' : 'funds typically leave after ' + esc(dp.median_hours_before_next_out) + ' h'} · ` +
     `${esc(Math.round(dp.night_share_utc_00_06 * 100))}% between 00:00 and 06:00 UTC${(dp.observations || []).length ? ' · ' + dp.observations.map(esc).join(' ') : ''} ` +
     `<span title="${esc(dp.note)}">(context only)</span></p>`);
+  if (b.velocity?.length) $('wBehaviour').insertAdjacentHTML('beforeend', velocityHtml(b.velocity, p.network));
   // S3.18.02: timing workbench, per transfer or per transaction (grains kept apart), UTC
   globalThis.lastWalletProfile = p;
   if (p.timing && typeof timingHtml === 'function') $('wBehaviour').insertAdjacentHTML('beforeend', timingHtml(p.timing, 'transfer'));
@@ -875,6 +892,11 @@ function txFieldsHtml(d) {
     ['Event logs', d.log_count], ['Block hash', d.block_hash]];
   return '<details style="grid-column:1/-1"><summary class="hint">Technical fields</summary><div class="kv">' + rows.map(([k, v]) => `<div><small>${esc(k)}</small><b style="overflow-wrap:anywhere">${esc(v ?? 'not given by the source')}</b></div>`).join('') + '</div></details>';
 }
+function feeCheckHtml(f) {
+  if (!f) return '';
+  const word = {matches: 'Fee checked', different: 'The fee does not add up', impossible: 'This record cannot be right', not_checked: 'Fee not checked'}[f.state];
+  return `<div style="grid-column:1/-1"><small>${esc(word)}</small><b>${['different', 'impossible'].includes(f.state) ? '<span class="badge b-bad">Check this</span> ' : ''}${esc(f.detail)}</b></div>`;
+}
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   if (typeof txReplaceClear === 'function') txReplaceClear();
@@ -908,9 +930,10 @@ async function investigateTx(network, hash) {
       ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],
       ['Source', t.source]];
     $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
-      (t.attempted_transfer ? `<div style="grid-column:1/-1"><small>Attempted, not moved</small><b>${esc(t.attempted_transfer.amount)} ${esc(t.attempted_transfer.asset)} to ${addrLink(network, t.attempted_transfer.to_address)}. The transaction failed, so nothing arrived.</b></div>` : '') + txFieldsHtml(t.details) +
+      (t.attempted_transfer ? `<div style="grid-column:1/-1"><small>Attempted, not moved</small><b>${esc(t.attempted_transfer.amount)} ${esc(t.attempted_transfer.asset)} to ${addrLink(network, t.attempted_transfer.to_address)}. The transaction failed, so nothing arrived.</b></div>` : '') + txFieldsHtml(t.details) + feeCheckHtml(t.fee_check) +
+      (t.status_note ? `<div style="grid-column:1/-1"><small>Result not recorded</small><b>${esc(t.status_note)}</b></div>` : '') +
       (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
-    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type', 'Token standard / ID'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind), esc(nftIdentityLabel(x))])) +
+    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type', 'Place in transaction', 'Token standard / ID'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), `<span${x.raw_amount ? ` title="${esc(x.raw_amount)} base units, ${esc(x.decimals ?? 'unknown')} decimals"` : ''}>${esc(amountCell(x))}</span>`, esc(x.kind), esc(x.position || '—'), esc(nftIdentityLabel(x))])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     if (typeof smartTxFor === 'function') smartTxFor(network, t.tx_hash);
@@ -1036,7 +1059,7 @@ $('txBalBtn').addEventListener('click', async () => {
       `<p><b>${d.accounts.length}</b> address(es) changed · ${d.token_count} token(s) · gas fee ${esc(d.gas_fee || '0')}</p>` +
       (d.accounts.length ? '<div class="tablewrap">' + table(['Address', 'Changes'], d.accounts.map(a => [
         addrLink(net, a.address) + (a.is_sender ? ' <span class="badge">sender</span>' : ''),
-        a.changes.map(c => balDelta(c) + (c.asset !== 'native' ? `<br><span class="hint">${addrLink(net, c.asset)}</span>` : '')).join('<br>')])) + '</div>' : '') +
+        a.changes.map(c => balDelta(c) + (c.asset !== 'native' ? `<br><span class="hint">${addrLink(net, c.asset)}</span>` : '') + (c.note ? `<br><span class="hint">${esc(c.note)}</span>` : '')).join('<br>')])) + '</div>' : '') +
       (d.nft_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">NFT transfers</h3><div class="tablewrap">' + table(['Collection', 'Token ID', 'From', 'To'],
         d.nft_transfers.map(n => [addrLink(net, n.contract), esc(n.token_id), addrLink(net, n.from_address), addrLink(net, n.to_address)])) + '</div>' : '') +
       `<p class="hint">Source: ${esc(d.source)} · ${esc(d.method)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');

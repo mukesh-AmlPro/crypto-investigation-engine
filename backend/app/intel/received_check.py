@@ -24,6 +24,7 @@ from decimal import Decimal
 
 from app.chains.base import ChainError, SourceUnavailable, scaled, transfer
 from app.chains.evm import TRANSFER_TOPIC, _abi_string
+from app.chains.evm_config import WHOLE_FEE_NETWORKS
 from app.chains.registry import get_adapter
 from app.intel.approvals import _addr, _topic_addr
 from app.intel.poisoning import _listed_contracts, annotate, is_noise
@@ -44,8 +45,6 @@ EXPLORER = re.compile(r"blockscout|etherscan|routescan", re.I)
 # Contracts through which a network also reports its own coin. Those events are not token transfers in an explorer's list.
 NATIVE_LOGS = {"0x000000000000000000000000000000000000800a", "0x471ece3750da237f93b8e339c536989b8978a438",
                "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000", "0xfffffffffffffffffffffffffffffffffffffffe"}
-# Networks where gas used x gas price is the whole fee. Elsewhere a fee for the parent chain, or one paid in tokens, would look like a gap.
-NATIVE_NETWORKS = {"ethereum", "avalanche-c"}
 NOTE = ("A node of another operator was asked which tokens each wallet received in the blocks that the trace read. It covers tokens (ERC-20) only, not NFTs. "
         "Fake tokens and zero-value rows are left out of a trace on purpose and are not counted as missing.")
 
@@ -230,7 +229,7 @@ async def _token(node: _Node, contract: str):
 
 async def _native(node: _Node, read: dict, end: int) -> dict:
     after = read["native_after"]
-    if node.adapter.id not in NATIVE_NETWORKS:
+    if node.adapter.id not in WHOLE_FEE_NETWORKS:
         return {"state": "NOT_CHECKED", "detail": "Not checked: on this network the fees in the history are not the whole cost."}
     if after is None:
         return {"state": "NOT_CHECKED", "detail": "Not checked: the history lacks transfers made inside contract calls, or its fees."}

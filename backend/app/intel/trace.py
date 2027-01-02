@@ -14,7 +14,7 @@ from functools import lru_cache
 import time
 
 from app.chains import replaced
-from app.chains.base import ChainError, RateLimited, now_iso
+from app.chains.base import ChainError, RateLimited, RepeatedRows, now_iso, same_movement
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, history_window, received_check, sanctions
@@ -56,13 +56,9 @@ def _one_identity(network: str, item: dict) -> dict:
 
 
 def _movement_identity(item: dict) -> tuple:
-    """Identify an observed movement without collapsing distinct same-tx transfers."""
-    return (
-        item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
-        item.get("contract"), item.get("amount"), item.get("raw_amount"), item.get("kind"),
-        *(item.get(field) for field in ("outpoint", "output_index", "vout", "log_index", "event_index", "transfer_index",
-                                        "transfer_id", "event_id", "token_id", "token_standard")),
-    )
+    """One movement as both of its address histories show it. Equal ones of a transaction are counted, because the two histories can come
+    from sources of which only one names the position."""
+    return same_movement(item)[:-1]
 
 
 MAX_HISTORY_PAGES_PER_ADDRESS = 5
@@ -83,7 +79,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
     pages, items, errors, truncation_reasons = [], [], [], []
     requests = 0
     complete_history = None
-    seen_items, duplicates_removed = set(), 0
+    repeats, duplicates_removed = RepeatedRows(), 0
     non_object_records = 0
     reads, fees = [], []
 
@@ -153,21 +149,13 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline, add
         })
         reads.append(page.get("read_from"))
         fees += page.get("fees_paid") or []
-        page_keys = set()
-        for item in page_items:
-            if not isinstance(item, dict):
-                non_object_records += 1
-                continue
-            # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
-            # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
-            # and count them so the overlap is visible.
-            key = (*_movement_identity(item), item.get("block"))  # the same transfer in another block is not a repeat: see replaced.py
-            if key in seen_items:
-                duplicates_removed += 1
-                continue
-            page_keys.add(key)
-            items.append(item)
-        seen_items |= page_keys
+        # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later page. Repeats are dropped and
+        # counted, so the overlap is visible; two equal transfers of one transaction are kept (RepeatedRows).
+        rows = [item for item in page_items if isinstance(item, dict)]
+        non_object_records += len(page_items) - len(rows)
+        fresh = repeats.page(rows)
+        duplicates_removed += len(rows) - len(fresh)
+        items += fresh
         complete_history = page.get("complete_history")
         if page.get("history_coverage") == "bounded":
             truncation_reasons.append("provider_record_limit")
@@ -434,7 +422,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
                           **{k: t[k] for k in ("flags", replaced.FIELD) if t.get(k)},
-                          **{k: t[k] for k in ("token_id", "token_standard") if t.get(k) is not None},
+                          **{k: t[k] for k in ("token_id", "token_standard", "position", "block_hash", "raw_amount", "decimals") if t.get(k) is not None},
                           "source": page_meta["source"], "source_url": page_meta["source_url"],
                           "retrieved_at": page_meta["retrieved_at"]}
             if direction != "both" and _out_of_order(direction, edge, bounds.get(address)):

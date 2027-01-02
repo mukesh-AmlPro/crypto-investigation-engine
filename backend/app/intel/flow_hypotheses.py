@@ -146,7 +146,7 @@ class _Ledger:
             for r in found:
                 if r.get("direction") not in ("in", "out") or not self._usable(r, (r["from_address"], r["to_address"])):
                     continue
-                identity = tuple(r.get(k) for k in ("tx_hash", "from_address", "to_address", "amount", "kind", "transfer_index"))
+                identity = tuple(r.get(k) for k in ("tx_hash", "from_address", "to_address", "amount", "kind"))
                 count[identity] += 1
                 entry = seen.setdefault((identity, count[identity]), [r, set()])
                 entry[1].add(wallet)

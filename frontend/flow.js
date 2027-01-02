@@ -59,7 +59,22 @@ const nid = (net, a) => net + '|' + fcAddr(a);
 const splitId = id => { const i = id.indexOf('|'); return [id.slice(0, i), id.slice(i + 1)]; };
 const tNet = t => t.net || FC.net;
 const tFrom = t => nid(tNet(t), t.from_address), tTo = t => nid(tNet(t), t.to_address);
-const fcKey = t => [tNet(t), t.tx_hash, t.from_address, t.to_address, t.asset, t.amount].join('|');
+// One transfer: two contracts with one symbol stay apart, and so do equal transfers of one transaction (twin, numbered by fcTwins).
+const fcKey = t => [tNet(t), t.tx_hash, t.from_address, t.to_address, t.asset, t.amount, t.contract || ''].join('|') + (t.twin ? '|' + t.twin : '');
+// The rows of a page that were not read before, with equal transfers of one transaction numbered. The same rule as RepeatedRows on the server:
+// equal rows are two transfers when their positions differ, or when one page lists both; between pages a row without a position is a repeat.
+function fcTwins(page, before = []) {
+  const key = t => [t.tx_hash, t.from_address ?? t.from, t.to_address ?? t.to, t.asset, t.amount, t.contract || '', t.kind || ''].map(v => String(v ?? '').toLowerCase()).join('|'), had = new Map(), here = new Map();
+  const put = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
+  before.forEach(t => put(had, key(t), t.position || null));
+  return page.filter(t => {
+    if (!t.tx_hash) return true;
+    const k = key(t), place = t.position || null, old = had.get(k), now = here.get(k) || [];
+    if (old && (place === null || old.includes(null) || old.includes(place)) || place !== null && now.includes(place)) return false;
+    const twin = (old || []).length + now.length; if (twin) t.twin = twin;
+    put(here, k, place); return true;
+  });
+}
 function fcNodeClass(n) {
   if (/Confirmed|Potential/.test(n.sanctions || '')) return 'bad';
   if ((n.labels || []).some(l => FC_BAD_CATEGORIES.has(String(l.category || '').toLowerCase()))) return 'risk';
@@ -127,8 +142,8 @@ async function fcLoad(id, more) {
   const q = more && c ? '?cursor=' + encodeURIComponent(c.next_cursor) : '';
   setFcStatus('Retrieving transfers for ' + short(address) + '…');
   const d = fcNormalise(await api(`/api/v1/intel/flow/${net}/${encodeURIComponent(address)}${q}`));
-  if (c && more) { c.transfers = c.transfers.concat(d.transfers); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.spam_hidden = (c.spam_hidden || 0) + (d.spam_hidden || 0); c.pages++; }
-  else FC.cache.set(id, {...d, pages: 1});
+  if (c && more) { c.transfers = c.transfers.concat(fcTwins(d.transfers, c.transfers)); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.spam_hidden = (c.spam_hidden || 0) + (d.spam_hidden || 0); c.pages++; }
+  else FC.cache.set(id, {...d, transfers: fcTwins(d.transfers), pages: 1});
   const n = FC.nodes.get(id); if (n) { n.labels = d.labels; n.sanctions = d.sanctions; }
   for (const [a, info] of Object.entries(d.node_info || {})) { const m = FC.nodes.get(nid(net, a)); if (m) { m.labels = info.labels; m.sanctions = info.sanctions; } }
   setFcStatus(''); return FC.cache.get(id);
@@ -177,7 +192,8 @@ function fcTransfer(net, row, parent = {}) {
     timestamp: row.timestamp || parent.timestamp,
     block: row.block ?? row.block_number ?? parent.block ?? parent.block_number,
     source: row.source || parent.source, retrieved_at: row.retrieved_at || parent.retrieved_at,
-    status: row.status || parent.status
+    status: row.status || parent.status,
+    ...(row.position ? {position: row.position} : {}), ...(row.twin ? {twin: row.twin} : {}), ...(row.block_hash ? {block_hash: row.block_hash} : {})
   };
 }
 function fcEvidenceGaps(t) {
@@ -522,10 +538,10 @@ async function fcSearchPath(target) {
   if (!r.target_found) { body.direction = 'backward'; r = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)}); }
   setFcStatus('');
   if (!r.target_found) return notify(`No path found within 4 hops in either direction (${r.nodes?.length || 0} addresses explored). A missing path is not proof that none exists.`, 'error');
-  const path = r.path_to_target; fcPush();
+  const path = r.path_to_target, edges = fcTwins(r.edges || []); fcPush();
   for (let i = 0; i < path.length - 1; i++) {
     const a = path[i], b = path[i + 1];
-    (r.edges || []).filter(e => (e.from === a && e.to === b) || (e.from === b && e.to === a)).forEach(e => {
+    edges.filter(e => (e.from === a && e.to === b) || (e.from === b && e.to === a)).forEach(e => {
       const t = fcTransfer(root.net, e);
       const pa = FC.nodes.get(nid(root.net, a)); fcEnsureNode(root.net, e.from, pa, e.from === b ? 'in' : 'out'); fcEnsureNode(root.net, e.to, pa, e.to === b ? 'out' : 'in'); FC.tx.set(fcKey(t), t);
     });
@@ -717,7 +733,7 @@ function fcEdgeOrder(edges) {
 async function fcAddTx(net, hash) {
   const t = await api(`/api/v1/intel/tx/${encodeURIComponent(net)}/${encodeURIComponent(hash)}`);
   const seed = FC.nodes.get(FC.seed); let added = 0;
-  for (const raw of (t.transfers || []).filter(x => x.from_address && x.to_address && x.from_address !== x.to_address)) {
+  for (const raw of fcTwins((t.transfers || []).filter(x => x.from_address && x.to_address && x.from_address !== x.to_address))) {
     const x = {...raw, ...fcTransfer(net, raw, {...t, tx_hash: t.tx_hash || hash})};
     const k = fcKey(x); if (FC.tx.has(k)) continue;
     fcEnsureNode(net, x.from_address, seed, 'in'); fcEnsureNode(net, x.to_address, seed, 'out');
@@ -1038,7 +1054,7 @@ async function openCanvasFromTx(net, hash) {
   try {
     setFcStatus('Retrieving transaction…');
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(net)}/${encodeURIComponent(hash)}`); setFcStatus('');
-    const transfers = (t.transfers || []).filter(x => x.from_address && x.to_address);
+    const transfers = fcTwins((t.transfers || []).filter(x => x.from_address && x.to_address));
     if (!transfers.length) return notify('This transaction has no address-to-address transfers to draw.', 'error');
     FC.net = net; FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.hl = null;
     const sender = t.from || transfers[0].from_address; const root = fcEnsureNode(net, sender); FC.seed = root.id;
@@ -1160,7 +1176,7 @@ function openCanvasFromTrace(network, seed, edges) {
   fcToggleDrawer(false);
   location.hash = '#flow'; FC.net = network; $('fcNet').value = network; $('fcAddr').value = seed;
   FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.memos = []; FC.cache = new Map(); FC.expanded = new Map(); FC.undo = []; FC.invId = null; FC.seed = fcEnsureNode(network, seed).id;
-  edges.forEach(e => { const t = fcTransfer(network, e);
+  fcTwins(edges).forEach(e => { const t = fcTransfer(network, e);
     fcEnsureNode(network, e.from); fcEnsureNode(network, e.to); FC.tx.set(fcKey(t), t); });
   if (typeof G !== 'undefined') G.nodes.forEach((n, a) => { const m = FC.nodes.get(nid(network, a)); if (m) { m.labels = (n.labels || []).map(l => typeof l === 'string' ? {label: l} : l); m.sanctions = n.sanctions; } });
   setTimeout(fcLayout, 30);
