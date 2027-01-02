@@ -152,7 +152,7 @@ All read on 2026-12-28. The published TRON read-only graph was opened in a brows
 
 ### Existing AMLPro capability crosswalk and verification criteria
 
-This is research evidence for existing tasks, **not a second tracker**, not new scope, and not completion evidence. The canonical JSON governs status and priority; preserve all 554 registered entries and existing accepted evidence. Implement only missing parts of already authorised scope, reusing code, tests and open PRs. The table defines useful independent acceptance exercises, not copied competitor algorithms or thresholds.
+The [canonical roadmap](roadmap/roadmap.json) governs status and priority for all 556 entries. The exercises below link published claims to existing AMLPro tasks. They require independent verification before acceptance.
 
 | Capability | Public evidence / limitation (28 Dec) | Existing AMLPro verification action | Canonical task |
 |---|---|---|---|
@@ -179,6 +179,37 @@ This is research evidence for existing tasks, **not a second tracker**, not new 
 | Independent benchmark | Two public case studies (TRON and Ethereum); no independent verification | Build independent fixtures from permissible primary on-chain evidence, not copied graph exports, and compare with the published claims only afterward. Include negative cases and record acquisition date, source, ground-truth rationale, exclusions and limitations. | S13.8.02 |
 | Public research | Two detailed vendor case studies | Publish original evidence-backed AMLPro walkthrough only after independent reproduction and privacy review. Include methodology, quantities, unknowns, alternative hypotheses, reproducible evidence and clear distinction between allegation and observation. | S13.2 |
 | Investigator productivity | Public graph offers focused interaction tools; no comparative timing data | Conduct consented task-based sessions after functional verification; measure time to first supported finding, task completion, errors, false leads and report reproducibility. No fabricated comparative scores. | S13.11 |
+
+### AMLPro verification against the crosswalk, 1 January 2027
+
+The local run on [main after #902](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c52299f1b8fa9377ea09b3c2d19d7bbde06a75c1) passed **804 tests and 12 subtests** with the locked dependencies on Windows and Python 3.12. The table counts each test once. It covers eight AMLPro tools and two shared groups. The tests exercise AMLPro behaviour with controlled inputs. They provide no estimate of real-world accuracy or comparative performance against TRAQINTEL. The later wallet-mentions work in #903 is outside this sample.
+
+| Area | Passed | What the tests exercised | Evidence still needed |
+|---|---:|---|---|
+| Trace | 135 | Transfer identity, weighted paths, bridges, cross-chain evidence and read-only shares | Reconcile held-out cases with independent evidence and review common service hubs. |
+| Explorer | 78 | Fund flow, token identities, snapshots and transaction execution | Recheck event ordering, decimals and missing history against source receipts. |
+| DeFi | 190 | Treasury, lending, signing previews, multisig monitoring and privacy limits | Verify contract roles and incomplete evidence per protocol. |
+| Monitor | 119 | Confirmation, alert rules, behaviour and escalation | Time provider delays and verify delivery on authorised monitored accounts. |
+| Risk | 63 | Sanctions snapshots, explainable risk, false attribution, recipient history and poisoning | Use reviewed cases to calibrate thresholds and measure false positives. |
+| Cases | 16 | Membership, case access, manifests and evidence graphs | Check custody and selective disclosure end to end after scanner recovery. |
+| Assistant | 53 | Citations, evidence gaps, next actions and lookalike warnings | Review unsupported statements against an independently labelled case set. |
+| OSINT | 44 | Indicators, wallet links, certificate links and label disputes | Verify permissions, freshness and corrections for each source. |
+| Network and providers | 88 | Registry, source schemas, limits, agreement and status | Measure each capability per enabled chain. A successful lookup covers only the sampled operation. |
+| Benchmarks | 18 | Seeded fixtures, flag measurement validation and documented trace controls | Obtain independent adjudication before publishing real-world rates. |
+
+The [live network smoke run for #902](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/53150544552) passed its three jobs. The registry had 37 enabled networks out of 40. The smoke run covers a sample. On 1 January 2027 at 21:12 UTC the keyless ChainGate Arbitrum One probe returned chain ID 42161, block 538756972 and a balance response. The receipt request returned HTTP 500 and the nine-call limit stopped the log check. Treat receipt and log coverage as unverified until a fresh probe succeeds.
+
+To reproduce the two local groups, use the linked revision and run from `backend` with `PYTHONUTF8=0` and a separate unused `AMLPRO_CASES_DB_PATH` for each process. The first command covered 639 tests and 12 subtests. The second covered 165 tests.
+
+<details>
+<summary>Reproduction commands</summary>
+
+```text
+python -m pytest -q --tb=short tests/test_network_matrix.py tests/test_network_status.py tests/test_provider_schema_contract.py tests/test_provider_limits.py tests/test_provider_agreement.py tests/test_fund_flow.py tests/test_token_flow.py tests/test_wallet_snapshot.py tests/test_execution_forensics.py tests/test_token_identity.py tests/test_monitoring.py tests/test_monitor_behaviour.py tests/test_monitor_confirmation.py tests/test_case_alert_rules.py tests/test_alert_escalation.py tests/test_screening.py tests/test_sanctions_asof.py tests/test_risk_models.py tests/test_false_attribution.py tests/test_recipient_check.py tests/test_poisoning.py tests/test_case_management.py tests/test_case_members.py tests/test_evidence_manifest.py tests/test_evidence_graph.py tests/test_assistant.py tests/test_assistant_evidence.py tests/test_assistant_next_steps.py tests/test_prompt_guard_lookalike.py tests/test_osint.py tests/test_wallet_ioc.py tests/test_cert_links.py tests/test_label_disputes.py tests/test_benchmark.py tests/test_flag_benchmark_validation.py tests/test_documented_traces.py tests/test_trace_golden.py tests/test_trace_verification.py tests/test_trace_weighted_exposure.py tests/test_graph_analytics.py tests/test_crosschain_evidence.py tests/test_bridge_exposure.py tests/test_scam_network.py tests/test_sharing.py
+python -m pytest -q --tb=short tests/test_safe_monitor.py tests/test_defi.py tests/test_lending_and_orders.py tests/test_privacy_visibility.py tests/test_safe_signers.py tests/test_signing_preview.py tests/test_treasury.py
+```
+
+</details>
 
 ### Execution order within current V2 constraints
 

@@ -21,15 +21,15 @@ This matrix changes no status. A requirement is implemented only through its map
 | Classification | Requirements |
 |---|---|
 | Accepted | 4 |
-| Implemented but Unverified | 153 |
+| Implemented but Unverified | 158 |
 | Partial | 27 |
 | Planned | 0 |
-| Missing | 7 |
+| Missing | 2 |
 | Duplicate | 0 |
 | Deferred | 3 |
 | Not Applicable | 1 |
 
-Granular feature coverage: **82.2%** (157 of 191 applicable); accepted with requirement-level production evidence: 2.09%.
+Granular feature coverage: **84.82%** (162 of 191 applicable); accepted with requirement-level production evidence: 2.09%.
 
 ## Matrix
 
@@ -200,11 +200,11 @@ Granular feature coverage: **82.2%** (157 of 191 applicable); accepted with requ
 
 | ID | Priority | Requirement | Acceptance | Tasks (status) | Classification | Basis | Provenance |
 |---|---|---|---|---|---|---|---|
-| IOC-W01 | P0 | **Query**: Query — S10.8/15 Accept only validated chain-address pair; search Invalid chain/address locally stored approved datasets, official advisories, rejected; same s… | As written in the requirement (method and acceptance columns of the PDF row). | S10.8 (TESTING); S10.15 (IN PROGRESS) | **Missing** | 2027-01-01 code check: no permitted wallet-mentions index exists; S10.8 covers IOC-to-wallet pivots from feeds only. | required |
-| IOC-W02 | P0 | **Match**: Match — S10.8 Exact canonical address plus source-stated chain Near-match and when available; ambiguous mention marked ambiguous chain tests; ambiguous. No fuz… | As written in the requirement (method and acceptance columns of the PDF row). | S10.8 (TESTING) | **Missing** | Depends on the wallet-mentions index (IOC-W01), which does not exist. | required |
-| IOC-W03 | P0 | **Evidence record**: Evidence record — Store source ID, original URL, publication/retrieval Every returned result S10.14.04 date, permitted excerpt, evidence digest, licence, opens… | As written in the requirement (method and acceptance columns of the PDF row). | S10.14.04 (TESTING) | **Missing** | Depends on the wallet-mentions index (IOC-W01), which does not exist. | required |
-| IOC-W04 | P0 | **Dedup**: Dedup — S10.12 Group mirrored sources by origin/hash; distinguish Ten copies of one independent corroboration from repeats; retain advisory count as one confli… | As written in the requirement (method and acceptance columns of the PDF row). | S10.12 (TESTING) | **Missing** | Depends on the wallet-mentions index (IOC-W01), which does not exist. | required |
-| IOC-W05 | P0 | **Search UI**: Search UI — S10.7 Search result cards with source class, date and No result means no match entity/role claim scope; filters and direct citation to in queried s… | As written in the requirement (method and acceptance columns of the PDF row). | S10.7 (ACCEPTED) | **Missing** | Depends on the wallet-mentions index (IOC-W01), which does not exist. | required |
+| IOC-W01 | P0 | **Query**: Query — S10.8/15 Accept only validated chain-address pair; search Invalid chain/address locally stored approved datasets, official advisories, rejected; same s… | As written in the requirement (method and acceptance columns of the PDF row). | S10.8 (TESTING); S10.15 (IN PROGRESS); S10.8.02 (TESTING) | **Implemented but Unverified** | #903. A validated network and address scope local approved datasets. A separate document comparison needs consent. Signed-in production verification is pending. | required |
+| IOC-W02 | P0 | **Match**: Match — S10.8 Exact canonical address plus source-stated chain Near-match and when available; ambiguous mention marked ambiguous chain tests; ambiguous. No fuz… | As written in the requirement (method and acceptance columns of the PDF row). | S10.8 (TESTING); S10.8.02 (TESTING) | **Implemented but Unverified** | #903. Canonical matches retain the source network. Unknown network mentions stay ambiguous and cannot identify a person. Signed-in production verification is pending. | required |
+| IOC-W03 | P0 | **Evidence record**: Evidence record — Store source ID, original URL, publication/retrieval Every returned result S10.14.04 date, permitted excerpt, evidence digest, licence, opens… | As written in the requirement (method and acceptance columns of the PDF row). | S10.14.04 (TESTING); S10.8.02 (TESTING) | **Implemented but Unverified** | #903. Original links, record hashes, known dates and citation checks preserve attribution. Missing dates remain unknown. Signed-in production verification is pending. | required |
+| IOC-W04 | P0 | **Dedup**: Dedup — S10.12 Group mirrored sources by origin/hash; distinguish Ten copies of one independent corroboration from repeats; retain advisory count as one confli… | As written in the requirement (method and acceptance columns of the PDF row). | S10.12 (TESTING); S10.8.02 (TESTING) | **Implemented but Unverified** | #903. Ten mirrors count once in tests. Corrections and contradictory claims are preserved. Signed-in production verification is pending. | required |
+| IOC-W05 | P0 | **Search UI**: Search UI — S10.7 Search result cards with source class, date and No result means no match entity/role claim scope; filters and direct citation to in queried s… | As written in the requirement (method and acceptance columns of the PDF row). | S10.7 (ACCEPTED); S10.8.02 (TESTING) | **Implemented but Unverified** | #903. The OSINT desk shows searched sources, limitations and empty results. Case references require the correct network and access. Signed-in production verification is pending. | required |
 | IOC-W06 | P0 | **Optional AI**: Optional AI — S9.13 Local approved model summarises retrieved evidence Unsupported statement only, cites IDs; deterministic list always available, blocked; pro… | As written in the requirement (method and acceptance columns of the PDF row). | S9.13 (TESTING) | **Deferred** | Optional AI summary of mentions: needs the index (IOC-W01) and an approved local model (S9.13); AI stays off until S1.17 is checked. | required |
 
 ### IOC supplement · Passive website and organisation intelligence
@@ -359,7 +359,6 @@ Only Missing, Partial and Planned requirements. Rows that share a mapped task or
 
 | Work item | Requirements | Priority | What is open |
 |---|---|---|---|
-| S10.8.02 | IOC-W01, IOC-W02, IOC-W03, IOC-W04, IOC-W05 | P0 | Missing 5 |
 | S12.16, S11.8 | PL-15 | P0 | Partial 1 |
 | S13.12 | IOC-L01, PL-02, PL-06 | P0 | Partial 3 |
 | S13.12, S13.13 | IOC-L05, PL-01 | P0 | Partial 2 |
@@ -394,13 +393,13 @@ Research already in the repository is reconciled by reference, never re-scored: 
 | Vendor or source | Mentions in docs/COMPETITOR_REGISTER.md | Mentions in the tracker |
 |---|---|---|
 | Crystal | 1 | 4 |
-| TRAQINTEL | 3 | 0 |
+| TRAQINTEL | 4 | 0 |
 | Chainalysis | 5 | 4 |
 | TRM | 5 | 3 |
 | Elliptic | 3 | 3 |
 | BlockSec | 5 | 3 |
 | Cloudburst | 0 | 2 |
-| IOC | 0 | 6 |
+| IOC | 0 | 7 |
 
 Crystal Intelligence review items recorded item by item in task Next fields: 26 of 40. Not recorded item by item: 4, 6, 7, 11, 12, 13, 14, 24, 27, 29, 32, 33, 36, 38 (the PDF keeps all 40; the originals of these numbers were not available).
 
