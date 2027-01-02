@@ -149,7 +149,7 @@ jobs:
 
       - name: Upload live network evidence
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: amlpro-live-network-health
           path: |
@@ -190,7 +190,7 @@ jobs:
       - name: Record capability matrix including default-disabled adapters
         run: PYTHONPATH=. python scripts/network_matrix.py
       - name: Upload all-registered-network evidence
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: amlpro-all-registered-network-matrix
           path: |
