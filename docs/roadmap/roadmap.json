@@ -4740,11 +4740,11 @@
         {
           "id": "S6.12",
           "title": "Measured alert latency per network (block time to alert time)",
-          "status": "TESTING",
+          "status": "ACCEPTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Owner production check: Control centre → Data shows Alert delay once alerts exist",
-          "evidence": "2026-12-18: per-network alert latency (count, median, 90th percentile, worst; unmeasurable alerts counted separately) over the stored alert_delay_seconds (observed transfer timestamp to alert insertion) at GET /api/v1/admin/alert-latency and in the Control centre Data card. Tests: backend/tests/test_alert_latency.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check: the QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test) recorded a measured alert delay of 280.6 s at 07:30:51 UTC (block time to alert). Still open: the owner's view of Control centre → Data."
+          "next": "",
+          "evidence": "2026-12-18: per-network alert latency (count, median, 90th percentile, worst; unmeasurable alerts counted separately) over the stored alert_delay_seconds (observed transfer timestamp to alert insertion) at GET /api/v1/admin/alert-latency and in the Control centre Data card. Tests: backend/tests/test_alert_latency.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-01 production check: the QA watch on the busy exchange hot wallet 0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43 (large-transfer rule, named as a test) recorded a measured alert delay of 280.6 s at 07:30:51 UTC (block time to alert). Still open: the owner's view of Control centre → Data. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Limits and capacity' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Alert delay · last 7 days' showed Ethereum: 87 measured alerts, median 92.9 s, 90th percentile 4.6 min, worst 6.3 min, 3 not measurable, measured from the provider-reported transfer time to alert insertion for alerts raised from an observed transfer, with provider indexing delay and the monitoring interval included and nothing estimated. Only Ethereum had measured alerts. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time."
         },
         {
           "id": "S6.13",
@@ -8234,9 +8234,9 @@
             {
               "id": "S11.5.01",
               "title": "Investigator workload",
-              "status": "TESTING",
-              "evidence": "team_workload.py: open cases, reviews, tasks and alerts per active user, with unattended and unassigned work; no performance rating. tests/test_team_workload.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check"
+              "status": "ACCEPTED",
+              "evidence": "team_workload.py: open cases, reviews, tasks and alerts per active user, with unattended and unassigned work; no performance rating. tests/test_team_workload.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Organisation' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Team workload' listed per active person open cases, waiting for review, high priority, open and overdue tasks, open and overdue alerts: the investigator account 3 open cases, 12 open tasks, 7 overdue, 90 open alerts; Mukesh Kumar 1 open case, 1 high priority; with the note that it shows who holds the work now and does not measure performance. 'Cases opened and closed' added the warning that fewer than three investigators are active. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S11.5.02",
@@ -8301,16 +8301,16 @@
             {
               "id": "S11.6.02",
               "title": "Capacity limits register",
-              "status": "TESTING",
-              "evidence": "2026-12-18: app/capacity_limits.py register of every free-tier capacity limit read from the functions that enforce it (API rate, heavy-request concurrency and queue, provider calls per request, monitoring checks, evidence upload and organisation storage with usage, backup space, sign-in lock, public forms, 40-network cap with count, plan monthly searches) with the environment variable that changes each; GET /api/v1/admin/capacity-limits (Super Admin) and a Capacity limits table in the Control centre overview. Tests: backend/tests/test_capacity_limits.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check in the Control centre"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: app/capacity_limits.py register of every free-tier capacity limit read from the functions that enforce it (API rate, heavy-request concurrency and queue, provider calls per request, monitoring checks, evidence upload and organisation storage with usage, backup space, sign-in lock, public forms, 40-network cap with count, plan monthly searches) with the environment variable that changes each; GET /api/v1/admin/capacity-limits (Super Admin) and a Capacity limits table in the Control centre overview. Tests: backend/tests/test_capacity_limits.py 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Limits and capacity' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Capacity limits' listed each limit with area, value, use and the setting it comes from: 600 requests per client per minute (counted per worker), 4 heavy requests at once, 5 s queue wait, 1000 provider calls per request, 50 monitoring checks per network per cycle, 360 min quiet-wallet interval, 25 MB largest evidence upload, evidence storage 1.0 GiB with 0.3 MB used (0%), 1.7 GiB backup space, 5 failed sign-ins before lock, 5 public reports per connection per hour, server disk 4.4 GiB with 2.3 GiB used (53.4%), 40 supported networks with 37 used (92.5%, owner cap), and the Free and Pro monthly search limits (10/20 and 500/1000). Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S11.6.03",
               "title": "Rule effectiveness dashboard",
-              "status": "TESTING",
-              "evidence": "2026-12-18: alert_outcomes.register adds per alert type resolved count and median hours to resolve (from the alerts' own timestamps) next to confirmed/false-positive outcomes; 'Alert rule effectiveness' table (90 days) in the Control centre overview; risk-rule effectiveness on recent screenings already available via the S6.16 backtest. Tests: backend/tests/test_alert_outcomes.py::test_rule_effectiveness_median_hours_to_resolve 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check in the Control centre"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: alert_outcomes.register adds per alert type resolved count and median hours to resolve (from the alerts' own timestamps) next to confirmed/false-positive outcomes; 'Alert rule effectiveness' table (90 days) in the Control centre overview; risk-rule effectiveness on recent screenings already available via the S6.16 backtest. Tests: backend/tests/test_alert_outcomes.py::test_rule_effectiveness_median_hours_to_resolve 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Limits and capacity' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Alert rule effectiveness · last 90 days' listed real counts per alert type: activity 88, coverage gap 1, custom rule 19, flagged inflow 5, large transaction 84, monitoring ended 1, new counterparty 21 raised; 0 confirmed and 0 false positives, so each false-positive rate said 'Not enough judged alerts yet (needs 5, has 0)' instead of a figure; median hours to resolve 0–0.2 where alerts were closed. Rates with judged alerts remain for S11.6.01. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ],
           "evidence": " 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -8327,16 +8327,16 @@
             {
               "id": "S11.7.01",
               "title": "Provider quota exhaustion alerts",
-              "status": "TESTING",
-              "evidence": "2026-12-17: backend/app/provider_limits.py records provider 429/430 answers after retries, circuit-breaker pauses and per-request call-ceiling hits per host (host name only, at most one row per host/kind/minute, never breaks a call); GET /api/v1/admin/provider-limits and the Control centre overview turn the last 24 hours into exhausted/warning/info alerts with free-tier advice. Tests: backend/tests/test_provider_limits.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check: Control centre → Data shows the Provider limits section"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-17: backend/app/provider_limits.py records provider 429/430 answers after retries, circuit-breaker pauses and per-request call-ceiling hits per host (host name only, at most one row per host/kind/minute, never breaks a call); GET /api/v1/admin/provider-limits and the Control centre overview turn the last 24 hours into exhausted/warning/info alerts with free-tier advice. Tests: backend/tests/test_provider_limits.py, scripts/tests/test_provider_limits_ui.cjs 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Limits and capacity' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Provider limits · last 24 hours' showed real events with advice: bnb-mainnet.g.alchemy.com rate-limited AMLPro in 4 minutes and api.blockscout.com in 1 minute (free tier refusing, add the provider's free key or lower monitoring frequency, never a paid plan); the per-request call ceiling was reached at eth.llamarpc.com, ethereum-rpc.publicnode.com and rpc.mevblocker.io in 1 minute each; the table per host listed rate-limited, paused (eth.llamarpc.com 15 min) and call-ceiling minutes, none paused now, and said that only host names are stored. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             },
             {
               "id": "S11.7.02",
               "title": "Free-tier capacity stress testing and admission control",
-              "status": "TESTING",
-              "evidence": "2026-12-18: backend/app/admission.py limits heavy requests (traces, cross-chain, canvas expansion, history export, wallet and case reports) to AMLPRO_MAX_CONCURRENT_HEAVY_REQUESTS per worker (default 4) with a short queue (default 5 s), then 503 server_busy with Retry-After before any provider call or quota use; light requests never queue; slots are released on errors; Control centre shows in-flight, admitted and refused counts. Burst test: 4 concurrent heavy + 3 light with limit 2 → 2 admitted, 2 refused, all light served (backend/tests/test_admission.py) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED.",
-              "next": "Owner production check: Control centre → Data shows Heavy request capacity"
+              "status": "ACCEPTED",
+              "evidence": "2026-12-18: backend/app/admission.py limits heavy requests (traces, cross-chain, canvas expansion, history export, wallet and case reports) to AMLPRO_MAX_CONCURRENT_HEAVY_REQUESTS per worker (default 4) with a short queue (default 5 s), then 503 server_busy with Retry-After before any provider call or quota use; light requests never queue; slots are released on errors; Control centre shows in-flight, admitted and refused counts. Burst test: 4 concurrent heavy + 3 light with limit 2 → 2 admitted, 2 refused, all light served (backend/tests/test_admission.py) 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED. 2027-01-02 ACCEPTED: owner production check. The owner, signed in as the Super Admin (mukeshabh01@gmail.com), saved the Control centre tab 'Limits and capacity' as a PDF (generated 2027-01-02 09:25 UTC, 14:55:22 IST) and sent it to Claude, who read it. 'Heavy request capacity' showed '0 of 4 running now · 0 admitted · 0 refused as busy' per worker process since it started, with what counts as heavy; no request was refused at that time, so a refusal was not seen on production. Accepted under the owner's standing instruction of 2027-01-01 to merge verified acceptance without asking each time.",
+              "next": ""
             }
           ],
           "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask) 2026-12-25: on production the control centre shows use, plan limits, provider permissions and keys, capacity, alert delay, errors of the last seven days, backups and the release rule in one place. 2026-12-31 acceptance audit: regression tests on main that cover this entry (found from its pull requests and test contents; run in hosted CI): backend/tests/test_licence_register.py. Tests only; production acceptance is still open. 2026-12-31 TESTING: merged, and the regression tests named in this evidence run in hosted CI and pass on main b515ee64 (local full run on that commit: backend pytest 2030 + 1987 passed, Node 947/947; CI on the PR that records this). Production check with real data is still open, so this is not ACCEPTED."
@@ -10452,21 +10452,21 @@
     "updated": "2027-01-01",
     "total_entries": 556,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 88.17,
+    "parent_weighted_completion_pct": 88.26,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 83.64,
+    "v2_parent_weighted_completion_pct": 83.77,
     "subtasks": 343,
-    "subtask_weighted_completion_pct": 88.95,
+    "subtask_weighted_completion_pct": 89.24,
     "parent_status_counts": {
-      "ACCEPTED": 127,
-      "TESTING": 70,
+      "ACCEPTED": 128,
+      "TESTING": 69,
       "IN PROGRESS": 14,
       "CODE COMPLETE": 1,
       "NOT STARTED": 1
     },
     "subtask_status_counts": {
-      "TESTING": 159,
-      "ACCEPTED": 177,
+      "TESTING": 154,
+      "ACCEPTED": 182,
       "NOT STARTED": 1,
       "BLOCKED": 3,
       "IN PROGRESS": 3

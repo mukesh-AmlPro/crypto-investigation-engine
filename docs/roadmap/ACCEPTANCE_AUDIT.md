@@ -4,18 +4,18 @@ Generated from `docs/roadmap/roadmap.json` (updated 2027-01-01) by `scripts/acce
 
 This audit changes no status. ACCEPTED still needs CI tests plus a dated production check with real data by the owner (tracker `status_meaning`). A production note in the evidence text is an observation to confirm, not an acceptance; a test that runs in CI shows the code path is exercised, not that every acceptance criterion is covered.
 
-Audited entries: 230 (CODE COMPLETE 1, TESTING 229), parents and subtasks.
+Audited entries: 224 (CODE COMPLETE 1, TESTING 223), parents and subtasks.
 
 ## Summary
 
 | Check | Entries |
 |---|---|
-| Cited regression tests exist and run in hosted CI | 230 |
+| Cited regression tests exist and run in hosted CI | 224 |
 | No regression test named in the evidence | 0 |
 | Cited test file missing | 0 |
 | Cited tests not run by hosted CI | 0 |
 | Production observation written down (owner to confirm) | 22 |
-| No production observation written down | 208 |
+| No production observation written down | 202 |
 
 ## Next step by batch
 
@@ -24,7 +24,7 @@ Audited entries: 230 (CODE COMPLETE 1, TESTING 229), parents and subtasks.
 | Permission, licence or outside source | 4 |
 | Independent person or investigator review | 16 |
 | Real labelled data or calibration | 21 |
-| Owner production check | 159 |
+| Owner production check | 153 |
 | Engineering (no owner step named) | 30 |
 
 ## Consolidated owner acceptance checklist
@@ -135,7 +135,6 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 - [ ] S6.9 Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override: Production check with a signed-in owner
 - [ ] S6.10 Sanctions-change alert: a new designation matches a watched or previously screened address: Owner production check after the next OFAC update that adds an address
 - [ ] S6.11 Risk-change alert when new evidence moves a watched wallet to a higher band: Owner production check on a watched wallet whose risk band rises
-- [ ] S6.12 Measured alert latency per network (block time to alert time): Owner production check: Control centre → Data shows Alert delay once alerts exist
 - [ ] S6.13 Expanded watch targets: Production check with a watch of the owner.
 - [ ] S6.13.01 Supported pre-confirmation monitoring: Production check with a watch of the owner.
 - [ ] S6.13.03 Governance proposal risk alerts: No scheduled alert has been seen on production.
@@ -272,15 +271,10 @@ Checks that need the owner's access, approval or outside parties, grouped so one
 **Owner production check**
 
 - [ ] S11.5 Investigator command centre: global search (wallet, tx, case ID, domain), my tasks, priority alerts, source health, quick actions: Check the stored source-health history on production.
-- [ ] S11.5.01 Investigator workload: Owner production check
 - [ ] S11.5.02 Organisation risk-policy management: Owner review on production.
 - [ ] S11.6 Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability: Owner production check of the Control centre quality tables once real alerts have outcomes
 - [ ] S11.6.01 Accuracy and false-positive registers: Owner production check after real alerts have outcomes
-- [ ] S11.6.02 Capacity limits register: Owner production check in the Control centre
-- [ ] S11.6.03 Rule effectiveness dashboard: Owner production check in the Control centre
 - [ ] S11.7 Operational cost and licence command centre: Owner review.
-- [ ] S11.7.01 Provider quota exhaustion alerts: Owner production check: Control centre → Data shows the Provider limits section
-- [ ] S11.7.02 Free-tier capacity stress testing and admission control: Owner production check: Control centre → Data shows Heavy request capacity
 - [ ] S11.8 Independent quality and impact dashboard: Owner production check; add trace accuracy once S13.8 benchmark exists
 - [ ] S11.9 Investigator home, membership and operational analytics: Owner production check
 - [ ] S11.9.04 Monthly customer value statement: Check one month against production.
